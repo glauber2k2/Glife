@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.2 — 2026-11-28
+
+- Corrige o app que fechava ao abrir no Android desde a 0.12.0: a minificação do build (R8) apagava uma peça do
+  WorkManager usada pela conferência do banco em segundo plano. As regras de proteção agora entram em todo prebuild.
+
 ## 0.12.1 — 2026-11-28
 
 - Novo ativo refeito como no protótipo: tipo em chips com ícone primeiro; ação e FII pelo código da B3 com visto verde,
