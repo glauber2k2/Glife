@@ -631,6 +631,92 @@ export const spring = {
 
 export const pressScale = { rest: 1, pressed: 0.96, pressedSmall: 0.96, pop: 0.92 } as const;
 
+/**
+ * Botão da Glife IA no centro da barra, trilho de travar e balão (protótipo "Glife IA Central" v1, 28/11/2026).
+ * Medidas em px, tempos em ms, escalas sem unidade.
+ */
+export const glife = {
+  /** botão do mascote: 60, sobe 14 acima do centro da barra; cantos 22 em repouso, círculo ouvindo */
+  button: 60,
+  buttonRadius: 22,
+  lift: 14,
+  mascot: 36,
+  /** ouvindo: cresce 8%; o arraste sobe o botão no máximo 16 (o dedo anda 52 para travar) */
+  holdScale: 1.08,
+  travel: 16,
+  /** efeito gelatina no arraste: afina 5% e alonga 6% */
+  stretchX: 0.05,
+  stretchY: 0.06,
+  /** ondas ao ouvir: crescem até 1,42 e somem */
+  pulseScale: 1.42,
+  pulseOpacity: 0.3,
+  /** selo do cadeado no canto do botão */
+  badge: 24,
+  badgeOffset: 7,
+  /** trilho: cápsula 40 × 70, 30 acima do botão; cadeado 28 com 6 de margem; pontos 4 com 4 entre si */
+  trackWidth: 40,
+  trackHeight: 70,
+  trackGap: 30,
+  trackKnob: 28,
+  trackInset: 6,
+  trackDot: 4,
+  trackDotGap: 4,
+  trackDotBottom: 9,
+  /** cadeado "quase" quando passa de 62% */
+  near: 0.62,
+  /** arco aberto: sobe 2 e gira 24° em torno da perna direita */
+  shackleLift: 2,
+  shackleTurn: 24,
+  /** cadeado do trilho cresce de 0,9 a 1,08; os pontos somem até 2/3 do caminho */
+  knobFrom: 0.9,
+  knobGrow: 0.18,
+  dotsFade: 1.5,
+  /** cadeado voando: cresce até 1,32 nos primeiros 30% e chega ao selo com 0,7 */
+  flyPop: 1.32,
+  flyEnd: 0.7,
+  flyPopAt: 0.3,
+  flyMove: 0.62,
+  /** faíscas: 10, a 20 e 29 do centro; encolhem 80% */
+  sparkShrink: 0.8,
+  sparks: 10,
+  spark: 6,
+  sparkSmall: 4,
+  sparkReach: 20,
+  sparkReachFar: 29,
+  /** balão: 16 acima do botão, até 360 de largura; resposta em até 5 linhas */
+  bubbleGap: 16,
+  bubbleMaxWidth: 360,
+  bubbleAvatar: 30,
+  replyLines: 5,
+  /** barrinhas do "ouvindo" */
+  waveBars: 5,
+  waveBar: 3,
+  waveMin: 5,
+  waveMax: 20,
+  /** brilho de repouso: um anel que se abre 25% a cada 5 s, em 1,1 s */
+  pingGrow: 0.25,
+  pingTime: 1100,
+  /** apertar o botão: afunda para 0,9 */
+  pressed: 0.9,
+  /** tempos */
+  ping: 5000,
+  /** sorriso do mascote quando a resposta chega */
+  smile: 1200,
+  pulse: 1600,
+  wave: 500,
+  peek: 7000,
+  bob: 620,
+  think: 1400,
+  dots: 1100,
+  climb: 1200,
+  halo: 900,
+  fly: 640,
+  burst: 560,
+  replyHide: 12000,
+  doneHide: 6000,
+  shortHide: 2600,
+} as const;
+
 export const hairlineWidth = 1;
 
 /**

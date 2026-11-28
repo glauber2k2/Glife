@@ -10,24 +10,37 @@ Funções `extract-text` e `ai-agent` publicadas em 28/11 (respondem 401 sem ses
 - [ ] **Instalar o APK 0.10.0** (gerado em 28/11: `Desktop/Glauber/Glife-0.10.0.apk`, 54 MB; `.zip` de 23 MB para
   mandar pelo chat). Migrações: as 18 já estão no GLIFE (nada a aplicar).
 - [ ] Conferir no Chrome e no APK (claro/escuro, 360 dp):
-  - Barra: Início · Agenda · mascote · Notas · Finanças. Tocar no mascote abre o campo; segurar fala e soltar envia;
-    segurar e arrastar para cima trava no cadeado e só envia em "Enviar"; negar o microfone cai no texto.
+  - Barra: Início · Agenda · mascote · Notas · Finanças (o novo fluxo do mascote está na seção abaixo).
   - Conversa em `/ia` (com voltar): a conversa continua ao sair e voltar; clipe anexa PDF/TXT/MD/CSV (teste um PDF
     digitalizado: deve avisar que não tem texto).
   - Bíblia (tradução Livre): Romanos 10:13 e 1 Coríntios 9:9 mostram referências como link; tocar abre o versículo e
     voltar retorna. Trocar de capítulo pelas setas: só o texto desliza e esmaece, as barras ficam paradas.
   - Início → "Mês até agora": tag "Saldo esperado em DD/MM" igual ao "Esperado" da tela Finanças.
   - Investimentos → ativo → aba IA → escolher pergunta → "Perguntar à Glife IA".
-- [ ] Prototipagem pendente (decisão de 28/11: seguir o design system): compositor rápido e faixa de voz com cadeado.
 - [ ] Acompanhar o gasto da DeepSeek: o anexo mais recente vai inteiro a cada mensagem da conversa (os antigos vão
   só num trecho de 2 mil caracteres).
-- [ ] Privacidade: a voz usa o reconhecimento do sistema (no Android, normalmente o serviço do Google; no Chrome, o
-  do navegador), que pode enviar o áudio ao Google. O Glife não grava áudio. Se quiser só no aparelho, dá para exigir
-  reconhecimento offline onde houver (alguns aparelhos não têm).
 
 Menores adiados da revisão: com o JS ocupado, um toque pode virar gravação curta ("Não ouvi nada"); no web, negar o
-microfone gera aviso duplo e não abre o campo; TXT/CSV enormes são lidos inteiros; leitor de tela não alcança os
-links dentro do versículo; a faixa de voz não mostra cronômetro; pergunta do ativo cortada em 2 mil caracteres.
+microfone gera aviso duplo; TXT/CSV enormes são lidos inteiros; leitor de tela não alcança os links dentro do
+versículo; pergunta do ativo cortada em 2 mil caracteres.
+
+## Glife IA Central: mascote, balão e voz no aparelho (28/11/2026) — branch `integracao-ia-investimentos`
+
+Protótipo aprovado em 28/11 (`docs/prototipos/glife-ia-central/`); spec `docs/superpowers/specs/2026-11-28-glife-ia-central-design.md`.
+Código, lint, typecheck, testes e build web ok. **Não conferido em tela** (o app exige login com MFA): precisa de APK novo.
+
+- [ ] Gerar e instalar APK novo (lib nativa de voz já existia; não precisa `prebuild --clean`).
+- [ ] Conferir no S23 Ultra e no Tab S10 FE (claro/escuro):
+  - Mascote no centro, um pouco acima da barra, olha para os lados e solta um brilho a cada 5 s.
+  - Toque abre a conversa. Segurar: botão vira círculo com ondas, balão com a transcrição; soltar envia sem sair da
+    tela e a resposta volta no balão (some em 12 s; toque fora fecha; expandir abre a conversa).
+  - Arrastar para cima: cápsula enche, cadeado fecha, mascote olha para cima; ao travar, faíscas e o cadeado voa para
+    o canto do botão; Cancelar/Enviar no balão.
+  - Pedido que muda dados ("me lembra de…", "lança 45 de mercado"): "Confirmar?" ou "Desfazer" no balão.
+  - Conversa: mascote ao lado das respostas, animado enquanto digita; microfone dita no campo vazio.
+- [ ] Voz no aparelho: no S23 Ultra, conferir em modo avião se o ditado funciona (sinal de que o pacote pt-BR está
+  instalado). Se não funcionar offline, abra o app uma vez com Wi-Fi: ele pede o download do pacote pt-BR.
+  Sem o pacote, a voz usa o serviço online do Google (o áudio sai do aparelho); com ele, não sai.
 
 ## Investimentos v2 (28/11/2026) — juntada na branch `integracao-ia-investimentos`
 
