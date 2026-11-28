@@ -1,7 +1,7 @@
 // Regras puras da busca de ativo com sugestões: destaque do trecho (sem acento e sem caixa), setas do teclado,
 // tipo de mercado de cada tipo de ativo e o total de um aporte pelo preço de hoje.
 import { unitsValue, type AssetKind } from '@glife/domain/finance';
-import { SYMBOL_PATTERNS, type MarketType, type QuoteSource } from '@glife/domain/quotes';
+import { SYMBOL_PATTERNS, type MarketItem, type MarketType, type QuoteSource } from '@glife/domain/quotes';
 
 const fold = (ch: string) =>
   ch
@@ -65,4 +65,40 @@ export function kindForMarketType(type: MarketType): AssetKind {
 export function totalAtPrice(qty: number | null, priceE8: number | null): number | null {
   if (qty === null || priceE8 === null || qty <= 0 || priceE8 <= 0) return null;
   return unitsValue(qty, priceE8);
+}
+
+export interface SuggestionGroup {
+  title: string;
+  items: MarketItem[];
+}
+
+const stub = (source: QuoteSource, symbol: string, ticker: string, name: string, type: MarketType): MarketItem => ({
+  source, symbol, ticker, name, type, priceE8: null, changeDay: null, change30d: null, change1y: null, volume: null,
+});
+/** Mais buscados quando o campo ainda está vazio (sem preço: a cotação chega ao escolher ou salvar). */
+const POPULAR_STOCKS = [stub('brapi', 'PETR4', 'PETR4', 'Petrobras PN', 'stock'), stub('brapi', 'ITUB4', 'ITUB4', 'Itaú Unibanco PN', 'stock'), stub('brapi', 'VALE3', 'VALE3', 'Vale ON', 'stock')];
+const POPULAR_REITS = [stub('brapi', 'KNRI11', 'KNRI11', 'Kinea Renda Imobiliária', 'reit'), stub('brapi', 'MXRF11', 'MXRF11', 'Maxi Renda', 'reit'), stub('brapi', 'XPML11', 'XPML11', 'XP Malls', 'reit')];
+const POPULAR_CRYPTO = [
+  stub('coingecko', 'bitcoin', 'BTC', 'Bitcoin', 'crypto'),
+  stub('coingecko', 'ethereum', 'ETH', 'Ethereum', 'crypto'),
+  stub('coingecko', 'solana', 'SOL', 'Solana', 'crypto'),
+  stub('coingecko', 'tether', 'USDT', 'Tether', 'crypto'),
+];
+const SUGGESTION_LIMIT = 4;
+
+/**
+ * Sugestões ao tocar na busca sem digitar (protótipo investimentos-v2): "Seus ativos" da mesma fonte e "Mais buscados"
+ * sem repetir. `mine` = ativos vivos e abertos (quem chama filtra).
+ */
+export function initialSuggestions(kind: AssetKind, mine: readonly { name: string; kind: AssetKind; quote_symbol: string | null }[]): SuggestionGroup[] {
+  const source = kind === 'crypto' ? 'coingecko' : kind === 'stocks' || kind === 'reits' ? 'brapi' : null;
+  if (!source) return [];
+  const own = mine
+    .filter((a) => a.quote_symbol && (source === 'coingecko' ? a.kind === 'crypto' : a.kind === 'stocks' || a.kind === 'reits'))
+    .slice(0, 5)
+    .map((a) => stub(source, a.quote_symbol!, a.quote_symbol!.toUpperCase(), a.name, a.kind === 'crypto' ? 'crypto' : a.kind === 'reits' ? 'reit' : 'stock'));
+  const popular = (source === 'coingecko' ? POPULAR_CRYPTO : kind === 'reits' ? [...POPULAR_REITS, ...POPULAR_STOCKS] : [...POPULAR_STOCKS, ...POPULAR_REITS])
+    .filter((p) => !own.some((o) => o.symbol === p.symbol))
+    .slice(0, SUGGESTION_LIMIT);
+  return [...(own.length ? [{ title: 'Seus ativos', items: own }] : []), { title: 'Mais buscados', items: popular }];
 }

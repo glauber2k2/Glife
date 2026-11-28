@@ -57,6 +57,8 @@ export interface AssetOpening {
   /** automático: cotas × 10⁸ (obrigatória) */
   quantity?: number;
   date: IsoDate;
+  /** conta de onde o aporte saiu (muda o saldo dela); sem conta = já estava investido */
+  accountId?: string | null;
 }
 
 export interface InvestmentsRepository {
@@ -235,6 +237,7 @@ export function createInvestmentsRepository({
                 kind: "contribution",
                 amount_cents: opening.investedCents,
                 quantity: auto ? (opening.quantity ?? null) : null,
+                account_id: opening.accountId ?? null,
               },
               userId,
               clock,

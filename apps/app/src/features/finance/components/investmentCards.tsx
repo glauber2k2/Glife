@@ -222,6 +222,22 @@ export function RankingCard({ portfolio: p, onOpenAsset, onOpenMarket }: { portf
   );
 }
 
+/** Carteira vazia: o ranking do mercado sozinho, para explorar antes do primeiro ativo. */
+export function MarketRankingCard({ onOpenMarket }: { onOpenMarket: (item: MarketItem) => void }) {
+  const s = useStyles();
+  return (
+    <View style={s.gap14}>
+      <Text variant="label" tone="tertiary">
+        Mercado agora
+      </Text>
+      <Text variant="caption" tone="tertiary">
+        Toque num ativo para cadastrar já com o código e o preço de hoje
+      </Text>
+      <MarketRanking onOpen={onOpenMarket} />
+    </View>
+  );
+}
+
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 
 function MarketRanking({ onOpen }: { onOpen: (item: MarketItem) => void }) {

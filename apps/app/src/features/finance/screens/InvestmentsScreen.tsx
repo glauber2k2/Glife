@@ -23,7 +23,7 @@ import { AIInsight, BackHeader, Card, Chip, EmptyState, IconButton, ListGroup, R
 import { InvestLineChart } from '../components/charts/InvestLineChart';
 import { Sparkline } from '../components/charts/Sparkline';
 import { dm, dmy, todayIso } from '../components/format';
-import { AllocationCard, InsightSheet, PortfolioQuestions, RankingCard, TargetsSheet } from '../components/investmentCards';
+import { AllocationCard, InsightSheet, MarketRankingCard, PortfolioQuestions, RankingCard, TargetsSheet } from '../components/investmentCards';
 import { pctSigned } from '../components/investmentFormat';
 import { ASSET_SORTS, sortAssets, type AssetSort } from '../components/investmentPanel';
 import { AssetRow, ClosedToggle, resultTone } from '../components/investmentRows';
@@ -82,12 +82,17 @@ export function InvestmentsScreen() {
       <BackHeader title="Investimentos" fallback="/financas" right={<IconButton icon={Plus} label="Novo ativo" onPress={newAsset} />} />
 
       {p && snap && snap.assets.length === 0 ? (
-        <EmptyState
-          title="Nenhum investimento ainda"
-          message="Cadastre um ativo e lance aportes e resgates. Ações, FIIs e cripto atualizam sozinhos."
-          actionLabel="Novo ativo"
-          onAction={newAsset}
-        />
+        <Reveal>
+          <EmptyState
+            title="Nenhum investimento ainda"
+            message="Cadastre um ativo e lance aportes e resgates. Ações, FIIs e cripto atualizam sozinhos; com o primeiro ativo aparecem o gráfico, a alocação e o ranking da carteira."
+            actionLabel="Novo ativo"
+            onAction={newAsset}
+          />
+          <Card>
+            <MarketRankingCard onOpenMarket={openMarket} />
+          </Card>
+        </Reveal>
       ) : p && snap ? (
         <Reveal>
           <View style={s.hero}>
