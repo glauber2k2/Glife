@@ -23,6 +23,8 @@ type WebhookEvent = z.infer<typeof eventSchema>;
 export interface WebhookDeps {
   token: string;
   signingSecret: string | null;
+  /** usuários donos das credenciais da Pluggy (PLUGGY_OWNER_USER_IDS) */
+  owners: ReadonlySet<string>;
   pluggy: PluggyClient;
   store: OpenFinanceStore;
   now: () => Date;
@@ -36,7 +38,9 @@ const STATUS_DETAIL = {
 
 async function processEvent(deps: WebhookDeps, ev: WebhookEvent): Promise<void> {
   if (!ev.itemId) return;
-  const conns = await deps.store.connectionsByItem(ev.itemId);
+  // Só conexões vivas de quem é dono das credenciais: "Desconectar" para de vez e uma linha criada por outra conta
+  // com o mesmo itemId nunca recebe os dados do dono.
+  const conns = (await deps.store.connectionsByItem(ev.itemId)).filter((c) => c.status !== 'disconnected' && deps.owners.has(c.user_id));
   for (const conn of conns) await processForConnection(deps, ev, conn);
 }
 

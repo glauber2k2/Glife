@@ -16,7 +16,8 @@ export interface OpenFinanceRepository {
   watch(listener: () => void, onError?: (e: unknown) => void): Unsubscribe;
   /** Só resolve o que está pendente (senão RepositoryError 'conflict'). */
   resolve(id: string, status: ResolvedStatus, transactionId: string | null): Promise<void>;
-  reopen(id: string): Promise<void>;
+  /** Volta para a fila. `blockAuto`: desfez um pago automaticamente, não pagar sozinho de novo (vale em todo aparelho). */
+  reopen(id: string, opts?: { blockAuto?: boolean }): Promise<void>;
   upsertRule(merchantKey: string, categoryId: string | null, description: string): Promise<MerchantRule>;
   removeRule(id: string): Promise<void>;
   disconnect(connectionId: string): Promise<void>;

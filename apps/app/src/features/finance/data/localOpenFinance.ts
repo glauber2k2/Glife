@@ -2,6 +2,7 @@
 import { RepositoryError, nowIso, type LocalDb, type SqlValue } from '@glife/domain/core';
 import {
   applyMerchantRulePatch,
+  instantMs,
   newMerchantRule,
   type BankAccountLink,
   type BankConnection,
@@ -14,7 +15,9 @@ import { openFinanceTables } from './openFinanceSchema';
 
 type OfTable = keyof typeof openFinanceTables;
 const columnsOf = (t: OfTable) => ['id', ...openFinanceTables[t].columns.map((c) => c.name)];
-const nullify = <T>(row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v ?? null])) as T;
+const BOOLEAN_COLUMNS = new Set(['auto_skip']);
+const nullify = <T>(row: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(row).map(([k, v]) => [k, BOOLEAN_COLUMNS.has(k) ? v === 1 : (v ?? null)])) as T;
 
 async function guard<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -32,10 +35,16 @@ export function createLocalOpenFinance(db: LocalDb, userId: string, clock?: () =
       [userId, ...params],
     )).map((r) => nullify<T>(r));
 
-  async function setImport(id: string, from: 'pending' | 'resolved', values: Pick<BankImport, 'status' | 'transaction_id' | 'resolved_at'>) {
+  async function setImport(id: string, from: 'pending' | 'resolved', values: Pick<BankImport, 'status' | 'transaction_id' | 'resolved_at'>, blockAuto = false) {
     const row = await db.getOptional<{ status: string }>('SELECT status FROM bank_imports WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
     if (!row) throw new RepositoryError('not_found');
     if ((from === 'pending') !== (row.status === 'pending')) throw new RepositoryError('conflict');
+    if (blockAuto) {
+      await db.execute('UPDATE bank_imports SET status = ?, transaction_id = ?, resolved_at = ?, auto_skip = 1, updated_at = ? WHERE id = ?', [
+        values.status, values.transaction_id, values.resolved_at, nowIso(clock), id,
+      ]);
+      return;
+    }
     await db.execute('UPDATE bank_imports SET status = ?, transaction_id = ?, resolved_at = ?, updated_at = ? WHERE id = ?', [
       values.status, values.transaction_id, values.resolved_at, nowIso(clock), id,
     ]);
@@ -49,13 +58,20 @@ export function createLocalOpenFinance(db: LocalDb, userId: string, clock?: () =
     connections: () => guard(() => list<BankConnection>('bank_connections')),
     links: () => guard(() => list<BankAccountLink>('bank_account_links')),
     pending: () => guard(() => list<BankImport>('bank_imports', " AND status = 'pending'", [], 'date DESC, created_at DESC')),
-    recentAuto: (sinceIso) => guard(() => list<BankImport>('bank_imports', " AND status = 'auto_paid' AND resolved_at >= ?", [sinceIso], 'resolved_at DESC')),
+    // Filtra pelo instante: resolved_at chega em dois formatos (o do app e o do Postgres, pelo sync).
+    recentAuto: (sinceIso) =>
+      guard(async () => {
+        const since = instantMs(sinceIso);
+        return (await list<BankImport>('bank_imports', " AND status = 'auto_paid' AND resolved_at IS NOT NULL"))
+          .filter((i) => instantMs(i.resolved_at!) >= since)
+          .sort((a, b) => instantMs(b.resolved_at!) - instantMs(a.resolved_at!));
+      }),
     rules: () => guard(() => list<MerchantRule>('merchant_rules')),
     watch(listener, onError) {
       return db.watch(WATCH_SQL, [userId, userId, userId, userId], () => listener(), onError);
     },
     resolve: (id, status, transactionId) => guard(() => setImport(id, 'pending', { status, transaction_id: transactionId, resolved_at: nowIso(clock) })),
-    reopen: (id) => guard(() => setImport(id, 'resolved', { status: 'pending', transaction_id: null, resolved_at: null })),
+    reopen: (id, opts) => guard(() => setImport(id, 'resolved', { status: 'pending', transaction_id: null, resolved_at: null }, !!opts?.blockAuto)),
     upsertRule: (merchantKey, categoryId, description) =>
       guard(async () => {
         return db.writeTransaction(async (tx) => {

@@ -1,6 +1,6 @@
 // Pago automaticamente: movimentação do banco que bate exatamente com um único previsto (ou com o restante de uma
 // fatura fechada) vira pagamento sem perguntar. Puro o bastante para testar: as gravações chegam por `deps`.
-import type { IsoDate, Month, PlannedItem, Transaction } from '@glife/domain/finance';
+import { autoInvoicePaymentId, type IsoDate, type Month, type PlannedItem, type Transaction } from '@glife/domain/finance';
 import { friendlyName, matchPlanned, type BankAccountLink, type BankImport, type OpenInvoice, type ResolvedStatus } from '@glife/domain/openfinance';
 
 import type { ImmediateNotice } from '@/shared/lib/notices/types';
@@ -12,11 +12,10 @@ export interface AutoSettleDeps {
   links: readonly BankAccountLink[];
   planned: readonly PlannedItem[];
   invoices: readonly OpenInvoice[];
-  /** já desfeitas pelo usuário ou em andamento: nunca pagar sozinho */
-  skip: ReadonlySet<string>;
   /** confirma o previsto e devolve o id da linha confirmada */
   settle: (item: PlannedItem, changes: { amount_cents: number; date: IsoDate }) => Promise<string | null>;
-  payInvoice: (p: { cardId: string; month: Month; cents: number; fromId: string; date: IsoDate }) => Promise<string | null>;
+  /** `id` fixo por movimentação: dois aparelhos que pagam ao mesmo tempo gravam a mesma linha */
+  payInvoice: (p: { cardId: string; month: Month; cents: number; fromId: string; date: IsoDate; id: string }) => Promise<string | null>;
   resolve: (id: string, status: ResolvedStatus, transactionId: string | null) => Promise<void>;
 }
 
@@ -32,7 +31,8 @@ export async function runAutoSettle(deps: AutoSettleDeps): Promise<{ paid: AutoP
   const used = new Set<string>();
   const usedInvoices = new Set<string>();
   for (const imp of deps.pending) {
-    if (deps.skip.has(imp.id)) continue;
+    // O usuário desfez um pago automaticamente desta (em qualquer aparelho): nunca de novo.
+    if (imp.auto_skip) continue;
     const accountId = deps.links.find((l) => l.id === imp.link_id)?.account_id;
     if (!accountId) continue;
     const match = matchPlanned(
@@ -49,7 +49,7 @@ export async function runAutoSettle(deps: AutoSettleDeps): Promise<{ paid: AutoP
         paid.push({ imp, title: match.item.description || 'Previsto' });
       } else if (match.kind === 'invoice') {
         usedInvoices.add(`${match.cardId}:${match.month}`);
-        const txId = await deps.payInvoice({ cardId: match.cardId, month: match.month, cents: imp.amount_cents, fromId: accountId, date: imp.date });
+        const txId = await deps.payInvoice({ cardId: match.cardId, month: match.month, cents: imp.amount_cents, fromId: accountId, date: imp.date, id: autoInvoicePaymentId(imp.id) });
         await deps.resolve(imp.id, 'auto_paid', txId);
         paid.push({ imp, title: invoiceTitle(match.month) });
       }
@@ -64,8 +64,7 @@ export async function runAutoSettle(deps: AutoSettleDeps): Promise<{ paid: AutoP
 export interface UndoAutoDeps {
   remove: (txId: string) => Promise<void>;
   toPlanned: (txId: string) => Promise<void>;
-  reopen: (importId: string) => Promise<void>;
-  addNoAuto: (importId: string) => Promise<void>;
+  reopen: (importId: string, opts: { blockAuto: boolean }) => Promise<void>;
 }
 
 /**
@@ -81,8 +80,7 @@ export async function undoAutoPaid(
     if (tx.recurrence_id || (tx.type === 'transfer' && tx.invoice_month)) await deps.remove(tx.id);
     else await deps.toPlanned(tx.id);
   }
-  await deps.addNoAuto(imp.id);
-  await deps.reopen(imp.id);
+  await deps.reopen(imp.id, { blockAuto: true });
 }
 
 /** Um aviso por lote: pagos sozinhos têm prioridade; senão, as movimentações novas na fila. */

@@ -49,6 +49,7 @@ export const openFinanceTables = {
       status: column.text,
       transaction_id: column.text,
       resolved_at: column.text,
+      auto_skip: column.integer,
     },
     { indexes: { by_status: ['status', 'date'] } },
   ),

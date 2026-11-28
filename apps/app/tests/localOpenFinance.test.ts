@@ -17,8 +17,8 @@ const clock = () => now;
 async function addImport(id: string, date: string, status = 'pending', deleted: string | null = null) {
   await db.execute(
     `INSERT INTO bank_imports (id, user_id, connection_id, link_id, provider_tx_id, date, amount_cents, direction, description_raw, merchant_key,
-      provider_category, installment_index, installment_count, status, transaction_id, resolved_at, created_at, updated_at, deleted_at)
-     VALUES (?, ?, ?, NULL, ?, ?, 4390, 'debit', 'PAG*JOSE', 'PAG*JOSE', NULL, NULL, NULL, ?, NULL, NULL, ?, ?, ?)`,
+      provider_category, installment_index, installment_count, status, transaction_id, resolved_at, auto_skip, created_at, updated_at, deleted_at)
+     VALUES (?, ?, ?, NULL, ?, ?, 4390, 'debit', 'PAG*JOSE', 'PAG*JOSE', NULL, NULL, NULL, ?, NULL, NULL, 0, ?, ?, ?)`,
     [id, U, CONN, `p-${id}`, date, status, '2026-11-28T10:00:00Z', '2026-11-28T10:00:00Z', deleted],
   );
 }
@@ -48,6 +48,23 @@ describe('repositório local do Open Finance', () => {
     expect(row).toEqual({ status: 'launched', transaction_id: T, resolved_at: '2026-11-28T12:00:00.000Z' });
     await repo.reopen(id(1));
     expect((await repo.pending()).map((i) => i.id)).toEqual([id(1)]);
+  });
+
+  it('reabrir com trava: nenhum aparelho paga sozinho de novo', async () => {
+    await addImport(id(1), '2026-11-28');
+    const repo = createLocalOpenFinance(db, U, clock);
+    expect((await repo.pending())[0]?.auto_skip).toBe(false);
+    await repo.resolve(id(1), 'auto_paid', T);
+    await repo.reopen(id(1), { blockAuto: true });
+    expect((await repo.pending())[0]?.auto_skip).toBe(true);
+  });
+
+  it('pagos automaticamente recentes comparam o instante, não o texto (formato do Postgres vindo do sync)', async () => {
+    await addImport(id(9), '2026-11-28', 'auto_paid');
+    await db.execute("UPDATE bank_imports SET resolved_at = '2026-11-28 10:00:00.123+00' WHERE id = ?", [id(9)]);
+    const repo = createLocalOpenFinance(db, U, clock);
+    expect((await repo.recentAuto('2026-11-28T09:00:00.000Z')).map((i) => i.id)).toEqual([id(9)]);
+    expect(await repo.recentAuto('2026-11-28T11:00:00.000Z')).toEqual([]);
   });
 
   it('não resolve duas vezes a mesma movimentação', async () => {

@@ -93,6 +93,8 @@ const importFields = z.object({
   status: z.enum(BANK_IMPORT_STATUSES),
   transaction_id: z.uuid().nullable(),
   resolved_at: isoDateTime.nullable(),
+  /** o usuário desfez um pago automaticamente: ninguém paga esta sozinho de novo */
+  auto_skip: z.boolean(),
 });
 const importData = importFields.superRefine((i, ctx) => {
   const hasIndex = i.installment_index !== null;
@@ -112,10 +114,19 @@ export type BankImportDraft = Pick<
 export type NewBankImport = Omit<BankImportDraft, 'provider_account_id'> & Pick<BankImport, 'connection_id' | 'link_id'>;
 
 export function newBankImport(draft: NewBankImport, userId: string, clock?: () => Date): BankImport {
-  return build(importData as unknown as z.ZodType<z.infer<typeof importFields>>, { status: 'pending', transaction_id: null, resolved_at: null }, draft, userId, clock);
+  return build(importData as unknown as z.ZodType<z.infer<typeof importFields>>, { status: 'pending', transaction_id: null, resolved_at: null, auto_skip: false }, draft, userId, clock);
 }
 export function applyBankImportPatch(i: BankImport, changes: BankImportPatch, clock?: () => Date): BankImport {
   return patch(importData as unknown as z.ZodType<z.infer<typeof importFields>>, i, changes, clock);
+}
+
+/**
+ * Instante (ms) de um carimbo vindo do servidor (`2026-11-28 10:00:00.123+00`, formato do Postgres pelo sync) ou do
+ * app (`2026-11-28T10:00:00.123Z`). Comparar como texto erra porque os formatos diferem. NaN se inválido.
+ */
+export function instantMs(timestamp: string): number {
+  const iso = timestamp.trim().replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00');
+  return new Date(iso).getTime();
 }
 
 // ---------- Regras de categoria aprendidas ----------

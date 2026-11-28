@@ -43,7 +43,7 @@ export function createMemoryStore() {
   const imports: ImportRow[] = [];
   const store: OpenFinanceStore & { connections: ConnectionRow[]; linkRows: LinkRow[]; imports: ImportRow[] } = {
     connections, linkRows, imports,
-    async connectionsByItem(itemId) { return connections.filter((c) => c.item_id === itemId && c.status !== 'disconnected'); },
+    async connectionsByItem(itemId) { return connections.filter((c) => c.item_id === itemId); },
     async connection(id, userId) { return connections.find((c) => c.id === id && c.user_id === userId) ?? null; },
     async links(connectionId) { return linkRows.filter((l) => l.connection_id === connectionId); },
     async saveConnection(userId, input) {

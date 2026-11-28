@@ -196,7 +196,7 @@ export function useFinanceActions() {
     }
 
     /** Paga a fatura saindo de `fromId`; com `paidBy`, outra pessoa pagou (entrada + pagamento juntos, saldo igual). */
-    async function payInvoice(p: { cardId: string; month: Month; cents: number; fromId: string; date: IsoDate; paidBy?: { who: string | null } }): Promise<string | null> {
+    async function payInvoice(p: { cardId: string; month: Month; cents: number; fromId: string; date: IsoDate; paidBy?: { who: string | null }; id?: string }): Promise<string | null> {
       const card = accountOf(p.cardId);
       if (p.paidBy) {
         await repos.transactions.createMany(
@@ -211,6 +211,7 @@ export function useFinanceActions() {
         return null;
       }
       const tx = await repos.transactions.create({
+        ...(p.id ? { id: p.id } : {}),
         type: 'transfer',
         amount_cents: p.cents,
         date: p.date,

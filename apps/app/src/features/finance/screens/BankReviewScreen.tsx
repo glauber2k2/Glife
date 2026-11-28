@@ -1,7 +1,7 @@
 // Protótipo "Para revisar" (docs/prototipos/open-finance, tela of-revisar): a fila do que veio do banco e ainda não
 // virou lançamento. Nada aqui mexe em saldo, fatura ou orçamento até confirmar.
-import { addDays, plannedItems, type IsoDate, type PlannedItem } from '@glife/domain/finance';
-import { matchPlanned, prefillFromImport, type BankAccountLink, type BankImport, type EntryPrefill } from '@glife/domain/openfinance';
+import { addDays, plannedItems, type IsoDate, type PlannedItem, type Transaction } from '@glife/domain/finance';
+import { findExistingInstallment, matchPlanned, prefillFromImport, type BankAccountLink, type BankImport, type EntryPrefill } from '@glife/domain/openfinance';
 import { Check, CircleHelp, Info, Pencil, Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -25,6 +25,8 @@ interface Row {
   accountId: string | null;
   prefill: EntryPrefill;
   suggestion: PlannedItem | null;
+  /** parcela 2 de N em diante que já está lançada no cartão */
+  installment: Transaction | null;
 }
 
 const KIND_LABEL = { checking: 'Conta', savings: 'Poupança', credit_card: 'Cartão' } as const;
@@ -61,12 +63,15 @@ export function BankReviewScreen() {
       accountId,
       prefill: prefillFromImport(imp, link, of.rules, data.categories),
       suggestion: match.kind === 'suggest' || match.kind === 'auto' ? match.item : null,
+      installment: accountId ? findExistingInstallment(imp, accountId, data.transactions) : null,
     };
   });
   const initial = Math.max(start ?? rows.length, rows.length);
-  const suggested = rows.filter((r) => r.suggestion);
-  const queue = rows.filter((r) => !r.suggestion);
-  const ready = queue.filter((r) => r.prefill.categoryId && r.accountId);
+  const installments = rows.filter((r) => r.installment);
+  const suggested = rows.filter((r) => r.suggestion && !r.installment);
+  const queue = rows.filter((r) => !r.suggestion && !r.installment);
+  // Parcela 2 de N em diante nunca entra no lote rápido: sem a 1ª lançada aqui, pede revisão.
+  const ready = queue.filter((r) => r.prefill.categoryId && r.accountId && !((r.imp.installment_index ?? 1) > 1));
   const total = rows.reduce((sum, r) => sum + (r.imp.direction === 'debit' ? -r.imp.amount_cents : r.imp.amount_cents), 0);
 
   const byDay = new Map<IsoDate, Row[]>();
@@ -82,8 +87,7 @@ export function BankReviewScreen() {
           toPlanned: async (id) => {
             await repos.transactions.update(id, { status: 'planned' });
           },
-          reopen: (id) => of.repo.reopen(id),
-          addNoAuto: (id) => of.prefsStore?.addNoAuto(id) ?? Promise.resolve(),
+          reopen: (id, opts) => of.repo.reopen(id, opts),
         },
         imp,
         tx,
@@ -96,7 +100,7 @@ export function BankReviewScreen() {
   };
 
   const quick = (r: Row) => {
-    if (!r.prefill.categoryId || !r.accountId) {
+    if (!r.prefill.categoryId || !r.accountId || (r.imp.installment_index ?? 1) > 1) {
       setOpen(r);
       return;
     }
@@ -160,6 +164,27 @@ export function BankReviewScreen() {
               </View>
             )}
           </View>
+        )}
+
+        {installments.length > 0 && (
+          <Block>
+            <BlockHeader title="Parcela já lançada" />
+            {installments.map((r, i) => (
+              <View key={r.imp.id} style={[s.item, i > 0 && s.divider]}>
+                <MoneyRow
+                  leading={<Disc icon={Check} />}
+                  title={`${r.installment!.description || r.prefill.description} · ${r.imp.installment_index} de ${r.imp.installment_count}`}
+                  meta={<Raw text={r.imp.description_raw} sub={sourceOf(bankName, r.link, r.imp.date)} />}
+                  amount={signed(-r.imp.amount_cents)}
+                />
+                <AIInsight text={`Você já lançou esta compra em ${r.imp.installment_count} parcelas. Esta é a ${r.imp.installment_index}ª, que já está na fatura.`} />
+                <View style={s.actions}>
+                  <Button label="É essa" icon={Check} size="sm" onPress={() => void actions.linkExisting(r.imp, r.installment!.id, r.prefill.description)} />
+                  <Button label="Não é" size="sm" variant="neutral" onPress={() => setOpen(r)} />
+                </View>
+              </View>
+            ))}
+          </Block>
         )}
 
         {suggested.length > 0 && (

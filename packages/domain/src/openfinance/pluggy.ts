@@ -36,6 +36,8 @@ const SP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', yea
 /** Dia da movimentação no fuso de São Paulo (a Pluggy manda em UTC). */
 function saoPauloDate(iso: string): IsoDate | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso as IsoDate;
+  // Meia-noite UTC exata = data sem hora (o banco só informou o dia): converter jogaria para o dia anterior.
+  if (/^\d{4}-\d{2}-\d{2}T00:00:00(\.0+)?Z$/.test(iso)) return iso.slice(0, 10) as IsoDate;
   const t = new Date(iso);
   return Number.isNaN(t.getTime()) ? null : (SP.format(t) as IsoDate);
 }

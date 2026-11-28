@@ -22,7 +22,7 @@ async function setup(signingSecret: string | null = null) {
   ]);
   const pending: Promise<unknown>[] = [];
   const pluggy = createPluggyClient({ clientId: 'id', clientSecret: 'secret', fetch: fake.fetch });
-  const handler = createWebhookHandler({ token: 'tok', signingSecret, pluggy, store, now: () => NOW, defer: (p) => { pending.push(p); } });
+  const handler = createWebhookHandler({ token: 'tok', signingSecret, owners: new Set([USER]), pluggy, store, now: () => NOW, defer: (p) => { pending.push(p); } });
   const settle = () => Promise.all(pending.splice(0));
   return { handler, store, fake, conn, settle };
 }
@@ -119,6 +119,28 @@ describe('pluggy-webhook: eventos', () => {
     expect((await handler(await hook(created))).status).toBe(200);
     await expect(settle()).resolves.toBeDefined();
     expect(store.imports).toHaveLength(0);
+  });
+});
+
+describe('pluggy-webhook: quem recebe', () => {
+  it('conexão desconectada não importa nem volta a ficar ativa', async () => {
+    const { handler, store, settle, fake } = await setup();
+    store.connections[0]!.status = 'disconnected';
+    await handler(await hook(created));
+    await handler(await hook({ event: 'item/updated', eventId: 'e9', itemId: 'item-1' }));
+    await settle();
+    expect(store.imports).toHaveLength(0);
+    expect(store.connections[0]!.status).toBe('disconnected');
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('conexão de usuário fora da lista do dono é ignorada', async () => {
+    const { handler, store, settle, fake } = await setup();
+    store.connections[0]!.user_id = '00000000-0000-4000-8000-0000000000ff';
+    await handler(await hook(created));
+    await settle();
+    expect(store.imports).toHaveLength(0);
+    expect(fake.calls).toHaveLength(0);
   });
 });
 

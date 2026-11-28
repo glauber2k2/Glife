@@ -27,6 +27,14 @@ export function occurrenceId(recurrenceId: string, date: IsoDate): string {
   return uuidV5(FINANCE_OCCURRENCE_NAMESPACE, `${recurrenceId}|${date}`);
 }
 
+/** Namespace fixo do UUID v5 dos pagamentos de fatura feitos sozinhos pelo Open Finance. Nunca mudar. */
+export const FINANCE_AUTO_INVOICE_NAMESPACE = '9a3c5e71-2b4d-5f60-8a1b-c2d3e4f5a6b7';
+
+/** Id fixo do pagamento automático de fatura de uma movimentação do banco: dois aparelhos gravam a mesma linha. */
+export function autoInvoicePaymentId(bankImportId: string): string {
+  return uuidV5(FINANCE_AUTO_INVOICE_NAMESPACE, bankImportId);
+}
+
 /** Id fixo do orçamento de uma categoria num mês: dois aparelhos offline gravam a mesma linha. */
 export function budgetId(categoryId: string, startsMonth: string): string {
   return uuidV5(FINANCE_BUDGET_NAMESPACE, `${categoryId}|${startsMonth}`);

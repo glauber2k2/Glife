@@ -91,6 +91,7 @@ export {
   occurrenceId,
   splitRecurrence,
   type Occurrence,
+  autoInvoicePaymentId,
 } from './recurrence.ts';
 export {
   accountBalance,

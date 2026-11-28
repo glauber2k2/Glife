@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlannedItem } from '../../finance/overview.ts';
 import type { Category } from '../../finance/model.ts';
 import { newBankImport, newMerchantRule, type BankImport } from '../model.ts';
-import { matchPlanned, prefillFromImport, suggestCategory } from '../rules.ts';
+import { findExistingInstallment, matchPlanned, prefillFromImport, suggestCategory } from '../rules.ts';
 
 const U = '00000000-0000-4000-8000-000000000001';
 const CONN = '00000000-0000-4000-8000-0000000000c1';
@@ -110,5 +110,24 @@ describe('prefillFromImport', () => {
     const rule = newMerchantRule({ merchant_key: 'SPOTIFY', category_id: null, description: 'Spotify Família' }, U);
     expect(prefillFromImport(imp(), null, [rule], CATS).description).toBe('Spotify Família');
     expect(prefillFromImport(imp({ direction: 'credit' }), null, [], CATS)).toEqual(expect.objectContaining({ type: 'income', accountId: null }));
+  });
+});
+
+describe('findExistingInstallment', () => {
+  const tx = (over: Record<string, unknown> = {}) => ({ id: 'tx-3', account_id: CARD, installment_index: 3, installment_count: 10, amount_cents: 8990, deleted_at: null, ...over });
+  const parc = (index: number) => imp({ installment_index: index, installment_count: 10, amount_cents: 8990 });
+
+  it('parcela 3 de 10 acha a parcela já lançada no cartão (aceita 1 centavo de arredondamento)', () => {
+    expect(findExistingInstallment(parc(3), CARD, [tx()])?.id).toBe('tx-3');
+    expect(findExistingInstallment(parc(3), CARD, [tx({ amount_cents: 8989 })])?.id).toBe('tx-3');
+  });
+  it('parcela 1 é compra nova; outra conta, total diferente ou apagada não contam', () => {
+    expect(findExistingInstallment(parc(1), CARD, [tx({ installment_index: 1 })])).toBeNull();
+    expect(findExistingInstallment(parc(3), NU, [tx()])).toBeNull();
+    expect(findExistingInstallment(parc(3), CARD, [tx({ installment_count: 12 })])).toBeNull();
+    expect(findExistingInstallment(parc(3), CARD, [tx({ deleted_at: '2026-11-01T00:00:00Z' })])).toBeNull();
+  });
+  it('duas iguais: não escolhe sozinho', () => {
+    expect(findExistingInstallment(parc(3), CARD, [tx(), tx({ id: 'tx-x' })])).toBeNull();
   });
 });

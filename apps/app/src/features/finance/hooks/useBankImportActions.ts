@@ -83,6 +83,17 @@ export function useBankImportActions() {
           toast({ message: 'Não foi possível lançar todas. Nada foi alterado.' });
         }
       },
+      /** Já está lançado (parcela 2 de N em diante): só liga a movimentação ao lançamento existente. */
+      async linkExisting(imp: BankImport, transactionId: string, name: string) {
+        if (!repo) return;
+        try {
+          await repo.resolve(imp.id, 'launched', transactionId);
+          offerUndo(`${name} ligada ao lançamento existente`, () => repo.reopen(imp.id));
+        } catch (e) {
+          console.warn('Falha ao ligar a parcela', e);
+          toast({ message: 'Não foi possível ligar agora.' });
+        }
+      },
       /** "É esse": confirma o previsto com o valor e a data do banco e tira a movimentação da fila. */
       async confirmPlanned(imp: BankImport, item: PlannedItem) {
         if (!deps || !repo) return;

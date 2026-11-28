@@ -20,6 +20,11 @@ describe('mapPluggyTransaction', () => {
     expect(mapPluggyTransaction({ ...base, date: '2026-11-28T01:30:00.000Z' })?.date).toBe('2026-11-27');
   });
 
+  it('data sem hora (meia-noite UTC) fica no mesmo dia', () => {
+    expect(mapPluggyTransaction({ ...base, date: '2026-11-28T00:00:00.000Z' })?.date).toBe('2026-11-28');
+    expect(mapPluggyTransaction({ ...base, date: '2026-11-28T00:00:00Z' })?.date).toBe('2026-11-28');
+  });
+
   it('valor negativo vira absoluto; CREDIT vira entrada', () => {
     const d = mapPluggyTransaction({ ...base, description: 'PIX RECEBIDO', amount: -1200, type: 'CREDIT' });
     expect(d?.direction).toBe('credit');

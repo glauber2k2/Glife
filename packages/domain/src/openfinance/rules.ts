@@ -172,3 +172,30 @@ export function matchPlanned<T extends PlannedCandidate>(
 function closest<T extends PlannedCandidate>(items: readonly T[], date: IsoDate): T {
   return [...items].sort((a, b) => Math.abs(dayNumber(a.date) - dayNumber(date)) - Math.abs(dayNumber(b.date) - dayNumber(date)))[0]!;
 }
+
+/** O que se precisa de um lançamento para reconhecer uma parcela (o `Transaction` de finanças satisfaz). */
+export interface InstallmentRow {
+  id: string;
+  account_id: string;
+  installment_index: number | null;
+  installment_count: number | null;
+  amount_cents: number;
+  deleted_at: string | null;
+}
+
+/**
+ * Parcela 2 de N em diante: quem lançou a 1ª com N parcelas já tem as outras no cartão. Acha a parcela já lançada
+ * (mesma conta, mesmo número e total, valor com até 1 centavo de arredondamento) para não lançar de novo. Só com uma.
+ */
+export function findExistingInstallment<T extends InstallmentRow>(imp: BankImport, accountId: string, txs: readonly T[]): T | null {
+  if (!imp.installment_index || imp.installment_index < 2 || !imp.installment_count) return null;
+  const found = txs.filter(
+    (t) =>
+      t.deleted_at === null &&
+      t.account_id === accountId &&
+      t.installment_index === imp.installment_index &&
+      t.installment_count === imp.installment_count &&
+      Math.abs(t.amount_cents - imp.amount_cents) <= 1,
+  );
+  return found.length === 1 ? found[0]! : null;
+}

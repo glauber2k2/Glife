@@ -2,6 +2,8 @@ import type { PlannedItem } from '@glife/domain/finance';
 import { newBankAccountLink, newBankImport, type BankImport } from '@glife/domain/openfinance';
 import { describe, expect, it, vi } from 'vitest';
 
+import { autoInvoicePaymentId } from '@glife/domain/finance';
+
 import { bankNoticeFor, runAutoSettle, undoAutoPaid } from '../src/features/finance/hooks/bankAutoSettle';
 
 const U = '00000000-0000-4000-8000-000000000001';
@@ -35,7 +37,6 @@ function deps(over: Partial<Parameters<typeof runAutoSettle>[0]> = {}) {
     links: [link],
     planned: [] as PlannedItem[],
     invoices: [],
-    skip: new Set<string>(),
     settle: vi.fn(async (item: PlannedItem) => item.transactionId ?? item.key),
     payInvoice: vi.fn(async () => 'tx-invoice'),
     resolve: vi.fn(async () => undefined),
@@ -69,15 +70,15 @@ describe('pago automaticamente', () => {
     const i = imp({ amount_cents: 178110 });
     const d = deps({ pending: [i], invoices: [{ cardId: CARD, month: '2026-12', remaining: 178110, paymentAccountId: NU }] });
     const out = await runAutoSettle(d);
-    expect(d.payInvoice).toHaveBeenCalledWith({ cardId: CARD, month: '2026-12', cents: 178110, fromId: NU, date: '2026-11-28' });
+    expect(d.payInvoice).toHaveBeenCalledWith({ cardId: CARD, month: '2026-12', cents: 178110, fromId: NU, date: '2026-11-28', id: autoInvoicePaymentId(i.id) });
     expect(d.resolve).toHaveBeenCalledWith(i.id, 'auto_paid', 'tx-invoice');
     expect(out.paid[0]?.title).toBe('Fatura de dezembro');
   });
 
-  it('pula o que o usuário já desfez e conta não ligada', async () => {
-    const skipped = imp();
+  it('pula o que o usuário já desfez (em qualquer aparelho) e conta não ligada', async () => {
+    const skipped = imp({ auto_skip: true });
     const orphan = imp({ link_id: null });
-    const d = deps({ pending: [skipped, orphan], planned: [planned()], skip: new Set([skipped.id]) });
+    const d = deps({ pending: [skipped, orphan], planned: [planned()] });
     expect((await runAutoSettle(d)).paid).toEqual([]);
   });
 
@@ -93,14 +94,13 @@ describe('pago automaticamente', () => {
 });
 
 describe('desfazer o pago automaticamente', () => {
-  const mk = () => ({ remove: vi.fn(async () => undefined), toPlanned: vi.fn(async () => undefined), reopen: vi.fn(async () => undefined), addNoAuto: vi.fn(async () => undefined) });
+  const mk = () => ({ remove: vi.fn(async () => undefined), toPlanned: vi.fn(async () => undefined), reopen: vi.fn(async () => undefined) });
   it('ocorrência de recorrência: apaga a linha e volta a calculada', async () => {
     const d = mk();
     const i = imp({ status: 'auto_paid', transaction_id: 'tx' });
     await undoAutoPaid(d, i, { id: 'tx', recurrence_id: 'r', type: 'expense', invoice_month: null });
     expect(d.remove).toHaveBeenCalledWith('tx');
-    expect(d.reopen).toHaveBeenCalledWith(i.id);
-    expect(d.addNoAuto).toHaveBeenCalledWith(i.id);
+    expect(d.reopen).toHaveBeenCalledWith(i.id, { blockAuto: true });
   });
   it('pagamento de fatura criado pelo Glife: apaga', async () => {
     const d = mk();

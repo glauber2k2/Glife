@@ -29,12 +29,8 @@ describe('preferências do Open Finance (aparelho)', () => {
     expect(parseOpenFinancePrefs('lixo')).toEqual(DEFAULT_OPEN_FINANCE_PREFS);
   });
 
-  it('lista de "não pagar de novo" e último aviso', async () => {
+  it('último aviso', async () => {
     const s = createOpenFinancePrefsStore(memory());
-    await s.addNoAuto('a');
-    await s.addNoAuto('a');
-    await s.addNoAuto('b');
-    expect(await s.noAuto()).toEqual(['a', 'b']);
     await s.setLastNotified('2026-11-28T10:00:00.000Z');
     expect(await s.lastNotified()).toBe('2026-11-28T10:00:00.000Z');
   });
@@ -43,6 +39,6 @@ describe('preferências do Open Finance (aparelho)', () => {
     const s = createOpenFinancePrefsStore(memory(true));
     expect(await s.load()).toEqual(DEFAULT_OPEN_FINANCE_PREFS);
     await expect(s.save(DEFAULT_OPEN_FINANCE_PREFS)).resolves.toBeUndefined();
-    expect(await s.noAuto()).toEqual([]);
+    expect(await s.lastNotified()).toBeNull();
   });
 });
