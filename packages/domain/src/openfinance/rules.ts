@@ -1,8 +1,7 @@
 // Regras puras da fila do banco: sugerir categoria, pré-preencher o Novo lançamento e casar uma movimentação com
 // algo já previsto (para marcar como pago sozinho só quando não há dúvida).
 import type { IsoDate, Month } from '../finance/calendar.ts';
-import type { Category } from '../finance/model.ts';
-import type { PlannedItem } from '../finance/overview.ts';
+import type { Category, TxType } from '../finance/model.ts';
 import { friendlyName } from './merchant.ts';
 import type { BankAccountLink, BankImport, MerchantRule } from './model.ts';
 
@@ -120,16 +119,26 @@ export interface OpenInvoice {
   paymentAccountId: string | null;
 }
 
-export type PlannedMatch =
-  | { kind: 'auto'; item: PlannedItem }
+/** O que o casamento precisa de um previsto (o `PlannedItem` de finanças satisfaz). Estrutural de propósito: importar
+ *  `finance/overview.ts` puxaria as recorrências (e @noble/hashes) para as Edge Functions. */
+export interface PlannedCandidate {
+  type: TxType;
+  account_id: string;
+  to_account_id: string | null;
+  amount_cents: number;
+  date: IsoDate;
+}
+
+export type PlannedMatch<T extends PlannedCandidate = PlannedCandidate> =
+  | { kind: 'auto'; item: T }
   | { kind: 'invoice'; cardId: string; month: Month }
-  | { kind: 'suggest'; item: PlannedItem }
+  | { kind: 'suggest'; item: T }
   | { kind: 'none' };
 
 const dayNumber = (d: IsoDate) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 86_400_000;
 
 /** Sentido do previsto visto da conta ligada: sai dinheiro (débito) ou entra (crédito)? */
-function directionOf(item: PlannedItem, accountId: string): BankImport['direction'] | null {
+function directionOf(item: PlannedCandidate, accountId: string): BankImport['direction'] | null {
   if (item.type === 'expense') return item.account_id === accountId ? 'debit' : null;
   if (item.type === 'income') return item.account_id === accountId ? 'credit' : null;
   if (item.account_id === accountId) return 'debit';
@@ -137,12 +146,12 @@ function directionOf(item: PlannedItem, accountId: string): BankImport['directio
   return null;
 }
 
-export function matchPlanned(
+export function matchPlanned<T extends PlannedCandidate>(
   imp: BankImport,
   accountId: string,
-  planned: readonly PlannedItem[],
+  planned: readonly T[],
   invoices: readonly OpenInvoice[],
-): PlannedMatch {
+): PlannedMatch<T> {
   const near = planned.filter(
     (p) => directionOf(p, accountId) === imp.direction && Math.abs(dayNumber(p.date) - dayNumber(imp.date)) <= MATCH_WINDOW_DAYS,
   );
@@ -160,6 +169,6 @@ export function matchPlanned(
   return { kind: 'none' };
 }
 
-function closest(items: readonly PlannedItem[], date: IsoDate): PlannedItem {
+function closest<T extends PlannedCandidate>(items: readonly T[], date: IsoDate): T {
   return [...items].sort((a, b) => Math.abs(dayNumber(a.date) - dayNumber(date)) - Math.abs(dayNumber(b.date) - dayNumber(date)))[0]!;
 }

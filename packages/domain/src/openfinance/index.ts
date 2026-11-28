@@ -10,6 +10,7 @@ export {
   type CategorySource,
   type EntryPrefill,
   type OpenInvoice,
+  type PlannedCandidate,
   type PlannedMatch,
 } from './rules.ts';
 export {
