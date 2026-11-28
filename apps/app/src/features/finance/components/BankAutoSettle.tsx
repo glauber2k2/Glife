@@ -13,6 +13,7 @@ import { useOccurrences } from '../hooks/useFlows';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { bankNoticeFor, runAutoSettle } from '../hooks/bankAutoSettle';
 import { todayIso } from './format';
+import { enableBankBackgroundCheck } from '../data/bankBackgroundTask';
 
 export function BankAutoSettle({ notify }: { notify: ((n: ImmediateNotice) => Promise<void>) | null }) {
   const of = useOpenFinance();
@@ -24,6 +25,12 @@ export function BankAutoSettle({ notify }: { notify: ((n: ImmediateNotice) => Pr
   const busy = useRef(false);
   const tried = useRef(new Set<string>());
   const key = of?.pending.map((p) => p.id).join(',') ?? '';
+  const watchBank = !!of?.prefs.notify && !!of?.connections.some((c) => c.status !== 'disconnected');
+
+  // Conferência com o app fechado: só com banco conectado e avisos ligados.
+  useEffect(() => {
+    if (of?.loaded) void enableBankBackgroundCheck(watchBank);
+  }, [watchBank, of?.loaded]);
 
   useEffect(() => {
     if (!of || !of.loaded || !data || busy.current || !key) return;

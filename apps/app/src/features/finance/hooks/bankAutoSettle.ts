@@ -86,7 +86,12 @@ export async function undoAutoPaid(
 }
 
 /** Um aviso por lote: pagos sozinhos têm prioridade; senão, as movimentações novas na fila. */
-export function bankNoticeFor(input: { paid: readonly AutoPaid[]; fresh: readonly BankImport[]; bankName: string; money: (cents: number) => string }): ImmediateNotice | null {
+export function bankNoticeFor(input: {
+  paid: readonly AutoPaid[];
+  fresh: readonly Pick<BankImport, 'amount_cents' | 'direction' | 'description_raw'>[];
+  bankName: string;
+  money: (cents: number) => string;
+}): ImmediateNotice | null {
   const { paid, fresh, bankName, money } = input;
   if (paid.length === 1) {
     return { key: 'bank-paid', title: `Marcado como pago: ${paid[0]!.title}`, body: 'Igual ao previsto. Dá para desfazer em Para revisar.', url: '/financas/revisar' };
