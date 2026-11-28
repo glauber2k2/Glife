@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1 — 2026-11-28
+
+- Novo ativo refeito como no protótipo: tipo em chips com ícone primeiro; ação e FII pelo código da B3 com visto verde,
+  nome e preço de hoje; cripto pela moeda; "Registrar o primeiro aporte" com cotas e preço pago (ou valor aplicado)
+  e de qual conta o dinheiro saiu; detalhes opcionais no fim e botão "Adicionar ativo" fixo.
+- Busca de ativo mostra "Seus ativos" e "Mais buscados" ao tocar, antes de digitar.
+- Investimentos sem ativos mostra o ranking do mercado (toque para cadastrar já com o código).
+
 ## 0.12.0 — 2026-11-28
 
 - Open Finance pelo MeuPluggy (Ajustes → Open Finance): conectar o banco colando o código da conexão, ligar cada conta
