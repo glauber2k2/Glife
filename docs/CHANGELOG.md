@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 — 2026-11-28
+
+- Open Finance pelo MeuPluggy (Ajustes → Open Finance): conectar o banco colando o código da conexão, ligar cada conta
+  do banco a uma conta do Glife e escolher a partir de quando importar.
+- "Para revisar" em Finanças: as movimentações do banco chegam numa fila que não mexe no saldo até você confirmar.
+  Lançar abre o Novo lançamento já preenchido (valor, conta, data da compra, descrição e categoria sugerida), com
+  "Lembrar a categoria" para as próximas do mesmo lugar; "Lançar as N com sugestão" resolve de uma vez.
+- Pago automaticamente: previsto com valor exato (até 5 dias, um só compatível) e fatura fechada com o mesmo valor
+  viram pagos sozinhos, com Desfazer. Parcela 2 de N em diante é reconhecida como já lançada.
+- Avisos no celular: compra nova e pagos sozinhos, inclusive com o app fechado (conferência em segundo plano).
+
 ## 0.11.0 — 2026-11-28
 
 - Glife IA no centro: tocar no mascote abre a conversa; segurar fala e, ao soltar, a resposta volta resumida num
