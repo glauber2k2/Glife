@@ -63,3 +63,66 @@ describe('sessão de voz', () => {
     expect(mod.stop).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('voz no aparelho (Android)', () => {
+  const onDeviceModule = (installed: string[]) => {
+    const { mod, emit } = fakeModule();
+    const extra = {
+      supportsOnDeviceRecognition: () => true,
+      getSupportedLocales: vi.fn(async () => ({ locales: ['pt-BR', 'en-US'], installedLocales: installed })),
+      androidTriggerOfflineModelDownload: vi.fn(async () => ({ status: 'download_scheduled' })),
+    };
+    Object.assign(mod, extra);
+    return { mod: mod as typeof mod & typeof extra, emit };
+  };
+  const optionsOf = (start: { mock: { calls: unknown[][] } }, i = 0) => start.mock.calls[i]?.[0] as Record<string, unknown>;
+
+  it('com o pacote pt-BR instalado, reconhece no aparelho', async () => {
+    const { mod } = onDeviceModule(['pt-BR']);
+    const voice = createVoice(async () => mod, 50, async () => true);
+    await voice.start(() => {}, () => {});
+    expect(optionsOf(mod.start)).toMatchObject({ lang: 'pt-BR', requiresOnDeviceRecognition: true, androidRecognitionServicePackage: 'com.google.android.as' });
+    expect(mod.androidTriggerOfflineModelDownload).not.toHaveBeenCalled();
+  });
+
+  it('aceita o nome do idioma com sublinhado', async () => {
+    const { mod } = onDeviceModule(['pt_BR']);
+    const voice = createVoice(async () => mod, 50, async () => true);
+    await voice.start(() => {}, () => {});
+    expect(optionsOf(mod.start).requiresOnDeviceRecognition).toBe(true);
+  });
+
+  it('sem o pacote: usa o serviço online e pede o download uma vez só', async () => {
+    const { mod, emit } = onDeviceModule([]);
+    const voice = createVoice(async () => mod, 50, async () => true);
+    const a = await voice.start(() => {}, () => {});
+    expect(optionsOf(mod.start).requiresOnDeviceRecognition).toBeUndefined();
+    a.session!.cancel();
+    emit('end');
+    await voice.start(() => {}, () => {});
+    expect(mod.androidTriggerOfflineModelDownload).toHaveBeenCalledTimes(1);
+    expect(mod.androidTriggerOfflineModelDownload).toHaveBeenCalledWith({ locale: 'pt-BR' });
+  });
+
+  it('se o modo no aparelho falhar antes de começar, tenta online na mesma sessão', async () => {
+    const { mod, emit } = onDeviceModule(['pt-BR']);
+    mod.start.mockImplementationOnce(() => emit('error', { error: 'language-not-supported' }));
+    const fails: string[] = [];
+    const heard: string[] = [];
+    const voice = createVoice(async () => mod, 50, async () => true);
+    await voice.start((t) => heard.push(t), (m) => fails.push(m));
+    expect(mod.start).toHaveBeenCalledTimes(2);
+    expect(optionsOf(mod.start, 1).requiresOnDeviceRecognition).toBeUndefined();
+    emit('result', { isFinal: true, results: [{ transcript: 'oi' }] });
+    expect(heard).toEqual(['oi']);
+    expect(fails).toEqual([]);
+  });
+
+  it('fora do Android não consulta o modo no aparelho', async () => {
+    const { mod } = onDeviceModule(['pt-BR']);
+    const voice = createVoice(async () => mod, 50);
+    await voice.start(() => {}, () => {});
+    expect(mod.getSupportedLocales).not.toHaveBeenCalled();
+    expect(optionsOf(mod.start).requiresOnDeviceRecognition).toBeUndefined();
+  });
+});
