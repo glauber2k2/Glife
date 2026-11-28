@@ -3,9 +3,11 @@ import { accountFlows, type FinanceData, type FinanceRepositories } from '@glife
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { DEFAULT_CATEGORIES } from '../components/categories';
+import type { OpenFinanceClient } from '../data/edgeOpenFinanceClient';
 import { createLocalFinance } from '../data/localFinanceStore';
 import { createPriceBookLoader, type MarketClient } from '../data/marketData';
 import { createQuoteRefresher, type QuoteClient, type QuoteRefresher } from '../data/quoteRefresher';
+import { OpenFinanceProvider } from './OpenFinanceData';
 
 /** Todas as transações: o saldo real soma desde o início. */
 const ALL_TIME = { from: '0001-01-01', to: '9999-12-31' } as const;
@@ -26,7 +28,13 @@ interface FinanceState {
 const FinanceContext = createContext<FinanceState | null>(null);
 
 /** Composto na raiz: o banco local, o dono da sessão e a fonte de cotações. Sem sessão, não há repositório. */
-export function FinanceProvider({ db, userId, quotes, children }: { db: LocalDb; userId: string | null; quotes: QuoteClient & MarketClient; children: ReactNode }) {
+export function FinanceProvider({ db, userId, quotes, openFinance = null, children }: {
+  db: LocalDb;
+  userId: string | null;
+  quotes: QuoteClient & MarketClient;
+  openFinance?: OpenFinanceClient | null;
+  children: ReactNode;
+}) {
   const repos = useMemo(() => (userId ? createLocalFinance(db, userId) : null), [db, userId]);
   const quoteRefresher = useMemo(
     () => (repos ? createQuoteRefresher({ client: quotes, apply: (q) => repos.investments.applyQuotes(q) }) : null),
@@ -107,7 +115,13 @@ export function FinanceProvider({ db, userId, quotes, children }: { db: LocalDb;
     () => (repos && quoteRefresher ? { repos, data, refresh, quotes, quoteRefresher, priceBook } : null),
     [repos, data, refresh, quotes, quoteRefresher, priceBook],
   );
-  return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
+  return (
+    <FinanceContext.Provider value={value}>
+      <OpenFinanceProvider db={db} userId={userId} client={openFinance}>
+        {children}
+      </OpenFinanceProvider>
+    </FinanceContext.Provider>
+  );
 }
 
 export function useFinance(): FinanceState {

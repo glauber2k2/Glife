@@ -19,6 +19,7 @@ import { BibleProvider, bibleHref, bibleLocalTables, bibleTableLabels, bibleTabl
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
 import {
   FinanceProvider,
+  createEdgeOpenFinanceClient,
   createEdgeQuoteClient,
   financeTableLabels,
   financeTables,
@@ -62,6 +63,7 @@ const moneyVisibilityStore = createMoneyVisibilityStore(AsyncStorage);
 const authService = createSupabaseAuthService(getSupabase());
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
 const quoteClient = createEdgeQuoteClient(getSupabase());
+const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
 // Bloqueio local: senha do app (scrypt no armazenamento seguro) e biometria forte do aparelho.
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
@@ -157,7 +159,7 @@ function RootStack() {
     <SyncStatusProvider sync={localSync} labels={syncLabels}>
       <NotesProvider db={localSync.db} userId={userId}>
         <LinksProvider db={localSync.db} userId={userId}>
-          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient}>
+          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} openFinance={openFinanceClient}>
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage}>

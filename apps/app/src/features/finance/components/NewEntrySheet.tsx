@@ -14,15 +14,16 @@ import {
   type InstallmentAmountMode,
 } from '@glife/domain/finance';
 import { router } from 'expo-router';
-import { ArrowLeftRight, CreditCard, X } from 'lucide-react-native';
+import type { EntryPrefill } from '@glife/domain/openfinance';
+import { ArrowLeftRight, CreditCard, Landmark, Pencil, Sparkles, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
-import { Button, Chip, Icon, IconButton, Input, SegmentedControl, Sheet, Switch, Text, makeStyles, useTheme, useToast } from '@/shared/ui';
+import { Button, Chip, Icon, IconButton, Input, SegmentedControl, Sheet, Switch, Tag, Text, makeStyles, useTheme, useToast } from '@/shared/ui';
 
 import { useFinance } from '../hooks/FinanceData';
-import { useFinanceActions } from '../hooks/useFinanceActions';
+import { useFinanceActions, type CreatedEntry, type EntryForm as EntryFormValues } from '../hooks/useFinanceActions';
 import { InstallmentAmountChoice } from './InstallmentAmountChoice';
 import { accountIcon, categoryIcon } from './categories';
 import { MONTH_NAMES, dm, dmy, relativeDay, tinyInstallmentsHint, weekday } from './format';
@@ -40,6 +41,24 @@ const TYPES = [
 export interface NewEntryPreset {
   repeat?: boolean;
   planned?: boolean;
+  /** Veio da fila do banco: valores iniciais, selos "do banco"/"Editado", "Lembrar a categoria" e "Descartar". */
+  bank?: BankPreset;
+}
+
+export interface BankPreset {
+  prefill: EntryPrefill;
+  bankName: string;
+  /** Ex.: "Cartão Nubank · 27/11" */
+  sourceLabel: string;
+  /** Chamado depois de criar o lançamento; se lançar erro, o lançamento já foi desfeito por quem chamou. */
+  onSaved: (created: CreatedEntry, form: EntryFormValues, remember: boolean) => Promise<void>;
+  onDiscard: () => void;
+}
+
+const SOURCE_LABEL = { learned: 'Lembrado de compras anteriores', bank: 'Sugerida pelo banco' } as const;
+
+function AutoBadge({ edited, label }: { edited: boolean; label: string }) {
+  return <Tag label={edited ? 'Editado' : label} tone={edited ? 'neutral' : 'tonal'} icon={edited ? Pencil : Sparkles} />;
 }
 
 const monthLabel = (m: string) => MONTH_NAMES[Number(m.slice(5, 7)) - 1]!;
@@ -85,14 +104,22 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
   const cards = accounts.filter((a) => a.kind === 'credit_card');
   const categories = (data?.categories ?? []).filter((c) => !c.archived);
 
-  const [type, setType] = useState<TxType>('expense');
-  const [cents, setCents] = useState(0);
-  const [desc, setDesc] = useState('');
-  const [catId, setCatId] = useState<string | null>(() => categories.find((c) => c.kind === 'expense')?.id ?? null);
-  const [acctId, setAcctId] = useState<string | null>(() => banks[0]?.id ?? null);
+  const bank = preset?.bank;
+  const pf = bank?.prefill;
+  const [type, setType] = useState<TxType>(pf?.type ?? 'expense');
+  const [cents, setCents] = useState(pf?.cents ?? 0);
+  const [desc, setDesc] = useState(pf?.description ?? '');
+  const [catId, setCatId] = useState<string | null>(() => (pf ? pf.categoryId : (categories.find((c) => c.kind === 'expense')?.id ?? null)));
+  const [acctId, setAcctId] = useState<string | null>(() => pf?.accountId ?? banks[0]?.id ?? null);
   const [toId, setToId] = useState<string | null>(null);
-  const [parc, setParc] = useState(1);
-  const [amountMode, setAmountMode] = useState<InstallmentAmountMode>('total');
+  const [parc, setParc] = useState(pf?.installments ?? 1);
+  // O banco informa o valor de cada parcela.
+  const [amountMode, setAmountMode] = useState<InstallmentAmountMode>(pf && pf.installments > 1 ? 'installment' : 'total');
+  const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set());
+  const mark = (field: string) => {
+    if (bank) setEdited((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
+  };
+  const [remember, setRemember] = useState(true);
   const [planned, setPlanned] = useState(!!preset?.planned);
   const [repeat, setRepeat] = useState(!!preset?.repeat);
   const [freq, setFreq] = useState<Freq>('monthly');
@@ -102,7 +129,7 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
   const [chargeEdited, setChargeEdited] = useState(false);
   const [ends, setEnds] = useState<'never' | 'date'>('never');
   const [endDate, setEndDate] = useState<IsoDate>(`${Number(today.slice(0, 4)) + 1}${today.slice(4)}`);
-  const [date, setDateState] = useState<IsoDate>(today);
+  const [date, setDateState] = useState<IsoDate>(pf?.date ?? today);
   const setDate = (d: IsoDate) => {
     setDateState(d);
     if (!chargeEdited) setChargeDay(Number(d.slice(8, 10)));
@@ -164,7 +191,8 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
 
   const transferNote =
     target?.kind === 'credit_card' ? 'Pagamento de fatura: é transferência, não é gasto.' : 'Transferência não conta no orçamento.';
-  const canSave = cents > 0 && !!amount && !tiny && !!acctId && (type !== 'transfer' || !!toId) && (!monthly || chargeDay !== null) && !saving;
+  const canSave =
+    cents > 0 && !!amount && !tiny && !!acctId && (type !== 'transfer' || !!toId) && (!monthly || chargeDay !== null) && (!bank || type === 'transfer' || !!catId) && !saving;
   const saveLabel =
     firstPlanned || repeat ? 'Agendar' : type === 'expense' ? 'Salvar gasto' : type === 'income' ? 'Salvar receita' : 'Salvar transferência';
 
@@ -172,7 +200,7 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
     if (!canSave || !acctId || !amount) return;
     setSaving(true);
     try {
-      const created = await createEntry({
+      const form: EntryFormValues = {
         type,
         cents: amount.totalCents,
         description: desc,
@@ -189,7 +217,8 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
               endDate: ends === 'date' ? endDate : null,
             }
           : null,
-      });
+      };
+      const created = await createEntry(form);
       // Tudo ou nada: se as notas não se ligam, o lançamento recém-criado sai de novo.
       if (!repeat && linked.notes.length) {
         for (const id of created.txIds) {
@@ -198,6 +227,12 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
             throw e;
           });
         }
+      }
+      // Da fila do banco: quem abriu marca a importação (e mostra o aviso com Desfazer).
+      if (bank) {
+        await bank.onSaved(created, form, remember);
+        onClose();
+        return;
       }
       onClose();
       toast({
@@ -225,16 +260,47 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
         <Text variant="heading">Novo lançamento</Text>
         <IconButton icon={X} label="Fechar" variant="soft" onPress={onClose} />
       </View>
-      <SegmentedControl label="Tipo de lançamento" shape="block" options={TYPES} value={type} onChange={changeType} />
+      {bank && (
+        <View style={s.source}>
+          <Icon icon={Landmark} size={t.icon.small} color="textSecondary" />
+          <View style={s.flex}>
+            <Text variant="label">Veio do {bank.bankName}</Text>
+            <Text variant="mono" tone="tertiary" numberOfLines={1}>
+              {bank.prefill.raw}
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              {bank.sourceLabel}
+            </Text>
+          </View>
+        </View>
+      )}
+      <SegmentedControl
+        label="Tipo de lançamento"
+        shape="block"
+        options={TYPES}
+        value={type}
+        onChange={(v) => {
+          mark('type');
+          changeType(v);
+        }}
+      />
       {hasInstallments && <InstallmentAmountChoice value={amountMode} onChange={setAmountMode} />}
       <MoneyField
         large
         autoFocus
         label={hasInstallments ? amountMode === 'installment' ? 'Valor da parcela' : 'Valor total' : 'Valor'}
         cents={cents || null}
-        onChange={(c) => setCents(c ?? 0)}
+        onChange={(c) => {
+          mark('cents');
+          setCents(c ?? 0);
+        }}
         hint={amountSub.trim() || undefined}
       />
+      {bank && (
+        <View style={s.badgeRow}>
+          <AutoBadge edited={edited.has('cents')} label="Valor do banco" />
+        </View>
+      )}
 
       <ScrollView
         style={s.scroll}
@@ -242,9 +308,12 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text variant="label" tone="tertiary">
-          {type === 'transfer' ? 'De' : type === 'income' ? 'Conta' : 'Conta ou cartão'}
-        </Text>
+        <View style={s.labelRow}>
+          <Text variant="label" tone="tertiary">
+            {type === 'transfer' ? 'De' : type === 'income' ? 'Conta' : 'Conta ou cartão'}
+          </Text>
+          {bank && pf?.accountId && <AutoBadge edited={edited.has('acct')} label="Do banco" />}
+        </View>
         <View style={s.chips}>
           {sources.map((a) => (
             <Chip
@@ -254,6 +323,7 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
               icon={accountIcon(a.kind)}
               selected={acctId === a.id}
               onPress={() => {
+                mark('acct');
                 setAcctId(a.id);
                 if (a.kind !== 'credit_card') setParc(1);
                 if (toId === a.id) setToId(null);
@@ -311,9 +381,19 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
 
         {type !== 'transfer' && (
           <>
-            <Text variant="label" tone="tertiary">
-              Categoria
-            </Text>
+            <View style={s.labelRow}>
+              <Text variant="label" tone="tertiary">
+                Categoria
+              </Text>
+              {bank &&
+                (pf?.categorySource && !edited.has('cat') ? (
+                  <AutoBadge edited={false} label={SOURCE_LABEL[pf.categorySource]} />
+                ) : !catId ? (
+                  <Tag label="Escolha uma" tone="warning" />
+                ) : edited.has('cat') ? (
+                  <AutoBadge edited label="" />
+                ) : null)}
+            </View>
             {catsForType.length === 0 && (
               <NoCategoriesNote
                 kind={type === 'income' ? 'income' : 'expense'}
@@ -331,28 +411,53 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
                   label={c.name}
                   icon={categoryIcon(c.icon)}
                   selected={catId === c.id}
-                  onPress={() => setCatId(c.id)}
+                  onPress={() => {
+                    mark('cat');
+                    setCatId(c.id);
+                  }}
                 />
               ))}
             </View>
           </>
         )}
 
-        <Input label="Descrição" value={desc} onChangeText={setDesc} placeholder="Ex.: Mercado" maxLength={200} />
+        <Input
+          label="Descrição"
+          value={desc}
+          onChangeText={(v) => {
+            mark('desc');
+            setDesc(v);
+          }}
+          placeholder="Ex.: Mercado"
+          maxLength={200}
+          hint={bank ? `No banco: ${bank.prefill.raw}` : undefined}
+        />
         {!repeat && <LinkedNotesField state={linked} />}
 
         <DateRow
           label={monthly ? 'A partir de' : 'Data'}
           date={date}
-          hint={relativeDay(date, today)}
-          onChange={setDate}
+          hint={bank && !edited.has('date') ? `Dia da compra · ${relativeDay(date, today)}` : relativeDay(date, today)}
+          onChange={(d) => {
+            mark('date');
+            setDate(d);
+          }}
         />
-        <SwitchRow
-          title="É previsto"
-          sub="Fica agendado e só muda o saldo quando confirmado."
-          control={<Switch label="É previsto" value={planned} onChange={setPlanned} />}
-        />
-        <SwitchRow title="Repetir" sub={repSub} control={<Switch label="Repetir" value={repeat} onChange={setRepeat} />} />
+        {bank && type !== 'transfer' && (
+          <SwitchRow
+            title="Lembrar a categoria"
+            sub="As próximas deste lugar já vêm assim"
+            control={<Switch label="Lembrar a categoria" value={remember} onChange={setRemember} />}
+          />
+        )}
+        {!bank && (
+          <SwitchRow
+            title="É previsto"
+            sub="Fica agendado e só muda o saldo quando confirmado."
+            control={<Switch label="É previsto" value={planned} onChange={setPlanned} />}
+          />
+        )}
+        {!bank && <SwitchRow title="Repetir" sub={repSub} control={<Switch label="Repetir" value={repeat} onChange={setRepeat} />} />}
         {repeat && (
           <View style={s.repeat}>
             <View style={s.chips}>
@@ -408,7 +513,18 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
         )}
       </ScrollView>
 
-      <Button label={saveLabel} fullWidth haptic disabled={!canSave} loading={saving} onPress={save} />
+      {bank ? (
+        <View style={s.footer}>
+          <View style={s.flex}>
+            <Button label="Descartar" variant="neutral" fullWidth disabled={saving} onPress={bank.onDiscard} />
+          </View>
+          <View style={s.flex}>
+            <Button label="Salvar lançamento" fullWidth haptic disabled={!canSave} loading={saving} onPress={save} />
+          </View>
+        </View>
+      ) : (
+        <Button label={saveLabel} fullWidth haptic disabled={!canSave} loading={saving} onPress={save} />
+      )}
     </View>
   );
 }
@@ -437,6 +553,17 @@ const useStyles = makeStyles((t) => ({
   parcs: { gap: t.space[1.5] },
   note: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
   flex: { flex: 1 },
+  source: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.space[3],
+    padding: t.space[3],
+    borderRadius: t.radius.field,
+    backgroundColor: t.colors.soft,
+  },
+  badgeRow: { flexDirection: 'row', justifyContent: 'center', marginTop: -t.space[2] },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2], flexWrap: 'wrap' },
+  footer: { flexDirection: 'row', gap: t.space[2] + t.space[0.5] },
   repeat: { gap: t.space[3] },
   inline: {
     flexDirection: 'row',
