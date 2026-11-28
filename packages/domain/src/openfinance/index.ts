@@ -1,6 +1,18 @@
 export * from './model.ts';
 export { friendlyName, merchantKey } from './merchant.ts';
 export {
+  MATCH_WINDOW_DAYS,
+  PLUGGY_CATEGORY_HINTS,
+  SUGGEST_TOLERANCE,
+  matchPlanned,
+  prefillFromImport,
+  suggestCategory,
+  type CategorySource,
+  type EntryPrefill,
+  type OpenInvoice,
+  type PlannedMatch,
+} from './rules.ts';
+export {
   mapPluggyAccount,
   mapPluggyTransaction,
   pluggyAccountSchema,
