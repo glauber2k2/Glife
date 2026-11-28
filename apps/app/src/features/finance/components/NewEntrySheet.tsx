@@ -53,6 +53,8 @@ export interface BankPreset {
   /** Chamado depois de criar o lançamento; se lançar erro, o lançamento já foi desfeito por quem chamou. */
   onSaved: (created: CreatedEntry, form: EntryFormValues, remember: boolean) => Promise<void>;
   onDiscard: () => void;
+  /** "Lembrar a categoria" começa ligado? (preferência do aparelho) */
+  rememberDefault?: boolean;
 }
 
 const SOURCE_LABEL = { learned: 'Lembrado de compras anteriores', bank: 'Sugerida pelo banco' } as const;
@@ -119,7 +121,7 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
   const mark = (field: string) => {
     if (bank) setEdited((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
   };
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(bank?.rememberDefault ?? true);
   const [planned, setPlanned] = useState(!!preset?.planned);
   const [repeat, setRepeat] = useState(!!preset?.repeat);
   const [freq, setFreq] = useState<Freq>('monthly');

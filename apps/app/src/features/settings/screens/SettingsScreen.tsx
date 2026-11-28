@@ -49,8 +49,8 @@ const SYNC_ROW = {
   sessao: { icon: KeyRound, meta: 'Entre de novo para sincronizar' },
 } as const;
 
-/** `account` e `security`: compostas na rota (Ajustes não conhece as features de autenticação e bloqueio). */
-export function SettingsScreen({ account, security }: { account?: ReactNode; security?: ReactNode } = {}) {
+/** `account`, `security` e `openFinance`: compostas na rota (Ajustes não conhece as features de autenticação, bloqueio e finanças). */
+export function SettingsScreen({ account, security, openFinance }: { account?: ReactNode; security?: ReactNode; openFinance?: ReactNode } = {}) {
   const s = useStyles();
   const t = useTheme();
   const { preference, setPreference } = useThemePreference();
@@ -92,6 +92,7 @@ export function SettingsScreen({ account, security }: { account?: ReactNode; sec
 
         <Section title="Dados">
           <ListGroup>
+            {openFinance}
             <NavRow icon={sync.icon} label="Sincronização" meta={sync.meta} onPress={() => router.push('/ajustes/sincronizacao')} />
             <NavRow icon={Trash2} label="Lixeira" meta="Notas apagadas, para restaurar" onPress={() => router.push('/lixeira')} />
           </ListGroup>

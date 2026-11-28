@@ -215,6 +215,7 @@ export function BankReviewScreen() {
                   prefill: open.prefill,
                   bankName,
                   sourceLabel: sourceOf(bankName, open.link, open.imp.date),
+                  rememberDefault: of.prefs.learn,
                   onSaved: (created, form, remember) => actions.launch(open.imp, created, form, remember),
                   onDiscard: () => {
                     const r = open;

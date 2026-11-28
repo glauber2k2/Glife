@@ -15,6 +15,9 @@ export { openFinanceTableLabels, openFinanceTables } from './data/openFinanceSch
 export { createLocalOpenFinance } from './data/localOpenFinance';
 export { createEdgeOpenFinanceClient, type OpenFinanceClient } from './data/edgeOpenFinanceClient';
 export { useOpenFinance } from './hooks/OpenFinanceData';
+export { createOpenFinancePrefsStore } from './data/openFinancePrefs';
+export { OpenFinanceSettingsScreen } from './screens/OpenFinanceSettingsScreen';
+export { OpenFinanceSettingsRow } from './components/OpenFinanceSettingsRow';
 export { BankReviewScreen } from './screens/BankReviewScreen';
 export { BankReviewBlock, TodayBankReviewBlock } from './components/BankReviewBlock';
 export { createLocalFinance } from './data/localFinanceStore';

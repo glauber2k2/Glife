@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { DEFAULT_CATEGORIES } from '../components/categories';
 import type { OpenFinanceClient } from '../data/edgeOpenFinanceClient';
+import type { OpenFinancePrefsStore } from '../data/openFinancePrefs';
 import { createLocalFinance } from '../data/localFinanceStore';
 import { createPriceBookLoader, type MarketClient } from '../data/marketData';
 import { createQuoteRefresher, type QuoteClient, type QuoteRefresher } from '../data/quoteRefresher';
@@ -28,11 +29,12 @@ interface FinanceState {
 const FinanceContext = createContext<FinanceState | null>(null);
 
 /** Composto na raiz: o banco local, o dono da sessão e a fonte de cotações. Sem sessão, não há repositório. */
-export function FinanceProvider({ db, userId, quotes, openFinance = null, children }: {
+export function FinanceProvider({ db, userId, quotes, openFinance = null, openFinancePrefs = null, children }: {
   db: LocalDb;
   userId: string | null;
   quotes: QuoteClient & MarketClient;
   openFinance?: OpenFinanceClient | null;
+  openFinancePrefs?: OpenFinancePrefsStore | null;
   children: ReactNode;
 }) {
   const repos = useMemo(() => (userId ? createLocalFinance(db, userId) : null), [db, userId]);
@@ -117,7 +119,7 @@ export function FinanceProvider({ db, userId, quotes, openFinance = null, childr
   );
   return (
     <FinanceContext.Provider value={value}>
-      <OpenFinanceProvider db={db} userId={userId} client={openFinance}>
+      <OpenFinanceProvider db={db} userId={userId} client={openFinance} prefsStore={openFinancePrefs}>
         {children}
       </OpenFinanceProvider>
     </FinanceContext.Provider>
