@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEFAULT_CATEGORIES } from '../components/categories';
 import type { OpenFinanceClient } from '../data/edgeOpenFinanceClient';
 import type { OpenFinancePrefsStore } from '../data/openFinancePrefs';
+import type { ImmediateNotice } from '@/shared/lib/notices/types';
+import { BankAutoSettle } from '../components/BankAutoSettle';
 import { createLocalFinance } from '../data/localFinanceStore';
 import { createPriceBookLoader, type MarketClient } from '../data/marketData';
 import { createQuoteRefresher, type QuoteClient, type QuoteRefresher } from '../data/quoteRefresher';
@@ -29,12 +31,14 @@ interface FinanceState {
 const FinanceContext = createContext<FinanceState | null>(null);
 
 /** Composto na raiz: o banco local, o dono da sessão e a fonte de cotações. Sem sessão, não há repositório. */
-export function FinanceProvider({ db, userId, quotes, openFinance = null, openFinancePrefs = null, children }: {
+export function FinanceProvider({ db, userId, quotes, openFinance = null, openFinancePrefs = null, notify = null, children }: {
   db: LocalDb;
   userId: string | null;
   quotes: QuoteClient & MarketClient;
   openFinance?: OpenFinanceClient | null;
   openFinancePrefs?: OpenFinancePrefsStore | null;
+  /** aviso imediato no aparelho (pagos sozinhos e fila nova do banco) */
+  notify?: ((n: ImmediateNotice) => Promise<void>) | null;
   children: ReactNode;
 }) {
   const repos = useMemo(() => (userId ? createLocalFinance(db, userId) : null), [db, userId]);
@@ -120,6 +124,7 @@ export function FinanceProvider({ db, userId, quotes, openFinance = null, openFi
   return (
     <FinanceContext.Provider value={value}>
       <OpenFinanceProvider db={db} userId={userId} client={openFinance} prefsStore={openFinancePrefs}>
+        {repos && quoteRefresher ? <BankAutoSettle notify={notify} /> : null}
         {children}
       </OpenFinanceProvider>
     </FinanceContext.Provider>

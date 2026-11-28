@@ -17,6 +17,7 @@ import { useOccurrences } from '../hooks/useFlows';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { useOpenFinance } from '../hooks/OpenFinanceData';
 import { formFromPrefill, useBankImportActions } from '../hooks/useBankImportActions';
+import { undoAutoPaid } from '../hooks/bankAutoSettle';
 
 interface Row {
   imp: BankImport;
@@ -36,7 +37,7 @@ export function BankReviewScreen() {
   const toast = useToast();
   const { signed, money } = useMoneyFormat();
   const of = useOpenFinance();
-  const { data } = useFinance();
+  const { data, repos } = useFinance();
   const occurrences = useOccurrences(addDays(today, 10));
   const actions = useBankImportActions();
   const [open, setOpen] = useState<Row | null>(null);
@@ -71,6 +72,28 @@ export function BankReviewScreen() {
   const byDay = new Map<IsoDate, Row[]>();
   for (const r of queue) byDay.set(r.imp.date, [...(byDay.get(r.imp.date) ?? []), r]);
   const dayTitle = (d: IsoDate) => relativeDay(d, today) ?? dm(d);
+
+  const undoAuto = async (imp: BankImport) => {
+    const tx = data.transactions.find((x) => x.id === imp.transaction_id) ?? null;
+    try {
+      await undoAutoPaid(
+        {
+          remove: (id) => repos.transactions.remove(id),
+          toPlanned: async (id) => {
+            await repos.transactions.update(id, { status: 'planned' });
+          },
+          reopen: (id) => of.repo.reopen(id),
+          addNoAuto: (id) => of.prefsStore?.addNoAuto(id) ?? Promise.resolve(),
+        },
+        imp,
+        tx,
+      );
+      toast({ message: 'Voltou para revisar. Não pago mais esta sozinho.' });
+    } catch (e) {
+      console.warn('Falha ao desfazer o pago automaticamente', e);
+      toast({ message: 'Não foi possível desfazer agora.' });
+    }
+  };
 
   const quick = (r: Row) => {
     if (!r.prefill.categoryId || !r.accountId) {
@@ -197,6 +220,29 @@ export function BankReviewScreen() {
             })}
           </Block>
         ))}
+        {of.recentAuto.length > 0 && (
+          <Block>
+            <BlockHeader title="Pagos automaticamente · 7 dias" />
+            {of.recentAuto.map((imp, i) => {
+              const tx = data.transactions.find((x) => x.id === imp.transaction_id);
+              const link = of.links.find((l) => l.id === imp.link_id) ?? null;
+              return (
+                <MoneyRow
+                  key={imp.id}
+                  divider={i > 0}
+                  leading={<Disc icon={Check} hue={categoryHue(data.categories.find((c) => c.id === tx?.category_id)?.color)} />}
+                  title={tx?.description || 'Previsto'}
+                  meta={`${sourceOf(bankName, link, imp.date)} · igual ao previsto`}
+                  amount={signed(imp.direction === 'debit' ? -imp.amount_cents : imp.amount_cents)}
+                  trailing={<Button label="Desfazer" size="sm" variant="ghost" onPress={() => void undoAuto(imp)} />}
+                />
+              );
+            })}
+            <Text variant="caption" tone="tertiary">
+              Marco como pago só quando o valor é exatamente o previsto e existe um único previsto compatível na mesma conta.
+            </Text>
+          </Block>
+        )}
         {rows.length > 0 && (
           <Text variant="caption" tone="tertiary" style={s.footnote}>
             Pagamento da fatura e transferência entre suas contas: descarte, ou deixe o Glife reconhecer quando houver previsto.

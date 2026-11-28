@@ -147,3 +147,28 @@ describe('agendador nativo: botões do aviso com o app fechado', () => {
     expect(opened).not.toHaveBeenCalled();
   });
 });
+
+describe('agendador nativo: aviso imediato', () => {
+  it('mostra na hora, com a rota segura nos dados e sem botões', async () => {
+    const scheduler = createNoticeScheduler();
+    await scheduler.showNow({ key: 'bank-review', title: '3 movimentações do Nubank para revisar', body: 'Uber e mais 2', url: '/financas/revisar' });
+    expect(os.schedule).toHaveBeenCalledWith(expect.objectContaining({
+      identifier: 'bank-review',
+      trigger: null,
+      content: expect.objectContaining({ title: '3 movimentações do Nubank para revisar', data: { glife: true, url: '/financas/revisar' } }),
+    }));
+  });
+
+  it('rota fora da lista segura não vira aviso', async () => {
+    const scheduler = createNoticeScheduler();
+    await scheduler.showNow({ key: 'x', title: 'x', body: '', url: 'https://exemplo.com' });
+    expect(os.schedule).not.toHaveBeenCalled();
+  });
+
+  it('sem permissão não mostra', async () => {
+    os.permission = false;
+    const scheduler = createNoticeScheduler();
+    await scheduler.showNow({ key: 'bank-review', title: 't', body: '', url: '/financas/revisar' });
+    expect(os.schedule).not.toHaveBeenCalled();
+  });
+});

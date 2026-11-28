@@ -161,7 +161,7 @@ function RootStack() {
     <SyncStatusProvider sync={localSync} labels={syncLabels}>
       <NotesProvider db={localSync.db} userId={userId}>
         <LinksProvider db={localSync.db} userId={userId}>
-          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs}>
+          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage}>
