@@ -29,7 +29,8 @@ versículo; pergunta do ativo cortada em 2 mil caracteres.
 Protótipo aprovado em 28/11 (`docs/prototipos/glife-ia-central/`); spec `docs/superpowers/specs/2026-11-28-glife-ia-central-design.md`.
 Código, lint, typecheck, testes e build web ok. **Não conferido em tela** (o app exige login com MFA): precisa de APK novo.
 
-- [ ] Gerar e instalar APK novo (lib nativa de voz já existia; não precisa `prebuild --clean`).
+- [ ] **Instalar o APK 0.11.0** (gerado em 28/11: `Desktop/Glauber/Glife-0.11.0.apk`, 57 MB; `.zip` de 24 MB para
+  mandar pelo chat). Cobre também tudo do 0.10.0 acima. Sem migrações novas.
 - [ ] Conferir no S23 Ultra e no Tab S10 FE (claro/escuro):
   - Mascote no centro, um pouco acima da barra, olha para os lados e solta um brilho a cada 5 s.
   - Toque abre a conversa. Segurar: botão vira círculo com ondas, balão com a transcrição; soltar envia sem sair da
