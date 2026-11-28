@@ -22,6 +22,8 @@ import {
   createEdgeQuoteClient,
   financeTableLabels,
   financeTables,
+  openFinanceTableLabels,
+  openFinanceTables,
   useFinanceTaggedSource,
   useFinanceTargetSources,
 } from '@/features/finance';
@@ -64,9 +66,9 @@ const quoteClient = createEdgeQuoteClient(getSupabase());
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables }, [notesSearchIndex]);
+const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables }, [notesSearchIndex]);
 /** Nome de cada tabela (fila de envio e contagens de Ajustes › Sincronização), entregue por cada módulo. */
-const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels };
+const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels };
 /** Avisos locais do aparelho (agenda e dieta); no web não faz nada. */
 const noticeScheduler = createNoticeScheduler();
 /** "Visto até" da central de notificações (preferência do aparelho). */

@@ -22,3 +22,4 @@ export {
   type PluggyAccountInfo,
   type PluggyTransaction,
 } from './pluggy.ts';
+export type { OpenFinanceRepository, ResolvedStatus } from './repository.ts';

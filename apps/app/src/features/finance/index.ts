@@ -11,6 +11,8 @@ export { ShoppingListScreen } from './screens/ShoppingListScreen';
 export { ShoppingListsScreen } from './screens/ShoppingListsScreen';
 export { FinanceProvider } from './hooks/FinanceData';
 export { financeTableLabels, financeTables } from './data/schema';
+export { openFinanceTableLabels, openFinanceTables } from './data/openFinanceSchema';
+export { createLocalOpenFinance } from './data/localOpenFinance';
 export { createLocalFinance } from './data/localFinanceStore';
 export { createEdgeQuoteClient } from './data/edgeQuoteClient';
 export type { QuoteClient } from './data/quoteRefresher';
