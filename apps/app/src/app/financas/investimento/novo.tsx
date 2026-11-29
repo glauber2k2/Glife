@@ -1,1 +1,1 @@
-export { AssetFormScreen as default } from '@/features/finance';
+export { AssetWizardScreen as default } from '@/features/finance';

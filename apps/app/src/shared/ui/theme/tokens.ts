@@ -233,6 +233,9 @@ export const planHues = [350, 25, 130, 205, 260, 305] as const;
 /** Matiz dos blocos de ícone de estado do sistema (sincronização): em dia (verde) e atenção (âmbar). */
 export const statusHue = { ok: 150, attention: 45 } as const;
 
+/** Matiz do bloco de ícone de cada tipo de investimento (assistente "Novo ativo"; mesma fórmula oklch dos módulos). */
+export const assetHue = { treasury: 205, fixed_income: 160, stocks: 260, reits: 305, crypto: 55, funds: 130, savings: 180, other: 240 } as const;
+
 export const moduleTone = {
   light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 } },
   dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 } },
@@ -536,6 +539,14 @@ export const size = {
   /** ponto de não lido / sino */
   badge: 8,
   dot: 8,
+  /** assistentes em etapas: contorno da opção escolhida (reservado também sem seleção), coluna do rótulo na revisão */
+  selectedRing: 2,
+  reviewLabel: 112,
+  /** confirmação do assistente: área das ondas, selo do visto e alcance dos confetes */
+  burst: 136,
+  burstBadge: 76,
+  burstCheck: 38,
+  burstReach: 60,
 } as const;
 
 /** Campo com rótulo flutuante (52 px, cantos de 16). Foco: anel de 2 px cobalto + halo tonal de 6 px. */
@@ -605,6 +616,8 @@ export const motion = {
   reduced: 160,
   /** a entrada da etapa seguinte começa depois da saída */
   stepDelay: 90,
+  /** confirmação do assistente: ondas se abrem e somem */
+  burst: 1100,
   /** senha errada: um tremor só */
   shake: 320,
   /** etiqueta do toque nos gráficos some depois de soltar */

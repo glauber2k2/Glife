@@ -1,0 +1,587 @@
+// Investimentos: "Novo ativo" guiado (protótipo docs/prototipos/telas-guiadas/s-investimentos.js, tela cadastro-ativo).
+// Uma decisão por etapa: Tipo → Ativo (busca na B3/cripto ou nome, nos manuais) → Quanto você tem ("Estou comprando
+// agora" sai de uma conta; "Já tenho" só entra na carteira) → Revisar → Pronto. Voltar (cabeçalho ou Android) volta uma
+// etapa sem perder o que foi digitado. Vindo do mercado (?symbol=&type=&name=) começa em "Quanto"; ?kind= começa no Ativo.
+import {
+  ASSET_INSTITUTION_MAX,
+  ASSET_KINDS,
+  ASSET_NAME_MAX,
+  ASSET_NOTES_MAX,
+  QTY_SCALE,
+  accountBalance,
+  quoteSourceOf,
+  type Account,
+  type AssetKind,
+  type InvestmentAsset,
+} from '@glife/domain/finance';
+import type { MarketItem } from '@glife/domain/quotes';
+import { useLocalSearchParams } from 'expo-router';
+import { AlertTriangle, Check, CircleCheck, Info, Radio as RadioIcon, Repeat, ShieldCheck, Sparkles, Wallet } from 'lucide-react-native';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+
+import { LinkedNotesField, useLinkedNotes } from '@/features/links';
+import { goBackOr } from '@/shared/navigation/backNavigation';
+import { AIInsight, Button, Card, Chip, Icon, Input, ModuleIcon, Reveal, SegmentedControl, Text, assetHue, makeStyles, useTheme, useToast } from '@/shared/ui';
+
+import { KIND_ICONS } from '../components/assetKindIcons';
+import {
+  ASSET_STEPS,
+  KIND_INFO,
+  KIND_ORDER,
+  balanceAfter,
+  emptyDraft,
+  firstMovement,
+  isAuto,
+  missingMessage,
+  stepReady,
+  totalCents,
+  type AssetDraft,
+  type AssetMode,
+  type AssetStep,
+} from '../components/assetWizard';
+import { accountIcon } from '../components/categories';
+import { dm, todayIso } from '../components/format';
+import { parseQuantity, quantityText } from '../components/investmentFormat';
+import { SymbolSearchField } from '../components/SymbolSearchField';
+import { initialSuggestions, kindForMarketType, typedSymbol, typesForKind } from '../components/symbolSearch';
+import { MoneyField, useCountUp } from '../components/ui';
+import { OptionCard, QuoteBadge, ReviewList, SuccessBurst, WizardShell, WizardTip, WizardTitle, useWizard } from '../components/wizard';
+import { useFinance } from '../hooks/FinanceData';
+import { useInvestments } from '../hooks/useInvestments';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
+
+const PANEL = '/financas/investimentos';
+const NEXT: Partial<Record<AssetStep, AssetStep>> = { kind: 'asset', asset: 'amount', amount: 'review' };
+const PREV: Partial<Record<AssetStep, AssetStep>> = { asset: 'kind', amount: 'asset', review: 'amount' };
+const SOURCE_NAME = { brapi: 'B3 (via brapi)', coingecko: 'CoinGecko' } as const;
+const MODES = [
+  { value: 'buying', label: 'Estou comprando agora' },
+  { value: 'holding', label: 'Já tenho' },
+] as const;
+
+export function AssetWizardScreen() {
+  const params = useLocalSearchParams<{ symbol?: string; type?: string; name?: string; kind?: string }>();
+  const snap = useInvestments();
+  // "Adicionar outro" recomeça do zero (estado, notas vinculadas e etapa), sem o ativo vindo do mercado.
+  const [run, setRun] = useState(0);
+  const mine = (snap?.assets ?? []).filter((a) => a.deleted_at === null);
+  const start = run === 0 ? startFromParams(params) : { draft: emptyDraft(), step: 'kind' as const };
+  return <AssetWizard key={run} start={start} mine={mine} onRestart={() => setRun((n) => n + 1)} />;
+}
+
+function startFromParams(p: { symbol?: string; type?: string; name?: string; kind?: string }): { draft: AssetDraft; step: AssetStep } {
+  const draft = emptyDraft();
+  if (p.symbol && (p.type === 'stock' || p.type === 'reit' || p.type === 'crypto')) {
+    const name = (p.name ?? '').slice(0, ASSET_NAME_MAX);
+    return { draft: { ...draft, kind: kindForMarketType(p.type), symbol: p.symbol, pickedName: name || p.symbol.toUpperCase(), name }, step: 'amount' };
+  }
+  const kind = ASSET_KINDS.find((k) => k === p.kind);
+  if (kind) return { draft: { ...draft, kind }, step: 'asset' };
+  return { draft, step: 'kind' };
+}
+
+function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; step: AssetStep }; mine: readonly InvestmentAsset[]; onRestart: () => void }) {
+  const s = useStyles();
+  const toast = useToast();
+  const today = todayIso();
+  const { repos, data } = useFinance();
+  const { step, direction, go, back } = useWizard<AssetStep>(start.step);
+  const [draft, setDraft] = useState<AssetDraft>(start.draft);
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const linked = useLinkedNotes('asset', undefined);
+
+  const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && !a.archived);
+  // Sem conta para tirar o dinheiro, o aporte só pode entrar como "Já tenho".
+  const noBanks = data !== null && banks.length === 0;
+  const d: AssetDraft = noBanks ? { ...draft, mode: 'holding' } : draft;
+  const set = (patch: Partial<AssetDraft>) => setDraft((cur) => ({ ...cur, ...patch }));
+  const balanceOf = (id: string | null) => {
+    const a = id && data ? banks.find((b) => b.id === id) : undefined;
+    return a && data ? { name: a.name, cents: accountBalance(a, data.transactions, data.flows) } : null;
+  };
+
+  const auto = isAuto(d.kind);
+  const finalName = (d.name.trim() || d.symbol.toUpperCase()).slice(0, ASSET_NAME_MAX);
+  const leave = () => goBackOr(PANEL);
+  const onBack = () => {
+    const prev = PREV[step];
+    if (prev) back(prev);
+    else leave();
+  };
+  const next = () => {
+    const to = NEXT[step];
+    if (!to) return;
+    if (!stepReady(step, d)) toast({ message: missingMessage(step, d) });
+    else go(to);
+  };
+
+  const save = async () => {
+    if (busy.current || !d.kind) return;
+    busy.current = true;
+    setSaving(true);
+    const fields = { name: finalName, kind: d.kind, institution: d.institution.trim(), notes: notes.trim(), quote_symbol: auto ? d.symbol : null };
+    try {
+      const created = await repos.investments.createAsset(fields, firstMovement(d, today));
+      // Tudo ou nada: se as notas vinculadas não gravam, o ativo (e o aporte) saem junto.
+      await linked.apply(created.id).catch(async (e: unknown) => {
+        await repos.investments.removeAsset(created.id).catch(() => undefined);
+        throw e;
+      });
+      go('done');
+    } catch (e) {
+      console.warn('Falha ao salvar o ativo', e);
+      toast({ message: 'Não foi possível salvar: confira o código, as cotas, o preço e a conta.' });
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  };
+
+  const index = ASSET_STEPS.indexOf(step);
+  const footer =
+    step === 'done' ? (
+      <View style={s.footerRow}>
+        <Button label="Adicionar outro" variant="secondary" grow onPress={onRestart} />
+        <Button label="Ver meu painel" grow onPress={leave} />
+      </View>
+    ) : step === 'review' ? (
+      <Button label="Adicionar à carteira" icon={Check} fullWidth haptic loading={saving} onPress={() => void save()} />
+    ) : (
+      // Apagado até a etapa estar completa; tocar mesmo assim diz o que falta.
+      <View style={!stepReady(step, d) && s.waiting}>
+        <Button label={step === 'amount' ? 'Revisar' : 'Continuar'} fullWidth onPress={next} />
+      </View>
+    );
+
+  return (
+    <WizardShell
+      title="Novo ativo"
+      total={step === 'done' ? 0 : ASSET_STEPS.length}
+      current={index + 1}
+      stepKey={step}
+      direction={direction}
+      onBack={onBack}
+      closeIcon={step === 'kind' || step === 'done'}
+      footer={footer}
+    >
+      {step === 'kind' && <KindStep d={d} set={set} />}
+      {step === 'asset' && <AssetStepView d={d} set={set} mine={mine} />}
+      {step === 'amount' && <AmountStep d={d} set={set} banks={banks} noBanks={noBanks} balanceOf={balanceOf} />}
+      {step === 'review' && (
+        <ReviewStep d={d} finalName={finalName} today={today} balanceOf={balanceOf} edit={back} notes={notes} setNotes={setNotes} linked={linked} />
+      )}
+      {step === 'done' && <DoneStep d={d} finalName={finalName} />}
+    </WizardShell>
+  );
+}
+
+type Setter = (patch: Partial<AssetDraft>) => void;
+type BalanceOf = (id: string | null) => { name: string; cents: number } | null;
+
+// ---------- 1 · Tipo ----------
+
+function KindStep({ d, set }: { d: AssetDraft; set: Setter }) {
+  const s = useStyles();
+  const pick = (k: AssetKind) => {
+    // Trocar entre automático e manual (ou de fonte) descarta o ativo escolhido.
+    const same = d.kind !== null && quoteSourceOf(d.kind) === quoteSourceOf(k);
+    set(same ? { kind: k } : { kind: k, symbol: '', pickedName: null, priceCents: null, name: '', qtyText: '', unitPriceCents: null });
+  };
+  return (
+    <>
+      <WizardTitle title="O que você quer cadastrar?" sub="Escolha o tipo. Dá para mudar depois." />
+      <View style={s.list} accessibilityRole="radiogroup" accessibilityLabel="Tipo de ativo">
+        <Reveal>
+          {KIND_ORDER.map((k) => (
+            <OptionCard
+              key={k}
+              icon={KIND_ICONS[k]}
+              hue={assetHue[k]}
+              title={KIND_INFO[k].title}
+              sub={KIND_INFO[k].sub}
+              right={<QuoteBadge auto={isAuto(k)} />}
+              selected={d.kind === k}
+              onPress={() => pick(k)}
+            />
+          ))}
+        </Reveal>
+      </View>
+      <WizardTip icon={Info} text="Automático: a Glife busca a cotação sozinha, a cada 30 minutos. Manual: você atualiza o valor quando quiser." />
+    </>
+  );
+}
+
+// ---------- 2 · Ativo ----------
+
+/** Rótulo do ativo automático: código na B3; cripto, o nome da moeda (o código é o id do CoinGecko). */
+const symbolLabel = (d: AssetDraft) => (d.kind === 'crypto' ? (d.pickedName ?? d.symbol) : d.symbol.toUpperCase());
+
+function AssetStepView({ d, set, mine }: { d: AssetDraft; set: Setter; mine: readonly InvestmentAsset[] }) {
+  const kind = d.kind!;
+  const info = KIND_INFO[kind];
+  if (!isAuto(kind)) return <ManualAsset d={d} set={set} />;
+  return (
+    <>
+      <WizardTitle
+        title={`Qual ${info.target}?`}
+        sub={kind === 'crypto' ? 'Digite o nome ou a sigla da moeda.' : 'Digite o código ou parte do nome. O preço do dia aparece na hora.'}
+      />
+      {d.pickedName !== null ? <PickedCard d={d} set={set} /> : <AutoSearch d={d} set={set} mine={mine} />}
+    </>
+  );
+}
+
+function AutoSearch({ d, set, mine }: { d: AssetDraft; set: Setter; mine: readonly InvestmentAsset[] }) {
+  const s = useStyles();
+  const t = useTheme();
+  const kind = d.kind!;
+  const source = quoteSourceOf(kind)!;
+  const pick = (m: MarketItem) => {
+    const priceCents = m.priceE8 !== null ? Math.round(m.priceE8 / 1e6) : null;
+    set({ symbol: m.symbol, pickedName: m.name, priceCents, name: m.name.slice(0, ASSET_NAME_MAX), ...(d.unitPriceCents === null && priceCents !== null ? { unitPriceCents: priceCents } : {}) });
+  };
+  return (
+    <View style={s.group}>
+      <SymbolSearchField
+        key={kind}
+        initialText={d.symbol ? d.symbol.toUpperCase() : ''}
+        types={typesForKind(kind)}
+        label={kind === 'crypto' ? 'Moeda (nome ou sigla)' : 'Código na B3 (ou nome)'}
+        suggestions={initialSuggestions(kind, mine)}
+        autoFocus
+        onPick={pick}
+        onType={(text) => set({ symbol: typedSymbol(text, source) ?? '', pickedName: null, priceCents: null, name: '' })}
+      />
+      {d.symbol ? (
+        <View style={s.inline}>
+          <Icon icon={Info} size={t.icon.small} color="textTertiary" />
+          <Text variant="small" tone="secondary" style={s.flex}>
+            {`${d.symbol} digitado: a cotação confere depois de salvar`}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function PickedCard({ d, set }: { d: AssetDraft; set: Setter }) {
+  const s = useStyles();
+  const t = useTheme();
+  const { money } = useMoneyFormat();
+  const kind = d.kind!;
+  const source = quoteSourceOf(kind)!;
+  return (
+    <Reveal>
+      <Card gap={t.space[3]} style={s.picked}>
+        <View style={s.inline}>
+          <ModuleIcon icon={KIND_ICONS[kind]} hue={assetHue[kind]} />
+          <View style={s.flex}>
+            <Text variant="emphasis" numberOfLines={1}>
+              {symbolLabel(d)}
+            </Text>
+            <Text variant="small" tone="tertiary" numberOfLines={2}>
+              {d.pickedName}
+            </Text>
+          </View>
+          <Icon icon={CircleCheck} color="success" />
+        </View>
+        {d.priceCents !== null ? (
+          <View style={s.group}>
+            <Text variant="title2" numeric>
+              {money(d.priceCents)}
+            </Text>
+            <View style={s.inline}>
+              <Icon icon={RadioIcon} size={t.icon.small} color="textTertiary" />
+              <Text variant="caption" tone="tertiary" style={s.flex}>{`Preço do dia · ${SOURCE_NAME[source]}`}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text variant="caption" tone="tertiary">
+            A cotação chega na próxima atualização (até 30 min).
+          </Text>
+        )}
+        <Button
+          label={`Trocar ${KIND_INFO[kind].target}`}
+          variant="ghost"
+          size="sm"
+          icon={Repeat}
+          onPress={() => set({ symbol: '', pickedName: null, priceCents: null, name: '' })}
+        />
+      </Card>
+    </Reveal>
+  );
+}
+
+function ManualAsset({ d, set }: { d: AssetDraft; set: Setter }) {
+  const s = useStyles();
+  const info = KIND_INFO[d.kind!];
+  return (
+    <>
+      <WizardTitle title="Como você chama esse investimento?" sub={`Um nome que você reconheça na lista. ${info.title} não tem cotação automática.`} />
+      <Input label="Nome" value={d.name} onChangeText={(name) => set({ name })} maxLength={ASSET_NAME_MAX} placeholder={info.placeholder} autoFocus />
+      {info.suggestions && (
+        <View style={s.group}>
+          <Text variant="label" tone="tertiary">
+            Sugestões
+          </Text>
+          <View style={s.chips}>
+            {info.suggestions.map((name) => (
+              <Chip key={name} size="sm" icon={Sparkles} label={name} selected={d.name === name} onPress={() => set({ name })} />
+            ))}
+          </View>
+        </View>
+      )}
+      <Input
+        label="Instituição (opcional)"
+        value={d.institution}
+        onChangeText={(institution) => set({ institution })}
+        maxLength={ASSET_INSTITUTION_MAX}
+        placeholder="Ex.: Nubank"
+      />
+    </>
+  );
+}
+
+// ---------- 3 · Quanto ----------
+
+function AmountStep({
+  d,
+  set,
+  banks,
+  noBanks,
+  balanceOf,
+}: {
+  d: AssetDraft;
+  set: Setter;
+  banks: readonly Account[];
+  noBanks: boolean;
+  balanceOf: BalanceOf;
+}) {
+  const s = useStyles();
+  const t = useTheme();
+  const { money, balance } = useMoneyFormat();
+  const auto = isAuto(d.kind);
+  const holding = d.mode === 'holding';
+  const total = totalCents(d);
+  const shown = useCountUp(total);
+  const qty = parseQuantity(d.qtyText);
+  const from = balanceOf(d.accountId);
+  const after = from ? balanceAfter(from.cents, d) : null;
+  return (
+    <>
+      <WizardTitle title="Quanto você tem?" sub={auto ? [symbolLabel(d), d.kind === 'crypto' ? null : d.pickedName].filter(Boolean).join(' · ') : d.name.trim()} />
+      {noBanks ? (
+        <WizardTip icon={Info} text="Você ainda não tem conta cadastrada: o valor entra só na carteira, sem mexer em saldo." />
+      ) : (
+        <SegmentedControl<AssetMode> label="Como entra na carteira" shape="block" options={MODES} value={d.mode} onChange={(mode) => set({ mode })} />
+      )}
+
+      {auto ? (
+        <>
+          <View style={s.pair}>
+            <View style={s.flex}>
+              <Input
+                label={d.kind === 'crypto' ? 'Quantidade' : 'Cotas'}
+                value={d.qtyText}
+                onChangeText={(qtyText) => set({ qtyText })}
+                keyboardType="decimal-pad"
+                inputMode="decimal"
+                invalid={d.qtyText.trim() !== '' && qty === null}
+              />
+            </View>
+            <View style={s.flex}>
+              <MoneyField label={holding ? 'Preço médio' : 'Preço por cota'} cents={d.unitPriceCents} onChange={(unitPriceCents) => set({ unitPriceCents })} />
+            </View>
+          </View>
+          {d.priceCents !== null && d.unitPriceCents !== d.priceCents && (
+            <Button label={`Usar o preço de hoje (${money(d.priceCents)})`} variant="ghost" size="sm" icon={RadioIcon} onPress={() => set({ unitPriceCents: d.priceCents })} />
+          )}
+          <Card tone="tonal" gap={t.space[1]} style={s.total}>
+            <Text variant="small" tone="secondary" align="center">
+              {holding ? 'Valor na carteira' : 'Total do aporte'}
+            </Text>
+            <Text variant="big" numeric align="center" adjustsFontSizeToFit numberOfLines={1}>
+              {money(shown)}
+            </Text>
+            <Text variant="caption" tone="tertiary" numeric align="center">
+              {`${qty !== null ? quantityText(qty) : '0'} × ${money(d.unitPriceCents ?? 0)}`}
+            </Text>
+          </Card>
+        </>
+      ) : holding ? (
+        <>
+          <MoneyField label="Quanto você aplicou" cents={d.investedCents} onChange={(investedCents) => set({ investedCents })} />
+          <MoneyField label="Quanto vale hoje (opcional)" cents={d.currentCents} onChange={(currentCents) => set({ currentCents })} />
+        </>
+      ) : (
+        <MoneyField label="Quanto vai aplicar" cents={d.investedCents} onChange={(investedCents) => set({ investedCents })} />
+      )}
+
+      {holding ? (
+        !noBanks && (
+          <WizardTip icon={Info} text={`Não mexe no saldo das suas contas: entra só na carteira${auto ? ', com o preço médio informado' : ''}.`} />
+        )
+      ) : (
+        <View style={s.group}>
+          <Text variant="label" tone="tertiary">
+            Sai de
+          </Text>
+          <View style={s.chips}>
+            {banks.map((b) => (
+              <Chip key={b.id} label={b.name} icon={accountIcon(b.kind)} selected={d.accountId === b.id} onPress={() => set({ accountId: b.id })} />
+            ))}
+          </View>
+          {from && after ? (
+            <View style={s.inline}>
+              <Icon icon={after.negative ? AlertTriangle : Info} size={t.icon.small} color={after.negative ? 'warning' : 'textTertiary'} />
+              <Text variant="caption" tone={after.negative ? 'warning' : 'tertiary'} numeric style={s.flex}>
+                {after.negative
+                  ? `Saldo de ${from.name}: ${balance(from.cents)}. Faltam ${money(after.after)}; a conta fica negativa.`
+                  : `Saldo de ${from.name}: ${balance(from.cents)} → fica ${balance(after.after)}. Sai como "Investimento": não é gasto nem entra no orçamento.`}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      )}
+    </>
+  );
+}
+
+// ---------- 4 · Revisar ----------
+
+function ReviewStep({
+  d,
+  finalName,
+  today,
+  balanceOf,
+  edit,
+  notes,
+  setNotes,
+  linked,
+}: {
+  d: AssetDraft;
+  finalName: string;
+  today: string;
+  balanceOf: BalanceOf;
+  edit: (step: AssetStep) => void;
+  notes: string;
+  setNotes: (v: string) => void;
+  linked: ReturnType<typeof useLinkedNotes>;
+}) {
+  const s = useStyles();
+  const t = useTheme();
+  const { money } = useMoneyFormat();
+  const kind = d.kind!;
+  const auto = isAuto(kind);
+  const holding = d.mode === 'holding';
+  const total = totalCents(d);
+  const qty = parseQuantity(d.qtyText) ?? 0;
+  const from = holding ? null : balanceOf(d.accountId);
+  const source = quoteSourceOf(kind);
+  const toAsset = () => edit('asset');
+  const toAmount = () => edit('amount');
+  const rows = [
+    auto ? { label: 'Ativo', value: [symbolLabel(d), kind === 'crypto' ? null : d.pickedName].filter(Boolean).join(' · '), onEdit: toAsset } : { label: 'Nome', value: finalName, onEdit: toAsset },
+    { label: 'Tipo', value: KIND_INFO[kind].title, onEdit: () => edit('kind') },
+    ...(auto
+      ? [
+          { label: 'Quantidade', value: kind === 'crypto' ? quantityText(qty) : `${quantityText(qty)} ${qty === QTY_SCALE ? 'cota' : 'cotas'}`, onEdit: toAmount },
+          { label: holding ? 'Preço médio' : 'Preço por cota', value: money(d.unitPriceCents ?? 0), onEdit: toAmount },
+        ]
+      : d.institution.trim()
+        ? [{ label: 'Instituição', value: d.institution.trim(), onEdit: toAsset }]
+        : []),
+    { label: holding ? 'Valor na carteira' : 'Total do aporte', value: money(total), onEdit: toAmount },
+    ...(!auto && holding && d.currentCents ? [{ label: 'Valor de hoje', value: money(d.currentCents), onEdit: toAmount }] : []),
+    { label: holding ? 'Origem' : 'Sai de', value: holding ? 'Sem movimentar conta' : (from?.name ?? ''), onEdit: toAmount },
+    { label: 'Data', value: `Hoje, ${dm(today)}` },
+    { label: 'Cotação', value: source ? `Automática · ${SOURCE_NAME[source]}` : 'Manual · você atualiza' },
+  ];
+  const short = from ? balanceAfter(from.cents, d) : null;
+  return (
+    <>
+      <WizardTitle title="Confira antes de salvar" sub="Toque no lápis para corrigir qualquer item." />
+      <View style={s.inline}>
+        <ModuleIcon icon={KIND_ICONS[kind]} hue={assetHue[kind]} size="lg" />
+        <View style={[s.flex, s.group]}>
+          <Text variant="emphasis">{finalName}</Text>
+          <QuoteBadge auto={auto} />
+        </View>
+      </View>
+      <ReviewList rows={rows} />
+      {from && (
+        <WizardTip
+          icon={Wallet}
+          text={`${money(total)} sai de ${from.name} como "Investimento". Não é gasto e não entra no orçamento.${
+            short?.negative ? ` O saldo não cobre: a conta fica negativa em ${money(short.after)}.` : ''
+          }`}
+        />
+      )}
+      <Input label="Observação (opcional)" value={notes} onChangeText={setNotes} maxLength={ASSET_NOTES_MAX} multiline />
+      <LinkedNotesField state={linked} />
+      <View style={s.inline}>
+        <Icon icon={ShieldCheck} size={t.icon.small} color="textTertiary" />
+        <Text variant="caption" tone="tertiary" style={s.flex}>
+          Os números ajudam a acompanhar. Não são recomendação de compra ou venda.
+        </Text>
+      </View>
+    </>
+  );
+}
+
+// ---------- Pronto ----------
+
+function DoneStep({ d, finalName }: { d: AssetDraft; finalName: string }) {
+  const s = useStyles();
+  const t = useTheme();
+  const { money } = useMoneyFormat();
+  const kind = d.kind!;
+  const shown = useCountUp(totalCents(d));
+  return (
+    <>
+      <SuccessBurst
+        title={`${finalName} está na sua carteira`}
+        sub={isAuto(kind) ? 'A cotação se atualiza sozinha a cada 30 minutos.' : 'Atualize o valor quando quiser, pelo detalhe do ativo.'}
+      />
+      <Reveal delay={t.motion.emphasis}>
+        <Card>
+          <View style={s.inline}>
+            <ModuleIcon icon={KIND_ICONS[kind]} hue={assetHue[kind]} />
+            <View style={s.flex}>
+              <Text variant="item" numberOfLines={1}>
+                {finalName}
+              </Text>
+              <Text variant="caption" tone="tertiary">
+                {KIND_INFO[kind].title}
+              </Text>
+            </View>
+            <Text variant="amount" numeric>
+              {money(shown)}
+            </Text>
+          </View>
+        </Card>
+        <AIInsight
+          text="Seu painel já mostra patrimônio e como a carteira está dividida. Quer definir metas por tipo?"
+          actionLabel="Definir metas"
+          onAction={() => goBackOr(PANEL)}
+        />
+      </Reveal>
+    </>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  list: { gap: t.space[2] },
+  group: { gap: t.space[2] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
+  pair: { flexDirection: 'row', gap: t.space[3] },
+  flex: { flex: 1, minWidth: 0 },
+  picked: { borderWidth: t.size.selectedRing, borderColor: t.colors.accent },
+  total: { alignItems: 'center', paddingVertical: t.space[5] },
+  waiting: { opacity: t.opacity.disabled },
+  footerRow: { flexDirection: 'row', gap: t.space[3] },
+}));
