@@ -1,38 +1,40 @@
-# Handoff — Bíblia v2 (27/11/2026)
-
+# Handoff — Telas guiadas (29/11/2026)
 ## Objetivo
-Levar ao app o protótipo aprovado "Glife Bíblia v2": Bíblia em Outfit, leitor limpo com ajustes, início com busca e
-registros, e planos de leitura sincronizados com lembrete. Spec `docs/superpowers/specs/2026-11-27-biblia-v2-design.md`;
-plano `docs/superpowers/plans/2026-11-27-biblia-v2.md`.
+Levar ao app o protótipo aprovado `docs/prototipos/telas-guiadas/` (abrir `index.html` por servidor estático): carteira
+vazia de Investimentos, Novo ativo e Nova conta/cartão em etapas. Spec `docs/superpowers/specs/2026-11-29-telas-guiadas-design.md`;
+plano `docs/superpowers/plans/2026-11-29-telas-guiadas.md`.
 
 ## Estado atual
-- Código pronto e revisado na branch `fase-4-biblia`; PR glauber2k2/Glife#1 aberto contra `master` (sem CI no repo).
-- Versão 0.8.0 (versionCode 10); APK em `Desktop/Glauber/Glife-0.8.0.apk` (não instalado nem testado).
-- Migrações `20261129000001_biblia_planos.sql` e `…000002_biblia_planos_json.sql` aplicadas no GLIFE (sem dump: Docker
-  não subiu; só acrescentam tabelas; `rls_check.sql` = 0 linhas; listas como texto JSON; tabelas na publicação powersync).
+- Branch `telas-guiadas` (local, não enviada), empilhada sobre `open-finance` (que espera o PR #6). Último commit 011cb0c.
+- Tasks 1–3 do plano feitas, revisadas por tarefa e pela revisão final, com correções. `pnpm lint && pnpm typecheck &&
+  pnpm test` verdes (supabase 215, domain 812, app 764). Sem migração.
+- **Nada foi visto rodando**: o web para no login (só o usuário entra) e não há APK novo.
 
 ## Próximos passos (em ordem)
-1. ~~Republicar sync-streams~~ feito: v10 ativa no PowerSync (27/11), com `bible_plans` e `bible_plan_reads`.
-2. Instalar o APK 0.8.0 e conferir no Android e no Chrome (claro/escuro, 360 dp) — roteiro em `PENDENCIAS.md`.
-3. Juntar o PR #1 depois da conferência (traz também Fases R/R2 e a 1ª etapa da Fase 4, nunca juntadas).
-4. Menores adiados da revisão final (ver abaixo).
+1. Task 4 do plano: `pnpm web`, usuário entra no Chrome; percorrer em claro/escuro e 360 dp — roteiro em `PENDENCIAS.md`
+   (seção "Telas guiadas"). Pontos de risco: anel SVG animado no web (`animatedProps` em `strokeDasharray`), ícones
+   flutuantes passando da borda do cartão, altura igual dos 4 tiles da conta, rodapé empilhado da tela Pronto,
+   "Definir metas" abrindo a folha (`dismissTo` + `metas=1`), voltar do Android uma etapa.
+2. Corrigir o que a conferência mostrar (commits `fix(financas): …`).
+3. Menores adiados (abaixo), se o usuário quiser.
+4. APK novo (skill release-android), PR de `telas-guiadas` depois que `open-finance` entrar.
 
-## Arquivos-chave
-- Leitor: `features/bible/screens/ReaderScreen.tsx`, `components/VerseRow.tsx` (faixas por linha no Android via
-  `onTextLayout`; spans com padding no web), `highlightBands.ts`, `ReadingSheet.tsx`, `PassageBar.tsx`, `shared/ui/Slider.tsx`.
-- Início/busca/registros: `BibleHomeScreen.tsx`, `BibleSearchScreen.tsx`, `BibleRecordsScreen.tsx`, `data/textIndex.ts`,
-  `domain/bible/search.ts`, `records.ts`; `links` ganhou `watchBibleAll`.
-- Planos: `domain/bible/plans.ts` (cronograma, situação, avisos), `planRepository.ts`; telas `Plans*`, `PlanCard`,
-  `TodayPlans`, `PlanReader`; aviso via `usePlanNotices` + `today/NoticesSync.tsx`.
+## Arquivos-chave (`apps/app/src/features/finance`)
+- `components/wizard.tsx`: useWizard, WizardShell (barra de etapas, deslize, `locked`, `scrollKey` do Screen),
+  OptionCard/OptionTile, QuoteBadge, WizardTip, ReviewList, SuccessBurst, WizardNext, WizardDoneFooter.
+- Ativo: `screens/AssetWizardScreen.tsx` + `components/assetWizard.ts` (regras puras, `tests/assetWizard.test.ts`);
+  rota `/financas/investimento/novo`; `AssetFormScreen` agora só edita. Parâmetros: `?kind=`, `?symbol=&type=&name=&price=`.
+- Conta: `screens/AccountWizardScreen.tsx` + `components/accountWizard.ts` (`tests/accountWizard.test.ts`);
+  `NewAccountScreen` sem `id` abre o assistente, com `id` edita.
+- Carteira vazia: `components/investmentsEmpty.tsx`, `ringArcs.ts` (+ teste); `InvestmentsScreen` (footer só no vazio,
+  `metas=1` abre TargetsSheet); `MarketRankingCard` ganhou `title`. Tokens novos em `shared/ui/theme/tokens.ts`.
 
 ## Decisões tomadas
-- Outfit em tudo (Literata removida); um versículo por linha; dia do plano pelo calendário; plano = regra + leituras.
-- Aviso do plano sem botões (só abre `/biblia/planos/<id>`); excluir plano pede confirmação; pausa fecha na véspera.
-
-## Como testar
-`pnpm lint && pnpm typecheck && pnpm test` (banco 119, domínio 642, app 559) e `pnpm build:web`.
+- Sem cor de conta (não existe em `accounts`); prévia sólida `t.colors.inverse`. Sem gradiente, sem logotipo de banco.
+- Gravação reusa `createAsset` (quantidade ×1e8) e `createAccount/createCard` como antes; erro sempre diz o motivo.
+- Aporte sempre com data de hoje; sem campo Rentabilidade (fora do brief).
 
 ## Pendências (menores adiados)
-Botão Ler/Reler e chips do cartão mudam de largura; `onTextLayout` faz render extra por versículo; busca diz "200" ao
-cortar no limite; busca mantém índice antigo ao trocar tradução; cartão do início sem "Recuperar" em plano encerrado;
-`reading` recriado a cada `setLast` invalida o memo dos versículos.
+Validar o código vindo do mercado já na entrada; falha do `refresh` após criar conta/cartão parece falha de gravação
+(anterior ao branch); regra de contas pagadoras duplicada nas duas telas (extrair `payingAccounts`); lápis da revisão da
+conta refaz as etapas seguintes; sem testes de `useWizard`; `.claude/launch.json` local não versionado.
