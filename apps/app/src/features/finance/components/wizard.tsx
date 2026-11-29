@@ -3,9 +3,9 @@
 // revisão com lápis por linha; confirmação com ondas, confetes e visto que se desenha.
 import { useFocusEffect } from 'expo-router';
 import { Check, ChevronLeft, Pencil, Radio as RadioIcon, X, type LucideIcon } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, Pressable, View } from 'react-native';
-import Animated, { Easing, FadeIn, Keyframe, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, Keyframe, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import {
@@ -16,6 +16,7 @@ import {
   ModuleIcon,
   Radio,
   Screen,
+  riseIn,
   Tag,
   Text,
   makeStyles,
@@ -74,24 +75,28 @@ export function WizardShell(p: {
     }, []),
   );
 
-  // A primeira etapa não desliza (a tela já entra empurrando); só as trocas.
-  const [firstKey] = useState(p.stepKey);
-  const entering =
-    p.stepKey === firstKey
-      ? undefined
-      : reduceMotion
-        ? FadeIn.duration(t.motion.reduced)
-        : Platform.OS === 'web'
-          ? FadeIn.duration(t.motion.standard)
-          : new Keyframe({
-              0: { opacity: 0, transform: [{ translateX: p.direction * t.space[8] }] },
-              100: { opacity: 1, transform: [{ translateX: 0 }] },
-            }).duration(t.motion.gentle);
+  // A etapa de abertura não desliza (a tela já entra empurrando); depois da primeira troca, todas deslizam.
+  const [opening, setOpening] = useState<string | null>(p.stepKey);
+  const moved = opening !== p.stepKey;
+  if (opening !== null && moved) setOpening(null);
+  const { stepKey, direction } = p;
+  const entering = useMemo(() => {
+    if (!moved) return undefined;
+    // Web: riseIn esmaece (o Keyframe não aparece lá); reduzir movimento: só esmaecer de 160 ms.
+    if (reduceMotion) return riseIn(0, t.motion.reduced);
+    if (Platform.OS === 'web') return riseIn(0, t.motion.standard);
+    return new Keyframe({
+      0: { opacity: 0, transform: [{ translateX: direction * t.space[8] }] },
+      100: { opacity: 1, transform: [{ translateX: 0 }] },
+    }).duration(t.motion.gentle);
+    // stepKey: cada etapa ganha a sua entrada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moved, reduceMotion, direction, stepKey, t]);
 
   const numbered = p.total > 0;
   return (
-    // Uma rolagem por etapa: a próxima começa do topo.
-    <Screen key={p.stepKey} footer={p.footer}>
+    // Cabeçalho, rodapé e teclado ficam; só o conteúdo troca, e a rolagem volta ao topo.
+    <Screen footer={p.footer} scrollKey={p.stepKey}>
       <View style={s.top}>
         <BackHeader
           title={p.title}

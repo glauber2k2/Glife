@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
@@ -26,12 +26,18 @@ export interface ScreenProps {
   gap?: number;
   /** conteúdo preso no rodapé (CTA), fora da rolagem */
   footer?: ReactNode;
+  /** ao mudar, a rolagem volta ao topo (ex.: etapa de um assistente) */
+  scrollKey?: string | number;
 }
 
 /** Contêiner padrão do Cobalto: fundo cinza, margem de 20 px (24 no web), coluna de 720 px no web, 24 px entre blocos. */
-export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, tabBar, gap, footer }: ScreenProps) {
+export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, tabBar, gap, footer, scrollKey }: ScreenProps) {
   const s = useStyles();
   const t = useTheme();
+  const scroller = useRef<KeyboardAwareScrollViewRef>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollKey]);
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
   const content = (
@@ -68,6 +74,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
       {scroll ? (
         // Ao focar um campo, rola até ele ficar acima do teclado (com folga para o texto de ajuda).
         <KeyboardAwareScrollView
+          ref={scroller}
           contentContainerStyle={pad}
           keyboardShouldPersistTaps="handled"
           bottomOffset={t.layout.blockGap * 2}

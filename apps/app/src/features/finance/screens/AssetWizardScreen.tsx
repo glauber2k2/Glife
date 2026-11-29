@@ -41,6 +41,7 @@ import {
   type AssetStep,
 } from '../components/assetWizard';
 import { accountIcon } from '../components/categories';
+import { failureReason } from '../components/errors';
 import { dm, todayIso } from '../components/format';
 import { parseQuantity, quantityText } from '../components/investmentFormat';
 import { SymbolSearchField } from '../components/SymbolSearchField';
@@ -61,7 +62,7 @@ const MODES = [
 ] as const;
 
 export function AssetWizardScreen() {
-  const params = useLocalSearchParams<{ symbol?: string; type?: string; name?: string; kind?: string }>();
+  const params = useLocalSearchParams<{ symbol?: string; type?: string; name?: string; price?: string; kind?: string }>();
   const snap = useInvestments();
   // "Adicionar outro" recomeça do zero (estado, notas vinculadas e etapa), sem o ativo vindo do mercado.
   const [run, setRun] = useState(0);
@@ -70,11 +71,16 @@ export function AssetWizardScreen() {
   return <AssetWizard key={run} start={start} mine={mine} onRestart={() => setRun((n) => n + 1)} />;
 }
 
-function startFromParams(p: { symbol?: string; type?: string; name?: string; kind?: string }): { draft: AssetDraft; step: AssetStep } {
+function startFromParams(p: { symbol?: string; type?: string; name?: string; price?: string; kind?: string }): { draft: AssetDraft; step: AssetStep } {
   const draft = emptyDraft();
   if (p.symbol && (p.type === 'stock' || p.type === 'reit' || p.type === 'crypto')) {
     const name = (p.name ?? '').slice(0, ASSET_NAME_MAX);
-    return { draft: { ...draft, kind: kindForMarketType(p.type), symbol: p.symbol, pickedName: name || p.symbol.toUpperCase(), name }, step: 'amount' };
+    // Preço do dia que o mercado já mostrava (centavos); inválido ou ausente = sem preço (a cotação chega depois).
+    const price = p.price && /^\d{1,12}$/.test(p.price) && Number(p.price) > 0 ? Number(p.price) : null;
+    return {
+      draft: { ...draft, kind: kindForMarketType(p.type), symbol: p.symbol, pickedName: name || p.symbol.toUpperCase(), name, priceCents: price, unitPriceCents: price },
+      step: 'amount',
+    };
   }
   const kind = ASSET_KINDS.find((k) => k === p.kind);
   if (kind) return { draft: { ...draft, kind }, step: 'asset' };
@@ -124,16 +130,24 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
     setSaving(true);
     const fields = { name: finalName, kind: d.kind, institution: d.institution.trim(), notes: notes.trim(), quote_symbol: auto ? d.symbol : null };
     try {
-      const created = await repos.investments.createAsset(fields, firstMovement(d, today));
+      let created: InvestmentAsset;
+      try {
+        created = await repos.investments.createAsset(fields, firstMovement(d, today));
+      } catch (e) {
+        console.warn('Falha ao salvar o ativo', e);
+        toast({ message: `Não foi possível salvar o ativo: ${failureReason(e, 'confira o código, as cotas, o preço e a conta.')}` });
+        return;
+      }
       // Tudo ou nada: se as notas vinculadas não gravam, o ativo (e o aporte) saem junto.
-      await linked.apply(created.id).catch(async (e: unknown) => {
-        await repos.investments.removeAsset(created.id).catch(() => undefined);
-        throw e;
-      });
+      try {
+        await linked.apply(created.id);
+      } catch (e) {
+        console.warn('Falha ao vincular as notas do ativo', e);
+        await repos.investments.removeAsset(created.id).catch((undo: unknown) => console.warn('Falha ao desfazer o ativo', undo));
+        toast({ message: `Não foi possível vincular as notas, então o ativo não foi salvo: ${failureReason(e)}` });
+        return;
+      }
       go('done');
-    } catch (e) {
-      console.warn('Falha ao salvar o ativo', e);
-      toast({ message: 'Não foi possível salvar: confira o código, as cotas, o preço e a conta.' });
     } finally {
       busy.current = false;
       setSaving(false);
@@ -300,7 +314,7 @@ function PickedCard({ d, set }: { d: AssetDraft; set: Setter }) {
           </View>
         ) : (
           <Text variant="caption" tone="tertiary">
-            A cotação chega na próxima atualização (até 30 min).
+            Sem preço do dia agora: a cotação chega depois de salvar (até 30 min).
           </Text>
         )}
         <Button
