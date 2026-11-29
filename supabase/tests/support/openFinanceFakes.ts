@@ -21,6 +21,7 @@ export function pluggyFake() {
     }
     if (u.pathname.startsWith('/items/')) return Response.json({ id: 'item-1', status: 'UPDATED', consentExpiresAt: '2027-11-28T00:00:00.000Z' });
     if (u.pathname === '/v2/transactions') {
+      if (u.searchParams.has('pageSize')) return Response.json({ codeDescription: 'INVALID_PARAMETERS' }, { status: 400 });
       const account = u.searchParams.get('accountId');
       if (account === 'bank-1' && !u.searchParams.get('after')) {
         return Response.json({ results: [tx('t-old', 'bank-1', '2026-11-20', 10), tx('t-new-1', 'bank-1', '2026-11-27', 43.9)], next: state.evilNext ? 'https://evil.example/v2/transactions?after=x' : '?accountId=bank-1&after=p2' });

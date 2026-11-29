@@ -56,7 +56,8 @@ export function createPluggyClient(deps: { clientId: string; clientSecret: strin
       return pluggyPage(await get(`/accounts?itemId=${encodeURIComponent(itemId)}`, 'accounts')).results;
     },
     async transactions(accountId, from) {
-      const q = new URLSearchParams({ accountId, pageSize: '500' });
+      // A API v2 fixa até 500 registros por página e recusa o parâmetro pageSize.
+      const q = new URLSearchParams({ accountId });
       if ('dateFrom' in from) q.set('dateFrom', from.dateFrom);
       else q.set('createdAtFrom', from.createdAtFrom);
       const all: unknown[] = [];
