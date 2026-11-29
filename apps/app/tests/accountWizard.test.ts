@@ -6,8 +6,10 @@ import {
   CASH_SHORTCUTS,
   invoiceTimeline,
   nameReady,
+  parcelProblem,
   pendingInstallments,
   stepsFor,
+  timelineRatio,
   wrapDay,
 } from '../src/features/finance/components/accountWizard';
 
@@ -78,5 +80,38 @@ describe('pendingInstallments', () => {
   it('soma as parcelas que faltam, contando a atual', () => {
     expect(pendingInstallments([{ index: 4, count: 10 }, { index: 2, count: 3 }])).toBe(9);
     expect(pendingInstallments([])).toBe(0);
+  });
+});
+
+describe('timelineRatio', () => {
+  it('posição do fechamento entre hoje e o vencimento', () => {
+    expect(timelineRatio('2026-11-26', '2026-12-03', '2026-12-10')).toBeCloseTo(7 / 14);
+    expect(timelineRatio('2026-11-26', '2026-11-26', '2026-12-10')).toBe(0);
+  });
+
+  it('fatura já fechada fica no começo; vencimento hoje fica no fim', () => {
+    expect(timelineRatio('2026-11-30', '2026-11-28', '2026-12-05')).toBe(0);
+    expect(timelineRatio('2026-12-05', '2026-11-28', '2026-12-05')).toBe(1);
+  });
+});
+
+describe('parcelProblem', () => {
+  const ok = { description: 'Geladeira', cents: 38990, index: 4, count: 10 };
+  it('aceita parcela atual entre 1 e o total, com total ≥ 2', () => {
+    expect(parcelProblem(ok)).toBeNull();
+    expect(parcelProblem({ ...ok, index: 1, count: 2 })).toBeNull();
+    expect(parcelProblem({ ...ok, index: 10, count: 10 })).toBeNull();
+  });
+
+  it('diz o que falta ou está errado', () => {
+    expect(parcelProblem({ ...ok, description: '  ' })).toBe('Diga o que foi comprado');
+    expect(parcelProblem({ ...ok, cents: null })).toBe('Informe o valor da parcela');
+    expect(parcelProblem({ ...ok, cents: 0 })).toBe('Informe o valor da parcela');
+    expect(parcelProblem({ ...ok, count: 1, index: 1 })).toBe('O total precisa ser de pelo menos 2 parcelas');
+    expect(parcelProblem({ ...ok, count: null })).toBe('O total precisa ser de pelo menos 2 parcelas');
+    expect(parcelProblem({ ...ok, count: 121 })).toBe('O total pode ter no máximo 120 parcelas');
+    expect(parcelProblem({ ...ok, index: 0 })).toBe('A parcela atual precisa estar entre 1 e o total');
+    expect(parcelProblem({ ...ok, index: 11 })).toBe('A parcela atual precisa estar entre 1 e o total');
+    expect(parcelProblem({ ...ok, index: null })).toBe('A parcela atual precisa estar entre 1 e o total');
   });
 });

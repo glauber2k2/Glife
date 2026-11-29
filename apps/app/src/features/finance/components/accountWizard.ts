@@ -1,6 +1,6 @@
 // Regras puras do assistente "Nova conta ou cartão" (protótipo telas-guiadas, tela conta-nova): etapas por tipo,
 // nome pronto, dias com − e + que dão a volta, linha do tempo da fatura (pelo domain) e parcelas que faltam lançar.
-import { addDays, currentInvoiceMonth, invoiceDates, type IsoDate } from '@glife/domain/finance';
+import { INSTALLMENTS_MAX, addDays, currentInvoiceMonth, invoiceDates, type IsoDate } from '@glife/domain/finance';
 
 import { MONTH_NAMES } from './format';
 
@@ -47,4 +47,23 @@ export const CASH_SHORTCUTS: readonly string[] = ['Carteira', 'Cofrinho', 'Dinhe
 /** Parcelas que ainda vão ser lançadas: da atual até a última de cada parcelamento. */
 export function pendingInstallments(parcels: readonly { index: number; count: number }[]): number {
   return parcels.reduce((acc, p) => acc + (p.count - p.index + 1), 0);
+}
+
+const dayNumber = (d: IsoDate) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86_400_000;
+
+/** Onde fica o fechamento na barra Hoje → Vence (0 a 1). Fatura já fechada fica no começo; vencimento hoje, no fim. */
+export function timelineRatio(today: IsoDate, closingDate: IsoDate, dueDate: IsoDate): number {
+  const span = dayNumber(dueDate) - dayNumber(today);
+  if (span <= 0) return 1;
+  return Math.min(1, Math.max(0, (dayNumber(closingDate) - dayNumber(today)) / span));
+}
+
+/** O que falta ou está errado no parcelamento em andamento (null: pode incluir). */
+export function parcelProblem(p: { description: string; cents: number | null; index: number | null; count: number | null }): string | null {
+  if (!p.description.trim()) return 'Diga o que foi comprado';
+  if (!p.cents) return 'Informe o valor da parcela';
+  if (p.count === null || p.count < 2) return 'O total precisa ser de pelo menos 2 parcelas';
+  if (p.count > INSTALLMENTS_MAX) return `O total pode ter no máximo ${INSTALLMENTS_MAX} parcelas`;
+  if (p.index === null || p.index < 1 || p.index > p.count) return 'A parcela atual precisa estar entre 1 e o total';
+  return null;
 }
