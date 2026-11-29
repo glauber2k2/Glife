@@ -556,6 +556,10 @@ export const size = {
   /** linha do tempo da fatura: pontos Hoje · Fecha · Vence e o anel da cor do cartão em volta */
   timelineDot: 16,
   timelineDotRing: 3,
+  /** começo de Investimentos: anel de alocação do topo (diâmetro e traço) e conector entre os passos */
+  investOrb: 132,
+  investOrbStroke: 9,
+  investStepConnector: 2,
 } as const;
 
 /** Campo com rótulo flutuante (52 px, cantos de 16). Foco: anel de 2 px cobalto + halo tonal de 6 px. */

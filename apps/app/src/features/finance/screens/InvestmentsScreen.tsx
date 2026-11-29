@@ -10,6 +10,7 @@ import {
   slicePeriod,
   type Period,
   type PortfolioQuestion,
+  type AssetKind,
   type PositionedAsset,
 } from '@glife/domain/finance';
 import { keyOf, type MarketItem } from '@glife/domain/quotes';
@@ -18,15 +19,16 @@ import { Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { AIInsight, BackHeader, Card, Chip, EmptyState, IconButton, ListGroup, Reveal, Screen, SegmentedControl, Tag, Text, makeStyles, useTheme } from '@/shared/ui';
+import { AIInsight, BackHeader, Button, Card, Chip, IconButton, ListGroup, Reveal, Screen, SegmentedControl, Tag, Text, makeStyles, useTheme } from '@/shared/ui';
 
 import { InvestLineChart } from '../components/charts/InvestLineChart';
 import { Sparkline } from '../components/charts/Sparkline';
 import { dm, dmy, todayIso } from '../components/format';
-import { AllocationCard, InsightSheet, MarketRankingCard, PortfolioQuestions, RankingCard, TargetsSheet } from '../components/investmentCards';
+import { AllocationCard, InsightSheet, PortfolioQuestions, RankingCard, TargetsSheet } from '../components/investmentCards';
 import { pctSigned } from '../components/investmentFormat';
 import { ASSET_SORTS, sortAssets, type AssetSort } from '../components/investmentPanel';
 import { AssetRow, ClosedToggle, resultTone } from '../components/investmentRows';
+import { InvestmentsEmpty } from '../components/investmentsEmpty';
 import { useCountUp } from '../components/ui';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { useInvestments, useRefreshQuotes } from '../hooks/useInvestments';
@@ -67,7 +69,8 @@ export function InvestmentsScreen() {
   const p = useMemo(() => (snap ? portfolio(snap.assets, snap.movements, today) : null), [snap, today]);
   const daily = useMemo(() => (p && snap ? slicePeriod(portfolioDaily(p, snap.movements, book, today), period, today) : []), [p, snap, book, today, period]);
   const total = useCountUp(p?.total ?? 0);
-  const newAsset = () => router.push('/financas/investimento/novo');
+  const newAsset = (kind?: AssetKind) => router.push(kind ? { pathname: '/financas/investimento/novo', params: { kind } } : '/financas/investimento/novo');
+  const empty = !!p && !!snap && snap.assets.length === 0;
   const open = useMemo(() => (p ? sortAssets(p.groups.flatMap((g) => g.assets), sort) : []), [p, sort]);
   const headline = p && snap ? portfolioHeadline(p, snap.targets) : null;
   const income = useMemo(() => (p ? p.groups.flatMap((g) => g.assets).reduce((sum, x) => sum + x.position.income, 0) : 0), [p]);
@@ -78,20 +81,12 @@ export function InvestmentsScreen() {
   };
 
   return (
-    <Screen>
-      <BackHeader title="Investimentos" fallback="/financas" right={<IconButton icon={Plus} label="Novo ativo" onPress={newAsset} />} />
+    <Screen footer={empty ? <Button label="Adicionar primeiro ativo" icon={Plus} fullWidth onPress={() => newAsset()} /> : undefined}>
+      <BackHeader title="Investimentos" fallback="/financas" right={<IconButton icon={Plus} label="Novo ativo" onPress={() => newAsset()} />} />
 
       {p && snap && snap.assets.length === 0 ? (
         <Reveal>
-          <EmptyState
-            title="Nenhum investimento ainda"
-            message="Cadastre um ativo e lance aportes e resgates. Ações, FIIs e cripto atualizam sozinhos; com o primeiro ativo aparecem o gráfico, a alocação e o ranking da carteira."
-            actionLabel="Novo ativo"
-            onAction={newAsset}
-          />
-          <Card>
-            <MarketRankingCard onOpenMarket={openMarket} />
-          </Card>
+          <InvestmentsEmpty onAdd={newAsset} onOpenMarket={openMarket} />
         </Reveal>
       ) : p && snap ? (
         <Reveal>
