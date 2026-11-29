@@ -2,6 +2,18 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Telas guiadas (29/11/2026) — branch `telas-guiadas` (sobre `open-finance`)
+
+Carteira vazia nova, Novo ativo e Nova conta/cartão em etapas (protótipo `docs/prototipos/telas-guiadas/`).
+- [ ] Conferir no Chrome (logado) e no aparelho, claro/escuro e 360 dp: Investimentos sem ativos (anel animado, tipos,
+  prévia, "Em alta no mercado"); Novo ativo automático, manual e vindo do mercado; rodapé empilhado na tela Pronto;
+  "Definir metas" abrindo a folha de metas; Nova conta corrente (saldo negativo), cartão em uso com parcelamento e do zero.
+- [ ] Gerar APK novo para testar no S23 (animações do anel e do visto no Android).
+
+Menores adiados da revisão (código): validar o código vindo do mercado já na entrada (hoje só na gravação); falha do
+refresh depois de criar conta/cartão parece falha de gravação (tentar de novo duplicaria; anterior ao branch); regra de
+contas que pagam duplicada nas duas telas; lápis da revisão da conta refaz as etapas seguintes; sem testes de useWizard.
+
 ## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
 
 Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` publicadas, sync-config publicado, os 4 segredos
@@ -18,9 +30,6 @@ Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` pub
   vencer (27/05/2027 no painel).
 - [ ] Mercado Pago e Inter: conectar no Meu Pluggy, autorizar em Demo → Connect Account → MeuPluggy, copiar o itemId e
   usar "Adicionar outro banco". Antes, pedir a correção do nome do banco na tela com 2+ bancos (pendência menor abaixo).
-- [ ] Novo ativo refeito como o protótipo: conferir no aparelho (360 dp, claro/escuro) os tipos com ícone, o visto verde
-  do código, "Seus ativos / Mais buscados" ao tocar na busca, Cotas + Preço pago e "Sai de". Carteira vazia mostra o
-  ranking do mercado.
 
 Menores adiados da revisão (código): desfazer um pago automaticamente não restaura a data original do previsto avulso e
 apaga edição numa ocorrência gravada; mesmo previsto entre lotes muito próximos (raro); `transactions/updated` não

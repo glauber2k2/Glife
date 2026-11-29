@@ -1,7 +1,7 @@
-# Status: 2026-11-28
-- Tarefa atual: correção do app que fechava ao abrir (0.12.0/0.12.1) — versão 0.12.2
-- Branch: open-finance (empilhada sobre integracao-ia-investimentos, que ainda espera o PR #6)
-- Feito: causa achada no logcat do S23 (R8 apagava o construtor de WorkDatabase_Impl do WorkManager, trazido pelo expo-background-task); plugin `apps/app/plugins/withWorkManagerKeepRules.js` põe as regras de keep no proguard a cada prebuild; APK 0.12.2 instalado no S23 e abrindo sem crash
-- Falta: conectar o Nubank em Ajustes → Open Finance; conferir telas no aparelho (360 dp, claro/escuro) — PENDENCIAS.md
-- Atenção (riscos/decisões): todo módulo nativo novo pede testar o APK release (minificado) antes de entregar; local.properties da cópia C:\gl usa barras normais (C:/...); pendências menores da revisão do Open Finance seguem
-- Último commit: 5bd3017
+# Status: 2026-11-29
+- Tarefa atual: telas guiadas (carteira vazia, Novo ativo e Nova conta/cartão em etapas) — implementadas
+- Branch: telas-guiadas (empilhada sobre open-finance, que espera o PR #6); não enviada
+- Feito: spec/plano em docs/superpowers; wizard.tsx compartilhado; AssetWizardScreen e AccountWizardScreen (edição segue nos formulários antigos); InvestmentsEmpty; regras puras com testes; revisão por tarefa + revisão final e correções
+- Falta: conferir no Chrome logado e no aparelho (PENDENCIAS.md); APK novo; PR depois do open-finance
+- Atenção (riscos/decisões): sem cor de conta (sem migração); "Definir metas" usa dismissTo com metas=1 (só conferido no código); .claude/launch.json local não versionado
+- Último commit: (este commit)
