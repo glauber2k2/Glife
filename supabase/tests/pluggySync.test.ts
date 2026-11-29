@@ -104,6 +104,29 @@ describe('pluggy-sync', () => {
 });
 
 describe('cliente da Pluggy', () => {
+  it.each([
+    ['auth', 401], ['accounts', 403], ['accounts', 404], ['transactions', 429], ['item', 500],
+  ] as const)('preserva etapa %s e HTTP %s sem expor corpo, URL ou credenciais', async (operation, status) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const pluggy = createPluggyClient({ clientId: 'private-id', clientSecret: 'private-secret', fetch: async (input) => {
+        if (String(input).endsWith('/auth') && operation !== 'auth') return Response.json({ apiKey: 'private-key' });
+        return Response.json({ message: 'private-bank-data' }, { status });
+      } });
+      const handler = createSyncHandler({ verify: async () => claims.owner!, owners: new Set([OWNER]), pluggy, store: createMemoryStore(), now: () => new Date() });
+      if (operation === 'auth' || operation === 'accounts') {
+        const res = await handler(call({ action: 'accounts', itemId: 'private-item' }));
+        expect(res.status).toBe(502);
+        expect(await res.json()).toEqual({ error: `Falha na Pluggy (${operation}, HTTP ${status}).` });
+        expect(log).toHaveBeenCalledWith(`pluggy-sync: operation=${operation} status=${status}`);
+      } else {
+        const promise = operation === 'item' ? pluggy.item('private-item') : pluggy.transactions('private-account', { dateFrom: '2026-11-01' });
+        await expect(promise).rejects.toMatchObject({ operation, status });
+      }
+      expect(JSON.stringify(log.mock.calls)).not.toMatch(/private/);
+    } finally { log.mockRestore(); }
+  });
+
   it('autentica uma vez e reaproveita a chave', async () => {
     const { fake } = setup();
     const pluggy = createPluggyClient({ clientId: 'id', clientSecret: 'secret', fetch: fake.fetch });

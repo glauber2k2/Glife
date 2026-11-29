@@ -1,6 +1,6 @@
 // Edge Function `pluggy-sync`: o app (sessão aal2, só os usuários do dono das credenciais da Pluggy) lista as contas de
 // uma conexão do MeuPluggy, conecta (grava conexão + contas ligadas e importa desde a data escolhida) ou busca de novo.
-// Nada de dado bancário em log; erros da Pluggy viram mensagem genérica.
+// Diagnóstico só com etapa fixa e status HTTP; nada de dado bancário em log ou resposta de erro.
 import { mapPluggyAccount } from '@glife/domain/openfinance';
 import { z } from 'zod';
 
@@ -93,7 +93,10 @@ export function createSyncHandler(deps: SyncDeps) {
       await deps.store.updateConnection(conn.id, { last_sync_at: deps.now().toISOString(), status: 'active', status_detail: null });
       return json({ imported });
     } catch (e) {
-      if (e instanceof PluggyError) return json({ error: 'A Pluggy não respondeu agora. Tente de novo em instantes.' }, 502);
+      if (e instanceof PluggyError) {
+        console.error(`pluggy-sync: operation=${e.operation} status=${e.status}`);
+        return json({ error: `Falha na Pluggy (${e.operation}, HTTP ${e.status}).` }, 502);
+      }
       return json({ error: 'Não deu para concluir agora. Tente de novo.' }, 500);
     }
   };
