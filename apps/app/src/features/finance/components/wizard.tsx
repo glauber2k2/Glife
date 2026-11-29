@@ -205,7 +205,7 @@ export function OptionCard(p: OptionProps & { right?: ReactNode; selected: boole
 }
 
 /** Opção em cartão para grade de 2 colunas (quem chama dá a largura). Check no canto quando escolhida. */
-export function OptionTile(p: OptionProps & { badge?: ReactNode; selected?: boolean }) {
+export function OptionTile(p: OptionProps & { badge?: ReactNode; selected?: boolean; /** ocupa a altura da linha da grade */ fill?: boolean }) {
   const s = useStyles();
   const t = useTheme();
   const press = usePress();
@@ -217,8 +217,9 @@ export function OptionTile(p: OptionProps & { badge?: ReactNode; selected?: bool
       onPress={p.onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
+      style={p.fill && s.fill}
     >
-      <Animated.View style={[s.tile, p.selected && s.optionOn, press.style]}>
+      <Animated.View style={[s.tile, p.fill && s.fill, p.selected && s.optionOn, press.style]}>
         <View style={s.tileTop}>
           <ModuleIcon icon={p.icon} hue={p.hue} module={p.module} />
           <View style={[s.tileCheck, !p.selected && s.hidden]}>
@@ -411,6 +412,7 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
   },
   hidden: { opacity: t.opacity.hidden },
+  fill: { flexGrow: 1 },
   tip: {
     flexDirection: 'row',
     alignItems: 'flex-start',

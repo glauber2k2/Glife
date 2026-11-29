@@ -236,6 +236,9 @@ export const statusHue = { ok: 150, attention: 45 } as const;
 /** Matiz do bloco de ícone de cada tipo de investimento (assistente "Novo ativo"; mesma fórmula oklch dos módulos). */
 export const assetHue = { treasury: 205, fixed_income: 160, stocks: 260, reits: 305, crypto: 55, funds: 130, savings: 180, other: 240 } as const;
 
+/** Matiz do bloco de ícone de cada tipo de conta (assistente "Nova conta ou cartão"; mesma fórmula oklch dos módulos). */
+export const accountHue = { checking: 290, savings: 205, cash: 130, credit_card: 260 } as const;
+
 export const moduleTone = {
   light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 } },
   dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 } },
@@ -547,6 +550,12 @@ export const size = {
   burstBadge: 76,
   burstCheck: 38,
   burstReach: 60,
+  /** prévia da conta/cartão no assistente: proporção (largura / altura) normal e grande (Pronto) */
+  previewRatio: 2,
+  previewRatioLarge: 1.62,
+  /** linha do tempo da fatura: pontos Hoje · Fecha · Vence e o anel da cor do cartão em volta */
+  timelineDot: 16,
+  timelineDotRing: 3,
 } as const;
 
 /** Campo com rótulo flutuante (52 px, cantos de 16). Foco: anel de 2 px cobalto + halo tonal de 6 px. */
