@@ -35,7 +35,7 @@ export function OpenFinanceSettingsScreen() {
   const [links, setLinks] = useState<Record<string, string | null>>({});
   const [from, setFrom] = useState<'today' | 'month' | 'other'>('today');
   const [otherDate, setOtherDate] = useState<IsoDate>(addDays(today, -7));
-  const [busy, setBusy] = useState<'find' | 'connect' | 'pull' | null>(null);
+  const [busy, setBusy] = useState<'find' | 'connect' | 'pull' | 'disconnect' | null>(null);
   const [leaving, setLeaving] = useState<BankConnection | null>(null);
   if (!of || !data) return <Screen>{null}</Screen>;
 
@@ -110,13 +110,16 @@ export function OpenFinanceSettingsScreen() {
 
   const disconnect = async () => {
     const c = leaving;
-    setLeaving(null);
-    if (!c) return;
+    if (!c || busy) return;
+    setBusy('disconnect');
     try {
       await of.repo.disconnect(c.id);
-      toast({ message: `${c.bank_name} desconectado` });
+      setLeaving(null);
+      toast({ message: `Integração com ${c.bank_name} removida` });
     } catch {
       toast({ message: 'Não foi possível desconectar agora.' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -157,21 +160,23 @@ export function OpenFinanceSettingsScreen() {
 
         {live.length > 0 && (
           <Section title="Bancos">
-            <ListGroup>
               {live.map((c) => {
                 const mine = of.links.filter((l) => l.connection_id === c.id);
                 const summary = mine.map((l) => `${KIND_LABEL[l.kind]} → ${accounts.find((a) => a.id === l.account_id)?.name ?? 'não ligada'}`).join(' · ');
                 return (
-                  <NavRow
-                    key={c.id}
-                    icon={Landmark}
-                    label={c.bank_name}
-                    meta={`${summary || 'Sem contas ligadas'}${c.consent_expires_at ? ` · autorização até ${dmy(c.consent_expires_at.slice(0, 10) as IsoDate)}` : ''}`}
-                    trailing={<Button label="Buscar agora" icon={RefreshCw} size="sm" variant="secondary" loading={busy === 'pull'} onPress={() => void pull(c)} />}
-                  />
+                  <Card key={c.id}>
+                    <NavRow
+                      icon={Landmark}
+                      label={c.bank_name}
+                      wrapMeta
+                      divider={false}
+                      meta={`${summary || 'Sem contas ligadas'}${c.consent_expires_at ? ` · autorização até ${dmy(c.consent_expires_at.slice(0, 10) as IsoDate)}` : ''}`}
+                    />
+                    <Button label="Buscar agora" icon={RefreshCw} size="sm" variant="secondary" fullWidth loading={busy === 'pull'} disabled={busy !== null} onPress={() => void pull(c)} />
+                    <Button label="Remover integração" accessibilityLabel={`Remover integração com ${c.bank_name}`} icon={Unplug} variant="neutral" size="sm" fullWidth disabled={busy !== null} onPress={() => setLeaving(c)} />
+                  </Card>
                 );
               })}
-            </ListGroup>
             {!adding && live.length < PERSONAL_CONNECTIONS_MAX && (
               <Button label="Adicionar outro banco" variant="ghost" onPress={() => setAdding(true)} />
             )}
@@ -295,27 +300,20 @@ export function OpenFinanceSettingsScreen() {
           </ListGroup>
         </Section>
 
-        {live.length > 0 && (
-          <View style={s.row}>
-            {live.map((c) => (
-              <Button key={c.id} label={`Desconectar ${c.bank_name}`} icon={Unplug} variant="neutral" size="sm" onPress={() => setLeaving(c)} />
-            ))}
-          </View>
-        )}
       </Reveal>
 
       <Dialog
         visible={!!leaving}
-        onClose={() => setLeaving(null)}
-        title={`Desconectar o ${leaving?.bank_name ?? 'banco'}?`}
+        onClose={() => { if (busy !== 'disconnect') setLeaving(null); }}
+        title={`Remover integração com ${leaving?.bank_name ?? 'banco'}?`}
         message="Paro de receber as movimentações. Os lançamentos que você já fez ficam como estão. Para cancelar de vez a autorização no banco, faça também no Meu Pluggy."
         actions={
           <View style={s.row}>
             <View style={s.flex}>
-              <Button label="Cancelar" variant="neutral" fullWidth onPress={() => setLeaving(null)} />
+              <Button label="Cancelar" variant="neutral" fullWidth disabled={busy === 'disconnect'} onPress={() => setLeaving(null)} />
             </View>
             <View style={s.flex}>
-              <Button label="Desconectar" variant="inverse" fullWidth onPress={() => void disconnect()} />
+              <Button label="Remover" variant="inverse" fullWidth loading={busy === 'disconnect'} disabled={busy !== null} onPress={() => void disconnect()} />
             </View>
           </View>
         }

@@ -127,6 +127,7 @@ export function AiChatScreen() {
 
   return (
     <Screen
+      keyboardFooter
       header={
         <View style={s.header}>
           <IconButton
@@ -177,15 +178,15 @@ export function AiChatScreen() {
             )}
             <View style={s.grow}>
               <Input
-              placeholder={rec ? "Pode falar…" : "Escreva ou fale…"}
-              value={text}
-              onChangeText={setText}
-              onSubmitEditing={() => send()}
-              returnKeyType="send"
-              maxLength={MESSAGE_MAX}
-              editable={!rec}
-              accessibilityLabel="Mensagem para a Glife IA"
-            />
+                placeholder={rec ? "Pode falar…" : "Escreva ou fale…"}
+                value={text}
+                onChangeText={setText}
+                onSubmitEditing={() => send()}
+                returnKeyType="send"
+                maxLength={MESSAGE_MAX}
+                editable={!rec}
+                accessibilityLabel="Mensagem para a Glife IA"
+              />
             </View>
             {busy ? (
               <IconButton icon={Square} label="Parar" onPress={chat.stop} />

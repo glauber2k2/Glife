@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2 — 2026-11-29
+
+- Barra de mensagem do Glife IA acompanha o teclado no Android e iOS, permanecendo visível ao digitar.
+- Cada banco em Ajustes → Open Finance tem seu botão Remover integração, com confirmação pelo nome e estado de carregamento.
+- A remoção preserva os lançamentos importados e as demais integrações; a confirmação permanece aberta se a operação falhar.
+
 ## 0.13.1 — 2026-11-29
 
 - Novo ativo permite informar a data da compra e o preço pago, com revisão e gravação na data escolhida.
