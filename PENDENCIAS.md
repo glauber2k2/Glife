@@ -5,20 +5,26 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 ## Telas guiadas (29/11/2026) — branch `telas-guiadas` (sobre `open-finance`)
 
 Carteira vazia nova, Novo ativo e Nova conta/cartão em etapas (protótipo `docs/prototipos/telas-guiadas/`).
+APK e ZIP **0.13.0** (versionCode 21) prontos em `Desktop/Glauber/`, fonte `be8d720`; assinatura igual à 0.12.2.
 - [ ] Conferir no Chrome (logado) e no aparelho, claro/escuro e 360 dp: Investimentos sem ativos (anel animado, tipos,
   prévia, "Em alta no mercado"); Novo ativo automático, manual e vindo do mercado; rodapé empilhado na tela Pronto;
   "Definir metas" abrindo a folha de metas; Nova conta corrente (saldo negativo), cartão em uso com parcelamento e do zero.
-- [ ] Gerar APK novo para testar no S23 (animações do anel e do visto no Android).
+- [ ] Conferir as correções da revisão: trocar o ativo usa a nova cotação; mudar de ação para FII pede outra seleção;
+  conta corrente aceita saldo negativo pelo seletor; fatura de R$ 500 com parcela de R$ 100 pede R$ 400 no campo
+  "Fatura sem as parcelas" e mostra R$ 500 na revisão. Se a conta do aporte desaparecer durante a revisão, voltar a Quanto.
+- [ ] Instalar `Glife-0.13.0.apk` no S23 e conferir a versão em Ajustes, as animações do anel e do visto, o teclado
+  no saldo negativo e o botão Voltar do Android retornando uma etapa. Nenhum aparelho estava conectado nesta sessão.
 
-Menores adiados da revisão (código): validar o código vindo do mercado já na entrada (hoje só na gravação); falha do
-refresh depois de criar conta/cartão parece falha de gravação (tentar de novo duplicaria; anterior ao branch); regra de
-contas que pagam duplicada nas duas telas; lápis da revisão da conta refaz as etapas seguintes; sem testes de useWizard.
+Menores adiados da revisão (código): validar o código vindo do mercado já na entrada (hoje só na gravação); regra de
+contas que pagam duplicada nas duas telas; lápis da revisão da conta refaz as etapas seguintes; sem testes de useWizard;
+dica de "Começar do zero" usa a próxima fatura a pagar mesmo entre fechamento e vencimento; nome longo do ativo pode
+truncar na linha da confirmação a 360 dp (o título acima também mostra o nome).
 
 ## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
 
 Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` publicadas, sync-config publicado, os 4 segredos
 `PLUGGY_*` cadastrados e o webhook cadastrado no painel da Pluggy.
-- [ ] Instalar o APK 0.12.1 (Desktop/Glauber) por cima do atual e conferir "Glife 0.12.1" em Ajustes.
+- [ ] Usar o APK 0.13.0 (Desktop/Glauber), que inclui o Open Finance e a correção do crash ao abrir, e conferir a versão em Ajustes.
 - [ ] Ajustes → Open Finance: nome "Nubank", colar o itemId (Pluggy: Demo → Connected Items), Buscar contas, ligar
   Conta → Nubank e Cartão → Nubank Ultravioleta (crie o cartão antes, se faltar), importar a partir de Hoje, Conectar.
 - [ ] Android → Apps → Glife → Bateria: "Sem restrições" (senão a conferência com o app fechado pode não rodar).

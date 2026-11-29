@@ -1,7 +1,7 @@
 # Status: 2026-11-29
-- Tarefa atual: telas guiadas (carteira vazia, Novo ativo e Nova conta/cartão em etapas) — implementadas
+- Tarefa atual: telas guiadas — correções da revisão e APK 0.13.0 prontos para conferência visual
 - Branch: telas-guiadas (empilhada sobre open-finance, que espera o PR #6); não enviada
-- Feito: spec/plano em docs/superpowers; wizard.tsx compartilhado; AssetWizardScreen e AccountWizardScreen (edição segue nos formulários antigos); InvestmentsEmpty; regras puras com testes; revisão por tarefa + revisão final e correções
-- Falta: conferir no Chrome logado e no aparelho (PENDENCIAS.md); APK novo; PR depois do open-finance
-- Atenção (riscos/decisões): sem cor de conta (sem migração); "Definir metas" usa dismissTo com metas=1 (só conferido no código); .claude/launch.json local não versionado
-- Último commit: 2de5431
+- Feito: seis falhas corrigidas (troca de ativo/tipo, saldo negativo, total da fatura, releitura após criar, perda da conta do aporte); lint/typecheck e 1802 testes verdes; build web; APK/ZIP 0.13.0 (código 21) em Desktop/Glauber, assinatura e integridade conferidas
+- Falta: Chrome logado e S23 em claro/escuro e 360 dp, incluindo metas e Voltar do Android (PENDENCIAS.md); PR depois do open-finance
+- Atenção (riscos/decisões): nenhum teste visual nesta sessão (sem controle de navegador/aparelho); sem migração; menores em PENDENCIAS.md; .claude/launch.json local não versionado
+- Último commit: be8d720
