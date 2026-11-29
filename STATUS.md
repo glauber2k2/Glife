@@ -1,7 +1,7 @@
 # Status: 2026-11-29
-- Tarefa atual: credenciais Pluggy corrigidas; aguarda confirmação no app
+- Tarefa atual: correções Pluggy, data/preço de compra do ativo e largura do chat; APK 0.13.1 pronto
 - Branch: telas-guiadas (empilhada sobre open-finance, que espera o PR #6); não enviada
-- Feito: novas credenciais fornecidas pelo usuário autenticam com HTTP 200; conexão retorna HTTP 200 e duas contas; atualizados somente PLUGGY_CLIENT_ID/SECRET no GLIFE e hashes remotos conferidos; diagnóstico ACTIVE v3; lint/typecheck, 1807 testes e deno check passaram antes da publicação
-- Falta: confirmar adição da conexão no app; conferir rejeições 401 do webhook; conferência visual das telas guiadas e PR continuam pendentes
-- Atenção (riscos/decisões): falha original era auth HTTP 401 com as credenciais anteriores; .env.pluggy.local contém credenciais e é ignorado pelo Git; sem alteração em permissões; .claude/launch.json local não versionado
-- Último commit: f237285 (diagnóstico da recusa 401)
+- Feito: removido pageSize incompatível com API v2; funções publicadas e nova busca HTTP 200 nos logs; data de compra validada e gravada no aporte; preço pago explícito; contêiner do input do chat flexível; lint/typecheck, 1809 testes, deno check e build web passaram
+- Falta: instalar APK e conferir chat e cadastro em claro/escuro e 360 dp (sem aparelho conectado); conferir rejeições 401 do webhook; pendências anteriores das telas guiadas e PR
+- Atenção (riscos/decisões): APK/ZIP 0.13.1 (código 22) em Desktop/Glauber; versão, assinatura igual à 0.13.0 e integridade conferidas; .env.pluggy.local contém credenciais, ignorado pelo Git; .claude/launch.json local não versionado
+- Último commit: 2311fd2
