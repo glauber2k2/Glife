@@ -14,7 +14,7 @@ import {
   type PositionedAsset,
 } from '@glife/domain/finance';
 import { keyOf, type MarketItem } from '@glife/domain/quotes';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -65,6 +65,13 @@ export function InvestmentsScreen() {
   const [period, setPeriod] = useState<Period>('1A');
   const [sort, setSort] = useState<AssetSort>('value');
   const [targetsOpen, setTargetsOpen] = useState(false);
+  // `metas=1` (vindo do "Definir metas" do novo ativo): a folha de metas abre já aberta; fechar limpa o parâmetro.
+  const { metas } = useLocalSearchParams<{ metas?: string }>();
+  const askedTargets = metas === '1';
+  const closeTargets = () => {
+    setTargetsOpen(false);
+    if (askedTargets) router.setParams({ metas: undefined });
+  };
   const [question, setQuestion] = useState<{ q: PortfolioQuestion; label: string } | null>(null);
   const p = useMemo(() => (snap ? portfolio(snap.assets, snap.movements, today) : null), [snap, today]);
   const daily = useMemo(() => (p && snap ? slicePeriod(portfolioDaily(p, snap.movements, book, today), period, today) : []), [p, snap, book, today, period]);
@@ -204,7 +211,7 @@ export function InvestmentsScreen() {
             )}
           </View>
 
-          <TargetsSheet visible={targetsOpen} targets={snap.targets} onClose={() => setTargetsOpen(false)} onSave={saveTargets} />
+          <TargetsSheet visible={targetsOpen || askedTargets} targets={snap.targets} onClose={closeTargets} onSave={saveTargets} />
           <InsightSheet question={question} portfolio={p} targets={snap.targets} onClose={() => setQuestion(null)} />
         </Reveal>
       ) : null}

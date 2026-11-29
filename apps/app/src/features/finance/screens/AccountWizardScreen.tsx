@@ -47,7 +47,7 @@ import { ACCOUNT_KIND_LABEL, accountIcon } from '../components/categories';
 import { failureReason as reasonOf } from '../components/errors';
 import { dm, todayIso } from '../components/format';
 import { MoneyField } from '../components/ui';
-import { OptionCard, OptionTile, ReviewList, SuccessBurst, WizardShell, WizardTip, WizardTitle, useWizard } from '../components/wizard';
+import { OptionCard, OptionTile, ReviewList, SuccessBurst, WizardDoneFooter, WizardNext, WizardShell, WizardTip, WizardTitle, useWizard } from '../components/wizard';
 import { useFinance } from '../hooks/FinanceData';
 import { useFinanceActions } from '../hooks/useFinanceActions';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
@@ -121,7 +121,6 @@ export function AccountWizardScreen() {
 }
 
 function AccountWizard({ onRestart }: { onRestart: () => void }) {
-  const s = useStyles();
   const toast = useToast();
   const today = todayIso();
   const { data } = useFinance();
@@ -134,7 +133,9 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
   const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && a.deleted_at === null && !a.archived);
   const set: Setter = (patch) => setDraft((cur) => ({ ...cur, ...(typeof patch === 'function' ? patch(cur) : patch) }));
   // Só a conta corrente pode começar negativa (cheque especial).
-  const d: Draft = { ...draft, negative: draft.kind === 'checking' && draft.negative, payerId: draft.payerId ?? banks[0]?.id ?? null };
+  // Pagadora guardada que foi arquivada ou apagada não vale mais: cai na primeira conta que pode pagar.
+  const payerId = draft.payerId !== null && banks.some((b) => b.id === draft.payerId) ? draft.payerId : (banks[0]?.id ?? null);
+  const d: Draft = { ...draft, negative: draft.kind === 'checking' && draft.negative, payerId };
   const isCard = d.kind === 'credit_card';
   const steps = stepsFor(d.kind);
   const payerName = banks.find((b) => b.id === d.payerId)?.name ?? '';
@@ -142,15 +143,14 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
 
   const leave = () => goBackOr(HOME);
   const onBack = () => {
+    if (busy.current) return;
     const i = steps.indexOf(step);
     if (i > 0) back(steps[i - 1]!);
     else leave();
   };
   const next = () => {
     const to = steps[steps.indexOf(step) + 1];
-    if (!to) return;
-    if (!ready(step)) toast({ message: MISSING[step] ?? '' });
-    else go(to);
+    if (to) go(to);
   };
 
   const save = async () => {
@@ -198,17 +198,11 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
 
   const footer =
     step === 'done' ? (
-      <View style={s.footerRow}>
-        <Button label="Adicionar outra" variant="secondary" grow onPress={onRestart} />
-        <Button label="Ver Finanças" grow onPress={leave} />
-      </View>
+      <WizardDoneFooter primary={{ label: 'Ver Finanças', onPress: leave }} secondary={{ label: 'Adicionar outra', onPress: onRestart }} />
     ) : step === 'review' ? (
       <Button label={isCard ? 'Criar cartão' : 'Criar conta'} icon={Check} fullWidth haptic loading={saving} onPress={() => void save()} />
     ) : (
-      // Apagado até a etapa estar completa; tocar mesmo assim diz o que falta.
-      <View style={!ready(step) && s.waiting}>
-        <Button label="Continuar" fullWidth onPress={next} />
-      </View>
+      <WizardNext ready={ready(step)} missing={MISSING[step] ?? ''} onNext={next} />
     );
 
   return (
@@ -219,6 +213,7 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
       stepKey={step}
       direction={direction}
       onBack={onBack}
+      locked={saving}
       closeIcon={step === 'kind' || step === 'done'}
       footer={footer}
     >
@@ -734,8 +729,6 @@ const useStyles = makeStyles((t) => ({
   pair: { flexDirection: 'row', gap: t.space[3] },
   flex: { flex: 1, minWidth: 0 },
   hidden: { opacity: t.opacity.hidden },
-  waiting: { opacity: t.opacity.disabled },
-  footerRow: { flexDirection: 'row', gap: t.space[3] },
   grid: { gap: t.space[2.5] },
   gridRow: { flexDirection: 'row', gap: t.space[2.5] },
   cell: { flex: 1, minWidth: 0 },

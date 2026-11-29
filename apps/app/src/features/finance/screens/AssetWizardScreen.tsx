@@ -15,7 +15,7 @@ import {
   type InvestmentAsset,
 } from '@glife/domain/finance';
 import type { MarketItem } from '@glife/domain/quotes';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AlertTriangle, Check, CircleCheck, Info, Radio as RadioIcon, Repeat, ShieldCheck, Sparkles, Wallet } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -47,12 +47,14 @@ import { parseQuantity, quantityText } from '../components/investmentFormat';
 import { SymbolSearchField } from '../components/SymbolSearchField';
 import { initialSuggestions, kindForMarketType, typedSymbol, typesForKind } from '../components/symbolSearch';
 import { MoneyField, useCountUp } from '../components/ui';
-import { OptionCard, QuoteBadge, ReviewList, SuccessBurst, WizardShell, WizardTip, WizardTitle, useWizard } from '../components/wizard';
+import { OptionCard, QuoteBadge, ReviewList, SuccessBurst, WizardDoneFooter, WizardNext, WizardShell, WizardTip, WizardTitle, useWizard } from '../components/wizard';
 import { useFinance } from '../hooks/FinanceData';
 import { useInvestments } from '../hooks/useInvestments';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 const PANEL = '/financas/investimentos';
+/** Volta ao painel já com a folha de metas aberta (o painel lê `metas=1` e limpa o parâmetro). */
+const openTargets = () => router.dismissTo({ pathname: PANEL, params: { metas: '1' } });
 const NEXT: Partial<Record<AssetStep, AssetStep>> = { kind: 'asset', asset: 'amount', amount: 'review' };
 const PREV: Partial<Record<AssetStep, AssetStep>> = { asset: 'kind', amount: 'asset', review: 'amount' };
 const SOURCE_NAME = { brapi: 'B3 (via brapi)', coingecko: 'CoinGecko' } as const;
@@ -88,7 +90,6 @@ function startFromParams(p: { symbol?: string; type?: string; name?: string; pri
 }
 
 function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; step: AssetStep }; mine: readonly InvestmentAsset[]; onRestart: () => void }) {
-  const s = useStyles();
   const toast = useToast();
   const today = todayIso();
   const { repos, data } = useFinance();
@@ -102,7 +103,9 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
   const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && !a.archived);
   // Sem conta para tirar o dinheiro, o aporte só pode entrar como "Já tenho".
   const noBanks = data !== null && banks.length === 0;
-  const d: AssetDraft = noBanks ? { ...draft, mode: 'holding' } : draft;
+  // Conta guardada que foi arquivada ou apagada não vale mais: volta a pedir a escolha.
+  const accountId = draft.accountId !== null && banks.some((b) => b.id === draft.accountId) ? draft.accountId : null;
+  const d: AssetDraft = noBanks ? { ...draft, accountId, mode: 'holding' } : { ...draft, accountId };
   const set = (patch: Partial<AssetDraft>) => setDraft((cur) => ({ ...cur, ...patch }));
   const balanceOf = (id: string | null) => {
     const a = id && data ? banks.find((b) => b.id === id) : undefined;
@@ -113,15 +116,14 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
   const finalName = (d.name.trim() || d.symbol.toUpperCase()).slice(0, ASSET_NAME_MAX);
   const leave = () => goBackOr(PANEL);
   const onBack = () => {
+    if (busy.current) return;
     const prev = PREV[step];
     if (prev) back(prev);
     else leave();
   };
   const next = () => {
     const to = NEXT[step];
-    if (!to) return;
-    if (!stepReady(step, d)) toast({ message: missingMessage(step, d) });
-    else go(to);
+    if (to) go(to);
   };
 
   const save = async () => {
@@ -157,17 +159,11 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
   const index = ASSET_STEPS.indexOf(step);
   const footer =
     step === 'done' ? (
-      <View style={s.footerRow}>
-        <Button label="Adicionar outro" variant="secondary" grow onPress={onRestart} />
-        <Button label="Ver meu painel" grow onPress={leave} />
-      </View>
+      <WizardDoneFooter primary={{ label: 'Ver meu painel', onPress: leave }} secondary={{ label: 'Adicionar outro', onPress: onRestart }} />
     ) : step === 'review' ? (
       <Button label="Adicionar à carteira" icon={Check} fullWidth haptic loading={saving} onPress={() => void save()} />
     ) : (
-      // Apagado até a etapa estar completa; tocar mesmo assim diz o que falta.
-      <View style={!stepReady(step, d) && s.waiting}>
-        <Button label={step === 'amount' ? 'Revisar' : 'Continuar'} fullWidth onPress={next} />
-      </View>
+      <WizardNext label={step === 'amount' ? 'Revisar' : 'Continuar'} ready={stepReady(step, d)} missing={missingMessage(step, d)} onNext={next} />
     );
 
   return (
@@ -178,6 +174,7 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
       stepKey={step}
       direction={direction}
       onBack={onBack}
+      locked={saving}
       closeIcon={step === 'kind' || step === 'done'}
       footer={footer}
     >
@@ -580,7 +577,7 @@ function DoneStep({ d, finalName }: { d: AssetDraft; finalName: string }) {
         <AIInsight
           text="Seu painel já mostra patrimônio e como a carteira está dividida. Quer definir metas por tipo?"
           actionLabel="Definir metas"
-          onAction={() => goBackOr(PANEL)}
+          onAction={openTargets}
         />
       </Reveal>
     </>
@@ -596,6 +593,4 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   picked: { borderWidth: t.size.selectedRing, borderColor: t.colors.accent },
   total: { alignItems: 'center', paddingVertical: t.space[5] },
-  waiting: { opacity: t.opacity.disabled },
-  footerRow: { flexDirection: 'row', gap: t.space[3] },
 }));

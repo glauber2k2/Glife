@@ -5,7 +5,7 @@ import type { AssetKind } from '@glife/domain/finance';
 import type { MarketItem } from '@glife/domain/quotes';
 import { Calculator, Plus, Search, Shapes, ShieldCheck, Sparkles, Timer, type LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -20,7 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Card, Icon, Mascot, ModuleIcon, Section, Tag, Text, assetHue, makeStyles, riseIn, useReduceMotion, useTheme } from '@/shared/ui';
+import { Button, Card, Icon, Mascot, ModuleIcon, Section, Tag, Text, assetHue, makeStyles, riseIn, useReduceMotion, useTheme } from '@/shared/ui';
 
 import { KIND_ICONS } from './assetKindIcons';
 import { isAuto, KIND_INFO } from './assetWizard';
@@ -109,12 +109,7 @@ export function InvestmentsEmpty(p: { onAdd: (kind?: AssetKind) => void; onOpenM
             </View>
           ))}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Outro tipo de investimento" onPress={() => p.onAdd()} style={s.other}>
-          <Icon icon={Plus} size={t.icon.small} color="accentInk" />
-          <Text variant="small" tone="accent">
-            Outro tipo de investimento
-          </Text>
-        </Pressable>
+        <Button label="Outro tipo de investimento" variant="ghost" size="compact" icon={Plus} selfAlign="center" onPress={() => p.onAdd()} />
       </Section>
 
       <Section title="Assim vai ficar seu painel" kind="heading">
@@ -265,7 +260,6 @@ const useStyles = makeStyles((t) => ({
   grid: { gap: t.space[2.5] },
   gridRow: { flexDirection: 'row', gap: t.space[2.5] },
   cell: { flex: 1, minWidth: 0 },
-  other: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: t.space[1], minHeight: t.size.buttonSmall, paddingVertical: t.space[2] },
   ghost: { justifyContent: 'center' },
   ghostBody: { gap: t.space[4], opacity: t.opacity.muted },
   block: { backgroundColor: t.colors.track, borderRadius: t.radius.tile },

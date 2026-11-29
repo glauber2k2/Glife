@@ -5,11 +5,23 @@ import { useFocusEffect } from 'expo-router';
 import { Check, ChevronLeft, Pencil, Radio as RadioIcon, X, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, Pressable, View } from 'react-native';
-import Animated, { Easing, Keyframe, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  Keyframe,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import {
   BackHeader,
+  Button,
   Card,
   Icon,
   IconButton,
@@ -22,9 +34,11 @@ import {
   makeStyles,
   moduleColors,
   planHues,
+  shakeSteps,
   usePress,
   useReduceMotion,
   useTheme,
+  useToast,
   type ModuleKey,
 } from '@/shared/ui';
 
@@ -51,6 +65,8 @@ export function WizardShell(p: {
   direction: 1 | -1;
   /** cabeçalho e voltar do Android (enquanto a tela está em foco) */
   onBack: () => void;
+  /** gravando: voltar (cabeçalho e Android) não faz nada até terminar */
+  locked?: boolean;
   /** X em vez de chevron (1ª etapa e Pronto) */
   closeIcon?: boolean;
   footer: ReactNode;
@@ -60,15 +76,17 @@ export function WizardShell(p: {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const onBack = useRef(p.onBack);
+  const locked = useRef(!!p.locked);
   useEffect(() => {
     onBack.current = p.onBack;
+    locked.current = !!p.locked;
   });
 
-  // Voltar do sistema volta uma etapa (quem chama decide sair na primeira).
+  // Voltar do sistema volta uma etapa (quem chama decide sair na primeira); gravando, fica onde está.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        onBack.current();
+        if (!locked.current) onBack.current();
         return true;
       });
       return () => sub.remove();
@@ -101,7 +119,7 @@ export function WizardShell(p: {
         <BackHeader
           title={p.title}
           subtitle={numbered ? `Etapa ${p.current} de ${p.total}` : undefined}
-          left={<IconButton icon={p.closeIcon ? X : ChevronLeft} label={p.closeIcon ? 'Fechar' : 'Voltar'} onPress={p.onBack} />}
+          left={<IconButton icon={p.closeIcon ? X : ChevronLeft} label={p.closeIcon ? 'Fechar' : 'Voltar'} disabled={p.locked} onPress={p.onBack} />}
         />
         {numbered && <StepBar total={p.total} current={p.current} />}
       </View>
@@ -288,6 +306,50 @@ export function ReviewList({ rows }: { rows: readonly { label: string; value: st
   );
 }
 
+// ---------- Rodapé ----------
+
+/**
+ * "Continuar" do rodapé: apagado enquanto a etapa está incompleta, mas tocável — o toque diz o que falta (aviso) e
+ * treme uma vez. Leitores de tela ouvem "indisponível" e a dica com o que falta.
+ */
+export function WizardNext({ label = 'Continuar', ready, missing, onNext }: { label?: string; ready: boolean; missing: string; onNext: () => void }) {
+  const s = useStyles();
+  const t = useTheme();
+  const toast = useToast();
+  const reduceMotion = useReduceMotion();
+  const shakeX = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.get() }] }));
+  const press = () => {
+    if (ready) return onNext();
+    toast({ message: missing });
+    if (reduceMotion) return;
+    const step = t.motion.shake / shakeSteps.length;
+    shakeX.set(withSequence(...shakeSteps.map((x) => withTiming(x, { duration: step }))));
+  };
+  return (
+    <Animated.View style={[!ready && s.waiting, shakeStyle]}>
+      <Button
+        label={label}
+        fullWidth
+        accessibilityState={{ disabled: !ready }}
+        accessibilityHint={ready ? undefined : missing}
+        onPress={press}
+      />
+    </Animated.View>
+  );
+}
+
+/** Rodapé do Pronto: ação principal em cima e a secundária embaixo, ambas na largura toda (nada corta a 360 dp). */
+export function WizardDoneFooter({ primary, secondary }: { primary: { label: string; onPress: () => void }; secondary: { label: string; onPress: () => void } }) {
+  const s = useStyles();
+  return (
+    <View style={s.doneFooter}>
+      <Button label={primary.label} fullWidth onPress={primary.onPress} />
+      <Button label={secondary.label} variant="secondary" fullWidth onPress={secondary.onPress} />
+    </View>
+  );
+}
+
 // ---------- Pronto ----------
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -447,4 +509,6 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
   },
   doneSub: { maxWidth: t.layout.emptyTextMax },
+  waiting: { opacity: t.opacity.disabled },
+  doneFooter: { gap: t.space[3] },
 }));
