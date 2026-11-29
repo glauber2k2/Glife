@@ -229,8 +229,7 @@ export function useFinanceActions() {
         name: a.name.trim(),
         initial_balance_cents: a.initialCents,
       });
-      await refresh();
-      return created;
+      return { account: created, refreshFailed: await refreshAfterCreation() };
     }
 
     async function createCard(f: CardForm, today: IsoDate) {
@@ -251,8 +250,17 @@ export function useFinanceActions() {
           throw e;
         }
       }
-      await refresh();
-      return card;
+      return { account: card, refreshFailed: await refreshAfterCreation() };
+    }
+
+    /** A gravação já terminou: falhar ao reler não pode oferecer criar tudo outra vez. */
+    async function refreshAfterCreation(): Promise<boolean> {
+      try {
+        await refresh();
+        return false;
+      } catch {
+        return true;
+      }
     }
 
     /** Fatura em aberto ("Saldo anterior") e parcelamentos em andamento de um cartão já em uso. */

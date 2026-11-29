@@ -30,10 +30,14 @@ import {
   KIND_INFO,
   KIND_ORDER,
   balanceAfter,
+  changeAssetKind,
+  clearPickedAsset,
   emptyDraft,
   firstMovement,
+  incompleteAssetStep,
   isAuto,
   missingMessage,
+  pickMarketAsset,
   stepReady,
   totalCents,
   type AssetDraft,
@@ -100,7 +104,7 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
   const busy = useRef(false);
   const linked = useLinkedNotes('asset', undefined);
 
-  const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && !a.archived);
+  const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && a.deleted_at === null && !a.archived);
   // Sem conta para tirar o dinheiro, o aporte só pode entrar como "Já tenho".
   const noBanks = data !== null && banks.length === 0;
   // Conta guardada que foi arquivada ou apagada não vale mais: volta a pedir a escolha.
@@ -123,11 +127,21 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
   };
   const next = () => {
     const to = NEXT[step];
+    // Guarda a origem que a pessoa conferiu em Quanto, inclusive "Já tenho" quando não havia contas.
+    if (step === 'amount') set({ mode: d.mode, accountId: d.accountId });
     if (to) go(to);
   };
 
   const save = async () => {
     if (busy.current || !d.kind) return;
+    const incomplete = incompleteAssetStep(draft, banks.map((b) => b.id));
+    if (incomplete) {
+      back(incomplete);
+      toast({ message: incomplete === 'amount' && draft.mode === 'buying' && accountId === null
+        ? 'A conta escolhida não está mais disponível. Confira de onde sai o dinheiro.'
+        : missingMessage(incomplete, d) });
+      return;
+    }
     busy.current = true;
     setSaving(true);
     const fields = { name: finalName, kind: d.kind, institution: d.institution.trim(), notes: notes.trim(), quote_symbol: auto ? d.symbol : null };
@@ -197,9 +211,7 @@ type BalanceOf = (id: string | null) => { name: string; cents: number } | null;
 function KindStep({ d, set }: { d: AssetDraft; set: Setter }) {
   const s = useStyles();
   const pick = (k: AssetKind) => {
-    // Trocar entre automático e manual (ou de fonte) descarta o ativo escolhido.
-    const same = d.kind !== null && quoteSourceOf(d.kind) === quoteSourceOf(k);
-    set(same ? { kind: k } : { kind: k, symbol: '', pickedName: null, priceCents: null, name: '', qtyText: '', unitPriceCents: null });
+    set(changeAssetKind(d, k));
   };
   return (
     <>
@@ -251,8 +263,7 @@ function AutoSearch({ d, set, mine }: { d: AssetDraft; set: Setter; mine: readon
   const kind = d.kind!;
   const source = quoteSourceOf(kind)!;
   const pick = (m: MarketItem) => {
-    const priceCents = m.priceE8 !== null ? Math.round(m.priceE8 / 1e6) : null;
-    set({ symbol: m.symbol, pickedName: m.name, priceCents, name: m.name.slice(0, ASSET_NAME_MAX), ...(d.unitPriceCents === null && priceCents !== null ? { unitPriceCents: priceCents } : {}) });
+    set(pickMarketAsset(d, m));
   };
   return (
     <View style={s.group}>
@@ -264,7 +275,7 @@ function AutoSearch({ d, set, mine }: { d: AssetDraft; set: Setter; mine: readon
         suggestions={initialSuggestions(kind, mine)}
         autoFocus
         onPick={pick}
-        onType={(text) => set({ symbol: typedSymbol(text, source) ?? '', pickedName: null, priceCents: null, name: '' })}
+        onType={(text) => set({ ...clearPickedAsset(d), symbol: typedSymbol(text, source) ?? '' })}
       />
       {d.symbol ? (
         <View style={s.inline}>
@@ -319,7 +330,7 @@ function PickedCard({ d, set }: { d: AssetDraft; set: Setter }) {
           variant="ghost"
           size="sm"
           icon={Repeat}
-          onPress={() => set({ symbol: '', pickedName: null, priceCents: null, name: '' })}
+          onPress={() => set(clearPickedAsset(d))}
         />
       </Card>
     </Reveal>

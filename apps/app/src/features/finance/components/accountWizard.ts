@@ -49,6 +49,11 @@ export function pendingInstallments(parcels: readonly { index: number; count: nu
   return parcels.reduce((acc, p) => acc + (p.count - p.index + 1), 0);
 }
 
+/** O saldo anterior exclui as parcelas atuais, que são lançadas separadamente pelo domain. */
+export function openingInvoiceCents(openCents: number | null, parcels: readonly { cents: number }[]): number {
+  return (openCents ?? 0) + parcels.reduce((sum, p) => sum + p.cents, 0);
+}
+
 const dayNumber = (d: IsoDate) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86_400_000;
 
 /** Onde fica o fechamento na barra Hoje → Vence (0 a 1). Fatura já fechada fica no começo; vencimento hoje, no fim. */

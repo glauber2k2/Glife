@@ -6,6 +6,7 @@ import {
   CASH_SHORTCUTS,
   invoiceTimeline,
   nameReady,
+  openingInvoiceCents,
   parcelProblem,
   pendingInstallments,
   stepsFor,
@@ -80,6 +81,14 @@ describe('pendingInstallments', () => {
   it('soma as parcelas que faltam, contando a atual', () => {
     expect(pendingInstallments([{ index: 4, count: 10 }, { index: 2, count: 3 }])).toBe(9);
     expect(pendingInstallments([])).toBe(0);
+  });
+});
+
+describe('total da primeira fatura na revisão', () => {
+  it('soma o saldo sem parcelas às parcelas atuais, uma vez por compra', () => {
+    expect(openingInvoiceCents(40000, [{ cents: 10000 }])).toBe(50000);
+    expect(openingInvoiceCents(null, [{ cents: 10000 }, { cents: 5000 }])).toBe(15000);
+    expect(openingInvoiceCents(40000, [])).toBe(40000);
   });
 });
 

@@ -26,7 +26,7 @@ import {
 } from '@/shared/ui';
 
 import { useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
-import { digitsToCents, money } from './format';
+import { digitsToCents, moneyInputText } from './format';
 import { formatDateInput, parseDateInput } from '@/shared/lib/calendarInput';
 
 // ---------- Seletor de mês / fatura ----------
@@ -342,7 +342,7 @@ export function MoneyField({
 }) {
   const s = useStyles();
   // Campo de digitação: nunca mascarado.
-  const text = cents === null ? '' : `${negative ? '− ' : ''}${money(cents)}`;
+  const text = moneyInputText(cents, negative);
   return (
     <Input
       label={label}

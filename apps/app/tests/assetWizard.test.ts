@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
   ASSET_STEPS,
   balanceAfter,
+  changeAssetKind,
+  clearPickedAsset,
   firstMovement,
+  incompleteAssetStep,
   isAuto,
   missingMessage,
   stepReady,
   totalCents,
+  pickMarketAsset,
   type AssetDraft,
 } from '../src/features/finance/components/assetWizard';
 
@@ -25,6 +29,51 @@ const draft = (patch: Partial<AssetDraft> = {}): AssetDraft => ({
   currentCents: null,
   accountId: null,
   ...patch,
+});
+
+describe('trocar a seleção do ativo', () => {
+  const selected = draft({ kind: 'stocks', symbol: 'PETR4', name: 'Petrobras', pickedName: 'Petrobras', priceCents: 10000, unitPriceCents: 10000, qtyText: '2' });
+
+  it('trocar o papel descarta o preço anterior e usa a nova cotação no aporte', () => {
+    const cleared = clearPickedAsset(selected);
+    expect(cleared.qtyText).toBe('');
+    expect(cleared.unitPriceCents).toBeNull();
+    const picked = pickMarketAsset(cleared, { symbol: 'ITSA4', name: 'Itaúsa', priceE8: 1000000000 });
+    expect(firstMovement({ ...picked, qtyText: '2', mode: 'holding' }, '2026-11-29')?.investedCents).toBe(2000);
+  });
+
+  it('trocar de ação para FII exige uma nova escolha mesmo com o mesmo provedor', () => {
+    const changed = changeAssetKind(selected, 'reits');
+    expect(changed.symbol).toBe('');
+    expect(changed.pickedName).toBeNull();
+    expect(stepReady('asset', changed)).toBe(false);
+    expect(totalCents(changed)).toBe(0);
+  });
+
+  it('manter o mesmo tipo preserva os dados digitados', () => {
+    expect(changeAssetKind(selected, 'stocks')).toEqual(selected);
+  });
+
+  it('mudar entre tipos manuais limpa o investimento anterior', () => {
+    const changed = changeAssetKind(draft({ kind: 'treasury', name: 'Tesouro Selic', investedCents: 40000, currentCents: 45000 }), 'fixed_income');
+    expect(stepReady('asset', changed)).toBe(false);
+    expect(totalCents(changed)).toBe(0);
+    expect(changed.currentCents).toBeNull();
+  });
+});
+
+describe('conferência antes de salvar o ativo', () => {
+  const buying = draft({ kind: 'stocks', symbol: 'PETR4', qtyText: '2', unitPriceCents: 10000, accountId: 'a1' });
+
+  it('volta a Quanto se a conta escolhida foi arquivada ou apagada durante a revisão', () => {
+    expect(incompleteAssetStep(buying, ['a2'])).toBe('amount');
+    expect(incompleteAssetStep(buying, [])).toBe('amount');
+  });
+
+  it('aceita a origem ainda disponível e o modo Já tenho escolhido pelo usuário', () => {
+    expect(incompleteAssetStep(buying, ['a1'])).toBeNull();
+    expect(incompleteAssetStep({ ...buying, mode: 'holding', accountId: null }, [])).toBeNull();
+  });
 });
 
 describe('etapas do novo ativo', () => {

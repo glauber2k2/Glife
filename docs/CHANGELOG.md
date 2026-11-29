@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 — 2026-11-29
+
+- Investimentos sem ativos apresenta como começar, tipos de investimento, prévia do painel e mercado em alta.
+- Novo ativo e Nova conta/cartão agora usam etapas com revisão, prévia e confirmação animada.
+- Trocar de ativo descarta o preço anterior; mudar o tipo exige nova seleção. Se a conta de origem desaparecer
+  durante a revisão, o aporte volta à escolha antes de salvar.
+- Conta corrente tem seletor de saldo positivo/negativo. Cartão em uso explica como informar a fatura sem duplicar
+  as parcelas e mostra o total da primeira fatura na revisão.
+- Conta e cartão já gravados são confirmados mesmo se a releitura da lista falhar, com ação para tentar atualizar.
+
 ## 0.12.2 — 2026-11-28
 
 - Corrige o app que fechava ao abrir no Android desde a 0.12.0: a minificação do build (R8) apagava uma peça do

@@ -19,6 +19,7 @@ import {
   ListGroup,
   ListItem,
   Reveal,
+  SegmentedControl,
   Sheet,
   Tag,
   Text,
@@ -35,6 +36,7 @@ import {
   CASH_SHORTCUTS,
   invoiceTimeline,
   nameReady,
+  openingInvoiceCents,
   parcelProblem,
   pendingInstallments,
   stepsFor,
@@ -66,6 +68,10 @@ const BALANCE_SHORTCUTS = [
   { cents: 10000, label: 'R$ 100' },
   { cents: 50000, label: 'R$ 500' },
   { cents: 100000, label: 'R$ 1.000' },
+] as const;
+const BALANCE_SIGNS = [
+  { value: 'positive', label: 'Saldo positivo' },
+  { value: 'negative', label: 'Saldo negativo' },
 ] as const;
 const MISSING: Partial<Record<AccountStep, string>> = {
   name: 'Dê um nome com pelo menos 2 letras',
@@ -123,7 +129,7 @@ export function AccountWizardScreen() {
 function AccountWizard({ onRestart }: { onRestart: () => void }) {
   const toast = useToast();
   const today = todayIso();
-  const { data } = useFinance();
+  const { data, refresh } = useFinance();
   const { createAccount, createCard } = useFinanceActions();
   const { step, direction, go, back } = useWizard<AccountStep>('kind');
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -158,10 +164,11 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
     if (isCard && !d.payerId) return;
     busy.current = true;
     setSaving(true);
+    let refreshFailed = false;
     try {
       if (isCard) {
         try {
-          await createCard(
+          const result = await createCard(
             {
               name: d.name,
               closingDay: d.closing,
@@ -175,6 +182,7 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
             },
             today,
           );
+          refreshFailed = result.refreshFailed;
         } catch (e) {
           console.warn('Falha ao criar o cartão', e, (e as { cause?: unknown })?.cause);
           toast({ message: `Não foi possível criar o cartão: ${failureReason(e)}` });
@@ -182,7 +190,8 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
         }
       } else {
         try {
-          await createAccount({ kind: d.kind as Exclude<AccountKind, 'credit_card'>, name: d.name, initialCents: (d.negative ? -1 : 1) * (d.balanceCents ?? 0) });
+          const result = await createAccount({ kind: d.kind as Exclude<AccountKind, 'credit_card'>, name: d.name, initialCents: (d.negative ? -1 : 1) * (d.balanceCents ?? 0) });
+          refreshFailed = result.refreshFailed;
         } catch (e) {
           console.warn('Falha ao criar a conta', e);
           toast({ message: `Não foi possível criar a conta: ${reasonOf(e, 'confira o nome e o saldo.')}` });
@@ -190,6 +199,11 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
         }
       }
       go('done');
+      if (refreshFailed) toast({
+        message: `${isCard ? 'Cartão criado' : 'Conta criada'}. Não foi possível atualizar a lista agora.`,
+        actionLabel: 'Atualizar',
+        onAction: () => { void refresh().catch(() => toast({ message: 'Não foi possível atualizar a lista. A conta já está salva.' })); },
+      });
     } finally {
       busy.current = false;
       setSaving(false);
@@ -344,6 +358,13 @@ function BalanceStep({ d, set }: { d: Draft; set: Setter }) {
         sub={cash ? 'Conte o dinheiro e informe o total.' : 'Use o saldo que o app do banco mostra agora. Dá para corrigir depois.'}
       />
       <Preview d={d} />
+      {checking && <SegmentedControl
+        label="Sinal do saldo"
+        shape="block"
+        options={BALANCE_SIGNS}
+        value={d.negative ? 'negative' : 'positive'}
+        onChange={(value) => set({ negative: value === 'negative' })}
+      />}
       <MoneyField
         label="Saldo de hoje"
         large
@@ -352,7 +373,7 @@ function BalanceStep({ d, set }: { d: Draft; set: Setter }) {
         allowNegative={checking}
         negative={d.negative}
         onNegativeChange={checking ? (negative) => set({ negative }) : undefined}
-        hint={checking ? 'Está no cheque especial? Digite − antes do valor.' : undefined}
+        hint={checking && d.negative ? 'Informe quanto está usando do cheque especial.' : undefined}
       />
       <View style={s.chips}>
         {BALANCE_SHORTCUTS.map((b) => (
@@ -549,10 +570,10 @@ function InUseStep({ d, set, today }: { d: Draft; set: Setter; today: string }) 
       {d.inUse === 'bring' ? (
         <Reveal key="bring">
           <MoneyField
-            label="Quanto já tem na fatura aberta"
+            label="Fatura sem as parcelas"
             cents={d.openCents}
             onChange={(openCents) => set({ openCents })}
-            hint={`Entra como "Saldo anterior" na fatura de ${monthName}, sem categoria.`}
+            hint={`Exclua as parcelas que informar abaixo. Ex.: fatura de R$ 500 com parcela de R$ 100: informe R$ 400. Entra como saldo anterior em ${monthName}.`}
           />
           <View style={s.group}>
             <Text variant="label" tone="tertiary">
@@ -687,7 +708,7 @@ function ReviewStep({ d, today, payerName, edit }: { d: Draft; today: string; pa
             value:
               d.inUse === 'zero'
                 ? 'Começar do zero'
-                : `Fatura ${money(d.openCents ?? 0)} · ${parcels ? `${parcels} ${parcels === 1 ? 'parcelamento' : 'parcelamentos'}` : 'sem parcelamentos'}`,
+                : `Primeira fatura ${money(openingInvoiceCents(d.openCents, d.parcels))} · ${parcels ? `${parcels} ${parcels === 1 ? 'parcelamento' : 'parcelamentos'}` : 'sem parcelamentos'}`,
             onEdit: () => edit('inUse'),
           },
         ]

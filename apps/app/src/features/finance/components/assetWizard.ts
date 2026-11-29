@@ -1,7 +1,8 @@
 // Regras puras do assistente "Novo ativo" (protótipo telas-guiadas, tela cadastro-ativo): etapas, total do aporte,
 // o que falta em cada etapa, saldo da conta depois do aporte e o primeiro aporte no formato de `createAsset`.
-import { quoteSourceOf, type AssetKind, type AssetOpening } from '@glife/domain/finance';
+import { ASSET_NAME_MAX, quoteSourceOf, type AssetKind, type AssetOpening } from '@glife/domain/finance';
 import { SYMBOL_PATTERNS } from '@glife/domain/quotes';
+import type { MarketItem } from '@glife/domain/quotes';
 
 import { parseQuantity } from './investmentFormat';
 import { totalAtPrice } from './symbolSearch';
@@ -100,6 +101,22 @@ export function emptyDraft(): AssetDraft {
   };
 }
 
+/** Uma nova classe exige outra escolha, inclusive ação ↔ FII (ambas usam brapi). */
+export function changeAssetKind(d: AssetDraft, kind: AssetKind): AssetDraft {
+  if (kind === d.kind) return d;
+  return { ...emptyDraft(), kind, mode: d.mode, accountId: d.accountId };
+}
+
+/** Quantidade e preço pertencem ao papel escolhido, não à próxima busca. */
+export function clearPickedAsset(d: AssetDraft): AssetDraft {
+  return { ...d, symbol: '', pickedName: null, priceCents: null, name: '', qtyText: '', unitPriceCents: null };
+}
+
+export function pickMarketAsset(d: AssetDraft, m: Pick<MarketItem, 'symbol' | 'name' | 'priceE8'>): AssetDraft {
+  const priceCents = m.priceE8 !== null ? Math.round(m.priceE8 / 1e6) : null;
+  return { ...d, symbol: m.symbol, pickedName: m.name, priceCents, name: m.name.slice(0, ASSET_NAME_MAX), unitPriceCents: priceCents };
+}
+
 export function isAuto(kind: AssetKind | null): boolean {
   return kind !== null && quoteSourceOf(kind) !== null;
 }
@@ -129,6 +146,12 @@ export function stepReady(step: AssetStep, d: AssetDraft): boolean {
     default:
       return true;
   }
+}
+
+/** Reconfere os dados da revisão: uma conta pode sumir pelo sync enquanto a tela está aberta. */
+export function incompleteAssetStep(d: AssetDraft, availableAccountIds: readonly string[]): AssetStep | null {
+  const checked = d.mode === 'buying' && !availableAccountIds.includes(d.accountId ?? '') ? { ...d, accountId: null } : d;
+  return ASSET_STEPS.find((step) => !stepReady(step, checked)) ?? null;
 }
 
 /** O que falta para continuar (vazio quando a etapa está completa). */

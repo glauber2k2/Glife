@@ -22,6 +22,11 @@ const MINUS = '−';
 /** "R$ 1.234,56" (sem sinal). */
 export const money = (cents: number) => formatBRL(Math.abs(cents));
 
+/** Preserva o sinal digitado/escolhido antes do primeiro algarismo. */
+export function moneyInputText(cents: number | null, negative = false): string {
+  return `${negative ? `${MINUS} ` : ''}${cents === null ? '' : money(cents)}`;
+}
+
 /** "+ R$ 50,00" · "− R$ 19,90" · "R$ 0,00". */
 export function signed(cents: number): string {
   if (cents === 0) return money(0);

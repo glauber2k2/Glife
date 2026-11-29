@@ -7,6 +7,7 @@ import {
   lateText,
   longDay,
   money,
+  moneyInputText,
   monthName,
   parseDmy,
   relativeDay,
@@ -28,6 +29,13 @@ describe('formatação de Finanças', () => {
     expect(digitsToCents('R$ 2.399,00')).toBe(239900);
     expect(digitsToCents('')).toBe(0);
     expect(digitsToCents('00012')).toBe(12);
+  });
+
+  it('mantém o sinal negativo enquanto o valor ainda está vazio', () => {
+    expect(moneyInputText(null, true)).toBe('− ');
+    expect(moneyInputText(1, true)).toBe('− R$ 0,01');
+    expect(moneyInputText(null, false)).toBe('');
+    expect(moneyInputText(10000, false)).toBe('R$ 100,00');
   });
 
   it('datas', () => {
