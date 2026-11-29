@@ -21,8 +21,9 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
+import { parseDateInput } from '@/shared/lib/calendarInput';
 import { goBackOr } from '@/shared/navigation/backNavigation';
-import { AIInsight, Button, Card, Chip, Icon, Input, ModuleIcon, Reveal, SegmentedControl, Text, assetHue, makeStyles, useTheme, useToast } from '@/shared/ui';
+import { AIInsight, Button, Card, Chip, DateInput, Icon, Input, ModuleIcon, Reveal, SegmentedControl, Text, assetHue, makeStyles, useTheme, useToast } from '@/shared/ui';
 
 import { KIND_ICONS } from '../components/assetKindIcons';
 import {
@@ -46,7 +47,7 @@ import {
 } from '../components/assetWizard';
 import { accountIcon } from '../components/categories';
 import { failureReason } from '../components/errors';
-import { dm, todayIso } from '../components/format';
+import { todayIso } from '../components/format';
 import { parseQuantity, quantityText } from '../components/investmentFormat';
 import { SymbolSearchField } from '../components/SymbolSearchField';
 import { initialSuggestions, kindForMarketType, typedSymbol, typesForKind } from '../components/symbolSearch';
@@ -148,7 +149,7 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
     try {
       let created: InvestmentAsset;
       try {
-        created = await repos.investments.createAsset(fields, firstMovement(d, today));
+        created = await repos.investments.createAsset(fields, firstMovement(d));
       } catch (e) {
         console.warn('Falha ao salvar o ativo', e);
         toast({ message: `Não foi possível salvar o ativo: ${failureReason(e, 'confira o código, as cotas, o preço e a conta.')}` });
@@ -403,21 +404,15 @@ function AmountStep({
 
       {auto ? (
         <>
-          <View style={s.pair}>
-            <View style={s.flex}>
-              <Input
-                label={d.kind === 'crypto' ? 'Quantidade' : 'Cotas'}
-                value={d.qtyText}
-                onChangeText={(qtyText) => set({ qtyText })}
-                keyboardType="decimal-pad"
-                inputMode="decimal"
-                invalid={d.qtyText.trim() !== '' && qty === null}
-              />
-            </View>
-            <View style={s.flex}>
-              <MoneyField label={holding ? 'Preço médio' : 'Preço por cota'} cents={d.unitPriceCents} onChange={(unitPriceCents) => set({ unitPriceCents })} />
-            </View>
-          </View>
+          <Input
+            label={d.kind === 'crypto' ? 'Quantidade' : 'Cotas'}
+            value={d.qtyText}
+            onChangeText={(qtyText) => set({ qtyText })}
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+            invalid={d.qtyText.trim() !== '' && qty === null}
+          />
+          <MoneyField label={holding ? 'Preço médio pago' : 'Preço pago por cota'} cents={d.unitPriceCents} onChange={(unitPriceCents) => set({ unitPriceCents })} />
           {d.priceCents !== null && d.unitPriceCents !== d.priceCents && (
             <Button label={`Usar o preço de hoje (${money(d.priceCents)})`} variant="ghost" size="sm" icon={RadioIcon} onPress={() => set({ unitPriceCents: d.priceCents })} />
           )}
@@ -441,6 +436,8 @@ function AmountStep({
       ) : (
         <MoneyField label="Quanto vai aplicar" cents={d.investedCents} onChange={(investedCents) => set({ investedCents })} />
       )}
+
+      <DateInput label="Data da compra" value={d.purchaseDateText} onChange={(purchaseDateText) => set({ purchaseDateText })} error={parseDateInput(d.purchaseDateText) ? undefined : 'Informe uma data válida'} />
 
       {holding ? (
         !noBanks && (
@@ -511,7 +508,7 @@ function ReviewStep({
     ...(auto
       ? [
           { label: 'Quantidade', value: kind === 'crypto' ? quantityText(qty) : `${quantityText(qty)} ${qty === QTY_SCALE ? 'cota' : 'cotas'}`, onEdit: toAmount },
-          { label: holding ? 'Preço médio' : 'Preço por cota', value: money(d.unitPriceCents ?? 0), onEdit: toAmount },
+          { label: holding ? 'Preço médio pago' : 'Preço pago por cota', value: money(d.unitPriceCents ?? 0), onEdit: toAmount },
         ]
       : d.institution.trim()
         ? [{ label: 'Instituição', value: d.institution.trim(), onEdit: toAsset }]
@@ -519,7 +516,7 @@ function ReviewStep({
     { label: holding ? 'Valor na carteira' : 'Total do aporte', value: money(total), onEdit: toAmount },
     ...(!auto && holding && d.currentCents ? [{ label: 'Valor de hoje', value: money(d.currentCents), onEdit: toAmount }] : []),
     { label: holding ? 'Origem' : 'Sai de', value: holding ? 'Sem movimentar conta' : (from?.name ?? ''), onEdit: toAmount },
-    { label: 'Data', value: `Hoje, ${dm(today)}` },
+    { label: 'Data da compra', value: `${parseDateInput(d.purchaseDateText) === today ? 'Hoje, ' : ''}${d.purchaseDateText}`, onEdit: toAmount },
     { label: 'Cotação', value: source ? `Automática · ${SOURCE_NAME[source]}` : 'Manual · você atualiza' },
   ];
   const short = from ? balanceAfter(from.cents, d) : null;

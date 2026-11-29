@@ -4,7 +4,10 @@ import { ASSET_NAME_MAX, quoteSourceOf, type AssetKind, type AssetOpening } from
 import { SYMBOL_PATTERNS } from '@glife/domain/quotes';
 import type { MarketItem } from '@glife/domain/quotes';
 
+import { formatDateInput, parseDateInput } from '@/shared/lib/calendarInput';
+
 import { parseQuantity } from './investmentFormat';
+import { todayIso } from './format';
 import { totalAtPrice } from './symbolSearch';
 
 export type AssetStep = 'kind' | 'asset' | 'amount' | 'review' | 'done';
@@ -12,6 +15,7 @@ export type AssetStep = 'kind' | 'asset' | 'amount' | 'review' | 'done';
 export type AssetMode = 'buying' | 'holding';
 
 export interface AssetDraft {
+  purchaseDateText: string;
   kind: AssetKind | null;
   /** código da cotação (ação/FII na B3, id da moeda no CoinGecko) */
   symbol: string;
@@ -86,6 +90,7 @@ export const MIN_NAME = 2;
 
 export function emptyDraft(): AssetDraft {
   return {
+    purchaseDateText: formatDateInput(todayIso()),
     kind: null,
     symbol: '',
     pickedName: null,
@@ -142,7 +147,7 @@ export function stepReady(step: AssetStep, d: AssetDraft): boolean {
     case 'asset':
       return isAuto(d.kind) ? symbolOk(d) : d.name.trim().length >= MIN_NAME;
     case 'amount':
-      return amountOk(d) && (d.mode === 'holding' || d.accountId !== null);
+      return amountOk(d) && parseDateInput(d.purchaseDateText) !== null && (d.mode === 'holding' || d.accountId !== null);
     default:
       return true;
   }
@@ -164,6 +169,7 @@ export function missingMessage(step: AssetStep, d: AssetDraft): string {
       return isAuto(d.kind) ? 'Escolha um ativo da lista para continuar' : 'Dê um nome com pelo menos 2 letras';
     case 'amount':
       if (!amountOk(d)) return isAuto(d.kind) ? 'Informe a quantidade e o preço' : 'Informe o valor';
+      if (!parseDateInput(d.purchaseDateText)) return 'Informe uma data de compra válida';
       return 'Escolha a conta de onde sai o dinheiro';
     default:
       return '';
@@ -177,11 +183,13 @@ export function balanceAfter(balanceCents: number, d: AssetDraft): { after: numb
 }
 
 /** Primeiro aporte no formato de `createAsset`; "Já tenho" não mexe em conta. Sem valor, não há aporte. */
-export function firstMovement(d: AssetDraft, today: string): (AssetOpening & { accountId: string | null }) | undefined {
+export function firstMovement(d: AssetDraft): (AssetOpening & { accountId: string | null }) | undefined {
   const invested = totalCents(d);
   if (invested <= 0) return undefined;
+  const date = parseDateInput(d.purchaseDateText);
+  if (!date) throw new RangeError('Informe uma data de compra válida');
   const accountId = d.mode === 'buying' ? d.accountId : null;
-  if (isAuto(d.kind)) return { investedCents: invested, quantity: parseQuantity(d.qtyText)!, date: today, accountId };
+  if (isAuto(d.kind)) return { investedCents: invested, quantity: parseQuantity(d.qtyText)!, date, accountId };
   const current = d.mode === 'holding' && d.currentCents !== null && d.currentCents > 0 ? { currentCents: d.currentCents } : {};
-  return { investedCents: invested, ...current, date: today, accountId };
+  return { investedCents: invested, ...current, date, accountId };
 }

@@ -16,6 +16,7 @@ import {
 } from '../src/features/finance/components/assetWizard';
 
 const draft = (patch: Partial<AssetDraft> = {}): AssetDraft => ({
+  purchaseDateText: '29/11/2026',
   kind: 'stocks',
   symbol: '',
   pickedName: null,
@@ -39,7 +40,7 @@ describe('trocar a seleção do ativo', () => {
     expect(cleared.qtyText).toBe('');
     expect(cleared.unitPriceCents).toBeNull();
     const picked = pickMarketAsset(cleared, { symbol: 'ITSA4', name: 'Itaúsa', priceE8: 1000000000 });
-    expect(firstMovement({ ...picked, qtyText: '2', mode: 'holding' }, '2026-11-29')?.investedCents).toBe(2000);
+    expect(firstMovement({ ...picked, qtyText: '2', mode: 'holding' })?.investedCents).toBe(2000);
   });
 
   it('trocar de ação para FII exige uma nova escolha mesmo com o mesmo provedor', () => {
@@ -151,9 +152,20 @@ describe('balanceAfter', () => {
 });
 
 describe('firstMovement', () => {
+  it('salva a data histórica e o preço pago, independentemente da cotação de hoje', () => {
+    const d = draft({ purchaseDateText: '12/03/2024', qtyText: '10', unitPriceCents: 1500, priceCents: 2300, mode: 'holding' });
+    expect(firstMovement(d)).toMatchObject({ date: '2024-03-12', investedCents: 15000, accountId: null });
+  });
+  it('não permite concluir com data inexistente ou incompleta', () => {
+    for (const purchaseDateText of ['31/02/2024', '12/03', '']) {
+      const d = draft({ purchaseDateText, qtyText: '10', unitPriceCents: 1500, mode: 'holding' });
+      expect(stepReady('amount', d)).toBe(false);
+      expect(missingMessage('amount', d)).toBe('Informe uma data de compra válida');
+    }
+  });
   const today = '2026-11-29';
   it('automático: cotas × 10⁸ e total', () => {
-    expect(firstMovement(draft({ qtyText: '120', unitPriceCents: 3588, accountId: 'a1' }), today)).toEqual({
+    expect(firstMovement(draft({ qtyText: '120', unitPriceCents: 3588, accountId: 'a1' }))).toEqual({
       investedCents: 430560,
       quantity: 120 * 100_000_000,
       date: today,
@@ -161,10 +173,10 @@ describe('firstMovement', () => {
     });
   });
   it('já tenho: sem conta', () => {
-    expect(firstMovement(draft({ qtyText: '120', unitPriceCents: 3588, accountId: 'a1', mode: 'holding' }), today)?.accountId).toBeNull();
+    expect(firstMovement(draft({ qtyText: '120', unitPriceCents: 3588, accountId: 'a1', mode: 'holding' }))?.accountId).toBeNull();
   });
   it('manual: valor aplicado e valor de hoje', () => {
-    expect(firstMovement(draft({ kind: 'treasury', investedCents: 250000, currentCents: 260000, mode: 'holding' }), today)).toEqual({
+    expect(firstMovement(draft({ kind: 'treasury', investedCents: 250000, currentCents: 260000, mode: 'holding' }))).toEqual({
       investedCents: 250000,
       currentCents: 260000,
       date: today,
@@ -172,6 +184,6 @@ describe('firstMovement', () => {
     });
   });
   it('sem total não há aporte', () => {
-    expect(firstMovement(draft(), today)).toBeUndefined();
+    expect(firstMovement(draft())).toBeUndefined();
   });
 });

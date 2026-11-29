@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 — 2026-11-29
+
+- Novo ativo permite informar a data da compra e o preço pago, com revisão e gravação na data escolhida.
+- Campo de mensagem do Glife IA ocupa o espaço disponível entre os botões de anexo e envio.
+- Servidor Open Finance deixa de enviar pageSize na consulta de transações v2, corrigindo o erro 400 em Buscar agora.
+
 ## 0.13.0 — 2026-11-29
 
 - Investimentos sem ativos apresenta como começar, tipos de investimento, prévia do painel e mercado em alta.

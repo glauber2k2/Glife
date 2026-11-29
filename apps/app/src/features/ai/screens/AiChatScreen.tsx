@@ -175,7 +175,8 @@ export function AiChatScreen() {
                 disabled={busy || files.full}
               />
             )}
-            <Input
+            <View style={s.grow}>
+              <Input
               placeholder={rec ? "Pode falar…" : "Escreva ou fale…"}
               value={text}
               onChangeText={setText}
@@ -184,8 +185,8 @@ export function AiChatScreen() {
               maxLength={MESSAGE_MAX}
               editable={!rec}
               accessibilityLabel="Mensagem para a Glife IA"
-              style={s.grow}
             />
+            </View>
             {busy ? (
               <IconButton icon={Square} label="Parar" onPress={chat.stop} />
             ) : rec ? (
@@ -303,7 +304,7 @@ const useStyles = makeStyles((t) => ({
     gap: t.space[3],
     paddingVertical: t.space[2],
   },
-  grow: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
   empty: { gap: t.space[4] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space[2] },
   bubble: { maxWidth: t.layout.chatBubbleMaxWidth, alignSelf: "flex-start" },
