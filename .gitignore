@@ -22,3 +22,4 @@ apps/app/public/@powersync/
 .superpowers/
 # downloads do importador da Bíblia (USFM baixado do ebible.org)
 tools/bible-import/downloads/
+.worktrees/
