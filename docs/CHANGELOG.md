@@ -9,6 +9,10 @@
 - Correções de compatibilidade da biblioteca Screen Transitions são aplicadas automaticamente pelo lockfile.
 - Ferramentas de desenvolvimento fixam `cross-spawn` 7.1.2 com a [correção de segurança para execução no Windows](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
 
+Validação: lint, tipos e 2.008 testes aprovados; `assembleRelease` concluído; pacote `app.glife.pessoal`, versionCode 28, arm64-v8a. Assinatura compatível com a 0.14.3, alinhamento de 16 KB e integridade do APK/ZIP verificados. Teste de instalação no aparelho permanece pendente, sem ADB conectado.
+
+APK SHA-256: `8f6dc77af2dcf1a07814b2e4775ed064c7d7542a3fd8d8358b3a344b9a38a7c0`.
+
 ## 0.14.3 — 2026-12-01
 
 - BKJ e NVI podem ser baixadas uma única vez no aparelho. Leitura e busca usam somente SQLite após a instalação; não há consulta à API durante o uso.
