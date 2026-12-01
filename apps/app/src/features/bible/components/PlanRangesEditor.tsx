@@ -43,8 +43,8 @@ export function PlanRangesEditor({ ranges, onChange }: { ranges: DraftPlanRange[
               <IconButton icon={Trash2} label={`Remover trecho ${i + 1}`} variant="soft" color="danger" onPress={() => onChange(ranges.filter((x) => x.id !== range.id))} />
             </View>
           </View>
-          <NavRow label="Início" meta={range.from ? dayLabel([range.from]) : 'Escolher livro e capítulo'} wrapMeta onPress={() => open(range.id, 'from')} />
-          <NavRow label="Fim" meta={range.to ? dayLabel([range.to]) : 'Escolher livro e capítulo'} wrapMeta onPress={() => open(range.id, 'to')} />
+          <NavRow label="Livro e capítulo inicial" meta={range.from ? dayLabel([range.from]) : 'Escolher onde começa'} wrapMeta onPress={() => open(range.id, 'from')} />
+          <NavRow label="Livro e capítulo final" meta={range.to ? dayLabel([range.to]) : 'Escolher onde termina'} wrapMeta onPress={() => open(range.id, 'to')} />
         </ListGroup>
       ))}
       <Button label="Adicionar trecho" variant="secondary" icon={Plus} onPress={add} />

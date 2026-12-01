@@ -64,6 +64,10 @@ export function PlansScreen() {
         !loading && <EmptyState compact message="Planos concluídos aparecem aqui." />
       )}
 
+      <Section title="Seu plano, na sua ordem">
+        <Text variant="small" tone="secondary">Escolha os livros e capítulos de cada trecho e organize a sequência de leitura.</Text>
+        <Button label="Criar plano personalizado" icon={Plus} fullWidth onPress={() => router.push('/biblia/planos/novo?modelo=custom' as Href)} />
+      </Section>
       <Section title="Modelos">
         <ListGroup>
           {PLAN_TEMPLATES.map((tpl) => {
@@ -81,7 +85,6 @@ export function PlansScreen() {
           })}
         </ListGroup>
       </Section>
-      <Button label="Criar plano personalizado" icon={Plus} fullWidth onPress={() => router.push('/biblia/planos/novo' as Href)} />
     </Screen>
   );
 }

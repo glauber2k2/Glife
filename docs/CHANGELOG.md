@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1 — 2026-12-01
+
+- Novo plano e Personalizado abrem diretamente a sequência por livros e capítulos, com o primeiro trecho pronto para preencher.
+- A criação personalizada tem uma seção própria na lista de planos; os campos mostram explicitamente livro/capítulo inicial e final e explicam como adicionar trechos na ordem desejada.
+
 ## 0.14.0 — 2026-12-01
 
 - Caixinhas e reserva de emergência em Finanças: guardar, resgatar, registrar rendimento recebido e simular os próximos 12 meses com uma taxa anual fixa. O saldo reservado aparece separado do disponível.

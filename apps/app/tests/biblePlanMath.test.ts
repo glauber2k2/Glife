@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask } from '../src/features/bible/components/planMath';
+import { initialPlanContent, maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask } from '../src/features/bible/components/planMath';
 
 describe('contas dos planos na interface', () => {
+  it('novo plano e Personalizado abrem os livros e capítulos com o primeiro trecho pronto para preencher', () => {
+    for (const route of [undefined, 'custom']) {
+      expect(initialPlanContent(route)).toMatchObject({ template: 'custom', sourceType: 'ranges', name: 'Meu plano de leitura', groups: [], ranges: [{ id: 1, from: '', to: '' }] });
+    }
+  });
+  it('os modelos prontos continuam usando os grupos e a duração escolhidos', () => {
+    expect(initialPlanContent('nt')).toMatchObject({ template: 'nt', sourceType: 'groups', name: 'Novo Testamento em 90 dias', days: 90, ranges: [] });
+  });
   it('ritmo: capítulos por dia, ou um capítulo a cada N dias', () => {
     expect(paceLabel(87, 30)).toBe('≈ 3 cap./dia');
     expect(paceLabel(1189, 365)).toBe('≈ 3,5 cap./dia');

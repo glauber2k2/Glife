@@ -9,7 +9,7 @@ import { ScrollView, View } from 'react-native';
 import { errorText } from '@/shared/lib/errorText';
 import { BackHeader, Button, Card, Chip, EmptyState, Input, ListGroup, Screen, SegmentedControl, Slider, Switch, Text, TimeInput, WeekdayPicker, makeStyles, useToast } from '@/shared/ui';
 
-import { maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask, type StartOption } from '../components/planMath';
+import { initialPlanContent, maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask, type StartOption } from '../components/planMath';
 import { PlanRangesEditor, type DraftPlanRange } from '../components/PlanRangesEditor';
 import { usePlansMaybe } from '../hooks/BibleData';
 import { usePlanViews, type PlanView } from '../hooks/usePlanStatuses';
@@ -31,21 +31,21 @@ export function PlanEditScreen() {
       </Screen>
     );
   // a key recria o formulário quando o plano editado chega do banco
-  return <PlanForm key={editing?.plan.id ?? 'novo'} editing={editing} template={modelo} views={views} today={today} />;
+  return <PlanForm key={editing?.plan.id ?? modelo ?? 'novo'} editing={editing} template={modelo} views={views} today={today} />;
 }
 
 function PlanForm({ editing, template, views, today }: { editing: PlanView | undefined; template: string | undefined; views: PlanView[]; today: string }) {
   const s = useStyles();
   const toast = useToast();
   const repo = usePlansMaybe()?.repo;
-  const start = PLAN_TEMPLATES.find((x) => x.id === template);
+  const start = initialPlanContent(template);
 
-  const [tpl, setTpl] = useState<TemplateId>(start?.id ?? 'custom');
-  const [sourceType, setSourceType] = useState<'groups' | 'ranges'>('groups');
-  const [name, setName] = useState(editing?.plan.name ?? start?.name ?? 'Cartas de Paulo');
-  const [groups, setGroups] = useState<PlanGroup[]>(start?.groups ?? ['paulo']);
-  const [draftRanges, setDraftRanges] = useState<DraftPlanRange[]>([]);
-  const [rawDays, setDays] = useState<number | null>(editing?.plan.days ?? start?.days ?? 30);
+  const [tpl, setTpl] = useState<TemplateId>(start.template);
+  const [sourceType, setSourceType] = useState<'groups' | 'ranges'>(start.sourceType);
+  const [name, setName] = useState(editing?.plan.name ?? start.name);
+  const [groups, setGroups] = useState<PlanGroup[]>(start.groups);
+  const [draftRanges, setDraftRanges] = useState<DraftPlanRange[]>(start.ranges);
+  const [rawDays, setDays] = useState<number | null>(editing?.plan.days ?? start.days);
   const [mask, setMask] = useState(editing ? weekdaysToMask(editing.plan.weekdays) : ALL_DAYS);
   const [when, setWhen] = useState<StartOption>('today');
   const [reminder, setReminder] = useState<string | null>(editing ? editing.plan.reminder_time : DEFAULT_TIME);
@@ -83,6 +83,12 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
   const toggleGroup = (g: PlanGroup) => {
     setTpl('custom');
     setGroups((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]));
+  };
+  const pickCustom = () => {
+    setTpl('custom');
+    setSourceType('ranges');
+    setDraftRanges((current) => current.length ? current : initialPlanContent().ranges);
+    if (PLAN_TEMPLATES.some((item) => item.name === name)) setName(initialPlanContent().name);
   };
 
   const submit = async () => {
@@ -134,7 +140,7 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
             Começar de um modelo
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
-            <Chip label="Personalizado" selected={tpl === 'custom'} onPress={() => setTpl('custom')} />
+            <Chip label="Personalizado" selected={tpl === 'custom'} onPress={pickCustom} />
             {PLAN_TEMPLATES.map((x) => (
               <Chip key={x.id} label={x.name} selected={tpl === x.id} onPress={() => pickTemplate(x.id)} />
             ))}
@@ -149,10 +155,11 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
           </Text>
           <View style={s.wrap}>
             <Chip label="Grupos de livros" selected={sourceType === 'groups'} onPress={() => setSourceType('groups')} />
-            <Chip label="Sequência de trechos" selected={sourceType === 'ranges'} onPress={() => { setTpl('custom'); setSourceType('ranges'); }} />
+            <Chip label="Livros e capítulos" selected={sourceType === 'ranges'} onPress={pickCustom} />
           </View>
           {sourceType === 'ranges' ? (
             <>
+              <Text variant="small" tone="secondary">Monte a sua ordem de leitura. Por exemplo: Mateus 1 até Marcos 3, depois Gênesis 1 até Êxodo 5.</Text>
               <PlanRangesEditor ranges={draftRanges} onChange={setDraftRanges} />
               {error && draftRanges.length > 0 && draftRanges.every((range) => range.from && range.to) && (
                 <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Text>

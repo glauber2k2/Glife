@@ -1,7 +1,28 @@
 // Contas dos planos usadas pelas telas (puras): ritmo, data de início, data curta, cor e dias da semana.
 import { addDays, weekdayOf, type IsoDate } from '@glife/domain/time';
+import { PLAN_TEMPLATES, type PlanGroup } from '@glife/domain/bible';
 
 import { planHues } from '@/shared/ui/theme/tokens';
+
+/** Sem modelo pronto, o formulário começa pela sequência de livros e capítulos. */
+export function initialPlanContent(template?: string): {
+  template: 'custom' | (typeof PLAN_TEMPLATES)[number]['id'];
+  sourceType: 'groups' | 'ranges';
+  name: string;
+  groups: PlanGroup[];
+  ranges: { id: number; from: string; to: string }[];
+  days: number;
+} {
+  const preset = PLAN_TEMPLATES.find((item) => item.id === template);
+  return {
+    template: preset?.id ?? 'custom',
+    sourceType: preset ? 'groups' : 'ranges',
+    name: preset?.name ?? 'Meu plano de leitura',
+    groups: [...(preset?.groups ?? [])],
+    ranges: preset ? [] : [{ id: 1, from: '', to: '' }],
+    days: preset?.days ?? 30,
+  };
+}
 
 /** "≈ 3 cap./dia", "1 cap./dia" ou "1 cap. a cada 3 dias". */
 export function paceLabel(chapters: number, days: number): string {
