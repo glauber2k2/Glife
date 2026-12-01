@@ -1,10 +1,11 @@
 // Índice do texto da tradução para a busca: na primeira busca lê os 66 livros pela mesma fonte do leitor e guarda em
 // memória (por tradução). Capítulo que falta ou que falha ao ler fica de fora, sem derrubar a busca.
-import { BIBLE_BOOKS, indexVerses, type BibleTextSource, type IndexedVerse } from '@glife/domain/bible';
+import { BIBLE_BOOKS, indexVerses, searchVerses, type BibleTextSource, type IndexedVerse, type SearchScope } from '@glife/domain/bible';
 
 export interface TextIndex {
   load(translationId: string, onProgress?: (done: number, total: number) => void): Promise<IndexedVerse[]>;
   drop(translationId: string): void;
+  search(translationId: string, query: string, scope: SearchScope, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<IndexedVerse[]>;
 }
 
 export function createTextIndex(text: BibleTextSource): TextIndex {
@@ -27,6 +28,11 @@ export function createTextIndex(text: BibleTextSource): TextIndex {
     return out;
   };
   return {
+    async search(id, query, scope, onProgress, signal) {
+      const remote = await text.search?.(id, query, { scope, signal });
+      if (remote != null) return searchVerses(remote, query, scope);
+      return searchVerses(await this.load(id, onProgress), query, scope);
+    },
     load(id, onProgress) {
       let p = cache.get(id);
       if (!p) {

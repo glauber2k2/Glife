@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 — 2026-12-01
+
+- BKJ Fiel 1611 e NVI em português no seletor do leitor do Glife, com os textos dos capítulos carregados pela internet e as mesmas referências de grifos, notas e planos. Sem navegador ou página separada.
+- Busca nas novas traduções consulta a fonte, sem baixar toda a Bíblia. Falhas de carregamento ou busca oferecem Tentar novamente.
+- As traduções embutidas continuam offline; BKJ e NVI dependem da disponibilidade das fontes online e não são incluídas integralmente no APK.
+
 ## 0.14.1 — 2026-12-01
 
 - Novo plano e Personalizado abrem diretamente a sequência por livros e capítulos, com o primeiro trecho pronto para preencher.

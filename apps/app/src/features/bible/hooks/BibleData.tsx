@@ -11,6 +11,7 @@ import { BLIVRE } from '../data/bundled/blivre';
 import { BPM } from '../data/bundled/bpm';
 import { createBundledText } from '../data/bundledText';
 import { createImportedText, type ImportedTextSource } from '../data/importedText';
+import { createOnlineText } from '../data/onlineText';
 import { createLocalHighlights } from '../data/localHighlights';
 import { createLocalPlans } from '../data/localPlans';
 import { createRecentSearches, type RecentSearches } from '../data/recentSearches';
@@ -26,6 +27,7 @@ export const usePlans = plans.use;
 export const usePlansMaybe = plans.useMaybe;
 
 const bundled = createBundledText([BLIVRE, BPM]);
+const online = createOnlineText();
 const BUNDLED_ABBRS = [BLIVRE.abbr, BPM.abbr];
 
 interface BibleText {
@@ -67,7 +69,7 @@ export function BibleProvider({
 }) {
   const prefsStore = useMemo(() => createReadingPrefsStore(storage), [storage]);
   const imported = useMemo(() => createImportedText(db), [db]);
-  const text = useMemo(() => combineSources(bundled, imported), [imported]);
+  const text = useMemo(() => combineSources(bundled, imported, online), [imported]);
   const textIndex = useMemo(() => createTextIndex(text), [text]);
   const recentSearches = useMemo(() => createRecentSearches(storage), [storage]);
   const [prefs, setPrefs] = useState<ReadingPrefs>({ translationId: DEFAULT_TRANSLATION, last: null, ...READING_DEFAULTS });

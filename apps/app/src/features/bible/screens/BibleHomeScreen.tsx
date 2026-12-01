@@ -3,7 +3,7 @@
 import { getBook } from '@glife/domain/bible';
 import { router, type Href } from 'expo-router';
 import { Bookmark, BookOpen, Library, ScrollText, Search } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BackHeader, Card, EmptyState, Icon, IconButton, ListGroup, ModuleIcon, NavRow, Pill, Screen, Section, SectionHeader, Text, makeStyles, moduleHue } from '@/shared/ui';
@@ -17,6 +17,7 @@ import { TodayPlans } from '../components/TodayPlans';
 import { TranslationSheet } from '../components/TranslationSheet';
 import { useBibleText } from '../hooks/BibleData';
 import { useBibleRecords, type RecordFilter as Filter } from '../hooks/useBibleRecords';
+import { useChapter } from '../hooks/useChapter';
 
 const RECENT = 4;
 const TODAY_LABEL = () => {
@@ -26,21 +27,14 @@ const TODAY_LABEL = () => {
 
 export function BibleHomeScreen() {
   const s = useStyles();
-  const { translation, last, text } = useBibleText();
+  const { translation, last } = useBibleText();
   const [sheet, setSheet] = useState<'books-AT' | 'books-NT' | 'translation' | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const { records, counts, loading } = useBibleRecords(filter, RECENT);
   const resume = last ?? { book: 'GEN', chapter: 1, verse: 1 };
   const resumeBook = getBook(resume.book)!;
-  const [excerpt, setExcerpt] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    void text.chapter(translation.id, resume.book, resume.chapter).then((vs) => active && setExcerpt(vs?.[(resume.verse ?? 1) - 1] ?? ''), () => undefined);
-    return () => {
-      active = false;
-    };
-  }, [text, translation.id, resume.book, resume.chapter, resume.verse]);
+  const chapter = useChapter(translation.id, resume.book, resume.chapter);
+  const excerpt = chapter.status === 'ready' ? chapter.verses[(resume.verse ?? 1) - 1] ?? '' : '';
 
   const testament = sheet === 'books-NT' ? 'NT' : 'AT';
   return (

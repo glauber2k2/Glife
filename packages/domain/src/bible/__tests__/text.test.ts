@@ -20,4 +20,16 @@ describe('fontes do texto bíblico', () => {
     const broken: BibleTextSource = { translations: async () => Promise.reject(new Error('x')), chapter: async () => null };
     expect((await combineSources(fake(tr('blivre', 'bundled'), []), broken).translations()).map((t) => t.id)).toEqual(['blivre']);
   });
+
+  it('encaminha a busca à fonte da tradução sem pedir capítulos', async () => {
+    const hit = { ref: 'JHN.3.1', book: 'JHN', chapter: 3, verse: 1, text: 'Texto de teste', norm: 'texto de teste' };
+    const online: BibleTextSource = {
+      ...fake(tr('online-nvi', 'online'), null),
+      search: async (id, query, options) => id === 'online-nvi' && query === 'teste' && options?.scope === 'NT' ? [hit] : [],
+    };
+    const all = combineSources(fake(tr('blivre', 'bundled'), ['a']), online);
+    expect(await all.search!('online-nvi', 'teste', { scope: 'NT' })).toEqual([hit]);
+    expect(await all.search!('blivre', 'teste')).toBeNull();
+    expect(await all.search!('ausente', 'teste')).toBeNull();
+  });
 });

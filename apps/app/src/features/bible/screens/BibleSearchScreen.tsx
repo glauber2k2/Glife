@@ -1,7 +1,7 @@
 // Busca na Bíblia (protótipo Bíblia v2, tela "Busca por texto"): palavra, frase ou referência, sem acento, no texto
-// da tradução escolhida, sem internet. Referência reconhecida vira atalho no topo; resultados por livro, com o termo
+// da tradução escolhida. Traduções online pesquisam na fonte; as demais usam o índice local. Referência vira atalho.
 // destacado. Vazio: buscas recentes e sugestões.
-import { formatRef, getBook, hitSegments, parseBibleRef, searchVerses, toOsis, type IndexedVerse, type SearchScope } from '@glife/domain/bible';
+import { formatRef, getBook, hitSegments, parseBibleRef, toOsis, type IndexedVerse, type SearchScope } from '@glife/domain/bible';
 import { router, type Href } from 'expo-router';
 import { ArrowRight, BookOpen, History } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -27,8 +27,8 @@ export function BibleSearchScreen() {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [scope, setScope] = useState<SearchScope>('all');
-  const [index, setIndex] = useState<IndexedVerse[] | null>(null);
-  const [progress, setProgress] = useState(0);
+  const [search, setSearch] = useState<{ key: string; index: IndexedVerse[] | null; progress: number; error: boolean }>({ key: '', index: null, progress: 0, error: false });
+  const [retry, setRetry] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
@@ -37,19 +37,26 @@ export function BibleSearchScreen() {
     const id = setTimeout(() => setDebounced(query.trim()), DEBOUNCE_MS);
     return () => clearTimeout(id);
   }, [query]);
-  // carrega o texto só quando há o que buscar (primeira vez demora; depois fica em memória)
-  const needsIndex = debounced.length > 0;
+  const ref = debounced ? parseBibleRef(debounced) : null;
+  const needsIndex = debounced.length > 0 && !ref;
+  const key = `${translation.id}/${scope}/${debounced}/${retry}`;
+  const current = search.key === key ? search : { index: null, progress: 0, error: false };
+  const index = current.index;
+  const results = useMemo(() => index ?? [], [index]);
+  // Não indexar uma Bíblia inteira pela rede. Cada fonte escolhe entre busca online e índice local.
   useEffect(() => {
     if (!needsIndex) return;
     let active = true;
-    void textIndex.load(translation.id, (done, total) => active && setProgress(done / total)).then((idx) => active && setIndex(idx));
+    const controller = new AbortController();
+    void textIndex.search(translation.id, debounced, scope, (done, total) => active && setSearch({ key, index: null, progress: done / total, error: false }), controller.signal).then(
+      (idx) => active && setSearch({ key, index: idx, progress: 1, error: false }),
+      () => active && setSearch({ key, index: null, progress: 0, error: true }),
+    );
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [needsIndex, textIndex, translation.id]);
-
-  const ref = debounced ? parseBibleRef(debounced) : null;
-  const results = useMemo(() => (index && debounced ? searchVerses(index, debounced, scope) : []), [index, debounced, scope]);
+  }, [needsIndex, textIndex, translation.id, debounced, scope, key]);
   const groups = useMemo(() => {
     const m = new Map<string, IndexedVerse[]>();
     for (const r of results) m.set(r.book, [...(m.get(r.book) ?? []), r]);
@@ -90,17 +97,21 @@ export function BibleSearchScreen() {
             </View>
           </Section>
           <Text variant="caption" tone="tertiary">
-            A busca roda no aparelho, sem internet, no texto da {translation.name}. Sem acento também vale: “aguas” acha “águas”.
+            {translation.source === 'online'
+              ? `A busca consulta o texto da ${translation.name} pela internet e mostra até 200 resultados. Toque em um versículo para abrir no leitor do Glife.`
+              : `A busca roda no aparelho, sem internet, no texto da ${translation.name}. Sem acento também vale: “aguas” acha “águas”.`}
           </Text>
         </>
       ) : (
         <>
           {ref && <RefShortcut label={formatRef(ref, 'name')} onPress={() => openVerse(toOsis(ref))} />}
-          {!index ? (
+          {ref ? null : current.error ? (
+            <EmptyState compact message={translation.source === 'online' ? 'Não deu para pesquisar agora. Verifique sua conexão e tente novamente.' : 'Não deu para preparar a busca. Tente novamente.'} actionLabel="Tentar novamente" onAction={() => setRetry((n) => n + 1)} />
+          ) : !index ? (
             <View style={s.loading}>
               <Spinner />
               <Text variant="caption" tone="tertiary">
-                Preparando a busca… {Math.round(progress * 100)}%
+                {translation.source === 'online' ? 'Buscando na tradução…' : `Preparando a busca… ${Math.round(current.progress * 100)}%`}
               </Text>
             </View>
           ) : results.length === 0 ? (

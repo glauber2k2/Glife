@@ -44,4 +44,25 @@ describe('índice do texto para a busca', () => {
     const src: BibleTextSource = { translations: async () => [], chapter: async () => Promise.reject(new Error('disco')) };
     await expect(createTextIndex(src).load('x')).resolves.toEqual([]);
   });
+
+  it('consulta uma tradução online sem baixar os 1.189 capítulos, inclusive quando não há resultado', async () => {
+    const src = fakeSource();
+    const online: BibleTextSource = { ...src, search: async () => [] };
+    expect(await createTextIndex(online).search('online-nvi', 'teste', 'all')).toEqual([]);
+    expect(src.calls).toBe(0);
+  });
+
+  it('mantém a busca local quando a fonte não fornece busca online e filtra o testamento', async () => {
+    const index = createTextIndex(fakeSource());
+    expect((await index.search('blivre', 'principio', 'AT')).map((x) => x.ref)).toEqual(['GEN.1.1']);
+    expect(await index.search('blivre', 'principio', 'NT')).toEqual([]);
+  });
+
+  it('encaminha o testamento à fonte antes de limitar os resultados da pesquisa', async () => {
+    const src: BibleTextSource = {
+      translations: async () => [], chapter: async () => null,
+      search: async (_id, _query, options) => { expect(options?.scope).toBe('NT'); return []; },
+    };
+    expect(await createTextIndex(src).search('online-bkj', 'teste', 'NT')).toEqual([]);
+  });
 });

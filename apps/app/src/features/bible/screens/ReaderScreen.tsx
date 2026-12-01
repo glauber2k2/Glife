@@ -89,7 +89,8 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
   const { translation, setLast, reading, setReading, resetReading } = useBibleText();
-  const state = useChapter(translation.id, book, chapter);
+  const [retry, setRetry] = useState(0);
+  const state = useChapter(translation.id, book, chapter, retry);
   const verses = useMemo(() => (state.status === 'ready' ? state.verses : []), [state]);
   const highlightsRepo = useHighlightsMaybe();
   const linked = useChapterLinks(book, chapter, verses.length);
@@ -130,10 +131,10 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
 
   useEffect(() => setLast(book, chapter, target), [book, chapter, target, setLast]);
   useEffect(() => {
-    if (flash === null) return;
+    if (flash === null || state.status !== 'ready') return;
     const id = setTimeout(() => setFlash(null), FLASH_MS);
     return () => clearTimeout(id);
-  }, [flash]);
+  }, [flash, state.status]);
 
   const marks = useMemo(() => {
     const prefix = `${book}.${chapter}.`;
@@ -240,7 +241,14 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
           <ChapterHeader book={name} chapter={chapter} verses={state.status === 'ready' ? verses.length : null} minutes={state.status === 'ready' ? readMinutes(verses) : null} />
           {state.status === 'loading' && <Spinner />}
           {state.status === 'missing' && <EmptyState compact message={`A ${translation.name} não tem ${name} ${chapter}. Troque a tradução na Bíblia.`} />}
-          {state.status === 'error' && <EmptyState compact message="Não deu para abrir o texto deste capítulo. Tente de novo." />}
+          {state.status === 'error' && (
+            <EmptyState
+              compact
+              message={translation.source === 'online' ? 'Não deu para carregar este capítulo. Verifique sua conexão e tente novamente.' : 'Não deu para abrir o texto deste capítulo. Tente de novo.'}
+              actionLabel="Tentar novamente"
+              onAction={() => setRetry((n) => n + 1)}
+            />
+          )}
           {state.status === 'ready' && (
             <View onLayout={(e) => (top.current = e.nativeEvent.layout.y)}>
               {verses.map((text, i) =>

@@ -5,10 +5,10 @@ import { useBibleText } from './BibleData';
 
 export type ChapterState = { status: 'loading' } | { status: 'ready'; verses: string[] } | { status: 'missing' } | { status: 'error' };
 
-export function useChapter(translationId: string, book: string, chapter: number): ChapterState {
+export function useChapter(translationId: string, book: string, chapter: number, retry = 0): ChapterState {
   const { text } = useBibleText();
   const [state, setState] = useState<{ key: string; value: ChapterState }>({ key: '', value: { status: 'loading' } });
-  const key = `${translationId}/${book}/${chapter}`;
+  const key = `${translationId}/${book}/${chapter}/${retry}`;
   useEffect(() => {
     let active = true;
     text.chapter(translationId, book, chapter).then(

@@ -77,6 +77,7 @@ export function TranslationsScreen() {
 
   const bundled = translations.filter((t) => t.source === 'bundled');
   const mine = translations.filter((t) => t.source === 'imported');
+  const online = translations.filter((t) => t.source === 'online');
 
   return (
     <Screen header={<BackHeader title="Traduções" fallback="/biblia" backLabel="Bíblia" />}>
@@ -95,6 +96,25 @@ export function TranslationsScreen() {
           ))}
         </ListGroup>
       </Section>
+
+      {online.length > 0 && (
+        <Section title="No leitor, pela internet">
+          <Text variant="small" tone="tertiary">Os capítulos aparecem no leitor do Glife, com seus grifos e planos. É preciso estar conectado para carregar o texto.</Text>
+          <ListGroup>
+            {online.map((t) => (
+              <ListItem
+                key={t.id}
+                icon={BookOpen}
+                module="bible"
+                title={`${t.name} · ${t.abbr}`}
+                subtitle={t.credit ?? undefined}
+                onPress={() => setTranslation(t.id)}
+                trailing={t.id === translation.id ? <Text variant="caption" tone="accent">Em uso</Text> : undefined}
+              />
+            ))}
+          </ListGroup>
+        </Section>
+      )}
 
       <Section title="Importadas neste aparelho">
         {mine.length > 0 && (

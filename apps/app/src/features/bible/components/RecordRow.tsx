@@ -16,19 +16,22 @@ const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 
 /** Texto dos versículos na tradução escolhida (vazio enquanto carrega ou se a tradução não tem o trecho). */
 function useExcerpt(book: string, chapter: number, verses: readonly number[]): string {
   const { text, translation } = useBibleText();
-  const [excerpt, setExcerpt] = useState('');
+  const [excerpt, setExcerpt] = useState({ key: '', text: '' });
   const key = verses.join(',');
+  const selection = `${translation.id}/${book}/${chapter}/${key}`;
   useEffect(() => {
+    // Listas podem ter centenas de registros. Só o leitor carrega capítulos online ao abrir uma referência.
+    if (translation.source === 'online') return;
     let active = true;
     void text.chapter(translation.id, book, chapter).then(
-      (vs) => active && setExcerpt((vs ?? []).filter((_, i) => key.split(',').includes(String(i + 1))).join(' ')),
-      () => undefined,
+      (vs) => active && setExcerpt({ key: selection, text: (vs ?? []).filter((_, i) => key.split(',').includes(String(i + 1))).join(' ') }),
+      () => active && setExcerpt({ key: selection, text: '' }),
     );
     return () => {
       active = false;
     };
-  }, [text, translation.id, book, chapter, key]);
-  return excerpt;
+  }, [text, translation.id, translation.source, book, chapter, key, selection]);
+  return translation.source !== 'online' && excerpt.key === selection ? excerpt.text : '';
 }
 
 export function RecordRow({ record, onPress }: { record: BibleRecord; onPress(): void }) {
