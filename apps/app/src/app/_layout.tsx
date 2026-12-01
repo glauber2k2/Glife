@@ -1,7 +1,7 @@
 import { DMMono_400Regular } from '@expo-google-fonts/dm-mono';
 import { Outfit_200ExtraLight, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemeProvider as NavigationThemeProvider, Stack } from 'expo-router';
+import { ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,7 @@ import type { LocalDb } from '@glife/domain/core';
 import { Alert } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BlankStack as Stack } from 'react-native-screen-transitions/expo-router';
 
 import { AiToolsProvider, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
@@ -52,7 +53,7 @@ import { SyncStatusProvider, createLocalSync } from '@/shared/lib/powersync';
 import { createNoticeScheduler } from '@/shared/lib/notices';
 import { getCachedSupabaseSession, getSupabase } from '@/shared/lib/supabase';
 import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
-import { isBackParams, replaceAnimationFor, resolveNavigationMotion } from '@/shared/navigation/navigationMotion';
+import { createScreenTransitions } from '@/shared/navigation/screenTransitions';
 import { SEARCH_ACTIONS } from '@/shared/navigation/searchActions';
 import { ExpandProvider, ThemeProvider, ToastProvider, createThemePreferenceStore, useReduceMotion, useTheme } from '@/shared/ui';
 
@@ -141,7 +142,7 @@ function TargetsComposition({ children }: { children: ReactNode }) {
 function RootStack() {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
-  const animation = resolveNavigationMotion(reduceMotion);
+  const screenOptions = useMemo(() => createScreenTransitions(t, reduceMotion), [t, reduceMotion]);
   const navigationTheme = useMemo(() => toNavigationTheme(t), [t]);
   const { state, sessionKey } = useAuth();
   const stage = state?.stage;
@@ -185,77 +186,60 @@ function RootStack() {
               {/* Primeiro acesso do aparelho: traz os dados uma vez (depois do bloqueio); nas outras aberturas, nada. */}
               <FirstSyncGate active={stage === 'ready'}>
               <ExpandProvider>
-              {/* Toda tela empurra da direita (o voltar faz o inverso); troca marcada como "voltar" anima como voltar. */}
-              <Stack
-                screenOptions={({ route }) => ({
-                  headerShown: false,
-                  contentStyle: { backgroundColor: t.colors.bg },
-                  animation: animation.detail,
-                  animationDuration: t.motion.push,
-                  animationTypeForReplace: replaceAnimationFor(isBackParams(route.params)),
-                })}
-              >
+              {/* Política por contexto para todas as rotas, incluindo as descobertas automaticamente pelo Router. */}
+              <Stack screenOptions={screenOptions}>
                 {/* O app só abre com sessão aal2; o banco também recusa qualquer outra (RLS). */}
                 <Stack.Protected guard={stage === 'ready'}>
-                  <Stack.Screen name="(tabs)" options={{ animation: animation.stack }} />
-                  <Stack.Screen
-                    name="caixa-de-entrada"
-                    options={{ presentation: 'modal', animation: animation.modal }}
-                  />
-                  <Stack.Screen name="ajustes" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="ajustes/sincronizacao" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="nao-encontrado" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="busca" options={{ presentation: 'modal', animation: animation.modal }} />
-                  <Stack.Screen name="notificacoes" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="nota/nova" options={{ animation: 'none' }} />
-                  {/* Aberta pela linha que se expande (Hoje): sem animação própria, o contêiner faz a transição. */}
-                  <Stack.Screen
-                    name="nota/[id]"
-                    options={({ route }) => ({
-                      animation: (route.params as { entrada?: string } | undefined)?.entrada === 'expandir' ? 'none' : animation.detail,
-                    })}
-                  />
-                  <Stack.Screen name="pastas" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="pasta/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="lixeira" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="tags" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="tags/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="ia" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/fatura/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/conta/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/nova-conta" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/recorrentes" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/recorrente/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/orcamentos" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/categorias" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/categoria/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/contas" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/caixinhas/index" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/caixinhas/formulario" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/graficos" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="financas/grafico/[categoria]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="biblia" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="biblia/[livro]/[cap]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="biblia/traducoes" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="agenda/mes" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="agenda/evento/novo" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="agenda/evento/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="agenda/lembrete/novo" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="agenda/lembrete/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="dieta" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="dieta/historico" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="dieta/refeicao/novo" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="dieta/refeicao/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="dieta/registro/novo" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="dieta/registro/[id]" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="seguranca" options={{ animation: animation.detail }} />
-                  <Stack.Screen name="trocar-senha" options={{ animation: animation.detail }} />
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="caixa-de-entrada" />
+                  <Stack.Screen name="ajustes" />
+                  <Stack.Screen name="ajustes/sincronizacao" />
+                  <Stack.Screen name="nao-encontrado" />
+                  <Stack.Screen name="busca" />
+                  <Stack.Screen name="notificacoes" />
+                  <Stack.Screen name="nota/nova" />
+                  <Stack.Screen name="nota/[id]" />
+                  <Stack.Screen name="pastas" />
+                  <Stack.Screen name="pasta/[id]" />
+                  <Stack.Screen name="lixeira" />
+                  <Stack.Screen name="tags" />
+                  <Stack.Screen name="tags/[id]" />
+                  <Stack.Screen name="ia" />
+                  <Stack.Screen name="financas/fatura/[id]" />
+                  <Stack.Screen name="financas/conta/[id]" />
+                  <Stack.Screen name="financas/nova-conta" />
+                  <Stack.Screen name="financas/recorrentes" />
+                  <Stack.Screen name="financas/recorrente/[id]" />
+                  <Stack.Screen name="financas/orcamentos" />
+                  <Stack.Screen name="financas/categorias" />
+                  <Stack.Screen name="financas/categoria/[id]" />
+                  <Stack.Screen name="financas/contas" />
+                  <Stack.Screen name="financas/caixinhas/index" />
+                  <Stack.Screen name="financas/caixinhas/formulario" />
+                  <Stack.Screen name="financas/graficos" />
+                  <Stack.Screen name="financas/grafico/[categoria]" />
+                  <Stack.Screen name="biblia" />
+                  <Stack.Screen name="biblia/[livro]/[cap]" />
+                  <Stack.Screen name="biblia/traducoes" />
+                  <Stack.Screen name="agenda/mes" />
+                  <Stack.Screen name="agenda/evento/novo" />
+                  <Stack.Screen name="agenda/evento/[id]" />
+                  <Stack.Screen name="agenda/lembrete/novo" />
+                  <Stack.Screen name="agenda/lembrete/[id]" />
+                  <Stack.Screen name="dieta" />
+                  <Stack.Screen name="dieta/historico" />
+                  <Stack.Screen name="dieta/refeicao/novo" />
+                  <Stack.Screen name="dieta/refeicao/[id]" />
+                  <Stack.Screen name="dieta/registro/novo" />
+                  <Stack.Screen name="dieta/registro/[id]" />
+                  <Stack.Screen name="seguranca" />
+                  <Stack.Screen name="trocar-senha" />
                 </Stack.Protected>
                 <Stack.Protected guard={stage === 'signed_out' || stage === 'unavailable'}>
-                  <Stack.Screen name="entrar" options={{ animation: animation.stack }} />
+                  <Stack.Screen name="entrar" />
                 </Stack.Protected>
                 <Stack.Protected guard={stage === 'enroll_mfa' || stage === 'verify_mfa'}>
-                  <Stack.Screen name="verificacao" options={{ animation: animation.stack }} />
+                  <Stack.Screen name="verificacao" />
                 </Stack.Protected>
               </Stack>
               </ExpandProvider>

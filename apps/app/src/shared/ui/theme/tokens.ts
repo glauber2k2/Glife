@@ -642,6 +642,19 @@ export const motion = {
   float: 1400,
 } as const;
 
+/** Navegação Cobalto: profundidade discreta, distância curta para leitura e criação. */
+export const screenMotion = {
+  detailParallax: 0.22,
+  backgroundScale: 0.975,
+  formTravel: 0.075,
+  overlayTravel: 0.16,
+  conversationTravel: 0.045,
+  readerTravel: 0.08,
+  enterScale: 0.985,
+  zoomBackdrop: 0.14,
+  tabEnterScale: 0.99,
+} as const;
+
 /** Deslocamentos (px) do tremor do campo de senha errada: 0 → −6 → 5 → −3 → 0. */
 export const shakeSteps = [-6, 5, -3, 0] as const;
 

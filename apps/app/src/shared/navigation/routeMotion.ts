@@ -1,0 +1,67 @@
+import { screenMotion } from '../ui/theme/tokens';
+
+export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom';
+
+/** Só uma origem medida da mesma nota pode iniciar a expansão. URLs antigas têm fallback normal. */
+export function getNavigationSource(params?: object): string | undefined {
+  const p = params as Record<string, unknown> | undefined;
+  if (typeof p?.id !== 'string' || p.entrada !== 'expandir') return undefined;
+  return p.origem === `today:note:${p.id}` ? p.origem : undefined;
+}
+
+/** Política única, também usada pelas rotas que o Expo Router descobre automaticamente. */
+export function getRouteMotion(name: string, params?: object): RouteMotion {
+  if (['(tabs)', 'entrar', 'verificacao', 'nao-encontrado'].includes(name)) return 'fade';
+  if (name === 'busca' || name === 'caixa-de-entrada') return 'overlay';
+  if (name === 'ia') return 'conversation';
+  if (name === 'biblia/[livro]/[cap]' || name === 'biblia/busca') return 'reader';
+  if (name === 'nota/[id]') {
+    if (getNavigationSource(params)) return 'zoom';
+    return (params as { nova?: unknown } | undefined)?.nova === '1' ? 'form' : 'detail';
+  }
+  if (
+    /(^|\/)(novo|nova|editar|formulario|nova-conta)(\/|$)/.test(name) ||
+    /^(agenda\/(evento|lembrete)|dieta\/(refeicao|registro)|financas\/categoria)\/\[id\]$/.test(name) ||
+    name === 'trocar-senha'
+  ) return 'form';
+  return 'detail';
+}
+
+/** Geometria pura executada na UI; 0 = entrando, 1 = ativa, 2 = coberta pela próxima tela. */
+export function navigationFrame(
+  profile: RouteMotion,
+  progress: number,
+  width: number,
+  height: number,
+  direction: 1 | -1,
+  reduceMotion: boolean,
+) {
+  'worklet';
+  const p = Math.max(0, Math.min(2, progress));
+  const entering = 1 - Math.min(p, 1);
+  const covered = Math.max(p - 1, 0);
+  const frame = { opacity: 1, translateX: 0, translateY: 0, scale: 1 };
+  if (reduceMotion || profile === 'fade') {
+    frame.opacity = 1 - Math.abs(p - 1);
+    return frame;
+  }
+  if (profile === 'reader') {
+    frame.opacity = 1 - Math.abs(p - 1);
+    frame.translateX = width * screenMotion.readerTravel * (entering - covered) * direction;
+    return frame;
+  }
+  if (profile === 'form' || profile === 'overlay' || profile === 'conversation') {
+    const fraction = profile === 'form' ? screenMotion.formTravel
+      : profile === 'overlay' ? screenMotion.overlayTravel : screenMotion.conversationTravel;
+    frame.opacity = 1 - entering;
+    frame.translateY = height * fraction * entering;
+    if (profile !== 'conversation') {
+      frame.scale = 1 - (1 - screenMotion.enterScale) * entering - (1 - screenMotion.backgroundScale) * covered;
+    }
+    return frame;
+  }
+  // Inclui o fallback de zoom sem origem medida.
+  frame.translateX = width * (entering - covered * screenMotion.detailParallax) * direction;
+  frame.scale = 1 - (1 - screenMotion.backgroundScale) * covered;
+  return frame;
+}
