@@ -55,7 +55,7 @@ import { getCachedSupabaseSession, getSupabase } from '@/shared/lib/supabase';
 import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
 import { createScreenTransitions } from '@/shared/navigation/screenTransitions';
 import { SEARCH_ACTIONS } from '@/shared/navigation/searchActions';
-import { ExpandProvider, ThemeProvider, ToastProvider, createThemePreferenceStore, useReduceMotion, useTheme } from '@/shared/ui';
+import { ThemeProvider, ToastProvider, createThemePreferenceStore, useReduceMotion, useTheme } from '@/shared/ui';
 
 installIdGenerator();
 // Raiz de composição: aqui as interfaces recebem as implementações concretas.
@@ -185,7 +185,6 @@ function RootStack() {
               <AppLockGate active={stage === 'ready'}>
               {/* Primeiro acesso do aparelho: traz os dados uma vez (depois do bloqueio); nas outras aberturas, nada. */}
               <FirstSyncGate active={stage === 'ready'}>
-              <ExpandProvider>
               {/* Política por contexto para todas as rotas, incluindo as descobertas automaticamente pelo Router. */}
               <Stack screenOptions={screenOptions}>
                 {/* O app só abre com sessão aal2; o banco também recusa qualquer outra (RLS). */}
@@ -242,7 +241,6 @@ function RootStack() {
                   <Stack.Screen name="verificacao" />
                 </Stack.Protected>
               </Stack>
-              </ExpandProvider>
               </FirstSyncGate>
               </AppLockGate>
             </NavigationThemeProvider>

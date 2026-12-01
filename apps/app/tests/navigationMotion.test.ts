@@ -10,30 +10,9 @@ import {
   getTabLineInsets,
   getTabLineMotion,
   isBackParams,
-  replaceAnimationFor,
-  resolveNavigationMotion,
   tabSceneEnterFrom,
   tabSceneOffset,
 } from '../src/shared/navigation/navigationMotion';
-
-describe('acessibilidade da navegação', () => {
-  it('com "reduzir movimento" toda transição vira esmaecer, incluindo modal e detalhe', () => {
-    expect(resolveNavigationMotion(true)).toEqual({
-      stack: 'fade',
-      modal: 'fade',
-      detail: 'fade',
-    });
-  });
-
-  it('restaura as transições quando a preferência de movimento é desligada', () => {
-    resolveNavigationMotion(true);
-    expect(resolveNavigationMotion(false)).toEqual({
-      stack: 'fade',
-      modal: 'slide_from_bottom',
-      detail: 'ios_from_right',
-    });
-  });
-});
 
 describe('voltar por troca de tela', () => {
   it('marca o endereço com volta=1 (texto, com ou sem consulta, e objeto)', () => {
@@ -42,12 +21,10 @@ describe('voltar por troca de tela', () => {
     expect(asBackHref({ pathname: '/pasta/[id]', params: { id: 'a' } })).toEqual({ pathname: '/pasta/[id]', params: { id: 'a', volta: '1' } });
   });
 
-  it('a pilha anima a troca marcada como voltar e as outras como avanço', () => {
+  it('identifica somente a marca explícita de voltar', () => {
     expect(isBackParams({ volta: '1' })).toBe(true);
     expect(isBackParams({})).toBe(false);
     expect(isBackParams(undefined)).toBe(false);
-    expect(replaceAnimationFor(true)).toBe('pop');
-    expect(replaceAnimationFor(false)).toBe('push');
   });
 });
 
@@ -71,12 +48,13 @@ describe('troca de aba', () => {
     expect(tracker.advance(1)).toBe(0);
   });
 
-  it('a primeira aba esmaece e cresce de 0,94, sem direção', () => {
-    expect(tabSceneEnterFrom(false)).toEqual({ opacity: 0, scale: 0.94 });
+  it('primeira aba e retorno de um detalhe não repetem a animação da pilha', () => {
+    expect(tabSceneEnterFrom(false)).toEqual({ opacity: 1, scale: 1 });
+    expect(tabSceneEnterFrom(true)).toEqual({ opacity: 1, scale: 1 });
   });
 
   it('a aba escolhida entra do seu lado: à direita vem da direita, à esquerda vem da esquerda', () => {
-    expect(tabSceneEnterFrom(false, 1)).toEqual({ opacity: 0, scale: 0.98 });
+    expect(tabSceneEnterFrom(false, 1)).toEqual({ opacity: 0, scale: 0.99 });
     expect(tabSceneOffset(1, false, 400, 0.08)).toBe(32);
     expect(tabSceneOffset(-1, false, 400, 0.08)).toBe(-32);
     expect(tabSceneOffset(0, false, 400, 0.08)).toBe(0);
@@ -90,7 +68,7 @@ describe('troca de aba', () => {
   });
 
   it('com "reduzir movimento" só esmaece', () => {
-    expect(tabSceneEnterFrom(true)).toEqual({ opacity: 0, scale: 1 });
+    expect(tabSceneEnterFrom(true, 1)).toEqual({ opacity: 0, scale: 1 });
   });
 });
 

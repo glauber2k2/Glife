@@ -22,7 +22,6 @@ export { Slider, type SliderProps } from './Slider';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './SegmentedControl';
 export { BackHeader, type BackHeaderProps } from './BackHeader';
-export { ExpandProvider, useExpandRows } from './Expand';
 export { DateInput, RepeatFields, TimeInput, WeekdayPicker, type RepeatValue } from './CalendarFields';
 export { TopBar } from './BackHeader';
 export { Card, ListGroup, useInListGroup, type CardProps, type ListGroupProps } from './Card';

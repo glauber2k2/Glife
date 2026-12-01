@@ -1,23 +1,24 @@
 import type { Note } from '@glife/domain/notes';
 import { Pin } from 'lucide-react-native';
-import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { relativeDay } from '@/shared/lib/dates';
-import { Icon, Text, makeStyles, moduleColors, moduleHue, usePress, useTheme, type useExpandRows } from '@/shared/ui';
+import { NavigationSource } from '@/shared/navigation/NavigationSource';
+import { Icon, Text, makeStyles, moduleColors, moduleHue, usePress, useTheme } from '@/shared/ui';
 
 import { noteExcerpt } from './excerpt';
 
 /** Nota fixada em cartão no tom das notas: título, trecho de 3 linhas e data. Cresce até virar a nota. */
-export function PinnedNoteCard({ note, onPress, rowRef }: { note: Note; onPress: () => void; rowRef?: ReturnType<ReturnType<typeof useExpandRows>['rowRef']> }) {
+export function PinnedNoteCard({ note, onPress, transitionId }: { note: Note; onPress: () => void; transitionId?: string }) {
   const s = useStyles();
   const t = useTheme();
   const press = usePress();
   const colors = moduleColors(moduleHue.notes, t.scheme);
   const excerpt = noteExcerpt(note.body_md);
   return (
-    <Pressable
-      ref={rowRef}
+    <NavigationSource
+      id={transitionId ?? note.id}
+      enabled={!!transitionId}
       accessibilityRole="button"
       accessibilityLabel={`${note.title || 'Sem título'}, fixada`}
       onPress={onPress}
@@ -39,7 +40,7 @@ export function PinnedNoteCard({ note, onPress, rowRef }: { note: Note; onPress:
           {relativeDay(note.updated_at)}
         </Text>
       </Animated.View>
-    </Pressable>
+    </NavigationSource>
   );
 }
 

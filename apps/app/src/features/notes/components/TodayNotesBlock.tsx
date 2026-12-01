@@ -1,10 +1,11 @@
 import type { Note } from '@glife/domain/notes';
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { relativeDay } from '@/shared/lib/dates';
-import { Button, ListGroup, SectionHeader, Text, makeStyles, useExpandRows } from '@/shared/ui';
+import { NavigationSource } from '@/shared/navigation/NavigationSource';
+import { Button, ListGroup, SectionHeader, Text, makeStyles } from '@/shared/ui';
 
 import { openNote, useCreateNote } from '../hooks/useNoteActions';
 import { noteExcerpt } from './excerpt';
@@ -14,11 +15,10 @@ import { PinnedNoteCard } from './PinnedNoteCard';
 export function TodayNotesBlock({ notes }: { notes: Note[] }) {
   const s = useStyles();
   const create = useCreateNote();
-  // Tocar numa nota: o cartão/linha vira um contêiner que se expande até a tela da nota (e volta até ela).
-  const expand = useExpandRows();
   const pinned = notes.filter((n) => n.pinned);
   const recent = notes.filter((n) => !n.pinned);
-  const open = (id: string) => expand.open(id, () => openNote(id, { expanded: expand.enabled }));
+  const source = (id: string) => `today:note:${id}`;
+  const open = (id: string) => openNote(id, { source: source(id) });
   return (
     <View style={s.section}>
       <SectionHeader title="Notas" actionLabel={notes.length ? 'Ver todas' : undefined} onAction={() => router.navigate('/notas')} />
@@ -36,16 +36,16 @@ export function TodayNotesBlock({ notes }: { notes: Note[] }) {
           {pinned.length > 0 && (
             <View style={s.grid}>
               {pinned.map((n) => (
-                <PinnedNoteCard key={n.id} note={n} rowRef={expand.rowRef(n.id)} onPress={() => open(n.id)} />
+                <PinnedNoteCard key={n.id} note={n} transitionId={source(n.id)} onPress={() => open(n.id)} />
               ))}
             </View>
           )}
           {recent.length > 0 && (
             <ListGroup>
               {recent.map((n) => (
-                <Pressable
+                <NavigationSource
                   key={n.id}
-                  ref={expand.rowRef(n.id)}
+                  id={source(n.id)}
                   accessibilityRole="button"
                   accessibilityLabel={n.title || 'Sem título'}
                   onPress={() => open(n.id)}
@@ -64,7 +64,7 @@ export function TodayNotesBlock({ notes }: { notes: Note[] }) {
                   <Text variant="micro" tone="tertiary" numeric>
                     {relativeDay(n.updated_at)}
                   </Text>
-                </Pressable>
+                </NavigationSource>
               ))}
             </ListGroup>
           )}

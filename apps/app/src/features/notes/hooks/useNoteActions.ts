@@ -13,11 +13,11 @@ export function goBack() {
   else router.replace('/notas');
 }
 
-/** `expanded`: a linha tocada já se expandiu até a tela (Hoje), então a nota abre sem animação própria. */
-export function openNote(id: string, opts: { fresh?: boolean; expanded?: boolean } = {}) {
+/** Origem medida no Início: o motor expande a tela real, sem esperar um contêiner vazio. */
+export function openNote(id: string, opts: { fresh?: boolean; source?: string } = {}) {
   router.push({
     pathname: '/nota/[id]',
-    params: { id, ...(opts.fresh ? { nova: '1' } : {}), ...(opts.expanded ? { entrada: 'expandir' } : {}) },
+    params: { id, ...(opts.fresh ? { nova: '1' } : {}), ...(opts.source ? { entrada: 'expandir', origem: opts.source } : {}) },
   });
 }
 

@@ -1,20 +1,5 @@
 import type { Href } from 'expo-router';
-
-/**
- * Opções específicas também precisam respeitar a preferência, pois sobrescrevem o stack.
- * `detail` empurra a nova tela da direita com a anterior recuando em paralaxe (e o voltar faz o caminho inverso);
- * `stack` (abas, entrada, verificação) só esmaece; `modal` sobe de baixo.
- */
-export function resolveNavigationMotion(reduceMotion: boolean) {
-  return reduceMotion
-    ? ({ stack: 'fade', modal: 'fade', detail: 'fade' } as const)
-    : ({ stack: 'fade', modal: 'slide_from_bottom', detail: 'ios_from_right' } as const);
-}
-
-/** Troca de tela (replace) marcada como "voltar" anima como voltar; as outras, como avanço. */
-export function replaceAnimationFor(isBack: boolean) {
-  return isBack ? ('pop' as const) : ('push' as const);
-}
+import { screenMotion } from '../ui/theme/tokens';
 
 /** Deslocamento (fração da largura) de onde a aba nova entra: do lado da aba escolhida. */
 export function tabSceneOffset(direction: TabDirection, reduceMotion: boolean, width: number, fraction: number) {
@@ -44,12 +29,13 @@ export function createTabFocusTracker() {
 export type TabFocusTracker = ReturnType<typeof createTabFocusTracker>;
 
 /**
- * Estado inicial da aba que ganha foco: esmaece e cresce de leve (0,98) enquanto desliza do lado da aba escolhida.
- * Sem direção (primeira aba) cresce de 0,94. Com "reduzir movimento" só esmaece.
+ * Troca real de aba: esmaece com escala sutil. Primeira exibição/retorno de detalhe ficam em identidade,
+ * deixando o Stack animar sozinho; reduzir movimento elimina escala e deslocamento.
  */
 export function tabSceneEnterFrom(reduceMotion: boolean, direction: TabDirection = 0) {
+  if (direction === 0) return { opacity: 1, scale: 1 } as const;
   if (reduceMotion) return { opacity: 0, scale: 1 } as const;
-  return direction === 0 ? ({ opacity: 0, scale: 0.94 } as const) : ({ opacity: 0, scale: 0.98 } as const);
+  return { opacity: 0, scale: screenMotion.tabEnterScale } as const;
 }
 
 /** A caixa de entrada ocupa um espaço no centro, mas nunca recebe a linha da aba ativa. */

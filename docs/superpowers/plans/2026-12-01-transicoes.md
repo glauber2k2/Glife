@@ -46,7 +46,7 @@
 **Interfaces:** consumir `RouteMotion` e o adaptador da Task 1. Origem `today:note:<id>` é medida por `Transition.Boundary` e enviada na navegação; o interpolador usa `bounds(id).navigation.zoom()` ou fallback quando não houver medição. `tabSceneEnterFrom` continua respeitando a preferência e a direção.
 
 - [ ] Escrever teste para origem segura e fallback de nota sem origem; testar opção de zoom com fronteira medida/ausente e redução de movimento sem invocar zoom.
-- [ ] Ajustar teste de primeira aba para escala sutil (0,99); rodar testes focados e observar falha antes da alteração.
+- [ ] Ajustar teste de primeira aba para identidade, com escala sutil (0,99) somente na troca real de aba; rodar testes focados e observar falha antes da alteração.
 - [ ] Substituir expansão artificial por Boundary nas notas do Início, sem espera/timers; remover ExpandProvider da raiz e conservar o helper antigo apenas se outro consumidor exigir.
 - [ ] Ajustar abas: primeira aba em identidade; ao retornar de um detalhe, não repetir a animação de troca de abas quando o índice não mudou. Cancelar animações anteriores antes de reiniciar.
 - [ ] Rodar testes focados, lint, typecheck e suíte completa; commitar `feat(navegacao): expande cards de notas e refina movimento das abas`.
