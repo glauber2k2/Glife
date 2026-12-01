@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -37,6 +37,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
   const s = useStyles();
   const t = useTheme();
   const scroller = useRef<KeyboardAwareScrollViewRef>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
@@ -71,7 +72,8 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
       {children}
     </View>
   );
-  const pad = [s.scroll, web && s.scrollWeb, tabBar && !web && s.withTabBar, !!footer && s.withFooter];
+  const pad = [s.scroll, web && s.scrollWeb, tabBar && !web && s.withTabBar,
+    !!footer && { paddingBottom: Math.max(footerHeight + t.space[4], tabBar ? t.layout.tabBarSpace : 0) }];
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
       {scroll ? (
@@ -80,7 +82,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
           ref={scroller}
           contentContainerStyle={pad}
           keyboardShouldPersistTaps="handled"
-          bottomOffset={t.layout.blockGap * 2}
+          bottomOffset={Math.max(t.layout.blockGap * 2, footer ? footerHeight + t.space[4] : 0)}
           showsVerticalScrollIndicator={false}
         >
           {content}
@@ -88,7 +90,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
       ) : (
         <View style={[...pad, s.fill]}>{content}</View>
       )}
-      {footer && <Footer style={[s.footer, web && s.footerWeb]}>{footer}</Footer>}
+      {footer && <Footer onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => current === height ? current : height)} style={[s.footer, web && s.footerWeb]}>{footer}</Footer>}
     </SafeAreaView>
   );
 }
@@ -98,7 +100,6 @@ const useStyles = makeStyles((t) => ({
   scroll: { flexGrow: 1, paddingHorizontal: t.layout.gutter, paddingTop: t.space[1.5], paddingBottom: t.space[10] },
   scrollWeb: { paddingHorizontal: t.layout.gutterWeb, paddingTop: t.space[6] },
   withTabBar: { paddingBottom: t.layout.tabBarSpace + t.space[3] },
-  withFooter: { paddingBottom: t.layout.tabBarSpace },
   fill: { flex: 1 },
   column: { width: '100%', maxWidth: t.layout.contentMaxWidth, alignSelf: 'center', gap: t.layout.blockGap },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },

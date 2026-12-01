@@ -3,8 +3,10 @@
 import { z } from 'zod';
 
 import {
+  aliveRow,
   createEntity,
   guardRules,
+  parseOrThrow,
   repositoryErrorOf,
   softDelete,
   updateEntity,
@@ -16,14 +18,15 @@ import {
   type Unsubscribe,
 } from '../core/index.ts';
 import { addDays, isoDateSchema, localTimeSchema, type IsoDate } from '../time/index.ts';
-import { PLAN_GROUP_CODES, chapterCount, type PlanGroup, type PlanPause, type PlanRule } from './plans.ts';
+import { BIBLE_CHAPTER_COUNT, PLAN_GROUP_CODES, expandPlanSource, type PlanGroup, type PlanRange } from './plans.ts';
 
 const unique = <T,>(xs: readonly T[]) => new Set(xs).size === xs.length;
 
 const planShape = z.object({
   name: z.string().trim().min(1).max(60),
-  groups: z.array(z.enum(PLAN_GROUP_CODES)).min(1).max(PLAN_GROUP_CODES.length).refine(unique),
-  days: z.number().int().min(1).max(730),
+  groups: z.array(z.enum(PLAN_GROUP_CODES)).max(PLAN_GROUP_CODES.length).refine(unique),
+  ranges: z.array(z.object({ from: z.string(), to: z.string() })).max(BIBLE_CHAPTER_COUNT).nullish(),
+  days: z.number().int().min(1).max(BIBLE_CHAPTER_COUNT),
   weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).refine(unique),
   start_date: isoDateSchema,
   reminder_time: localTimeSchema.nullable(),
@@ -31,15 +34,19 @@ const planShape = z.object({
   pauses: z.array(z.object({ from: isoDateSchema, to: isoDateSchema.nullable() })),
   completed_at: z.string().nullable(),
 });
-// mais dias do que capítulos deixaria dias vazios (contariam como lidos sem leitura)
-const planFields = planShape.refine((p) => p.days <= chapterCount(p.groups), { message: 'Mais dias do que capítulos', path: ['days'] });
+const planFields = planShape.superRefine((p, ctx) => {
+  const { refs, error } = expandPlanSource(p);
+  if (error) ctx.addIssue({ code: 'custom', message: error, path: [p.ranges == null ? 'groups' : 'ranges'] });
+  else if (p.days > refs.length) ctx.addIssue({ code: 'custom', message: 'Mais dias do que capítulos', path: ['days'] });
+});
+const editableFields = planShape.pick({ name: true, days: true, weekdays: true, reminder_time: true }).partial();
 const readFields = z.object({
   plan_id: z.string().uuid(),
   ref: z.string().regex(/^[1-3]?[A-Z]{2,3}\.[0-9]{1,3}$/),
   read_on: isoDateSchema,
 });
 
-export type BiblePlan = BaseEntity & z.infer<typeof planShape> & PlanRule & { groups: PlanGroup[]; pauses: PlanPause[] };
+export type BiblePlan = BaseEntity & z.infer<typeof planShape>;
 export type BiblePlanRead = BaseEntity & z.infer<typeof readFields>;
 export type PlanRows = { bible_plans: BiblePlan; bible_plan_reads: BiblePlanRead };
 export const PLAN_TABLES = ['bible_plans', 'bible_plan_reads'] as const;
@@ -51,7 +58,8 @@ export interface PlanWithReads {
 
 export interface NewPlanInput {
   name: string;
-  groups: PlanGroup[];
+  groups?: PlanGroup[];
+  ranges?: PlanRange[] | null;
   days: number;
   weekdays: number[];
   start_date: IsoDate;
@@ -92,7 +100,7 @@ export function createBiblePlansRepository(store: RowStore<PlanRows>, userId: st
     });
   const create = (input: NewPlanInput) =>
     guardRules(async () => {
-      const plan = createEntity(planFields, { pauses: [], completed_at: null }, input, userId, clock) as BiblePlan;
+      const plan = createEntity(planFields, { groups: [], ranges: null, pauses: [], completed_at: null }, input, userId, clock) as BiblePlan;
       await store.put('bible_plans', plan);
       return plan;
     });
@@ -104,11 +112,15 @@ export function createBiblePlansRepository(store: RowStore<PlanRows>, userId: st
         (e) => onError?.(repositoryErrorOf(e)),
       ),
     create,
-    update: (id, patch) => save(id, () => patch),
+    update: (id, patch) => save(id, () => parseOrThrow(editableFields, patch)),
     markRead: (planId, refs, on) =>
       guardRules(async () => {
-        await alivePlan(planId);
         await store.transaction(async (tx) => {
+          const plan = await aliveRow<PlanRows, 'bible_plans'>(tx, 'bible_plans', planId);
+          const allowed = new Set(expandPlanSource(plan).refs);
+          if (refs.some((ref) => !allowed.has(ref))) {
+            throw new RepositoryError('validation', { cause: new RangeError('O capítulo não faz parte deste plano.') });
+          }
           const have = new Set((await tx.listAlive('bible_plan_reads')).filter((r) => r.plan_id === planId).map((r) => r.ref));
           for (const ref of new Set(refs)) {
             if (have.has(ref)) continue;
@@ -139,7 +151,7 @@ export function createBiblePlansRepository(store: RowStore<PlanRows>, userId: st
       }),
     restart: async (id, on) => {
       const p = await guardRules(() => alivePlan(id));
-      return create({ name: p.name, groups: p.groups, days: p.days, weekdays: p.weekdays, start_date: on, reminder_time: p.reminder_time, color_hue: p.color_hue });
+      return create({ name: p.name, groups: p.groups, ranges: p.ranges, days: p.days, weekdays: p.weekdays, start_date: on, reminder_time: p.reminder_time, color_hue: p.color_hue });
     },
   };
 }

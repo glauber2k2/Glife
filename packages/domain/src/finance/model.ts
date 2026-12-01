@@ -58,9 +58,17 @@ const accountFields = z.object({
   due_day: day.nullable(),
   credit_limit_cents: centsSchema.refine((v) => v >= 0).nullable(),
   payment_account_id: z.uuid().nullable(),
+  is_reserve: z.boolean().nullish().transform((v) => v ?? false),
+  annual_rate_bps: z.number().int().nonnegative().nullish().transform((v) => v ?? 0),
 });
 
+function reserveRules(a: Pick<z.infer<typeof accountFields>, 'kind' | 'is_reserve' | 'annual_rate_bps'>, ctx: z.RefinementCtx) {
+  if (a.is_reserve && a.kind !== 'savings') issue(ctx, 'Caixinha precisa ser uma conta poupança');
+  if (!a.is_reserve && a.annual_rate_bps !== 0) issue(ctx, 'Só caixinha tem taxa anual');
+}
+
 const accountData = accountFields.superRefine((a, ctx) => {
+  reserveRules(a, ctx);
   if (a.kind === 'credit_card') {
     if (a.closing_day === null || a.due_day === null) issue(ctx, 'Cartão precisa de fechamento e vencimento');
     if (a.payment_account_id === null) issue(ctx, 'Cartão precisa da conta que paga a fatura');
@@ -70,7 +78,7 @@ const accountData = accountFields.superRefine((a, ctx) => {
   }
 });
 
-export const accountSchema = baseEntitySchema.extend(accountFields.shape);
+export const accountSchema = baseEntitySchema.extend(accountFields.shape).superRefine(reserveRules);
 export type Account = z.infer<typeof accountSchema>;
 export type AccountDraft = Partial<z.input<typeof accountFields>> & Pick<z.input<typeof accountFields>, 'name' | 'kind'>;
 export type AccountPatch = Partial<z.input<typeof accountFields>>;

@@ -86,3 +86,62 @@ describe('repositório dos planos de leitura', () => {
     expect(await store.listAlive('bible_plan_reads')).toEqual([]);
   });
 });
+
+describe('planos por trechos', () => {
+  const ranges = [{ from: 'MAT.1', to: 'MRK.3' }, { from: 'GEN.1', to: 'EXO.5' }];
+  const custom = { ...input, groups: [], ranges };
+
+  it.each([
+    [[], /adicione/i],
+    [[{ from: 'XYZ.1', to: 'MRK.3' }], /capítulo/i],
+    [[{ from: 'MAT.0', to: 'MRK.3' }], /capítulo/i],
+    [[{ from: 'MAT.29', to: 'MRK.3' }], /capítulo/i],
+    [[{ from: 'MAT.1.2', to: 'MRK.3' }], /capítulo/i],
+    [[{ from: 'MRK.3', to: 'MAT.1' }], /início/i],
+    [[{ from: 'MAT.1', to: 'MRK.3' }, { from: 'MRK.3', to: 'MRK.5' }], /sobrepos/i],
+  ] as const)('recusa a sequência %j com o motivo da validação', async (invalid, reason) => {
+    await expect(repo().create({ ...custom, ranges: [...invalid] })).rejects.toMatchObject({
+      code: 'validation',
+      cause: { issues: [{ message: expect.stringMatching(reason) }] },
+    });
+  });
+
+  it('recusa origem dupla', async () => {
+    await expect(repo().create({ ...input, ranges })).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('aceita um único capítulo em um único dia', async () => {
+    const p = await repo().create({ ...custom, days: 1, ranges: [{ from: 'JUD.1', to: 'JUD.1' }] });
+    expect(p.ranges).toEqual([{ from: 'JUD.1', to: 'JUD.1' }]);
+    await expect(repo().update(p.id, { days: 2 })).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('aceita um capítulo por dia mesmo para a Bíblia inteira', async () => {
+    const p = await repo().create({ ...custom, days: 1189, ranges: [{ from: 'GEN.1', to: 'REV.22' }] });
+    expect(p.days).toBe(1189);
+  });
+
+  it('reinicia na ordem da fonte e preserva o progresso no plano original', async () => {
+    const p = await repo().create(custom);
+    await repo().markRead(p.id, ['MRK.3'], '2026-11-27');
+    const again = await repo().restart(p.id, '2026-12-10');
+    expect(again).toMatchObject({ groups: [], ranges, days: 30, start_date: '2026-12-10', completed_at: null, pauses: [] });
+    const plans = await snapshot();
+    expect(plans.find(({ plan }) => plan.id === p.id)?.reads).toEqual([{ ref: 'MRK.3', read_on: '2026-11-27' }]);
+    expect(plans.find(({ plan }) => plan.id === again.id)?.reads).toEqual([]);
+  });
+
+  it('recusa leitura fora da fonte e não grava parte do lote', async () => {
+    const p = await repo().create(custom);
+    await expect(repo().markRead(p.id, ['MAT.1', 'ROM.1'], '2026-11-27')).rejects.toMatchObject({ code: 'validation' });
+    expect((await snapshot())[0]?.reads).toEqual([]);
+  });
+
+  it('mantém a sequência fixa após marcar progresso, mesmo com dados extras na edição', async () => {
+    const p = await repo().create(custom);
+    await repo().markRead(p.id, ['MAT.1'], '2026-11-27');
+    const patch = { name: 'Novo nome', ranges: [...ranges].reverse() };
+    await repo().update(p.id, patch);
+    expect((await snapshot())[0]?.plan).toMatchObject({ name: 'Novo nome', ranges });
+  });
+});

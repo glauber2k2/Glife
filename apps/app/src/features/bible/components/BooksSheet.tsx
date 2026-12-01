@@ -1,5 +1,5 @@
 // Folha de livros (protótipo `livros`): Antigo/Novo Testamento, busca por nome ou abreviação e, ao escolher um
-// livro, a grade de capítulos. Tocar no capítulo abre o leitor.
+// livro, a grade de capítulos. Tocar no capítulo abre o leitor ou informa a escolha ao formulário.
 import { BIBLE_BOOKS, findBook, type BibleBook } from '@glife/domain/bible';
 import { router, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
@@ -18,12 +18,14 @@ export function BooksSheet({
   onClose,
   current,
   testament: initial = 'AT',
+  onSelectChapter,
 }: {
   visible: boolean;
   onClose(): void;
   current?: { book: string; chapter: number } | null;
   /** testamento aberto ao mostrar a folha (o pai troca a `key` para reabrir em outro) */
   testament?: 'AT' | 'NT';
+  onSelectChapter?: (book: string, chapter: number) => void;
 }) {
   const s = useStyles();
   const t = useTheme();
@@ -45,7 +47,8 @@ export function BooksSheet({
   };
   const open = (b: BibleBook, chapter: number) => {
     close();
-    router.push(chapterHref(b.code, chapter) as Href);
+    if (onSelectChapter) onSelectChapter(b.code, chapter);
+    else router.push(chapterHref(b.code, chapter) as Href);
   };
 
   return (

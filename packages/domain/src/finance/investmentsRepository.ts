@@ -19,7 +19,7 @@ import {
   type InvestmentTargetsRow,
   type Targets,
 } from "./allocation.ts";
-import type { IsoDate } from "./calendar.ts";
+import { localDateOf, type IsoDate } from "./calendar.ts";
 import {
   applyInvestmentAssetPatch,
   applyInvestmentMovementPatch,
@@ -27,6 +27,7 @@ import {
   canChangeKind,
   chronological,
   isAutoQuoted,
+  isPaidDividend,
   newInvestmentAsset,
   newInvestmentMovement,
   parseTimestamp,
@@ -160,10 +161,14 @@ export function createInvestmentsRepository({
     previous?: InvestmentMovement,
   ) {
     const asset = await db.get("investment_assets", m.asset_id);
-    if (!asset || !isAlive(asset)) throw invalid();
+    if (!asset || !isAlive(asset) || asset.user_id !== userId) throw invalid();
+    if (isPaidDividend(m) && (!previous || !isPaidDividend(previous) || m.date !== previous.date)) {
+      const today = localDateOf((clock ?? (() => new Date()))().toISOString())!;
+      if (m.date > today) throw invalid();
+    }
     if (m.account_id !== null && m.account_id !== previous?.account_id) {
       const account = await db.get("accounts", m.account_id);
-      if (!account || !isAlive(account) || account.kind === "credit_card")
+      if (!account || !isAlive(account) || account.user_id !== userId || account.kind === "credit_card")
         throw invalid();
     }
     const auto = isAutoQuoted(asset.kind);

@@ -14,7 +14,9 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { goBackOr } from "@/shared/navigation/backNavigation";
 import {
@@ -25,7 +27,6 @@ import {
   IconButton,
   Input,
   Mascot,
-  Screen,
   Text,
   makeStyles,
   useTheme,
@@ -62,6 +63,8 @@ export function AiChatScreen() {
   const t = useTheme();
   const chat = useAiChat();
   const [text, setText] = useState("");
+  const messagesScroll = useRef<ScrollViewInstance>(null);
+  const nearBottom = useRef(true);
   const files = useAttachments();
   const toast = useToast();
   const busy = chat.status === "submitted" || chat.status === "streaming";
@@ -76,6 +79,7 @@ export function AiChatScreen() {
   const send = (value = text) => {
     const v = value.trim().slice(0, MESSAGE_MAX);
     if ((!v && !files.items.length) || busy || files.reading) return;
+    nearBottom.current = true;
     chat.clearError();
     void chat.send(v, files.items);
     setText("");
@@ -126,9 +130,8 @@ export function AiChatScreen() {
       !last.parts.some((p) => p.type === "text" && p.text.trim()));
 
   return (
-    <Screen
-      keyboardFooter
-      header={
+    <SafeAreaView style={s.root} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAvoidingView style={s.frame} behavior="height" automaticOffset enabled={Platform.OS !== 'web'}>
         <View style={s.header}>
           <IconButton
             icon={ChevronLeft}
@@ -158,60 +161,13 @@ export function AiChatScreen() {
             onPress={chat.newConversation}
           />
         </View>
-      }
-      footer={
-        <View style={s.footer}>
-          <AttachmentChips items={files.items} onRemove={files.remove} />
-          <View style={s.composer}>
-            {rec ? (
-              <IconButton
-                icon={X}
-                label="Cancelar ditado"
-                onPress={cancelDictation}
-              />
-            ) : (
-              <AttachButton
-                onPress={() => void files.add()}
-                reading={files.reading}
-                disabled={busy || files.full}
-              />
-            )}
-            <View style={s.grow}>
-              <Input
-                placeholder={rec ? "Pode falar…" : "Escreva ou fale…"}
-                value={text}
-                onChangeText={setText}
-                onSubmitEditing={() => send()}
-                returnKeyType="send"
-                maxLength={MESSAGE_MAX}
-                editable={!rec}
-                accessibilityLabel="Mensagem para a Glife IA"
-              />
-            </View>
-            {busy ? (
-              <IconButton icon={Square} label="Parar" onPress={chat.stop} />
-            ) : rec ? (
-              <IconButton
-                icon={ArrowUp}
-                label="Enviar"
-                variant="accent"
-                onPress={sendDictation}
-              />
-            ) : empty ? (
-              <IconButton icon={Mic} label="Falar" onPress={startDictation} />
-            ) : (
-              <IconButton
-                icon={ArrowUp}
-                label="Enviar"
-                variant="accent"
-                onPress={() => send()}
-                disabled={files.reading}
-              />
-            )}
-          </View>
-        </View>
-      }
-    >
+        <ScrollView ref={messagesScroll} style={s.viewport} contentContainerStyle={s.messages}
+          keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}
+          onScroll={(e) => { const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent; nearBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height <= t.layout.blockGap * 2; }}
+          scrollEventThrottle={t.motion.tap}
+          onLayout={() => { if (nearBottom.current) messagesScroll.current?.scrollToEnd({ animated: false }); }}
+          onContentSizeChange={() => { if (nearBottom.current) messagesScroll.current?.scrollToEnd({ animated: false }); }}>
+
       {chat.messages.length === 0 && (
         <View style={s.empty}>
           <EmptyState
@@ -294,16 +250,76 @@ export function AiChatScreen() {
       )}
 
       {chat.error && <Alert tone="danger">{chat.error}</Alert>}
-    </Screen>
+        </ScrollView>
+        <View style={s.footer}>
+          <AttachmentChips items={files.items} onRemove={files.remove} />
+          <View style={s.composer}>
+            {rec ? (
+              <IconButton
+                icon={X}
+                label="Cancelar ditado"
+                onPress={cancelDictation}
+              />
+            ) : (
+              <AttachButton
+                onPress={() => void files.add()}
+                reading={files.reading}
+                disabled={busy || files.full}
+              />
+            )}
+            <View style={s.grow}>
+              <Input
+                placeholder={rec ? "Pode falar…" : "Escreva ou fale…"}
+                value={text}
+                onChangeText={setText}
+                onSubmitEditing={() => send()}
+                returnKeyType="send"
+                maxLength={MESSAGE_MAX}
+                editable={!rec}
+                accessibilityLabel="Mensagem para a Glife IA"
+              />
+            </View>
+            {busy ? (
+              <IconButton icon={Square} label="Parar" onPress={chat.stop} />
+            ) : rec ? (
+              <IconButton
+                icon={ArrowUp}
+                label="Enviar"
+                variant="accent"
+                onPress={sendDictation}
+              />
+            ) : empty ? (
+              <IconButton icon={Mic} label="Falar" onPress={startDictation} />
+            ) : (
+              <IconButton
+                icon={ArrowUp}
+                label="Enviar"
+                variant="accent"
+                onPress={() => send()}
+                disabled={files.reading}
+              />
+            )}
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  root: { flex: 1, backgroundColor: t.colors.bg },
+  frame: { flex: 1, minHeight: 0 },
+  viewport: { flex: 1, minHeight: 0 },
+  messages: { flexGrow: 1, width: "100%", maxWidth: t.layout.contentMaxWidth, alignSelf: "center", paddingHorizontal: t.layout.gutter, paddingVertical: t.space[4], gap: t.layout.blockGap },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: t.space[3],
     paddingVertical: t.space[2],
+    paddingHorizontal: t.layout.gutter,
+    width: "100%",
+    maxWidth: t.layout.contentMaxWidth,
+    alignSelf: "center",
   },
   grow: { flex: 1, minWidth: 0 },
   empty: { gap: t.space[4] },
@@ -318,7 +334,7 @@ const useStyles = makeStyles((t) => ({
   },
   glifeRow: { flexDirection: "row", alignItems: "flex-end", gap: t.space[2] },
   reply: { flex: 1, gap: t.space[2], alignItems: "flex-start" },
-  footer: { gap: t.space[2] },
+  footer: { gap: t.space[2], width: "100%", maxWidth: t.layout.contentMaxWidth, alignSelf: "center", paddingHorizontal: t.layout.gutter, paddingVertical: t.space[3] },
   composer: { flexDirection: "row", alignItems: "center", gap: t.space[2] },
   mineGroup: { alignItems: "flex-end", gap: t.space[1] },
 }));

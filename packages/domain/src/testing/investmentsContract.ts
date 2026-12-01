@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isRepositoryError } from '../core/index.ts';
-import { QTY_SCALE, assetPosition, type FinanceRepositories } from '../finance/index.ts';
+import { QTY_SCALE, accountBalance, accountFlows, assetPosition, localDateOf, monthSummary, type FinanceRepositories } from '../finance/index.ts';
 import type { FinanceContractSubject } from './financeContract.ts';
 
 const TODAY = '2026-11-25';
@@ -67,6 +67,52 @@ export function investmentsRepositoryContract(name: string, make: () => Promise<
       await expectCode(inv.addMovement({ asset_id: a.id, kind: 'contribution', amount_cents: 100, date: TODAY, account_id: card.id }), 'validation');
       const m = await inv.addMovement({ asset_id: a.id, kind: 'contribution', amount_cents: 100, date: TODAY, account_id: cc.id });
       expect(m.account_id).toBe(cc.id);
+    });
+
+    it('editar, excluir e restaurar dividendo recalcula saldo e receitas sem excluir o histórico ao encerrar', async () => {
+      const { inv, cc, card } = await setup(make);
+      const a = await inv.createAsset({ name: 'CDB', kind: 'fixed_income' }, { investedCents: 10000, date: '2026-11-01' });
+      const draft = { asset_id: a.id, kind: 'income' as const, amount_cents: 1000, date: TODAY };
+      await expectCode(inv.addMovement({ ...draft, account_id: card.id }), 'validation');
+      await expectCode(inv.addMovement({ ...draft, account_id: '33330000-0000-4000-8000-000000999999' }), 'validation');
+
+      const m = await inv.addMovement({ ...draft, account_id: cc.id });
+      const balances = async () => {
+        const { assets, movements } = await inv.snapshot();
+        const flows = accountFlows(assets, movements);
+        return [
+          accountBalance(cc, [], flows),
+          monthSummary('2026-11', { transactions: [], occurrences: [], accounts: [cc], flows }).income.confirmed,
+        ];
+      };
+      expect(await balances()).toEqual([501000, 1000]);
+      await inv.updateMovement(m.id, { amount_cents: 500 });
+      expect(await balances()).toEqual([500500, 500]);
+      await inv.removeMovement(m.id);
+      expect(await balances()).toEqual([500000, 0]);
+      await inv.restoreMovement(m.id);
+      await inv.close(a.id, TODAY);
+      expect(await balances()).toEqual([500500, 500]);
+      const removed = await inv.removeAsset(a.id);
+      expect(await balances()).toEqual([500000, 0]);
+      await inv.restoreAsset(a.id, removed);
+      expect(await balances()).toEqual([500500, 500]);
+    });
+
+    it('exige data até hoje para registrar ou remarcar o recebimento de um dividendo', async () => {
+      const { inv, cc } = await setup(make);
+      const a = await inv.createAsset({ name: 'CDB', kind: 'fixed_income' });
+      const today = localDateOf(new Date().toISOString())!;
+      const future = '9999-12-31';
+      const draft = { asset_id: a.id, kind: 'income' as const, amount_cents: 500, account_id: cc.id };
+      await expectCode(inv.addMovement({ ...draft, date: future }), 'validation');
+      const received = await inv.addMovement({ ...draft, date: today });
+      await expectCode(inv.updateMovement(received.id, { date: future }), 'validation');
+      expect(received.date).toBe(today);
+
+      const internal = await inv.addMovement({ ...draft, amount_cents: -100, date: future, account_id: null });
+      await expectCode(inv.updateMovement(internal.id, { amount_cents: 100, account_id: cc.id }), 'validation');
+      expect((await inv.snapshot()).movements).toEqual([received, internal]);
     });
 
     it('primeiro aporte do cadastro pode sair de uma conta (e cartão é recusado sem gravar o ativo)', async () => {

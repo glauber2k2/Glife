@@ -67,14 +67,38 @@ describe('investimentos: isolamento e regras do banco', () => {
     ).rejects.toThrow();
   });
 
-  it('recusa rendimento zero, aporte negativo, quantidade negativa e conta em rendimento', async () => {
+  it('grava dividendo recebido e permite edição, exclusão lógica e restauração', async () => {
+    const r = await asUser(db, USER_A, async (tx) => {
+      const inserted = await tx.query<{ id: string }>(
+        "insert into public.investment_movements (asset_id, kind, amount_cents, date, account_id) values ($1, 'income', 500, '2026-11-25', $2) returning id",
+        [ASSET_A, ACC_A],
+      );
+      const id = inserted.rows[0]!.id;
+      await tx.query('update public.investment_movements set amount_cents = 1000, deleted_at = now() where id = $1', [id]);
+      return tx.query<{ amount_cents: number; deleted_at: string | null }>(
+        'update public.investment_movements set deleted_at = null where id = $1 returning amount_cents, deleted_at', [id],
+      );
+    });
+    expect(r.rows).toEqual([{ amount_cents: 1000, deleted_at: null }]);
+  });
+
+  it('recusa dividendos negativos, com cotas ou em conta de outro usuário', async () => {
+    for (const [amount, quantity, account] of [[-5, null, ACC_A], [5, 1, ACC_A], [5, null, ACC_B]] as const) {
+      await expect(asUser(db, USER_A, (tx) => tx.query(
+        "insert into public.investment_movements (asset_id, kind, amount_cents, quantity, date, account_id) values ($1, 'income', $2, $3, '2026-11-25', $4)",
+        [ASSET_A, amount, quantity, account],
+      ))).rejects.toThrow();
+    }
+  });
+
+  it('recusa rendimento zero, aporte negativo, quantidade negativa e conta em cotação', async () => {
     await expect(asUser(db, USER_A, insertMov('asset_id, kind, amount_cents, date', `'${ASSET_A}', 'income', 0, '2026-11-25'`))).rejects.toThrow();
     await expect(asUser(db, USER_A, insertMov('asset_id, kind, amount_cents, date', `'${ASSET_A}', 'contribution', -5, '2026-11-25'`))).rejects.toThrow();
     await expect(
       asUser(db, USER_A, insertMov('asset_id, kind, amount_cents, quantity, date', `'${ASSET_A}', 'contribution', 5, -1, '2026-11-25'`)),
     ).rejects.toThrow();
     await expect(
-      asUser(db, USER_A, insertMov('asset_id, kind, amount_cents, date, account_id', `'${ASSET_A}', 'income', 5, '2026-11-25', '${ACC_A}'`)),
+      asUser(db, USER_A, insertMov('asset_id, kind, amount_cents, date, account_id', `'${ASSET_A}', 'quote', 5, '2026-11-25', '${ACC_A}'`)),
     ).rejects.toThrow();
   });
 

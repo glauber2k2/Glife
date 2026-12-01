@@ -61,6 +61,18 @@ describe('saldos', () => {
 });
 
 describe('monthSummary', () => {
+  it('soma apenas dividendos positivos do mês como receita confirmada', () => {
+    const flow = { key: 'dividendo', account_id: CC.id, amount_cents: 1000, date: '2026-12-12', description: 'Dividendo', type: 'income' as const };
+    const flows = [
+      flow,
+      { ...flow, key: 'antigo', amount_cents: 800, date: '2026-11-30' },
+      { ...flow, key: 'resgate', amount_cents: 500, type: 'transfer' as const },
+      { ...flow, key: 'inválido', amount_cents: -300 },
+    ];
+    const s = monthSummary('2026-12', { transactions: [], occurrences: [], accounts, flows });
+    expect(s.income).toEqual({ confirmed: 1000, planned: 0 });
+    expect(s.expense.confirmed).toBe(0);
+  });
   it('sem contagem dupla entre compra no cartão e pagamento', () => {
     const s = monthSummary('2026-12', { transactions: [purchase, payment(30000)], occurrences: [], accounts });
     expect(s.expense.confirmed).toBe(30000);

@@ -9,6 +9,7 @@ import {
   assetPosition,
   chronological,
   isAutoQuoted,
+  isPaidDividend,
   unitsValue,
   type InvestmentAsset,
   type InvestmentMovement,
@@ -39,7 +40,7 @@ export function assetDaily(
   prices: readonly PricePoint[],
   today: IsoDate,
 ): DailyPoint[] {
-  const ms = movements.filter((m) => m.asset_id === asset.id && isAlive(m)).sort(chronological);
+  const ms = movements.filter((m) => m.asset_id === asset.id && isAlive(m) && !isPaidDividend(m)).sort(chronological);
   if (!ms.length || ms[0]!.date > today) return [];
   const auto = isAutoQuoted(asset.kind);
   const sorted = [...prices].sort((a, b) => (a.date < b.date ? -1 : 1));

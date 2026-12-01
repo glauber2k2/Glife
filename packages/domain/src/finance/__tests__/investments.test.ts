@@ -55,12 +55,14 @@ describe('investimentos: modelo', () => {
     expect(applyInvestmentAssetPatch(a, { name: 'Itaúsa PN' }).name).toBe('Itaúsa PN');
   });
 
-  it('valor > 0, exceto rendimento (≠ 0); conta só em aporte e resgate', () => {
+  it('aceita rendimento interno com sinal e exige valor positivo para dividendos', () => {
     const a = asset('X', 'other');
     expect(() => mov(a, 'contribution', 0, TODAY)).toThrow();
     expect(() => mov(a, 'income', 0, TODAY)).toThrow();
     expect(mov(a, 'income', -12000, TODAY).amount_cents).toBe(-12000);
-    expect(() => mov(a, 'income', 100, TODAY, { account_id: ACC })).toThrow();
+    expect(mov(a, 'income', 100, TODAY, { account_id: ACC })).toMatchObject({ account_id: ACC, quantity: null });
+    expect(() => mov(a, 'income', -100, TODAY, { account_id: ACC })).toThrow();
+    expect(() => mov(a, 'income', 100, TODAY, { account_id: ACC, quantity: Q(1) })).toThrow();
     expect(() => mov(a, 'quote', 100, TODAY, { quantity: Q(1) })).toThrow();
     expect(() => mov(a, 'contribution', 100, TODAY, { quantity: 0 })).toThrow();
   });
@@ -75,6 +77,15 @@ describe('investimentos: modelo', () => {
 });
 
 describe('investimentos: posição do ativo', () => {
+  it('dividendo em conta integra o resultado sem aumentar o valor do ativo manual', () => {
+    const a = asset('CDB', 'fixed_income');
+    const paid = mov(a, 'income', R(5), TODAY, { account_id: ACC });
+    const ms = [mov(a, 'contribution', R(100), '2026-11-01'), mov(a, 'income', R(10), '2026-11-12'), paid];
+    expect(assetPosition(a, ms, TODAY)).toMatchObject({ current: 11000, invested: 10000, result: 1500, income: 1500 });
+    expect(accountFlows([a], ms)).toEqual([
+      { key: paid.id, type: 'income', asset_id: a.id, account_id: ACC, amount_cents: 500, date: TODAY, description: 'Dividendo · CDB' },
+    ]);
+  });
   it('manual (Tesouro IPCA+ do protótipo): investido, atual pela última cotação e resultado', () => {
     const a = asset('Tesouro IPCA+ 2045 com Juros Semestrais', 'treasury');
     const ms = [
@@ -125,7 +136,7 @@ describe('investimentos: posição do ativo', () => {
       [
         mov(a, 'contribution', R(1_000), '2026-01-10', { quantity: Q(100) }),
         mov(a, 'contribution', R(600), '2026-03-10', { quantity: Q(50) }),
-        mov(a, 'income', R(30), '2026-08-20'),
+        mov(a, 'income', R(30), '2026-08-20', { account_id: ACC }),
       ],
       TODAY,
     );
@@ -194,8 +205,8 @@ describe('investimentos: carteira e contas', () => {
     const del = { ...mov(a, 'contribution', R(999), '2026-11-21', { account_id: ACC, quantity: Q(1) }), deleted_at: '2026-11-22T00:00:00.000Z' };
     const ofGone = mov(gone, 'contribution', R(50), '2026-11-21', { account_id: ACC });
     expect(accountFlows([a, gone], [ap, rs, del, ofGone])).toEqual([
-      { key: ap.id, account_id: ACC, amount_cents: -R(500), date: '2026-11-10', description: 'Aporte · HGLG11' },
-      { key: rs.id, account_id: ACC, amount_cents: R(200), date: '2026-11-20', description: 'Resgate · HGLG11' },
+      { key: ap.id, type: 'transfer', asset_id: a.id, account_id: ACC, amount_cents: -R(500), date: '2026-11-10', description: 'Aporte · HGLG11' },
+      { key: rs.id, type: 'transfer', asset_id: a.id, account_id: ACC, amount_cents: R(200), date: '2026-11-20', description: 'Resgate · HGLG11' },
     ]);
   });
 });

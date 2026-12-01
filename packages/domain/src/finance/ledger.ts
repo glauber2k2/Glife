@@ -160,7 +160,7 @@ export interface MonthSummary {
 
 export function monthSummary(
   month: Month,
-  data: { transactions: readonly Transaction[]; occurrences: readonly Occurrence[]; accounts: readonly Account[] },
+  data: { transactions: readonly Transaction[]; occurrences: readonly Occurrence[]; accounts: readonly Account[]; flows?: readonly AccountFlow[] },
 ): MonthSummary {
   const cards = new Map(data.accounts.filter(isCard).map((a) => [a.id, a]));
   const summary: MonthSummary = { income: { confirmed: 0, planned: 0 }, expense: { confirmed: 0, planned: 0 }, byCategory: new Map() };
@@ -179,6 +179,10 @@ export function monthSummary(
   };
   for (const t of data.transactions) {
     if (alive(t) && budgetMonth(t) === month) add(t, t.status === 'confirmed' ? 'confirmed' : 'planned');
+  }
+  for (const flow of data.flows ?? []) {
+    if (flow.type === 'income' && flow.amount_cents > 0 && monthOf(flow.date) === month)
+      summary.income.confirmed += flow.amount_cents;
   }
   for (const o of pendingOccurrences(data.occurrences)) {
     if (o.type === 'transfer') continue;

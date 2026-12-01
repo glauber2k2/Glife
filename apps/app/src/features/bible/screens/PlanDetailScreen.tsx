@@ -147,7 +147,7 @@ export function PlanDetailScreen() {
                 <Text variant="caption" tone="tertiary" numeric style={s.dayCol}>
                   Dia {d.n}
                 </Text>
-                <Text variant="item" style={s.grow} numberOfLines={1}>
+                <Text variant="item" style={s.grow}>
                   {d.label}
                 </Text>
                 <Text variant="caption" tone="quaternary">

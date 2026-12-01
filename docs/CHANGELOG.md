@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 — 2026-12-01
+
+- Caixinhas e reserva de emergência em Finanças: guardar, resgatar, registrar rendimento recebido e simular os próximos 12 meses com uma taxa anual fixa. O saldo reservado aparece separado do disponível.
+- Dividendos recebidos em conta aparecem no extrato, nas receitas e no resultado do ativo sem duplicar saldo ou alterar cotas. Datas futuras são recusadas no registro do recebimento.
+- Planos bíblicos permitem combinar trechos na ordem escolhida, mover trechos e selecionar livros e capítulos de início/fim, preservando os planos existentes.
+- Gráficos de investimentos usam traços finos, e o rodapé do editor de planos reserva seu espaço real na rolagem.
+- Glife IA mantém cabeçalho e barra de mensagem fixos; o teclado reduz a área de rolagem das mensagens.
+- Interfaces seguem os espaçamentos, margens e componentes do design system Cobalto.
+
 ## 0.13.2 — 2026-11-29
 
 - Barra de mensagem do Glife IA acompanha o teclado no Android e iOS, permanecendo visível ao digitar.

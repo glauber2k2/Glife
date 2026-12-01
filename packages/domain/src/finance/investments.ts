@@ -164,11 +164,12 @@ const movementFields = z.object({
 });
 
 const movementData = movementFields.superRefine((m, ctx) => {
-  if (m.kind === "income" ? m.amount_cents === 0 : m.amount_cents <= 0)
+  const internalIncome = m.kind === "income" && m.account_id === null;
+  if (internalIncome ? m.amount_cents === 0 : m.amount_cents <= 0)
     issue(ctx, "Valor inválido");
   const flow = m.kind === "contribution" || m.kind === "withdrawal";
-  if (!flow && m.account_id !== null)
-    issue(ctx, "Só aporte e resgate têm conta");
+  if (m.kind === "quote" && m.account_id !== null)
+    issue(ctx, "Cotação não pode ter conta");
   if (!flow && m.quantity !== null)
     issue(ctx, "Só aporte e resgate têm quantidade");
 });
@@ -177,6 +178,10 @@ export const investmentMovementSchema = baseEntitySchema.extend(
   movementFields.shape,
 );
 export type InvestmentMovement = z.infer<typeof investmentMovementSchema>;
+export function isPaidDividend(m: Pick<InvestmentMovement, "kind" | "account_id">): boolean {
+  return m.kind === "income" && m.account_id !== null;
+}
+
 export type InvestmentMovementDraft = Partial<z.input<typeof movementFields>> &
   Pick<
     z.input<typeof movementFields>,
@@ -269,6 +274,7 @@ export function assetPosition(
   let invested = 0;
   let contributed = 0;
   let income = 0;
+  let paidIncome = 0;
   let manualValue = 0;
   let units = 0;
   let paidPrice = 0;
@@ -285,7 +291,8 @@ export function assetPosition(
       manualValue -= m.amount_cents;
     } else if (m.kind === "income") {
       income += m.amount_cents;
-      manualValue += m.amount_cents;
+      if (isPaidDividend(m)) paidIncome += m.amount_cents;
+      else manualValue += m.amount_cents;
     } else {
       manualValue = m.amount_cents;
       lastQuoteDate = m.date;
@@ -309,9 +316,10 @@ export function assetPosition(
       : hasPrice
         ? unitsValue(units, asset.last_price_e8!)
         : Math.max(invested, 0);
-  const closed =
-    ms.length > 0 && (auto ? units <= 0 && contributed > 0 : manualValue <= 0);
-  const result = auto ? current - invested + income : current - invested;
+  const closed = auto
+    ? units <= 0 && contributed > 0
+    : manualValue <= 0 && ms.some((m) => !isPaidDividend(m));
+  const result = current - invested + (auto ? income : paidIncome);
   const base = closed || invested <= 0 ? contributed : invested;
   if (ms.length) series.push({ date: today, value: current });
 
@@ -409,35 +417,37 @@ export function portfolio(
   };
 }
 
-/** Efeito de um aporte/resgate numa conta de Finanças: + entra, − sai. */
+/** Efeito de um aporte, resgate ou dividendo numa conta de Finanças: + entra, − sai. */
 export interface AccountFlow {
   key: string;
   account_id: string;
   amount_cents: number;
   date: IsoDate;
   description: string;
+  type?: "transfer" | "income";
+  asset_id?: string;
 }
+
+const ACCOUNT_FLOW_LABEL = { contribution: "Aporte", withdrawal: "Resgate", income: "Dividendo" };
 
 export function accountFlows(
   assets: readonly InvestmentAsset[],
   movements: readonly InvestmentMovement[],
 ): AccountFlow[] {
-  const names = new Map(assets.filter(isAlive).map((a) => [a.id, a.name]));
-  return movements
-    .filter(
-      (m) =>
-        isAlive(m) &&
-        m.account_id !== null &&
-        names.has(m.asset_id) &&
-        (m.kind === "contribution" || m.kind === "withdrawal"),
-    )
-    .sort(chronological)
-    .map((m) => ({
+  const byId = new Map(assets.filter(isAlive).map((a) => [a.id, a]));
+  const flows: AccountFlow[] = [];
+  for (const m of movements.filter(isAlive).sort(chronological)) {
+    const asset = byId.get(m.asset_id);
+    if (!asset || asset.user_id !== m.user_id || m.account_id === null || m.kind === "quote") continue;
+    flows.push({
       key: m.id,
-      account_id: m.account_id!,
-      amount_cents:
-        m.kind === "contribution" ? -m.amount_cents : m.amount_cents,
+      account_id: m.account_id,
+      amount_cents: m.kind === "contribution" ? -m.amount_cents : m.amount_cents,
       date: m.date,
-      description: `${m.kind === "contribution" ? "Aporte" : "Resgate"} · ${names.get(m.asset_id)}`,
-    }));
+      description: `${ACCOUNT_FLOW_LABEL[m.kind]} · ${asset.name}`,
+      type: m.kind === "income" ? "income" : "transfer",
+      asset_id: m.asset_id,
+    });
+  }
+  return flows;
 }

@@ -139,6 +139,10 @@ export interface MonthOverview {
   endDate: IsoDate;
   /** Soma das contas (cartão fica fora: é dívida). */
   balanceToday: number;
+  /** Dinheiro separado nas caixinhas, fora do saldo disponível. */
+  reservedBalance: number;
+  /** Saldo disponível + caixinhas, sem contagem dupla. */
+  totalBalance: number;
   /** Saldo esperado no fim do mês (previstos, atrasados e faturas a vencer). */
   expected: number;
   toConfirm: PlannedItem[];
@@ -195,7 +199,10 @@ export function invoiceDues(data: FinanceData, occurrences: readonly Occurrence[
 
 export function monthOverview(data: FinanceData, occurrences: readonly Occurrence[], today: IsoDate, month: Month): MonthOverview {
   const accounts = data.accounts.filter((a) => alive(a) && !a.archived);
-  const banks = accounts.filter((a) => !isCard(a));
+  const cashAccounts = accounts.filter((a) => !isCard(a));
+  const banks = cashAccounts.filter((a) => !a.is_reserve);
+  // Uma correção no histórico pode mudar o saldo depois do arquivamento; não oculte esse valor.
+  const reservedBalance = data.accounts.filter((a) => alive(a) && a.is_reserve).reduce((sum, a) => sum + accountBalance(a, data.transactions, data.flows), 0);
   const cards = accounts.filter(isCard);
   const cardIds = new Set(data.accounts.filter(isCard).map((a) => a.id));
   const isCurrentMonth = month === monthOf(today);
@@ -224,7 +231,7 @@ export function monthOverview(data: FinanceData, occurrences: readonly Occurrenc
     return { card, invoiceMonth, summary: invoiceSummary(card, invoiceMonth, data.transactions, today, occurrences) };
   });
 
-  const summary = monthSummary(month, { transactions: data.transactions, occurrences, accounts: data.accounts });
+  const summary = monthSummary(month, { transactions: data.transactions, occurrences, accounts: data.accounts, flows: data.flows });
   const budgets = data.categories
     .filter((c) => alive(c) && !c.archived && c.kind === 'expense')
     .map((category) => {
@@ -237,7 +244,7 @@ export function monthOverview(data: FinanceData, occurrences: readonly Occurrenc
     .sort((a, b) => compareDates(b.date, a.date) || (a.created_at < b.created_at ? 1 : -1))
     .slice(0, 6);
 
-  return { month, isCurrentMonth, endDate, balanceToday, expected, toConfirm, upcoming, cards: cardsOverview, budgets, recent };
+  return { month, isCurrentMonth, endDate, balanceToday, reservedBalance, totalBalance: balanceToday + reservedBalance, expected, toConfirm, upcoming, cards: cardsOverview, budgets, recent };
 }
 
 // ---------- Fatura ----------
@@ -334,7 +341,7 @@ export function statement(account: Account, data: FinanceData, occurrences: read
       date: f.date,
       description: f.description,
       category_id: null,
-      type: 'transfer' as const,
+      type: f.type ?? 'transfer',
       amount: f.amount_cents,
       planned: false,
       late: false,

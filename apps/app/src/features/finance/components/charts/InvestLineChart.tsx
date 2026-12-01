@@ -81,7 +81,7 @@ export function InvestLineChart({ series, dates, reference, marks = [], height: 
                       d={d}
                       fill="none"
                       stroke={x.color}
-                      strokeWidth={t.size.ring}
+                      strokeWidth={t.size.chartStroke}
                       strokeLinejoin="round"
                       strokeLinecap="round"
                       strokeDasharray={x.dashed ? `${t.size.dashOn * 2} ${t.size.dashOff * 2}` : undefined}
@@ -92,8 +92,8 @@ export function InvestLineChart({ series, dates, reference, marks = [], height: 
               {g.refY !== null && (
                 <Line x1={0} x2={width} y1={g.refY} y2={g.refY} stroke={t.colors.textTertiary} strokeWidth={t.hairline} strokeDasharray={`${t.size.dashOn * 2} ${t.size.dashOff * 2}`} />
               )}
-              {marks.map((i) => (main[i] !== null && main[i] !== undefined ? <Circle key={i} cx={g.xs[i]} cy={main[i]!} r={t.size.investMark} fill={t.colors.card} stroke={series[0]!.color} strokeWidth={t.size.ring} /> : null))}
-              {lastY !== null && <Circle cx={g.xs[lastIndex]} cy={lastY} r={t.size.chartDot + 0.5} fill={series[0]!.color} stroke={t.colors.card} strokeWidth={t.size.ring} />}
+              {marks.map((i) => (main[i] !== null && main[i] !== undefined ? <Circle key={i} cx={g.xs[i]} cy={main[i]!} r={t.size.investMark} fill={t.colors.card} stroke={series[0]!.color} strokeWidth={t.size.chartStroke} /> : null))}
+              {lastY !== null && <Circle cx={g.xs[lastIndex]} cy={lastY} r={t.size.chartDot + 0.5} fill={series[0]!.color} stroke={t.colors.card} strokeWidth={t.size.chartStroke} />}
             </Svg>
           </Animated.View>
         )}
@@ -150,7 +150,7 @@ const useStyles = makeStyles((t) => ({
     width: t.size.scrubDot,
     height: t.size.scrubDot,
     borderRadius: t.radius.full,
-    borderWidth: t.size.ring,
+    borderWidth: t.size.chartStroke,
     borderColor: t.colors.card,
   },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: t.space[2] },

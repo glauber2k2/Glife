@@ -8,6 +8,7 @@ import {
   RepositoryError,
   isRepositoryError,
   nowIso,
+  parseOrThrow,
   softDelete,
   restore as restoreEntity,
   type ErrorListener,
@@ -15,7 +16,7 @@ import {
   type Unsubscribe,
 } from '../core/index.ts';
 import type { InvestmentTargetsRow } from './allocation.ts';
-import type { IsoDate, Month } from './calendar.ts';
+import { localDateOf, type IsoDate, type Month } from './calendar.ts';
 import { ADJUSTMENT_DESCRIPTION, balanceAdjustment } from './adjustment.ts';
 import { accountBalance } from './ledger.ts';
 import { invoiceMonthFor } from './invoice.ts';
@@ -46,6 +47,7 @@ import {
   type TransactionPatch,
 } from './model.ts';
 import { budgetId, defaultCategoryId, occurrenceId, splitRecurrence } from './recurrence.ts';
+import { reserveMovementSchema, type ReserveMovementDraft } from './reserves.ts';
 import type { ShoppingItem, ShoppingList } from './shopping.ts';
 import { createShoppingRepository, type ShoppingRepository } from './shoppingRepository.ts';
 import { accountFlows, type InvestmentAsset, type InvestmentMovement } from './investments.ts';
@@ -67,6 +69,7 @@ export interface AccountsRepository {
   /**
    * Exclusão lógica da conta com os lançamentos (de e para ela) e as recorrências dela, juntos. Conta que paga a
    * fatura de um cartão ativo é recusada (`conflict`): exclua ou troque antes o cartão.
+   * Caixinha com saldo ou histórico é recusada para preservar a movimentação.
    */
   remove(id: string): Promise<void>;
   /** Quanto some junto ao excluir (para a confirmação). */
@@ -119,6 +122,8 @@ export interface TransactionsRepository {
   create(input: TransactionInput): Promise<Transaction>;
   /** Tudo ou nada. */
   createMany(inputs: readonly TransactionInput[]): Promise<Transaction[]>;
+  /** Guarda, resgata ou registra rendimento em uma caixinha. Repetir o mesmo pedido com o mesmo id é seguro. */
+  recordReserveMovement(input: ReserveMovementDraft): Promise<Transaction>;
   update(id: string, patch: TransactionPatch): Promise<Transaction>;
   /**
    * Ajuste de saldo: leva o saldo da conta ao `bankCents` com um lançamento confirmado `is_adjustment` (receita ou
@@ -216,6 +221,7 @@ export interface FinanceStore extends FinanceStoreTx {
 const invalid = (cause?: unknown) => new RepositoryError('validation', { cause });
 const ALL_DATES = { from: '0001-01-01', to: '9999-12-31' } as const;
 const notFound = () => new RepositoryError('not_found');
+const refuse = (reason: string) => new RepositoryError('conflict', { cause: new RangeError(reason) });
 
 /** Erros de regra do domain (RangeError) viram `validation`; o resto passa como está. */
 async function guard<T>(fn: () => Promise<T>): Promise<T> {
@@ -247,7 +253,17 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
   async function checkAccount(db: FinanceStoreReads, a: Account) {
     if (a.kind !== 'credit_card') return;
     const payer = await aliveOrInvalid(db, 'accounts', a.payment_account_id!);
-    if (payer.kind === 'credit_card' || payer.id === a.id) throw invalid();
+    if (payer.kind === 'credit_card' || payer.is_reserve || payer.id === a.id) throw invalid();
+  }
+
+  function checkEmptyReserve(account: Account, transactions: readonly Transaction[], flows: ReturnType<typeof accountFlows>) {
+    if (accountBalance(account, transactions, flows) !== 0) {
+      throw refuse('Zere o saldo da caixinha por transferência antes de arquivar ou excluir.');
+    }
+  }
+
+  async function investmentFlows(db: FinanceStoreReads) {
+    return accountFlows(await db.listAlive('investment_assets'), await db.listAlive('investment_movements'));
   }
 
   /** Confere referências e completa o mês da fatura. Devolve a linha pronta para gravar. */
@@ -256,6 +272,8 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
     const target = row.to_account_id ? await aliveOrInvalid(db, 'accounts', row.to_account_id) : null;
     const category = row.category_id ? await aliveOrInvalid(db, 'categories', row.category_id) : null;
     if (!checkCategoryFits(row.type, account.kind, category)) throw invalid();
+    if (row.type === 'transfer' &&
+      ((account.is_reserve && target?.kind === 'credit_card') || (account.kind === 'credit_card' && target?.is_reserve))) throw invalid();
     // Pagamento de fatura é avulso e ligado a uma fatura; não existe como regra recorrente.
     if (!('invoice_month' in row)) {
       if (target?.kind === 'credit_card') throw invalid();
@@ -325,7 +343,15 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
     update: (id, patch) =>
       guard(() =>
         store.transaction(async (db) => {
-          const a = applyAccountPatch(await alive(db, 'accounts', id), patch, clock);
+          const current = await alive(db, 'accounts', id);
+          const a = applyAccountPatch(current, patch, clock);
+          if (current.is_reserve !== a.is_reserve) throw invalid();
+          if (a.is_reserve && a.archived && (!current.archived || a.initial_balance_cents !== current.initial_balance_cents)) {
+            const history = await db.transactionsInRange({ ...ALL_DATES, accountId: id });
+            const flows = await investmentFlows(db);
+            checkEmptyReserve(current, history, flows);
+            checkEmptyReserve(a, history, flows);
+          }
           await checkAccount(db, a);
           await db.put('accounts', a);
           return a;
@@ -354,12 +380,19 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
           const account = await alive(db, 'accounts', id);
           const payer = (await db.listAlive('accounts')).some((a) => a.kind === 'credit_card' && a.payment_account_id === id);
           if (payer) throw new RepositoryError('conflict');
-          for (const t of await db.transactionsInRange({ ...ALL_DATES, accountId: id })) {
+          const history = await db.transactionsInRange({ ...ALL_DATES, accountId: id });
+          const rules = (await db.listAlive('recurrences')).filter((r) => r.account_id === id || r.to_account_id === id);
+          if (account.is_reserve) {
+            const flows = await investmentFlows(db);
+            checkEmptyReserve(account, history, flows);
+            if (history.length > 0 || rules.length > 0 || flows.some((flow) => flow.account_id === id)) {
+              throw refuse('Arquive a caixinha para preservar seu histórico.');
+            }
+          }
+          for (const t of history) {
             await db.put('transactions', softDelete(t, clock));
           }
-          for (const r of await db.listAlive('recurrences')) {
-            if (r.account_id === id || r.to_account_id === id) await db.put('recurrences', softDelete(r, clock));
-          }
+          for (const r of rules) await db.put('recurrences', softDelete(r, clock));
           await db.put('accounts', softDelete(account, clock));
         }),
       ),
@@ -415,9 +448,6 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
       ),
   };
 
-  /** Recusa (`conflict`, com o motivo em `cause`) quando o motivo do lançamento ainda está no lugar. */
-  const refuse = (reason: string) => new RepositoryError('conflict', { cause: new RangeError(reason) });
-
   /**
    * Restaurar um só lançamento não pode trazer de volta uma linha órfã: a conta (ou a de destino) excluída apagou os
    * lançamentos dela, e uma parcela não volta sozinha se outras da mesma compra seguem excluídas (o desfazer da compra
@@ -464,6 +494,39 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
           return rows;
         }),
       ),
+    recordReserveMovement: (input) =>
+      guard(() =>
+        store.transaction(async (db) => {
+          const { id, kind, reserveId, accountId, cents, date } = parseOrThrow(reserveMovementSchema, input);
+          if (date > localDateOf(nowIso(clock))!) throw invalid();
+          const deposit = kind === 'deposit';
+          const income = kind === 'income';
+          const movement = {
+            type: income ? 'income' as const : 'transfer' as const,
+            status: 'confirmed' as const,
+            account_id: deposit ? accountId! : reserveId,
+            to_account_id: income ? null : deposit ? reserveId : accountId!,
+            amount_cents: cents,
+            date,
+            description: income ? 'Rendimento da caixinha' : deposit ? 'Guardar na caixinha' : 'Resgate da caixinha',
+          };
+          const existing = await db.get('transactions', id);
+          if (existing) {
+            const same = Object.entries(movement).every(([key, value]) => existing[key as keyof Transaction] === value);
+            if (existing.deleted_at === null && same) return existing;
+            throw refuse('Já existe um lançamento com este identificador.');
+          }
+          const reserve = await aliveOrInvalid(db, 'accounts', reserveId);
+          if (!reserve.is_reserve || reserve.archived) throw invalid();
+          if (accountId) {
+            const counterpart = await aliveOrInvalid(db, 'accounts', accountId);
+            if (counterpart.archived || counterpart.kind === 'credit_card') throw invalid();
+          }
+          const row = await buildTransaction(db, { ...movement, id });
+          await db.put('transactions', row);
+          return row;
+        }),
+      ),
     update: changeTransaction,
     adjustBalance: (accountId, bankCents, date) =>
       guard(() =>
@@ -471,7 +534,7 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
           const account = await alive(db, 'accounts', accountId);
           if (account.kind === 'credit_card') throw invalid();
           // O saldo mostrado inclui aportes e resgates de investimento ligados à conta.
-          const flows = accountFlows(await db.listAlive('investment_assets'), await db.listAlive('investment_movements'));
+          const flows = await investmentFlows(db);
           const current = accountBalance(account, await db.transactionsInRange({ ...ALL_DATES, accountId }), flows);
           const adjustment = balanceAdjustment(current, bankCents);
           if (!adjustment) return null;

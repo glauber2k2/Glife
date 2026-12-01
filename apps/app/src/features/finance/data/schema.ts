@@ -26,6 +26,8 @@ export const financeTables = {
     kind: column.text,
     initial_balance_cents: column.integer,
     archived: column.integer,
+    is_reserve: column.integer,
+    annual_rate_bps: column.integer,
     closing_day: column.integer,
     due_day: column.integer,
     credit_limit_cents: column.integer,

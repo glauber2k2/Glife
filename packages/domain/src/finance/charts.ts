@@ -32,7 +32,7 @@ export interface ChartEntry {
 }
 
 /** Transações e ocorrências pendentes, na regra do orçamento (sem transferências nem pulados). */
-export function chartEntries(data: Pick<FinanceData, 'accounts' | 'transactions'>, occurrences: readonly Occurrence[]): ChartEntry[] {
+export function chartEntries(data: Pick<FinanceData, 'accounts' | 'transactions'> & Partial<Pick<FinanceData, 'flows'>>, occurrences: readonly Occurrence[]): ChartEntry[] {
   const cards = new Map(data.accounts.filter(isCard).map((a) => [a.id, a]));
   const make = (
     m: { type: Transaction['type']; account_id: string; category_id: string | null; amount_cents: number; description: string; date: IsoDate },
@@ -69,6 +69,12 @@ export function chartEntries(data: Pick<FinanceData, 'accounts' | 'transactions'
         ? invoiceMonthFor(o.date, { closing_day: card.closing_day, due_day: card.due_day })
         : monthOf(o.date);
     out.push(make(o, o.id, null, month, true));
+  }
+  const seen = new Set(out.map((entry) => entry.key));
+  for (const f of data.flows ?? []) {
+    if (f.type !== 'income' || f.amount_cents <= 0 || seen.has(f.key)) continue;
+    out.push({ key: f.key, transactionId: null, description: f.description, date: f.date, month: monthOf(f.date), kind: 'income', amount: f.amount_cents, category_id: null, account_id: f.account_id, planned: false });
+    seen.add(f.key);
   }
   return out;
 }

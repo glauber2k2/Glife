@@ -1,8 +1,8 @@
-// Planos de leitura: o plano guarda só a regra (grupos de livros, duração em dias de leitura, dias da semana, início,
+// Planos de leitura: o plano guarda só a regra (grupos de livros ou trechos, duração, dias da semana, início,
 // pausas). Daqui sai o cronograma de cada dia e a situação (dia atual, perdidos, sequência, progresso), sempre pelo
 // calendário: dia não lido fica perdido até ser lido; ler adiantado vale; pausa empurra os dias seguintes.
 import { addDays, weekdayOf, type IsoDate, type ScheduledNotice } from '../time/index.ts';
-import { getBook } from './books.ts';
+import { BIBLE_BOOKS, getBook } from './books.ts';
 
 export const PLAN_GROUP_CODES = ['pent', 'hist', 'poet', 'prof', 'evan', 'atos', 'paulo', 'gerais', 'apoc'] as const;
 export type PlanGroup = (typeof PLAN_GROUP_CODES)[number];
@@ -32,8 +32,17 @@ export interface PlanPause {
   to: IsoDate | null;
 }
 
-export interface PlanRule {
-  groups: readonly PlanGroup[];
+export interface PlanRange {
+  from: string;
+  to: string;
+}
+
+export interface PlanSource {
+  groups?: readonly PlanGroup[];
+  ranges?: readonly PlanRange[] | null;
+}
+
+export interface PlanRule extends PlanSource {
   /** dias de leitura */
   days: number;
   /** 0 = domingo … 6 = sábado */
@@ -68,13 +77,42 @@ export interface PlanStatus {
   paused: boolean;
 }
 
-/** Capítulos do plano, na ordem do cânon (a ordem dos grupos segue a da Bíblia, não a da escolha). */
-export function planChapters(groups: readonly PlanGroup[]): string[] {
-  const wanted = new Set(groups);
-  return PLAN_GROUPS.filter((g) => wanted.has(g.code)).flatMap((g) =>
-    g.books.flatMap((code) => Array.from({ length: getBook(code)?.chapters ?? 0 }, (_, i) => `${code}.${i + 1}`)),
-  );
+const chaptersByBook = new Map(BIBLE_BOOKS.map(({ code, chapters }) => [
+  code, Array.from({ length: chapters }, (_, i) => `${code}.${i + 1}`),
+]));
+const canon = [...chaptersByBook.values()].flat();
+const chapterIndex = new Map(canon.map((ref, i) => [ref, i]));
+export const BIBLE_CHAPTER_COUNT = canon.length;
+
+/** Valida a origem e expande os capítulos na ordem de leitura. */
+export function expandPlanSource({ groups = [], ranges }: PlanSource): { refs: string[]; error: string | null } {
+  if (ranges == null) {
+    const wanted = new Set(groups);
+    const refs = PLAN_GROUPS.filter((g) => wanted.has(g.code)).flatMap((g) => g.books.flatMap((code) => chaptersByBook.get(code) ?? []));
+    return { refs, error: refs.length ? null : 'Escolha ao menos um grupo de livros.' };
+  }
+  if (groups.length) return { refs: [], error: 'Use grupos de livros ou uma sequência de trechos.' };
+  if (!ranges.length) return { refs: [], error: 'Adicione ao menos um trecho.' };
+
+  const refs: string[] = [];
+  const seen = new Set<string>();
+  for (const [i, range] of ranges.entries()) {
+    const from = chapterIndex.get(range?.from);
+    const to = chapterIndex.get(range?.to);
+    const label = `Trecho ${i + 1}`;
+    if (from === undefined || to === undefined) return { refs: [], error: `${label}: escolha capítulos válidos para o início e o fim.` };
+    if (from > to) return { refs: [], error: `${label}: o início deve vir antes do fim ou ser igual a ele.` };
+    for (const ref of canon.slice(from, to + 1)) {
+      if (seen.has(ref)) return { refs: [], error: `${label}: há sobreposição de capítulos com um trecho anterior.` };
+      seen.add(ref);
+      refs.push(ref);
+    }
+  }
+  return { refs, error: null };
 }
+
+/** Capítulos dos grupos na ordem do cânon. */
+export const planChapters = (groups: readonly PlanGroup[]): string[] => expandPlanSource({ groups }).refs;
 
 export const chapterCount = (groups: readonly PlanGroup[]): number => planChapters(groups).length;
 
@@ -84,13 +122,24 @@ const split = (ref: string) => {
 };
 const nameOf = (code: string) => getBook(code)?.name ?? code;
 
-/** "Salmos 23–27", "Romanos 16", "Romanos 16 a 1 Coríntios 2". */
-export function dayLabel(refs: readonly string[]): string {
-  if (!refs.length) return '';
-  const a = split(refs[0]!);
-  const z = split(refs[refs.length - 1]!);
+function spanLabel(first: string, last: string): string {
+  const a = split(first);
+  const z = split(last);
   if (a.book !== z.book) return `${nameOf(a.book)} ${a.chapter} a ${nameOf(z.book)} ${z.chapter}`;
   return a.chapter === z.chapter ? `${nameOf(a.book)} ${a.chapter}` : `${nameOf(a.book)} ${a.chapter}–${z.chapter}`;
+}
+
+/** "Salmos 23–27", "Romanos 16 a 1 Coríntios 2", "Marcos 3 + Gênesis 1". */
+export function dayLabel(refs: readonly string[]): string {
+  const labels: string[] = [];
+  let start = 0;
+  for (let i = 1; i <= refs.length; i++) {
+    const previous = chapterIndex.get(refs[i - 1]!);
+    if (i < refs.length && previous !== undefined && chapterIndex.get(refs[i]!) === previous + 1) continue;
+    labels.push(spanLabel(refs[start]!, refs[i - 1]!));
+    start = i;
+  }
+  return labels.join(' + ');
 }
 
 const pausedOn = (date: IsoDate, pauses: readonly PlanPause[], today: IsoDate) => pauses.some((p) => date >= p.from && date <= (p.to ?? today));
@@ -105,8 +154,9 @@ function readingDates(rule: PlanRule, count: number, today: IsoDate): IsoDate[] 
 }
 
 export function schedule(rule: PlanRule, today: IsoDate): PlanDay[] {
-  const chapters = planChapters(rule.groups);
-  const days = Math.max(1, rule.days);
+  const { refs: chapters } = expandPlanSource(rule);
+  if (!chapters.length) return [];
+  const days = Math.min(chapters.length, Math.max(1, rule.days));
   const dates = readingDates(rule, days, today);
   const base = Math.floor(chapters.length / days);
   const extra = chapters.length % days;

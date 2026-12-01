@@ -299,3 +299,5 @@ export {
   type SeriesPoint,
 } from './charts.ts';
 export { INVOICE_NOTICE_DAYS, financeNotifications, overduePlanned } from './notifications.ts';
+export { reserveAnnualEstimate, parseReserveAnnualRate, type ReserveMovementDraft, type ReserveMovementKind } from './reserves.ts';
+export { isPaidDividend } from './investments.ts';

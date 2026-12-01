@@ -136,7 +136,7 @@ function AccountWizard({ onRestart }: { onRestart: () => void }) {
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
 
-  const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && a.deleted_at === null && !a.archived);
+  const banks = (data?.accounts ?? []).filter((a) => a.kind !== 'credit_card' && a.deleted_at === null && !a.archived && !a.is_reserve);
   const set: Setter = (patch) => setDraft((cur) => ({ ...cur, ...(typeof patch === 'function' ? patch(cur) : patch) }));
   // Só a conta corrente pode começar negativa (cheque especial).
   // Pagadora guardada que foi arquivada ou apagada não vale mais: cai na primeira conta que pode pagar.

@@ -51,6 +51,16 @@ describe('série diária de um ativo', () => {
     expect(by['2026-09-14']!.value).toBe(160000);
   });
 
+  it('dividendo pago não muda a interpolação do valor manual', () => {
+    const a = cdb();
+    const ms = [
+      mov(a, { kind: 'contribution', amount_cents: 10000, date: '2026-09-01' }),
+      mov(a, { kind: 'income', amount_cents: 500, date: '2026-09-03', account_id: USER }),
+      mov(a, { kind: 'quote', amount_cents: 11000, date: '2026-09-05' }),
+    ];
+    expect(assetDaily(a, ms, [], '2026-09-05').map((p) => p.value)).toEqual([10000, 10250, 10500, 10750, 11000]);
+  });
+
   it('sem movimentos: série vazia', () => {
     expect(assetDaily(cdb(), [], [], '2026-09-14')).toEqual([]);
   });

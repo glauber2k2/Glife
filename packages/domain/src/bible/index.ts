@@ -27,6 +27,7 @@ export {
   PLAN_TEMPLATES,
   chapterCount,
   dayLabel,
+  expandPlanSource,
   planChapters,
   planNotices,
   planStatus,
@@ -34,8 +35,10 @@ export {
   type PlanDay,
   type PlanGroup,
   type PlanPause,
+  type PlanRange,
   type PlanRead,
   type PlanRule,
+  type PlanSource,
   type PlanStatus,
 } from './plans.ts';
 export {

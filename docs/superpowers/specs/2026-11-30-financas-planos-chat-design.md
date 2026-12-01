@@ -1,8 +1,8 @@
 # Finanças, planos de leitura e chat — proposta de implementação
 
-Estado: proposta para aprovação. As opções de rendimento e de protótipo foram perguntadas ao usuário e ainda não respondidas. Nada deste documento representa uma função já implementada.
+Estado: aprovado pelo usuário em 30/11/2026, com taxa fixa anual e visual atual do Glife. Implementação em andamento.
 
-Revisão de construção concluída: esclarecidos horizonte de simulação e mudanças de taxa; resta a escolha de taxa fixa/CDI pelo usuário. Base atual verificada com lint, tipos e 1.809 testes aprovados. Essa verificação não comprova correção dos defeitos visuais descritos abaixo.
+Revisão de construção concluída: horizonte de simulação e mudanças de taxa esclarecidos; taxa fixa anual e visual atual aprovados. Base verificada com lint, tipos e 1.809 testes aprovados antes da implementação. Essa verificação não comprova correção dos defeitos visuais descritos abaixo.
 
 ## Pedido
 
@@ -64,13 +64,13 @@ Criar caixinha pede nome e taxa opcional. Guardar e resgatar pedem conta de orig
 
 Não movimentar dinheiro em instituições financeiras: estes são registros do organizador financeiro, como as transferências já existentes no app.
 
-### Rendimento — decisão pendente
+### Rendimento — taxa fixa anual aprovada
 
 Proposta inicial: taxa fixa efetiva ao ano, opcional, informada pelo usuário. Mostrar uma projeção bruta para os próximos 12 meses sobre o saldo confirmado atual, mantendo esse saldo sem novas entradas/saídas. Por exemplo, saldo de R$ 1.000 a 12% a.a. mostra R$ 120 estimados para os próximos 12 meses. Esta é uma simulação futura, não um total de juros acumulados ou pendentes.
 
 Mudar a taxa recalcula apenas a simulação futura; não recalcula receitas passadas e não exige histórico de taxas com vigência nesta primeira versão. `Registrar rendimento` grava o valor realmente recebido na data informada como receita da caixinha. Não liquida períodos de estimativa nem gera outro crédito automático. Depois de um aporte, resgate ou rendimento confirmado, a simulação usa o novo saldo. Não projetar impostos, garantias de rentabilidade ou entradas/saídas futuras.
 
-Foi perguntado se o usuário prefere taxa fixa, percentual do CDI ou ambas. CDI requer definir origem e atualização da taxa; não substituir CDI por uma constante apresentada como taxa atual. Esta escolha deve ser resolvida antes do plano de implementação desta parte.
+A versão aprovada usa taxa fixa anual. CDI fica fora desta versão; não substituir CDI por uma constante apresentada como taxa atual.
 
 ### Dados
 

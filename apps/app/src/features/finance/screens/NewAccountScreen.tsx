@@ -2,7 +2,7 @@
 // "Editar conta" (Contas e cartões → …): conta pede nome e saldo inicial; cartão, dias de fechamento e vencimento,
 // limite e conta pagadora. O tipo não muda na edição.
 import type { Account } from '@glife/domain/finance';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -29,6 +29,7 @@ export function NewAccountScreen() {
       </Screen>
     );
   }
+  if (account.is_reserve) return <Redirect href={{ pathname: '/financas/caixinhas/formulario', params: { id: account.id, mode: 'edit' } }} />;
   return <AccountForm key={account.id} account={account} />;
 }
 
@@ -38,7 +39,7 @@ function AccountForm({ account }: { account: Account }) {
   const { data } = useFinance();
   const { updateAccount } = useFinanceActions();
   const banks = (data?.accounts ?? []).filter(
-    (a) => a.kind !== 'credit_card' && a.deleted_at === null && (!a.archived || a.id === account.payment_account_id),
+    (a) => a.kind !== 'credit_card' && !a.is_reserve && a.deleted_at === null && (!a.archived || a.id === account.payment_account_id),
   );
 
   const [name, setName] = useState(account.name);

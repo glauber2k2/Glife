@@ -39,7 +39,7 @@ export function AccountsScreen() {
   const [menuFor, setMenuFor] = useState<Account | null>(null);
   const [adjusting, setAdjusting] = useState<Account | null>(null);
   const [flash, setFlash] = useState<{ id: string; n: number }>({ id: '', n: 0 });
-  const allIds = useMemo(() => (data?.accounts ?? []).map((a) => a.id), [data]);
+  const allIds = useMemo(() => (data?.accounts ?? []).filter((a) => !a.is_reserve).map((a) => a.id), [data]);
   const order = useOrdering(allIds, reorderAccounts, (e) => {
     console.warn('Falha ao reordenar as contas', e);
     toast({ message: `Não foi possível salvar a ordem: ${failureReason(e)}` });
@@ -47,7 +47,7 @@ export function AccountsScreen() {
 
   if (!data || !overview) return <Screen>{null}</Screen>;
 
-  const live = data.accounts.filter((a) => a.deleted_at === null);
+  const live = data.accounts.filter((a) => a.deleted_at === null && !a.is_reserve);
   const banks = order.sort(live.filter((a) => !a.archived && a.kind !== 'credit_card'));
   const cards = order.sort(live.filter((a) => !a.archived && a.kind === 'credit_card'));
   const archived = live.filter((a) => a.archived);

@@ -9,6 +9,8 @@ export interface RowCodecs {
   booleans?: readonly string[];
   /** colunas com lista guardada como texto JSON (inválida ou vazia = lista vazia) */
   json?: readonly string[];
+  /** listas JSON opcionais, cuja ausência deve continuar SQL NULL */
+  nullableJson?: readonly string[];
   /**
    * valor de coluna nula ao ler (coluna nova: linhas antigas chegam pelo sync sem ela, porque o servidor só reenvia
    * a linha quando ela muda)
@@ -34,6 +36,7 @@ export function createLocalRowStore<R extends RowMap>(
   const names = Object.keys(tables) as (keyof R & string)[];
   const booleans = new Set(codecs.booleans);
   const json = new Set(codecs.json);
+  const nullableJson = new Set(codecs.nullableJson);
   const columnsOf = (table: keyof R & string) => ['id', ...tables[table].columns.map((c) => c.name)];
   const tableName = (table: keyof R & string) => {
     if (!names.includes(table)) throw new RepositoryError('validation');
@@ -44,6 +47,7 @@ export function createLocalRowStore<R extends RowMap>(
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(row)) {
       if (booleans.has(k)) out[k] = v === 1 || v === true;
+      else if (nullableJson.has(k)) out[k] = v == null ? null : parseJson(v);
       else if (json.has(k)) out[k] = parseJson(v);
       else out[k] = v ?? codecs.defaults?.[k] ?? null;
     }
@@ -53,6 +57,7 @@ export function createLocalRowStore<R extends RowMap>(
     columnsOf(table).map((c) => {
       const v = (row as Record<string, unknown>)[c];
       if (typeof v === 'boolean') return v ? 1 : 0;
+      if (nullableJson.has(c)) return v == null ? null : JSON.stringify(v);
       if (json.has(c)) return JSON.stringify(v ?? []);
       return (v ?? null) as SqlValue;
     });

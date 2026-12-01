@@ -493,6 +493,8 @@ export const size = {
   /** gráfico de evolução do valor do ativo */
   chart: 72,
   chartDot: 3.5,
+  /** espessura de linhas e contornos dos gráficos (não é o diâmetro do anel) */
+  chartStroke: 2,
   /** Gráficos de Finanças: faixa acima do gráfico (linha de referência ou etiqueta do toque) */
   chartTop: 36,
   /** altura das barras de Entradas e saídas, das barras da categoria e da miniatura */

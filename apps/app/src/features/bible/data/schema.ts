@@ -11,11 +11,12 @@ export const bibleTables = {
     { ...base, ref: column.text, color: column.text, style: column.text, char_start: column.integer, char_end: column.integer },
     { indexes: { by_ref: ['user_id', 'ref'] } },
   ),
-  // listas (groups, weekdays) e pausas chegam como texto JSON
+  // grupos, trechos, dias da semana e pausas chegam como texto JSON
   bible_plans: new Table({
     ...base,
     name: column.text,
     groups: column.text,
+    ranges: column.text,
     days: column.integer,
     weekdays: column.text,
     start_date: column.text,

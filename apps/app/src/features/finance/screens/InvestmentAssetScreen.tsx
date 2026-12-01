@@ -1,5 +1,5 @@
 // Investimentos, tela 2: detalhe do ativo (protótipo 2a–2c) — valor atual, investido, resultado, cotação, gráfico,
-// ações (Aporte, Resgate, Rendimento e, nos manuais, Cotação), histórico por mês e o menu ⋯ (editar, encerrar,
+// ações (Aporte, Resgate, Rendimento, Dividendo e, nos manuais, Cotação), histórico por mês e o menu ⋯ (editar, encerrar,
 // excluir). Tudo com desfazer. Ao abrir, pede a cotação se estiver vencida (ações, FIIs e cripto).
 import {
   ASSET_KIND_LABELS,
@@ -8,6 +8,7 @@ import {
   assetPosition,
   assetStats,
   isAutoQuoted,
+  isPaidDividend,
   portfolio,
   quoteSourceOf,
   type Period,
@@ -17,12 +18,13 @@ import {
 import { keyOf } from "@glife/domain/quotes";
 import { router, useLocalSearchParams } from "expo-router";
 import { Archive, Ellipsis, Pencil, Trash2 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import {
   BackHeader,
   Button,
+  Dialog,
   EmptyState,
   IconButton,
   ListGroup,
@@ -103,13 +105,14 @@ export function InvestmentAssetScreen() {
   const t = useTheme();
   const toast = useToast();
   const today = todayIso();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, movementId, action } = useLocalSearchParams<{ id: string; movementId?: string; action?: string }>();
   const { repos, data } = useFinance();
   const snap = useInvestments();
   const { refreshing, refresh, notFound } = useRefreshQuotes(snap);
   const [menu, setMenu] = useState(false);
-  const [sheet, setSheet] = useState<{
-    kind: MovementKind;
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [localSheet, setSheet] = useState<{
+    kind: MovementKind | "dividend";
     editing: InvestmentMovement | null;
   } | null>(null);
 
@@ -146,7 +149,26 @@ export function InvestmentAssetScreen() {
     [data],
   );
   const accountName = (accountId: string | null) =>
-    accounts.find((a) => a.account.id === accountId)?.account.name;
+    data?.accounts.find((a) => a.id === accountId)?.name;
+  const requestedMovement = movementId ? movements.find((m) => m.id === movementId) : undefined;
+  const sheet = localSheet ?? (
+    requestedMovement
+      ? { kind: requestedMovement.kind, editing: requestedMovement }
+      : action === "dividend"
+        ? { kind: "dividend" as const, editing: null }
+        : null
+  );
+  const closeSheet = () => {
+    setSheet(null);
+    if (movementId || action === "dividend") router.setParams({ movementId: undefined, action: undefined });
+  };
+
+  useEffect(() => {
+    if (asset && movementId && !requestedMovement) {
+      toast({ message: "Movimento não encontrado no histórico." });
+      router.setParams({ movementId: undefined });
+    }
+  }, [asset, movementId, requestedMovement, toast]);
 
   if (!snap) return <Screen>{null}</Screen>;
   if (!asset || !pos) {
@@ -229,7 +251,7 @@ export function InvestmentAssetScreen() {
           notes: editing.notes,
         };
         await repos.investments.updateMovement(editing.id, draft);
-        setSheet(null);
+        closeSheet();
         toast({
           message: "Movimento atualizado",
           actionLabel: "Desfazer",
@@ -243,9 +265,9 @@ export function InvestmentAssetScreen() {
           ...draft,
           asset_id: asset.id,
         });
-        setSheet(null);
+        closeSheet();
         toast({
-          message: SAVED[m.kind],
+          message: isPaidDividend(m) ? "Dividendo registrado" : SAVED[m.kind],
           actionLabel: "Desfazer",
           onAction: () =>
             void repos.investments
@@ -256,18 +278,19 @@ export function InvestmentAssetScreen() {
     } catch (e) {
       warn("Falha ao salvar o movimento")(e);
       toast({
-        message:
-          "Não foi possível salvar: confira o valor, a quantidade (até 8 casas) e se o resgate não passa das cotas.",
+        message: isPaidDividend(draft)
+          ? "Confira se o dividendo tem valor positivo e se a conta de recebimento está disponível."
+          : "Não foi possível salvar: confira o valor, a quantidade (até 8 casas) e se o resgate não passa das cotas.",
       });
     }
   };
 
   const deleteMovement = async (m: InvestmentMovement) => {
-    setSheet(null);
+    closeSheet();
     try {
       await repos.investments.removeMovement(m.id);
       toast({
-        message: DELETED[m.kind],
+        message: isPaidDividend(m) ? "Dividendo excluído" : DELETED[m.kind],
         actionLabel: "Desfazer",
         onAction: () =>
           void repos.investments
@@ -309,7 +332,7 @@ export function InvestmentAssetScreen() {
   };
 
   const remove = async () => {
-    setMenu(false);
+    setConfirmRemove(false);
     try {
       const ids = await repos.investments.removeAsset(asset.id);
       goBackOr('/financas/investimentos');
@@ -464,6 +487,15 @@ export function InvestmentAssetScreen() {
               />
             </View>
           ))}
+          <View style={s.dividendAction}>
+            <Button
+              label="Registrar dividendo"
+              variant="secondary"
+              size="sm"
+              fullWidth
+              onPress={() => setSheet({ kind: "dividend", editing: null })}
+            />
+          </View>
         </View>
 
         <Text variant="heading" style={s.historyTitle}>
@@ -494,7 +526,7 @@ export function InvestmentAssetScreen() {
                     <MovementRow
                       key={m.id}
                       icon={movementIcon(m.kind, m.amount_cents)}
-                      label={MOVEMENT_LABELS[m.kind]}
+                      label={isPaidDividend(m) ? "Dividendo" : MOVEMENT_LABELS[m.kind]}
                       sub={[dm(m.date), qty, accountName(m.account_id), m.notes]
                         .filter(Boolean)
                         .join(" · ")}
@@ -528,7 +560,7 @@ export function InvestmentAssetScreen() {
         editing={sheet?.editing ?? null}
         initialKind={sheet?.kind ?? "contribution"}
         today={today}
-        onClose={() => setSheet(null)}
+        onClose={closeSheet}
         onSave={saveMovement}
         onDelete={(m) => void deleteMovement(m)}
       />
@@ -564,10 +596,29 @@ export function InvestmentAssetScreen() {
             label="Excluir"
             tone="danger"
             color="danger"
-            onPress={() => void remove()}
+            onPress={() => {
+              setMenu(false);
+              setConfirmRemove(true);
+            }}
           />
         </Reveal>
       </Sheet>
+      <Dialog
+        visible={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        title="Excluir ativo?"
+        message="O ativo e seu histórico serão excluídos. Aportes e resgates vinculados deixam de afetar os saldos. Os dividendos recebidos saem dos extratos e das receitas do mês, reduzindo o saldo das contas."
+        actions={
+          <View style={s.dialogActions}>
+            <View style={s.dialogAction}>
+              <Button label="Cancelar" variant="neutral" fullWidth onPress={() => setConfirmRemove(false)} />
+            </View>
+            <View style={s.dialogAction}>
+              <Button label="Excluir" variant="ghostDanger" fullWidth onPress={() => void remove()} />
+            </View>
+          </View>
+        }
+      />
     </Screen>
   );
 }
@@ -625,6 +676,9 @@ const useStyles = makeStyles((t) => ({
     padding: t.space[3],
   },
   action: { width: "50%", padding: t.space[1] },
+  dividendAction: { width: "100%", padding: t.space[1] },
+  dialogActions: { flex: 1, flexDirection: "row", gap: t.space[2.5] },
+  dialogAction: { flex: 1 },
   historyTitle: { marginBottom: -t.space[3] },
   month: { gap: t.space[2] },
   monthLabel: {},

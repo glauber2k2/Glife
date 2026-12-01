@@ -24,6 +24,7 @@ import {
   HandCoins,
   Landmark,
   PencilLine,
+  PiggyBank,
   Plus,
   Repeat,
   Shapes,
@@ -101,8 +102,20 @@ export function FinanceHomeScreen() {
   const accountsById = new Map(data.accounts.map((a) => [a.id, a]));
   const categoriesById = new Map(data.categories.map((c) => [c.id, c]));
   const rulesById = new Map(data.rules.map((r) => [r.id, r]));
-  const banks = data.accounts.filter((a) => a.kind !== 'credit_card' && !a.archived);
+  const banks = data.accounts.filter((a) => a.kind !== 'credit_card' && !a.archived && !a.is_reserve);
   const hasAccounts = data.accounts.some((a) => !a.archived);
+  const hasReserves = data.accounts.some((a) => a.is_reserve && (!a.archived || accountBalance(a, data.transactions, data.flows) !== 0));
+  const balanceLabel = hasReserves ? 'Saldo disponível hoje' : 'Saldo hoje';
+  const reservesEntry = (
+    <Block gap={t.space[0]}>
+      <PlanRow
+        icon={PiggyBank}
+        label="Caixinhas e reserva"
+        meta={hasReserves ? `${balance(overview.reservedBalance)} guardados` : 'Dinheiro separado para seus objetivos'}
+        onPress={() => router.push('/financas/caixinhas')}
+      />
+    </Block>
+  );
   const name = monthName(month, today);
 
   const settleLater = (item: PlannedItem, kind: Leaving['kind']) => {
@@ -187,13 +200,16 @@ export function FinanceHomeScreen() {
       }
     >
       {!hasAccounts ? (
-        <EmptyState
-          title="Comece por uma conta"
-          message="Adicione a conta corrente ou o cartão que você mais usa. Com ela eu mostro saldo, previsão e orçamento."
-          actionLabel="Adicionar conta"
-          mood="feliz"
-          onAction={() => router.push('/financas/nova-conta')}
-        />
+        <>
+          <EmptyState
+            title="Comece por uma conta"
+            message="Adicione a conta corrente ou o cartão que você mais usa. Com ela eu mostro saldo, previsão e orçamento."
+            actionLabel="Adicionar conta"
+            mood="feliz"
+            onAction={() => router.push('/financas/nova-conta')}
+          />
+          {reservesEntry}
+        </>
       ) : (
 <MoneyFade>
         <MonthSlide id={month} direction={dir}>
@@ -201,9 +217,9 @@ export function FinanceHomeScreen() {
             {/* Saldo */}
             <View style={s.hero}>
               <Text variant="small" tone="tertiary">
-                Saldo hoje
+                {balanceLabel}
               </Text>
-              <Text variant="big" numeric accessibilityLabel={`Saldo hoje ${balance(overview.balanceToday)}`}>
+              <Text variant="big" numeric accessibilityLabel={`${balanceLabel} ${balance(overview.balanceToday)}`}>
                 {balance(saldo)}
               </Text>
               <Tag large tone={toneOf(esperado < 0 ? 'danger' : 'success', 'neutral')} icon={TrendingUp} label={`Esperado em ${dm(overview.endDate)}: ${balance(esperado)}`} />
@@ -211,6 +227,7 @@ export function FinanceHomeScreen() {
                 <Button label="Novo lançamento" icon={Plus} haptic onPress={() => setEntryOpen(true)} />
               </View>
             </View>
+            {reservesEntry}
 
             {/* Movimentações do banco para revisar (some com a fila vazia) */}
             <BankReviewBlock />

@@ -1,7 +1,7 @@
 // Tela 8 do protótipo: Extrato de uma conta. Saldo real e projetado no fim do mês; dias do mais novo ao mais
 // antigo (previstos no topo, Hoje marcado), com o saldo ao fim de cada dia; busca e filtro por categoria.
 import { ADJUSTMENT_DESCRIPTION, lastDayOf, monthOf, plannedItems, statement } from '@glife/domain/finance';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -143,6 +143,8 @@ export function StatementScreen() {
                     e.invoiceCardId
                       ? undefined
                       : () => {
+                          const flow = data.flows?.find((f) => f.key === e.key);
+                          if (flow?.asset_id) return router.push({ pathname: '/financas/investimento/[id]', params: { id: flow.asset_id, movementId: flow.key } });
                           const row = data.transactions.find((tx) => tx.id === e.key);
                           if (row) return txSheet.open(row);
                           // Previsto calculado de uma regra (ainda sem linha gravada).
