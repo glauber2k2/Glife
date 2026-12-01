@@ -1,7 +1,7 @@
-# Status: 2026-11-30
-- Tarefa atual: Superpowers — diagnóstico e proposta de caixinhas, dividendos, sequência de leitura e correções visuais
-- Branch: telas-guiadas (empilhada sobre open-finance, que espera o PR #6); não enviada
-- Feito: gráficos usam diâmetro de 112 px como traço; rodapé do plano excede espaço reservado; grupos não suportam ordem personalizada; proposta em docs/superpowers/specs/2026-11-30-financas-planos-chat-design.md revisada; baseline lint/tipos/1809 testes passou
-- Falta: usuário escolher taxa fixa/CDI e protótipo/padrão atual, aprovar proposta; depois escrever planos e implementar/testar etapas; gerar novo APK após implementação
-- Atenção (riscos/decisões): nenhuma mudança de produto ou servidor nesta etapa; brainstorming exige aprovação do design antes de construir; APK mais recente permanece 0.13.2, sem as novas funções; .env.pluggy.local contém credenciais e é ignorado; .claude/launch.json local não versionado
-- Último commit: cb291c2
+# Status: 2026-12-01
+- Tarefa atual: caixinhas, dividendos, planos personalizados e layouts entregues no APK 0.14.0
+- Branch: financeiro-planos integrada localmente em telas-guiadas, sem push; base open-finance/PR #6 mantém pendências anteriores
+- Feito: caixinhas com transferências e estimativa anual fixa, dividendos integrados ao caixa e resultado, trechos bíblicos na ordem escolhida, traços de gráficos/rodapé medido/chat limitado pelo teclado; lint/tipos e 1874 testes verdes; builds web/Android passaram
+- Falta: instalar e conferir visualmente em Android claro/escuro e 360 dp, inclusive teclado, caixinhas e editor de trechos; nenhum aparelho conectado; pendências antigas das telas guiadas e webhook permanecem documentadas
+- Atenção (riscos/decisões): 3 migrações publicadas no GLIFE após backup local das tabelas afetadas; registros e RLS conferidos; taxa fixa é simulação futura sem crédito automático; APK/ZIP 0.14.0 (código 24) em Desktop/Glauber, assinatura e hashes conferidos; revisão independente foi parcial por limite do serviço, concluída estaticamente pela coordenação
+- Último commit: d758025
