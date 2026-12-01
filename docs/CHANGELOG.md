@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.12.2 — 2026-11-28
+
+- Corrige o app que fechava ao abrir no Android desde a 0.12.0: a minificação do build (R8) apagava uma peça do
+  WorkManager usada pela conferência do banco em segundo plano. As regras de proteção agora entram em todo prebuild.
+
+## 0.12.1 — 2026-11-28
+
+- Novo ativo refeito como no protótipo: tipo em chips com ícone primeiro; ação e FII pelo código da B3 com visto verde,
+  nome e preço de hoje; cripto pela moeda; "Registrar o primeiro aporte" com cotas e preço pago (ou valor aplicado)
+  e de qual conta o dinheiro saiu; detalhes opcionais no fim e botão "Adicionar ativo" fixo.
+- Busca de ativo mostra "Seus ativos" e "Mais buscados" ao tocar, antes de digitar.
+- Investimentos sem ativos mostra o ranking do mercado (toque para cadastrar já com o código).
+
+## 0.12.0 — 2026-11-28
+
+- Open Finance pelo MeuPluggy (Ajustes → Open Finance): conectar o banco colando o código da conexão, ligar cada conta
+  do banco a uma conta do Glife e escolher a partir de quando importar.
+- "Para revisar" em Finanças: as movimentações do banco chegam numa fila que não mexe no saldo até você confirmar.
+  Lançar abre o Novo lançamento já preenchido (valor, conta, data da compra, descrição e categoria sugerida), com
+  "Lembrar a categoria" para as próximas do mesmo lugar; "Lançar as N com sugestão" resolve de uma vez.
+- Pago automaticamente: previsto com valor exato (até 5 dias, um só compatível) e fatura fechada com o mesmo valor
+  viram pagos sozinhos, com Desfazer. Parcela 2 de N em diante é reconhecida como já lançada.
+- Avisos no celular: compra nova e pagos sozinhos, inclusive com o app fechado (conferência em segundo plano).
+
 ## 0.11.0 — 2026-11-28
 
 - Glife IA no centro: tocar no mascote abre a conversa; segurar fala e, ao soltar, a resposta volta resumida num

@@ -23,15 +23,24 @@ export interface NoticeScheduler {
   onOpen(listener: (url: string) => void): () => void;
   /** Avisa quando a pessoa usa um botão do aviso (o "Adiar" já foi reagendado pelo próprio agendador). */
   onAction(listener: (event: NoticeActionEvent) => void): () => void;
+  /** Mostra um aviso agora (sem botões). Mesma `key` substitui o anterior; rota fora da lista segura é ignorada. */
+  showNow(notice: ImmediateNotice): Promise<void>;
+}
+
+export interface ImmediateNotice {
+  key: string;
+  title: string;
+  body: string;
+  url: string;
 }
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * Só rotas do próprio app abertas por aviso (nada vindo de fora vira navegação): telas da agenda e da dieta, com id
- * opcional, e o registro de refeição já ligado a uma refeição do plano.
+ * opcional, o registro de refeição já ligado a uma refeição do plano e a fila do banco ("Para revisar").
  */
-export const SAFE_NOTICE_ROUTES = new RegExp(`^/(agenda|dieta)(/[a-z]+(/[0-9a-f-]{36})?)?$|^/dieta/registro/novo\\?plano=${UUID}$|^/biblia/planos/${UUID}$`);
+export const SAFE_NOTICE_ROUTES = new RegExp(`^/(agenda|dieta)(/[a-z]+(/[0-9a-f-]{36})?)?$|^/dieta/registro/novo\\?plano=${UUID}$|^/biblia/planos/${UUID}$|^/financas/revisar$`);
 
 /** Registro de refeição já na refeição do plano (aberto pelo botão "Registrar"). */
 export const mealLogRoute = (planId: string): string | null => {

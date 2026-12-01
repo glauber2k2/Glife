@@ -39,6 +39,7 @@ import Animated, { Easing, FadeOut, LinearTransition, useAnimatedStyle, useShare
 import { MoneyFade } from '@/shared/lib/MoneyVisibility';
 import { Button, EmptyState, Icon, IconButton, Reveal, Screen, Tag, Text, makeStyles, moduleHue, useReduceMotion, useTheme } from '@/shared/ui';
 
+import { BankReviewBlock } from '../components/BankReviewBlock';
 import { ACCOUNT_KIND_LABEL, accountIcon, categoryIcon, TRANSFER_ICON } from '../components/categories';
 import { dm, lateText, longDay, monthName, monthShort, todayIso } from '../components/format';
 import { MoneyEyeButton } from '../components/MoneyEyeButton';
@@ -210,6 +211,9 @@ export function FinanceHomeScreen() {
                 <Button label="Novo lançamento" icon={Plus} haptic onPress={() => setEntryOpen(true)} />
               </View>
             </View>
+
+            {/* Movimentações do banco para revisar (some com a fila vazia) */}
+            <BankReviewBlock />
 
             {/* A confirmar */}
             {confirmRows.length > 0 && (

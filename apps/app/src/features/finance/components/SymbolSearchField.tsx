@@ -11,9 +11,26 @@ import { Icon, Input, Text, makeStyles, useTheme } from '@/shared/ui';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { useSymbolSearch } from '../hooks/useMarket';
 import { pctSigned } from './investmentFormat';
-import { highlightParts, moveActive } from './symbolSearch';
+import { highlightParts, moveActive, type SuggestionGroup } from './symbolSearch';
 
-export function SymbolSearchField({ initialText = '', onPick, onType, types, label = 'Buscar ativo (código, nome ou moeda)' }: { initialText?: string; onPick: (item: MarketItem) => void; onType?: (text: string) => void; types: readonly MarketType[]; label?: string }) {
+export function SymbolSearchField({
+  initialText = '',
+  onPick,
+  onType,
+  types,
+  label = 'Buscar ativo (código, nome ou moeda)',
+  suggestions = [],
+  autoFocus = false,
+}: {
+  initialText?: string;
+  onPick: (item: MarketItem) => void;
+  onType?: (text: string) => void;
+  types: readonly MarketType[];
+  label?: string;
+  /** mostradas ao tocar no campo, antes de digitar ("Seus ativos", "Mais buscados") */
+  suggestions?: readonly SuggestionGroup[];
+  autoFocus?: boolean;
+}) {
   const s = useStyles();
   const t = useTheme();
   const { money } = useMoneyFormat();
@@ -49,6 +66,8 @@ export function SymbolSearchField({ initialText = '', onPick, onType, types, lab
           onType?.(v);
         }}
         onKeyPress={onKey}
+        onFocus={() => setOpen(true)}
+        autoFocus={autoFocus}
         onSubmitEditing={() => items[Math.max(0, active)] && pick(items[Math.max(0, active)]!)}
         autoCorrect={false}
         autoCapitalize="none"
@@ -73,6 +92,35 @@ export function SymbolSearchField({ initialText = '', onPick, onType, types, lab
           )
         }
       />
+      {open && text.trim().length < 2 && suggestions.some((g) => g.items.length > 0) && (
+        <View style={s.list} accessibilityRole="list">
+          {suggestions.map((g) => (
+            <View key={g.title}>
+              <Text variant="label" tone="tertiary" style={s.groupTitle}>
+                {g.title}
+              </Text>
+              {g.items.map((m) => (
+                <Pressable
+                  key={`${g.title}:${m.source}:${m.symbol}`}
+                  onPress={() => pick(m)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${m.ticker}, ${m.name}`}
+                  style={({ pressed }) => [s.option, pressed && s.optionActive]}
+                >
+                  <View style={s.grow}>
+                    <Text variant="item" numberOfLines={1} style={s.strong}>
+                      {m.ticker}
+                    </Text>
+                    <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                      {m.name}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </View>
+      )}
       {open && text.trim().length >= 2 && (
         <View style={s.list} accessibilityRole="list">
           {status === 'loading' && items.length === 0 ? (
@@ -149,6 +197,7 @@ const useStyles = makeStyles((t) => ({
   strong: { fontFamily: t.type.button.font },
   list: { backgroundColor: t.colors.card, borderRadius: t.radius.tile, padding: t.space[1.5], boxShadow: t.colors.shadow.level2 },
   note: { padding: t.space[3] },
+  groupTitle: { paddingHorizontal: t.space[2.5], paddingTop: t.space[2], paddingBottom: t.space[1] },
   option: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[2], paddingHorizontal: t.space[2.5], borderRadius: t.radius.segmentTrack },
   optionActive: { backgroundColor: t.colors.highlightSoft },
   right: { alignItems: 'flex-end', gap: t.space[0.5], flexShrink: 0 },

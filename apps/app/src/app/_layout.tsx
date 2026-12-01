@@ -19,9 +19,13 @@ import { BibleProvider, bibleHref, bibleLocalTables, bibleTableLabels, bibleTabl
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
 import {
   FinanceProvider,
+  createEdgeOpenFinanceClient,
+  createOpenFinancePrefsStore,
   createEdgeQuoteClient,
   financeTableLabels,
   financeTables,
+  openFinanceTableLabels,
+  openFinanceTables,
   useFinanceTaggedSource,
   useFinanceTargetSources,
 } from '@/features/finance';
@@ -60,13 +64,15 @@ const moneyVisibilityStore = createMoneyVisibilityStore(AsyncStorage);
 const authService = createSupabaseAuthService(getSupabase());
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
 const quoteClient = createEdgeQuoteClient(getSupabase());
+const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
+const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 // Bloqueio local: senha do app (scrypt no armazenamento seguro) e biometria forte do aparelho.
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables }, [notesSearchIndex]);
+const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables }, [notesSearchIndex]);
 /** Nome de cada tabela (fila de envio e contagens de Ajustes › Sincronização), entregue por cada módulo. */
-const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels };
+const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels };
 /** Avisos locais do aparelho (agenda e dieta); no web não faz nada. */
 const noticeScheduler = createNoticeScheduler();
 /** "Visto até" da central de notificações (preferência do aparelho). */
@@ -155,7 +161,7 @@ function RootStack() {
     <SyncStatusProvider sync={localSync} labels={syncLabels}>
       <NotesProvider db={localSync.db} userId={userId}>
         <LinksProvider db={localSync.db} userId={userId}>
-          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient}>
+          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage}>

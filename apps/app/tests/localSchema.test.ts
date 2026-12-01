@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { agendaTables } from '../src/features/agenda/data/schema';
 import { bibleTables } from '../src/features/bible/data/schema';
 import { dietTables } from '../src/features/diet/data/schema';
+import { openFinanceTables } from '../src/features/finance/data/openFinanceSchema';
 import { financeTables } from '../src/features/finance/data/schema';
 import { linksTables } from '../src/features/links/data/schema';
 import { notesTables } from '../src/features/notes/data/schema';
@@ -49,13 +50,16 @@ function migrationColumns(): Map<string, string[]> {
   return tables;
 }
 
-const local = { ...notesTables, ...linksTables, ...financeTables, ...agendaTables, ...dietTables, ...bibleTables };
+const local = { ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables };
 const remote = migrationColumns();
 
 describe('schema local (PowerSync) espelha as migrações', () => {
   it('cobre as tabelas sincronizadas', () => {
     expect(Object.keys(local).sort()).toEqual([
       'accounts',
+      'bank_account_links',
+      'bank_connections',
+      'bank_imports',
       'bible_highlights',
       'bible_plan_reads',
       'bible_plans',
@@ -70,6 +74,7 @@ describe('schema local (PowerSync) espelha as migrações', () => {
       'links',
       'meal_plans',
       'meals',
+      'merchant_rules',
       'note_folders',
       'notes',
       'recurrences',

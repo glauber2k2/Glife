@@ -138,6 +138,15 @@ export function createNoticeScheduler(): NoticeScheduler {
   }
 
   return {
+    showNow: async (n) => {
+      if (!SAFE_NOTICE_ROUTES.test(n.url)) return;
+      if (!(await ready())) return;
+      await Notifications.scheduleNotificationAsync({
+        identifier: n.key,
+        content: { title: n.title, body: n.body || undefined, data: { glife: true, url: n.url } },
+        trigger: null,
+      });
+    },
     snooze: (notice, at) => {
       const task = running.then(async () => {
         if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now()) throw new UserFacingError('Escolha um horário futuro.');

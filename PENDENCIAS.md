@@ -2,6 +2,32 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
+
+Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` publicadas, sync-config publicado, os 4 segredos
+`PLUGGY_*` cadastrados e o webhook cadastrado no painel da Pluggy.
+- [ ] Instalar o APK 0.12.1 (Desktop/Glauber) por cima do atual e conferir "Glife 0.12.1" em Ajustes.
+- [ ] Ajustes → Open Finance: nome "Nubank", colar o itemId (Pluggy: Demo → Connected Items), Buscar contas, ligar
+  Conta → Nubank e Cartão → Nubank Ultravioleta (crie o cartão antes, se faltar), importar a partir de Hoje, Conectar.
+- [ ] Android → Apps → Glife → Bateria: "Sem restrições" (senão a conferência com o app fechado pode não rodar).
+- [ ] Primeiro dia com compra: conferir o aviso, a tela "Para revisar", o lançamento pré-preenchido (valor, data, conta,
+  categoria) e "Buscar agora" em Ajustes → Open Finance. Se a data vier um dia antes/depois, avisar (formato da Pluggy).
+- [ ] Opcional (mais seguro): no painel da Pluggy, "Gerar secret de assinatura" e pedir para cadastrar
+  `PLUGGY_WEBHOOK_SIGNING_SECRET` (o webhook passa a exigir a assinatura).
+- [ ] Renovar a autorização no Meu Pluggy antes de 1 ano (o app avisa 15 dias antes); trocar o Client Secret antes de
+  vencer (27/05/2027 no painel).
+- [ ] Mercado Pago e Inter: conectar no Meu Pluggy, autorizar em Demo → Connect Account → MeuPluggy, copiar o itemId e
+  usar "Adicionar outro banco". Antes, pedir a correção do nome do banco na tela com 2+ bancos (pendência menor abaixo).
+- [ ] Novo ativo refeito como o protótipo: conferir no aparelho (360 dp, claro/escuro) os tipos com ícone, o visto verde
+  do código, "Seus ativos / Mais buscados" ao tocar na busca, Cotas + Preço pago e "Sai de". Carteira vazia mostra o
+  ranking do mercado.
+
+Menores adiados da revisão (código): desfazer um pago automaticamente não restaura a data original do previsto avulso e
+apaga edição numa ocorrência gravada; mesmo previsto entre lotes muito próximos (raro); `transactions/updated` não
+atualiza valor/descrição já importados; parser da assinatura aceita formato frouxo; confirmar remoção de notas ligadas
+quando salvar da fila falha; nome do banco na tela usa a primeira conexão (errado com 2+ bancos). Também ficou sem backup
+manual antes das migrações (só criaram tabelas novas).
+
 ## Botão da Glife IA, voz, anexos, versículos e previsto (28/11/2026) — branch `integracao-ia-investimentos`
 
 Já feito: código, testes (lint, typecheck e todas as suítes verdes) e extração de PDF testada com `unpdf` no Deno.

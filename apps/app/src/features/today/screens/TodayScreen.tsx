@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated';
 
 import { TodayAgendaBlock } from '@/features/agenda';
 import { TodayDietBlock } from '@/features/diet';
-import { TodayFinanceBlock } from '@/features/finance';
+import { TodayBankReviewBlock, TodayFinanceBlock } from '@/features/finance';
 import { TodayNotesBlock, useTodayNotes } from '@/features/notes';
 import { openSearch } from '@/features/search';
 import { longDate } from '@/shared/lib/dates';
@@ -51,6 +51,7 @@ export function TodayScreen() {
           <Reveal>
             <AskBar key="ask" />
             <TodayAgendaBlock key="agenda" />
+            <TodayBankReviewBlock key="finance-review" />
             <TodayFinanceBlock key="finance" />
             <TodayDietBlock key="diet" />
             <TodayNotesBlock key="notes" notes={notes} />

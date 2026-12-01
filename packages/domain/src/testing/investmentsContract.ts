@@ -69,6 +69,15 @@ export function investmentsRepositoryContract(name: string, make: () => Promise<
       expect(m.account_id).toBe(cc.id);
     });
 
+    it('primeiro aporte do cadastro pode sair de uma conta (e cartão é recusado sem gravar o ativo)', async () => {
+      const { inv, cc, card } = await setup(make);
+      const a = await inv.createAsset({ name: 'Itaúsa', kind: 'stocks', quote_symbol: 'ITSA4' }, { investedCents: 151_100, quantity: Q(100), date: TODAY, accountId: cc.id });
+      const snap = await inv.snapshot();
+      expect(snap.movements.find((m) => m.asset_id === a.id && m.kind === 'contribution')?.account_id).toBe(cc.id);
+      await expectCode(inv.createAsset({ name: 'CDB', kind: 'fixed_income' }, { investedCents: 100, date: TODAY, accountId: card.id }), 'validation');
+      expect((await inv.snapshot()).assets.some((x) => x.name === 'CDB')).toBe(false);
+    });
+
     it('resgate não pode passar das cotas que existem', async () => {
       const { inv } = await setup(make);
       const a = await inv.createAsset({ name: 'Bitcoin', kind: 'crypto', quote_symbol: 'bitcoin' }, { investedCents: 400_000, quantity: Q(0.01), date: TODAY });

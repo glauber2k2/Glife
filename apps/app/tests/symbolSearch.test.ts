@@ -1,7 +1,7 @@
 import { QTY_SCALE } from '@glife/domain/finance';
 import { describe, expect, it } from 'vitest';
 
-import { highlightParts, kindForMarketType, moveActive, totalAtPrice, typedSymbol, typesForKind } from '../src/features/finance/components/symbolSearch';
+import { highlightParts, initialSuggestions, kindForMarketType, moveActive, totalAtPrice, typedSymbol, typesForKind } from '../src/features/finance/components/symbolSearch';
 
 describe('destaque do trecho digitado', () => {
   it('acha sem acento e sem caixa, mantendo o texto original', () => {
@@ -65,5 +65,37 @@ describe('código digitado sem escolher sugestão', () => {
 
   it('cripto precisa escolher na lista (o id da CoinGecko não é o que se digita)', () => {
     expect(typedSymbol('bitcoin', 'coingecko')).toBeNull();
+  });
+});
+
+describe('sugestões ao tocar na busca, antes de digitar', () => {
+  const mine = [
+    { name: 'Itaúsa', kind: 'stocks' as const, quote_symbol: 'ITSA4' },
+    { name: 'CSHG Logística', kind: 'reits' as const, quote_symbol: 'HGLG11' },
+    { name: 'Bitcoin', kind: 'crypto' as const, quote_symbol: 'bitcoin' },
+    { name: 'Tesouro Selic', kind: 'treasury' as const, quote_symbol: null },
+  ];
+
+  it('B3: seus ativos da B3 primeiro e os mais buscados sem repetir', () => {
+    const groups = initialSuggestions('stocks', mine);
+    expect(groups.map((g) => g.title)).toEqual(['Seus ativos', 'Mais buscados']);
+    expect(groups[0]!.items.map((i) => i.ticker)).toEqual(['ITSA4', 'HGLG11']);
+    expect(groups[1]!.items.map((i) => i.ticker)).toEqual(['PETR4', 'ITUB4', 'VALE3', 'KNRI11']);
+    expect(groups[1]!.items.every((i) => i.source === 'brapi' && i.priceE8 === null)).toBe(true);
+  });
+
+  it('FII: os fundos imobiliários vêm primeiro nos mais buscados', () => {
+    expect(initialSuggestions('reits', [])[0]!.items.map((i) => i.ticker)).toEqual(['KNRI11', 'MXRF11', 'XPML11', 'PETR4']);
+  });
+
+  it('cripto: só moedas, com a sigla como código visível', () => {
+    const groups = initialSuggestions('crypto', mine);
+    expect(groups[0]!.items).toEqual([expect.objectContaining({ source: 'coingecko', symbol: 'bitcoin', ticker: 'BITCOIN', name: 'Bitcoin', type: 'crypto' })]);
+    expect(groups[1]!.items.map((i) => i.symbol)).toEqual(['ethereum', 'solana', 'tether']);
+  });
+
+  it('tipo manual não tem sugestões; sem ativos, só os mais buscados', () => {
+    expect(initialSuggestions('treasury', mine)).toEqual([]);
+    expect(initialSuggestions('stocks', []).map((g) => g.title)).toEqual(['Mais buscados']);
   });
 });
