@@ -4,3 +4,5 @@ packages:
   - supabase
 patchedDependencies:
   react-native-screen-transitions@4.2.0: patches/react-native-screen-transitions@4.2.0.patch
+overrides:
+  'cross-spawn@>=7.0.0 <7.1.2': 7.1.2

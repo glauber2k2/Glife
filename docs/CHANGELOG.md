@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.4 — 2026-12-01
+
+- Navegação com transições por contexto: detalhes com profundidade, formulários e busca com entrada suave por baixo, leitura e conversa com movimento discreto.
+- Cards de notas do Início se expandem até a tela real do editor. As abas têm movimento direcional mais sutil e não repetem a entrada ao voltar de um detalhe.
+- Rascunhos e efeitos dos editores são preservados quando outras telas os cobrem; telas inativas ficam fora da interação e da acessibilidade.
+- Reduzir movimento mantém apenas esmaecimento curto. Tema escuro conserva um fundo opaco durante as transições, e voltar sem histórico também anima no sentido correto.
+- Correções de compatibilidade da biblioteca Screen Transitions são aplicadas automaticamente pelo lockfile.
+- Ferramentas de desenvolvimento fixam `cross-spawn` 7.1.2 com a [correção de segurança para execução no Windows](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
+
 ## 0.14.3 — 2026-12-01
 
 - BKJ e NVI podem ser baixadas uma única vez no aparelho. Leitura e busca usam somente SQLite após a instalação; não há consulta à API durante o uso.
