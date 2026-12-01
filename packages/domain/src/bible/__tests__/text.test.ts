@@ -32,4 +32,13 @@ describe('fontes do texto bíblico', () => {
     expect(await all.search!('blivre', 'teste')).toBeNull();
     expect(await all.search!('ausente', 'teste')).toBeNull();
   });
+
+  it('encaminha o cancelamento do capítulo à fonte que o carrega', async () => {
+    const controller = new AbortController();
+    const source: BibleTextSource = {
+      translations: async () => [tr('nvi', 'online')],
+      chapter: async (_id, _book, _chapter, signal) => { expect(signal).toBe(controller.signal); return ['Texto artificial']; },
+    };
+    expect(await combineSources(source).chapter('nvi', 'JHN', 3, controller.signal)).toEqual(['Texto artificial']);
+  });
 });

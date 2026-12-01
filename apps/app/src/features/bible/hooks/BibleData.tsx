@@ -11,7 +11,7 @@ import { BLIVRE } from '../data/bundled/blivre';
 import { BPM } from '../data/bundled/bpm';
 import { createBundledText } from '../data/bundledText';
 import { createImportedText, type ImportedTextSource } from '../data/importedText';
-import { createOnlineText } from '../data/onlineText';
+import { createOfflineDownloads, type OfflineDownloads } from '../data/offlineDownloads';
 import { createLocalHighlights } from '../data/localHighlights';
 import { createLocalPlans } from '../data/localPlans';
 import { createRecentSearches, type RecentSearches } from '../data/recentSearches';
@@ -27,7 +27,6 @@ export const usePlans = plans.use;
 export const usePlansMaybe = plans.useMaybe;
 
 const bundled = createBundledText([BLIVRE, BPM]);
-const online = createOnlineText();
 const BUNDLED_ABBRS = [BLIVRE.abbr, BPM.abbr];
 
 interface BibleText {
@@ -46,6 +45,7 @@ interface BibleText {
   refreshTranslations(): void;
   /** traduções importadas pelo usuário, só neste aparelho */
   imported: ImportedTextSource;
+  downloads: OfflineDownloads;
   /** siglas das traduções que vêm no app (não podem repetir na importação) */
   bundledAbbrs: readonly string[];
   /** texto da tradução em memória para a busca (carrega na primeira busca) */
@@ -69,7 +69,9 @@ export function BibleProvider({
 }) {
   const prefsStore = useMemo(() => createReadingPrefsStore(storage), [storage]);
   const imported = useMemo(() => createImportedText(db), [db]);
-  const text = useMemo(() => combineSources(bundled, imported, online), [imported]);
+  // A rede é usada somente pela ação explícita de download, nunca pelo leitor ou pela busca.
+  const downloads = useMemo(() => createOfflineDownloads(db), [db]);
+  const text = useMemo(() => combineSources(bundled, imported), [imported]);
   const textIndex = useMemo(() => createTextIndex(text), [text]);
   const recentSearches = useMemo(() => createRecentSearches(storage), [storage]);
   const [prefs, setPrefs] = useState<ReadingPrefs>({ translationId: DEFAULT_TRANSLATION, last: null, ...READING_DEFAULTS });
@@ -104,7 +106,7 @@ export function BibleProvider({
     () => ({
       text,
       translations,
-      translation: translations.find((t) => t.id === prefs.translationId) ?? translations[0] ?? FALLBACK,
+      translation: translations.find((t) => t.id === prefs.translationId.replace(/^online-/, 'offline-')) ?? translations[0] ?? FALLBACK,
       setTranslation: (id) => update((p) => (p.translationId === id ? p : { ...p, translationId: id })),
       last: prefs.last,
       setLast: (book, chapter, verse = null) =>
@@ -114,11 +116,12 @@ export function BibleProvider({
       resetReading: () => update((p) => ({ ...p, ...READING_DEFAULTS })),
       refreshTranslations: () => setVersion((v) => v + 1),
       imported,
+      downloads,
       bundledAbbrs: BUNDLED_ABBRS,
       textIndex,
       recentSearches,
     }),
-    [text, translations, prefs, update, imported, textIndex, recentSearches],
+    [text, translations, prefs, update, imported, downloads, textIndex, recentSearches],
   );
 
   return (

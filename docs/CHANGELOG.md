@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3 — 2026-12-01
+
+- BKJ e NVI podem ser baixadas uma única vez no aparelho. Leitura e busca usam somente SQLite após a instalação; não há consulta à API durante o uso.
+- Download mostra progresso, permite pausar e retomar sem repetir os capítulos salvos e só publica a tradução após os 66 livros/1.189 capítulos estarem completos.
+- Cópias locais preservam os créditos; remover ou reinstalar não afeta grifos, notas e planos. Nenhum texto integral é embutido no APK ou sincronizado com o servidor.
+
 ## 0.14.2 — 2026-12-01
 
 - BKJ Fiel 1611 e NVI em português no seletor do leitor do Glife, com os textos dos capítulos carregados pela internet e as mesmas referências de grifos, notas e planos. Sem navegador ou página separada.

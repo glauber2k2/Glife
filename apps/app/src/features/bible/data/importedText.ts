@@ -3,6 +3,8 @@
 import type { BibleTextSource, Translation, TranslationImport } from '@glife/domain/bible';
 import { RepositoryError, newId, nowIso, type LocalDb } from '@glife/domain/core';
 
+import { downloadedTranslation } from './translationCatalog';
+
 export interface ImportedTextSource extends BibleTextSource {
   /** `reservedAbbrs`: siglas que já existem (as embutidas), para não repetir. */
   importTranslation(data: TranslationImport, reservedAbbrs: readonly string[]): Promise<Translation>;
@@ -15,7 +17,7 @@ interface TranslationRow {
   name: string;
 }
 
-const toTranslation = (r: TranslationRow): Translation => ({ id: r.id, abbr: r.abbr, name: r.name, credit: null, source: 'imported' });
+const toTranslation = (r: TranslationRow): Translation => downloadedTranslation(r.id) ?? ({ id: r.id, abbr: r.abbr, name: r.name, credit: null, source: 'imported' });
 const refuse = (message: string) => new RepositoryError('validation', { cause: new RangeError(message) });
 
 export function createImportedText(db: LocalDb): ImportedTextSource {

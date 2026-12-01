@@ -9,13 +9,13 @@ export interface Translation {
   name: string;
   /** crédito exigido pela licença (null nas importadas) */
   credit: string | null;
-  source: 'bundled' | 'imported' | 'online';
+  source: 'bundled' | 'imported' | 'online' | 'downloaded';
 }
 
 export interface BibleTextSource {
   translations(): Promise<Translation[]>;
   /** Versículos do capítulo (índice 0 = versículo 1); null se a tradução não tem esse capítulo. */
-  chapter(translationId: string, book: string, chapter: number): Promise<string[] | null>;
+  chapter(translationId: string, book: string, chapter: number, signal?: AbortSignal): Promise<string[] | null>;
   /** Busca na fonte online; null indica que a tradução usa o índice local. Nunca baixar toda a Bíblia para pesquisar. */
   search?(translationId: string, query: string, options?: { scope?: SearchScope; signal?: AbortSignal }): Promise<IndexedVerse[] | null>;
 }
@@ -36,9 +36,9 @@ export function combineSources(...sources: BibleTextSource[]): BibleTextSource {
       );
       return out;
     },
-    async chapter(id, book, chapter) {
+    async chapter(id, book, chapter, signal) {
       if (!owner.has(id)) await this.translations();
-      return (await owner.get(id)?.chapter(id, book, chapter)) ?? null;
+      return (await owner.get(id)?.chapter(id, book, chapter, signal)) ?? null;
     },
     async search(id, query, options) {
       if (!owner.has(id)) await this.translations();

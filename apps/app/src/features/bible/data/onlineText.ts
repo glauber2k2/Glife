@@ -2,16 +2,15 @@
 // BKJ: REST público da edição Fiel 1611. NVI: serviço público ABíbliaDigital (terceiro).
 import { BIBLE_BOOKS, getBook, normalizeText, type BibleTextSource, type IndexedVerse, type SearchScope, type Translation } from '@glife/domain/bible';
 
+import { DOWNLOADABLE_TRANSLATIONS } from './translationCatalog';
+
 const BKJ_API = 'https://bkjfiel.com.br/wp-json/wp/v2/versiculos';
 const NVI_API = 'https://abibliadigital.api.br/api';
 const TIMEOUT_MS = 12000;
 const MAX_VERSE = 176;
 const CACHE_CHAPTERS = 8;
 
-export const ONLINE_TRANSLATIONS: readonly Translation[] = [
-  { id: 'online-bkj', abbr: 'BKJ', name: 'Bíblia King James Fiel 1611', source: 'online', credit: 'Bíblia King James Fiel 1611 · © BV Books · Texto: bkjfiel.com.br' },
-  { id: 'online-nvi', abbr: 'NVI', name: 'Nova Versão Internacional', source: 'online', credit: 'Nova Versão Internacional® · © Biblica, Inc. · Texto: ABíbliaDigital' },
-];
+export const ONLINE_TRANSLATIONS: readonly Translation[] = DOWNLOADABLE_TRANSLATIONS.map((t) => ({ id: t.upstreamId, abbr: t.abbr, name: t.name, credit: t.credit, source: 'online' }));
 
 const BOOKS = BIBLE_BOOKS.map((b) => ({
   ...b,
@@ -112,12 +111,12 @@ export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource
     return { verses: out, total };
   };
 
-  const chapter = async (id: string, code: string, number: number): Promise<string[]> => {
+  const chapter = async (id: string, code: string, number: number, signal?: AbortSignal): Promise<string[]> => {
     const book = BY_CODE.get(code)!;
     if (id === 'online-bkj') {
       // Slugs exatos: pede somente os versículos do capítulo; Salmos 119 ocupa duas páginas.
       const slug = Array.from({ length: MAX_VERSE }, (_, i) => `${book.bkj}-${number}-${i + 1}`).join(',');
-      const { verses, total } = await bkjRows({ slug }, 2);
+      const { verses, total } = await bkjRows({ slug }, 2, { signal });
       if (!verses.length || (total !== null && total !== verses.length)) throw invalid();
       const result = new Array<string>(verses.length).fill('');
       for (const v of verses) {
@@ -127,7 +126,7 @@ export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource
       if (result.some((v) => !v)) throw invalid();
       return result;
     }
-    const response = record((await request(`${NVI_API}/verses/nvi/${book.nvi}/${number}`)).data);
+    const response = record((await request(`${NVI_API}/verses/nvi/${book.nvi}/${number}`, { signal })).data);
     const fromBook = record(response.book);
     const fromChapter = record(response.chapter);
     if (record(fromBook.abbrev).pt !== book.nvi || (fromBook.version !== undefined && fromBook.version !== 'nvi') || fromChapter.number !== number) throw invalid();
@@ -153,9 +152,10 @@ export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource
     async translations() {
       return ONLINE_TRANSLATIONS.map((t) => ({ ...t }));
     },
-    async chapter(id, book, number) {
+    async chapter(id, book, number, signal) {
       const b = BY_CODE.get(book);
       if (!ONLINE_TRANSLATIONS.some((t) => t.id === id) || !b || !Number.isInteger(number) || number < 1 || number > b.chapters) return null;
+      if (signal) return chapter(id, book, number, signal);
       const key = `${id}/${book}/${number}`;
       let pending = cache.get(key);
       if (!pending) {

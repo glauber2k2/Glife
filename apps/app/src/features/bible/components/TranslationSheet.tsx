@@ -33,7 +33,7 @@ export function TranslationSheet({ visible, onClose }: { visible: boolean; onClo
                 <View style={s.texts}>
                   <Text variant="item">{tr.name}</Text>
                   <Text variant="caption" tone="tertiary">
-                    {tr.abbr} · {tr.source === 'bundled' ? 'vem no app' : tr.source === 'online' ? 'no leitor · precisa de internet' : 'só neste aparelho'}
+                    {tr.abbr} · {tr.source === 'bundled' ? 'vem no app' : tr.source === 'downloaded' ? 'baixada · offline' : 'só neste aparelho'}
                   </Text>
                 </View>
                 <View style={{ opacity: on ? t.opacity.full : t.opacity.hidden }}>
@@ -43,6 +43,15 @@ export function TranslationSheet({ visible, onClose }: { visible: boolean; onClo
             );
           })}
         </ListGroup>
+        <Button
+          label="Baixar BKJ e NVI para usar offline"
+          icon={Download}
+          variant="secondary"
+          onPress={() => {
+            onClose();
+            router.push('/biblia/traducoes' as Href);
+          }}
+        />
         <Button
           label="Importar tradução"
           icon={Download}

@@ -97,21 +97,19 @@ export function BibleSearchScreen() {
             </View>
           </Section>
           <Text variant="caption" tone="tertiary">
-            {translation.source === 'online'
-              ? `A busca consulta o texto da ${translation.name} pela internet e mostra até 200 resultados. Toque em um versículo para abrir no leitor do Glife.`
-              : `A busca roda no aparelho, sem internet, no texto da ${translation.name}. Sem acento também vale: “aguas” acha “águas”.`}
+            A busca roda no aparelho, sem internet, no texto da {translation.name}. Sem acento também vale: “aguas” acha “águas”.
           </Text>
         </>
       ) : (
         <>
           {ref && <RefShortcut label={formatRef(ref, 'name')} onPress={() => openVerse(toOsis(ref))} />}
           {ref ? null : current.error ? (
-            <EmptyState compact message={translation.source === 'online' ? 'Não deu para pesquisar agora. Verifique sua conexão e tente novamente.' : 'Não deu para preparar a busca. Tente novamente.'} actionLabel="Tentar novamente" onAction={() => setRetry((n) => n + 1)} />
+            <EmptyState compact message="Não deu para preparar a busca. Tente novamente." actionLabel="Tentar novamente" onAction={() => setRetry((n) => n + 1)} />
           ) : !index ? (
             <View style={s.loading}>
               <Spinner />
               <Text variant="caption" tone="tertiary">
-                {translation.source === 'online' ? 'Buscando na tradução…' : `Preparando a busca… ${Math.round(current.progress * 100)}%`}
+                Preparando a busca… {Math.round(current.progress * 100)}%
               </Text>
             </View>
           ) : results.length === 0 ? (
