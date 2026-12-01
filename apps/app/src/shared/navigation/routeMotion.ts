@@ -2,11 +2,28 @@ import { screenMotion } from '../ui/theme/tokens';
 
 export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom';
 
+/** ':' é separador de grupo na biblioteca; o identificador visual precisa ser inequívoco. */
+export function noteTransitionSource(id: string): string {
+  return `today-note-${encodeURIComponent(id)}`;
+}
+
 /** Só uma origem medida da mesma nota pode iniciar a expansão. URLs antigas têm fallback normal. */
 export function getNavigationSource(params?: object): string | undefined {
   const p = params as Record<string, unknown> | undefined;
   if (typeof p?.id !== 'string' || p.entrada !== 'expandir') return undefined;
-  return p.origem === `today:note:${p.id}` ? p.origem : undefined;
+  const source = noteTransitionSource(p.id);
+  return p.origem === source || p.origem === `today:note:${p.id}` ? source : undefined;
+}
+
+/** Movimento e permissão de descartar são independentes; rotas novas começam sem gesto destrutivo. */
+export function allowsBackGesture(name: string): boolean {
+  return [
+    'ajustes', 'ajustes/sincronizacao', 'notificacoes',
+    'financas/contas', 'financas/conta/[id]', 'financas/investimentos',
+    'financas/graficos', 'financas/grafico/[categoria]',
+    'biblia', 'biblia/registros', 'biblia/planos/index', 'biblia/planos/[id]/index',
+    'agenda/mes', 'dieta/historico',
+  ].includes(name);
 }
 
 /** Política única, também usada pelas rotas que o Expo Router descobre automaticamente. */

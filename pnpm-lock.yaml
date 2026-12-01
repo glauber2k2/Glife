@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  react-native-screen-transitions@4.2.0:
+    hash: b517c4c4b9aaf7f6df7e3ad599e9594ffce4eb2456bb211b6abb17bf86073b18
+    path: patches/react-native-screen-transitions@4.2.0.patch
+
 importers:
 
   .:
@@ -157,7 +162,7 @@ importers:
         version: 5.11.1(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-screen-transitions:
         specifier: 4.2.0
-        version: 4.2.0(b79027d1738c3e5ac68cb22424328a7b)
+        version: 4.2.0(patch_hash=b517c4c4b9aaf7f6df7e3ad599e9594ffce4eb2456bb211b6abb17bf86073b18)(b79027d1738c3e5ac68cb22424328a7b)
       react-native-screens:
         specifier: ~4.30.1
         version: 4.30.1(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -10899,7 +10904,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0)
 
-  react-native-screen-transitions@4.2.0(b79027d1738c3e5ac68cb22424328a7b):
+  react-native-screen-transitions@4.2.0(patch_hash=b517c4c4b9aaf7f6df7e3ad599e9594ffce4eb2456bb211b6abb17bf86073b18)(b79027d1738c3e5ac68cb22424328a7b):
     dependencies:
       '@react-navigation/native': 7.5.2(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@types/react': 19.3.0

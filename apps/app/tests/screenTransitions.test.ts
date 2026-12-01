@@ -26,11 +26,39 @@ describe('opções entregues ao motor de transições', () => {
   it('preserva estado no web e Android e impede descartar formulários por gesto', () => {
     const resolve = createScreenTransitions(theme, false);
     const form = resolve({ route: { name: 'agenda/evento/novo' } });
-    expect(form.inactiveBehavior).toBe('hide');
+    expect(form.inactiveBehavior).toBe('keep');
     expect(form.gestureEnabled).toBe(false);
     const detail = resolve({ route: { name: 'financas/conta/[id]' } });
     expect(detail.gestureEnabled).toBe(true);
     expect(detail.gestureDirection).toEqual({ gesture: 'horizontal', area: 'edge' });
+  });
+
+  it('editor e lista de compras mantêm rascunhos: gesto só em telas de consulta conhecidas', () => {
+    const resolve = createScreenTransitions(theme, false);
+    for (const name of ['nota/[id]', 'financas/compra/[id]', 'modulo-futuro/detalhe']) {
+      const options = resolve({ route: { name, params: { id: 'n1', entrada: 'expandir', origem: 'today:note:n1' } } });
+      expect(options.gestureEnabled).toBe(false);
+    }
+  });
+
+  it('anima replace na única posição da pilha sem repetir a entrada inicial após mudar o tema', () => {
+    const lifecycle = {};
+    const resolve = createScreenTransitions(theme, false, lifecycle);
+    expect(resolve({ route: { name: 'biblia/[livro]/[cap]', key: 'inicial' } }).experimental_animateOnInitialMount).toBe(false);
+    expect(resolve({ route: { name: 'biblia/[livro]/[cap]', key: 'anterior', params: { volta: '1' } } }).experimental_animateOnInitialMount).toBe(true);
+    const afterTheme = createScreenTransitions({ ...theme, colors: tokens.palettes.dark }, false, lifecycle);
+    expect(afterTheme({ route: { name: 'biblia/[livro]/[cap]', key: 'seguinte' } }).experimental_animateOnInitialMount).toBe(true);
+  });
+
+  it('zoom solicita a origem antes de consultar o link para não esperar por uma medição que nunca iniciou', () => {
+    const options = createScreenTransitions(theme, false)({ route: { name: 'nota/[id]', params: { id: 'n1', entrada: 'expandir', origem: 'today:note:n1' } } });
+    let measured = false;
+    const args = input(options.meta!);
+    args.bounds = (() => ({
+      link: () => measured ? { source: { bounds: { width: 100, height: 100 } } } : null,
+      navigation: { zoom: () => { measured = true; return { clip: { x: 0, y: 0, width: 180, height: 400 } }; } },
+    })) as unknown as ScreenInterpolationProps['bounds'];
+    expect(options.screenStyleInterpolator!(args)?.clip).toEqual({ x: 0, y: 0, width: 180, height: 400 });
   });
 
   it('reduzir movimento usa fade de 160 ms em ambos os sentidos e desativa gestos', () => {
@@ -51,6 +79,13 @@ describe('opções entregues ao motor de transições', () => {
     const previous = resolve({ route: { name: 'ajustes' } });
     const next = resolve({ route: { name: 'financas/conta/[id]', params: { volta: '1' } } });
     expect(previous.screenStyleInterpolator!(input(next.meta!))?.content).toMatchObject({ style: { transform: [{ translateX: -180 }, { translateY: 0 }, { scale: 1 }] } });
+  });
+
+  it('voltar no histórico não reutiliza o sentido invertido de um replace anterior', () => {
+    const options = createScreenTransitions(theme, false)({ route: { name: 'financas/conta/[id]', params: { volta: '1' } } });
+    const args = input(options.meta!);
+    args.active.closing = 1;
+    expect(options.screenStyleInterpolator!(args)?.content).toMatchObject({ style: { transform: [{ translateX: 180 }, { translateY: 0 }, { scale: 1 }] } });
   });
 
   it.each([null, 0])('origem sem dimensão (%s) usa fallback visível, sem clipping de zoom', (width) => {

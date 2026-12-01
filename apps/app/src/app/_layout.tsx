@@ -7,7 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import type { LocalDb } from '@glife/domain/core';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BlankStack as Stack } from 'react-native-screen-transitions/expo-router';
@@ -53,9 +53,10 @@ import { SyncStatusProvider, createLocalSync } from '@/shared/lib/powersync';
 import { createNoticeScheduler } from '@/shared/lib/notices';
 import { getCachedSupabaseSession, getSupabase } from '@/shared/lib/supabase';
 import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
-import { createScreenTransitions } from '@/shared/navigation/screenTransitions';
+import { createScreenTransitions, type ScreenTransitionLifecycle } from '@/shared/navigation/screenTransitions';
+import { navigationSceneLayout } from '@/shared/navigation/NavigationScene';
 import { SEARCH_ACTIONS } from '@/shared/navigation/searchActions';
-import { ThemeProvider, ToastProvider, createThemePreferenceStore, useReduceMotion, useTheme } from '@/shared/ui';
+import { ThemeProvider, ToastProvider, createThemePreferenceStore, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
 
 installIdGenerator();
 // Raiz de composição: aqui as interfaces recebem as implementações concretas.
@@ -141,10 +142,14 @@ function TargetsComposition({ children }: { children: ReactNode }) {
 
 function RootStack() {
   const t = useTheme();
+  const s = useNavigationStyles();
   const reduceMotion = useReduceMotion();
-  const screenOptions = useMemo(() => createScreenTransitions(t, reduceMotion), [t, reduceMotion]);
   const navigationTheme = useMemo(() => toNavigationTheme(t), [t]);
   const { state, sessionKey } = useAuth();
+  // A mesma identidade durante a sessão; a troca de dono remonta o navegador e reinicia sua rota inicial.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const motionLifecycle = useMemo<ScreenTransitionLifecycle>(() => ({}), [sessionKey, state?.userId]);
+  const screenOptions = useMemo(() => createScreenTransitions(t, reduceMotion, motionLifecycle), [t, reduceMotion, motionLifecycle]);
   const stage = state?.stage;
   // Enquanto a sessão guardada é lida, a splash continua na tela.
   useEffect(() => {
@@ -186,7 +191,8 @@ function RootStack() {
               {/* Primeiro acesso do aparelho: traz os dados uma vez (depois do bloqueio); nas outras aberturas, nada. */}
               <FirstSyncGate active={stage === 'ready'}>
               {/* Política por contexto para todas as rotas, incluindo as descobertas automaticamente pelo Router. */}
-              <Stack screenOptions={screenOptions}>
+              <View style={s.host}>
+              <Stack screenOptions={screenOptions} screenLayout={navigationSceneLayout}>
                 {/* O app só abre com sessão aal2; o banco também recusa qualquer outra (RLS). */}
                 <Stack.Protected guard={stage === 'ready'}>
                   <Stack.Screen name="(tabs)" />
@@ -241,6 +247,7 @@ function RootStack() {
                   <Stack.Screen name="verificacao" />
                 </Stack.Protected>
               </Stack>
+              </View>
               </FirstSyncGate>
               </AppLockGate>
             </NavigationThemeProvider>
@@ -260,6 +267,10 @@ function RootStack() {
     </AppLockProvider>
   );
 }
+
+const useNavigationStyles = makeStyles((t) => ({
+  host: { flex: 1, backgroundColor: t.colors.bg },
+}));
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({

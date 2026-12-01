@@ -5,10 +5,15 @@ import type { BlankStackNavigationOptions } from 'react-native-screen-transition
 import type { Theme } from '../ui/theme';
 import { screenMotion } from '../ui/theme/tokens';
 import { isBackParams } from './navigationMotion';
-import { getNavigationSource, getRouteMotion, navigationFrame, type RouteMotion } from './routeMotion';
+import { allowsBackGesture, getNavigationSource, getRouteMotion, navigationFrame, type RouteMotion } from './routeMotion';
+
+/** A identidade inicial sobrevive a alterações de tema e de acessibilidade. */
+export interface ScreenTransitionLifecycle {
+  initialRouteKey?: string;
+}
 
 /** Construído uma vez por tema/preferência; o motor anima na UI, sem atrasar a navegação. */
-export function createScreenTransitions(theme: Theme, reduceMotion: boolean) {
+export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lifecycle: ScreenTransitionLifecycle = {}) {
   const backgroundColor = theme.colors.bg;
   const radius = theme.radius.card;
   const openEasing = Easing.bezier(...theme.easing.enter);
@@ -26,20 +31,23 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean) {
   const screenStyleInterpolator: ScreenStyleInterpolator = (props) => {
     'worklet';
     const profile = (props.active.meta?.motion ?? 'detail') as RouteMotion;
-    const direction = props.active.meta?.direction === -1 ? -1 : 1;
+    // A marca inverte a entrada por replace; um pop posterior volta pelo sentido normal do histórico.
+    const direction = props.active.closing === 1 ? 1 : props.active.meta?.direction === -1 ? -1 : 1;
     const source = props.active.meta?.source;
     if (!reduceMotion && profile === 'zoom' && typeof source === 'string') {
       const bound = props.bounds(source);
+      // zoom() solicita a medição quando só a origem tem Boundary. Consultar o link antes causa espera circular.
+      const zoom = bound.navigation.zoom({
+        target: 'fullscreen',
+        borderRadius: 0,
+        backgroundScale: screenMotion.backgroundScale,
+        backdropColor: backgroundColor,
+        backdropOpacity: screenMotion.zoomBackdrop,
+      });
       // Origem fora da lista, rota direta ou medição não pronta: nunca deixar a tela invisível.
       const sourceBounds = bound.link()?.source?.bounds;
       if (sourceBounds && sourceBounds.width > 0 && sourceBounds.height > 0) {
-        return bound.navigation.zoom({
-          target: 'fullscreen',
-          borderRadius: 0,
-          backgroundScale: screenMotion.backgroundScale,
-          backdropColor: backgroundColor,
-          backdropOpacity: screenMotion.zoomBackdrop,
-        });
+        return zoom;
       }
     }
     const { opacity, translateX, translateY, scale } = navigationFrame(
@@ -59,12 +67,15 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean) {
     };
   };
 
-  return ({ route }: { route: { name: string; params?: object } }): BlankStackNavigationOptions => {
+  return ({ route }: { route: { name: string; key?: string; params?: object } }): BlankStackNavigationOptions => {
+    if (lifecycle.initialRouteKey === undefined && route.key) lifecycle.initialRouteKey = route.key;
     const profile = getRouteMotion(route.name, route.params);
     const direction = isBackParams(route.params) ? -1 : 1;
-    const gestures = !reduceMotion && (profile === 'detail' || profile === 'zoom');
+    const gestures = !reduceMotion && allowsBackGesture(route.name);
     return {
-      inactiveBehavior: 'hide',
+      // Activity "hide" desconecta efeitos e dispara o cleanup de editores ainda abertos; keep preserva rascunhos.
+      inactiveBehavior: 'keep',
+      experimental_animateOnInitialMount: route.key !== lifecycle.initialRouteKey,
       gestureEnabled: gestures,
       gestureDirection: { gesture: 'horizontal', area: 'edge' },
       meta: { motion: profile, direction, source: getNavigationSource(route.params) },

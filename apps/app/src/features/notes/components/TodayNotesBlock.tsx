@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { relativeDay } from '@/shared/lib/dates';
 import { NavigationSource } from '@/shared/navigation/NavigationSource';
+import { noteTransitionSource } from '@/shared/navigation/routeMotion';
 import { Button, ListGroup, SectionHeader, Text, makeStyles } from '@/shared/ui';
 
 import { openNote, useCreateNote } from '../hooks/useNoteActions';
@@ -17,7 +18,7 @@ export function TodayNotesBlock({ notes }: { notes: Note[] }) {
   const create = useCreateNote();
   const pinned = notes.filter((n) => n.pinned);
   const recent = notes.filter((n) => !n.pinned);
-  const source = (id: string) => `today:note:${id}`;
+  const source = noteTransitionSource;
   const open = (id: string) => openNote(id, { source: source(id) });
   return (
     <View style={s.section}>

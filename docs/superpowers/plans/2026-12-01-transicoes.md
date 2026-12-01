@@ -15,7 +15,7 @@
 - Preservar guardas e provedores de autenticação, dados e teclado; não alterar regras de negócio.
 - Todas as rotas passam pela política raiz; fallback hierárquico para rotas futuras.
 - Reduzir movimento: somente opacidade em 160 ms, sem deslocamento, escala, expansão ou gestos que movimentem a tela.
-- `inactiveBehavior: 'hide'` no Android e web; tokens Cobalto e fundo temático.
+- `inactiveBehavior: 'keep'` no Android e web, com isolamento de foco por cena; tokens Cobalto e host temático estável.
 - Navegação por URL sem origem medida usa transição de detalhe segura; `volta=1` mantém sentido inverso.
 
 ## Review Focus
@@ -43,7 +43,7 @@
 
 **Files:** modificar `TodayNotesBlock.tsx`, `PinnedNoteCard.tsx`, `useNoteActions.ts`, `TabScene.tsx`, `navigationMotion.ts`, seus testes e raiz; remover a ligação com ExpandProvider antigo.
 
-**Interfaces:** consumir `RouteMotion` e o adaptador da Task 1. Origem `today:note:<id>` é medida por `Transition.Boundary` e enviada na navegação; o interpolador usa `bounds(id).navigation.zoom()` ou fallback quando não houver medição. `tabSceneEnterFrom` continua respeitando a preferência e a direção.
+**Interfaces:** consumir `RouteMotion` e o adaptador da Task 1. Origem `today-note-<id>` é medida por `Transition.Boundary` e enviada na navegação; o interpolador solicita `bounds(id).navigation.zoom()` antes de consultar o link ou usar fallback. `tabSceneEnterFrom` continua respeitando a preferência e a direção.
 
 - [ ] Escrever teste para origem segura e fallback de nota sem origem; testar opção de zoom com fronteira medida/ausente e redução de movimento sem invocar zoom.
 - [ ] Ajustar teste de primeira aba para identidade, com escala sutil (0,99) somente na troca real de aba; rodar testes focados e observar falha antes da alteração.

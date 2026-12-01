@@ -40,10 +40,12 @@ Todas as rotas, inclusive as não declaradas individualmente, passam pela polít
 - `routeMotion.ts`: seleção pura de perfil por nome/params e geometria worklet testável; fallback hierárquico para rotas desconhecidas. Não lê dados de features.
 - `screenTransitions.ts`: adapta perfil, tema e acessibilidade a `BlankStackNavigationOptions`. Interpoladores executados na UI; sem timers de navegação. Durações de entrada 240–420 ms, saída 240 ms, redução 160 ms; curvas dos tokens.
 - Metadados de direção acompanham o destino para que replace para trás seja coerente também na tela de saída. Perfil e direção devem vir do condutor da transição, não de uma rota inativa.
-- `inactiveBehavior: 'hide'` explícito em todas as plataformas para preservar edição, rolagem e estado ao abrir uma tela sobre outra. Tela inativa não deve receber toque nem foco acessível.
-- Fundo de conteúdo definido pelo tema em toda a transição para evitar flashes claros no tema escuro.
+- `inactiveBehavior: 'keep'` explícito em todas as plataformas para preservar edição, rolagem, estado e efeitos ao abrir uma tela sobre outra. A revisão demonstrou que `hide` desconecta efeitos com duas telas sobrepostas e executaria o cleanup de descarte de nota vazia. O isolamento por foco bloqueia toque, teclado e acessibilidade sem interromper os efeitos do editor. Isso preserva o comportamento de telas montadas, com custo de manter seu trabalho em segundo plano.
+- Fundo de conteúdo e host estável atrás do Stack definidos pelo tema para evitar flashes claros durante crossfade no tema escuro.
 - Guardas continuam separando exatamente os estágios ready, signed_out/unavailable e enroll_mfa/verify_mfa. A biblioteca integra com o Router; nunca substituir guardas por navegação imperativa.
-- Origem de expansão identificada com namespace `today:note:<id>` para não misturar notas repetidas em outras listas. Medição da biblioteca no toque, navegação imediata; não usar o antigo ExpandProvider em paralelo.
+- Origem de expansão identificada como `today-note-<id>` (sem dois-pontos, reservados para grupos pela biblioteca) para não misturar notas repetidas em outras listas. `zoom()` inicia a solicitação da medição antes de consultar o link; navegação imediata, sem o antigo ExpandProvider. URLs com a origem anterior são normalizadas para a chave visual segura.
+- A chave da rota inicial sobrevive à troca de tema. `experimental_animateOnInitialMount` é ativado para chaves posteriores, incluindo replace na posição zero, sem animar novamente o lançamento inicial.
+- Gestos de saída apenas em rotas de consulta conhecidas. Editores, notas com zoom, formulários e compras com rascunho continuam com o mesmo perfil visual, sem gesto que descarte a entrada.
 - Sem origem medida, expansão deve ter fallback lateral seguro. Sem reduzir movimento, formas decorativas não terão giros, bounce exagerado ou zoom que prejudique leitura.
 
 ## Verificação
@@ -60,3 +62,16 @@ Todas as rotas, inclusive as não declaradas individualmente, passam pela polít
 - https://screen-transitions.esjr.org/expo-router/
 - https://screen-transitions.esjr.org/navigation-zoom/
 - Código e tipos publicados no pacote 4.2.0 do npm (consultados antes de implementar).
+
+## Compatibilidade verificada durante a implementação
+
+O navegador reproduziu dois erros na versão 4.2.0: worklets de serialização se capturavam antes da declaração, impedindo a inicialização; e o retorno chamava `runOnUISync`, que não existe no runtime web. O patch versionado `patches/react-native-screen-transitions@4.2.0.patch`, aplicado por `pnpm.patchedDependencies`, usa um worklet com recursão interna e publica o fechamento diretamente no web, mantendo a execução na UI no nativo. Cobre TypeScript, ESM e CommonJS. O teste executa o serializador real com o plugin Worklets do Expo; o navegador verifica ida/volta e retenção de rascunho. Manter o patch ao instalar o lock; reavaliar ao atualizar a biblioteca.
+
+## Resultado da revisão e da verificação
+
+- Revisão independente: correções para início do zoom e namespace de origem, preservação dos efeitos de editores, isolamento acessível/teclado, replace com pilha de uma rota, host opaco no tema escuro e gestos restritos a consulta. Sem itens menores adiados.
+- `pnpm lint`: sem erros ou avisos. `pnpm typecheck`: aprovado.
+- `pnpm test`: 2.008 testes aprovados (Supabase 238, domínio 855, app 915). Casos novos observados falhando antes das respectivas correções, incluindo a transformação do pacote pelo plugin Worklets real.
+- Navegador Chromium: 13 verificações aprovadas. Produto exportado carregou o login real sem erro. Fixture com o motor real e os mesmos interpoladores verificou deslizamento, isolamento do fundo, retenção de rascunho e de efeitos com duas rotas sobrepostas, zoom com apenas a origem medida, repouso em identidade, replace anterior/seguinte sem histórico, redução de movimento, host escuro opaco e viewport de 1440 px; entrada inicial em 360 px. Nenhum erro de runtime ao final.
+- Decisões do implementador: manter cenas e efeitos ativos para não executar cleanup de editores ao cobri-los (algum trabalho em segundo plano permanece); fixar a biblioteca em 4.2.0 com patch reproduzível em cada instalação (a atualização da dependência exige revalidá-lo).
+- Limite da validação: sem aparelho ADB conectado. Os fluxos do produto após o login não foram percorridos com a conta do usuário; os testes visuais desses movimentos usaram a fixture sem seus dados. TalkBack, teclado e fluidez no Android físico continuam como conferência no aparelho. As exportações não equivalem a um APK novo.

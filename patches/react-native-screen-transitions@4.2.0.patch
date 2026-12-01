@@ -1,0 +1,248 @@
+diff --git a/lib/commonjs/navigators/blank-stack/hooks/use-navigation-helpers.js b/lib/commonjs/navigators/blank-stack/hooks/use-navigation-helpers.js
+index 9900b02559f03cc59ac50e0c5820108592f96305..0dcdf51c563feb13557e4ee66a2de4bf61eef9ff 100644
+--- a/lib/commonjs/navigators/blank-stack/hooks/use-navigation-helpers.js
++++ b/lib/commonjs/navigators/blank-stack/hooks/use-navigation-helpers.js
+@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
+ exports.useNavigationHelpers = useNavigationHelpers;
+ var _react = require("react");
+ var _reactNativeWorklets = require("react-native-worklets");
++var _constants = require("../../../constants");
+ var _builder = require("../../../providers/builder");
+ var _motion = require("../../../providers/motion");
+ var _useTransitionValues = require("../../../providers/motion/hooks/use-transition-values");
+@@ -51,13 +52,15 @@ function useNavigationHelpers() {
+     } = (0, _motion.getMotionStore)(route.key).state;
+ 
+     // Publish before the remaining React commit delays JS's queued UI writes.
+-    (0, _reactNativeWorklets.runOnUISync)(() => {
++    const publishClose = () => {
+       "worklet";
+ 
+       if (!closing.get()) {
+         requestLifecycleTransition(_useTransitionValues.LifecycleTransitionRequestKind.Close, 0);
+       }
+-    });
++    };
++    if (_constants.IS_WEB) publishClose();
++    else (0, _reactNativeWorklets.runOnUISync)(publishClose);
+     return true;
+   }, [navigation, route, requestStackDismiss]);
+   return {
+diff --git a/lib/commonjs/stores/bounds/internals/links.js b/lib/commonjs/stores/bounds/internals/links.js
+index 2a0754162d16cfb8f065289ab90dbcbab7c814be..9c8f34c2fd8826a97811698b9d259972b05f82e2 100644
+--- a/lib/commonjs/stores/bounds/internals/links.js
++++ b/lib/commonjs/stores/bounds/internals/links.js
+@@ -31,32 +31,25 @@ const snapshotSharedValue = value => {
+ 
+   return value.value;
+ };
+-const snapshotTransformArrayValue = value => {
++// One worklet owns recursion: mutually capturing worklets fail during Metro initialization.
++const snapshotTransformEntryValue = value => {
+   "worklet";
+-
+-  const snapshot = [];
+-  for (let index = 0; index < value.length; index++) {
+-    const snapshotValue = snapshotTransformEntryValue(value[index]);
+-    if (snapshotValue !== undefined) {
+-      snapshot.push(snapshotValue);
++  function visit(entry) {
++    if (isSharedValueLike(entry)) return snapshotSharedValue(entry);
++    if (Array.isArray(entry)) {
++      const snapshot = [];
++      for (const child of entry) {
++        const result = visit(child);
++        if (result !== undefined) snapshot.push(result);
++      }
++      return snapshot;
+     }
++    if (typeof entry === "function") return undefined;
++    return entry === null || typeof entry !== "object" ? entry : undefined;
+   }
+-  return snapshot;
++  return visit(value);
+ };
+-const snapshotTransformEntryValue = value => {
+-  "worklet";
+ 
+-  if (isSharedValueLike(value)) {
+-    return snapshotSharedValue(value);
+-  }
+-  if (Array.isArray(value)) {
+-    return snapshotTransformArrayValue(value);
+-  }
+-  if (typeof value === "function") {
+-    return undefined;
+-  }
+-  return value === null || typeof value !== "object" ? value : undefined;
+-};
+ const snapshotTransformItem = value => {
+   "worklet";
+ 
+diff --git a/lib/module/navigators/blank-stack/hooks/use-navigation-helpers.js b/lib/module/navigators/blank-stack/hooks/use-navigation-helpers.js
+index 30e1986c1a56e9f01ce2d37bae3b423ee908ce6a..131ff52b865d73a384e302a0089e4e49dd3d6fb6 100644
+--- a/lib/module/navigators/blank-stack/hooks/use-navigation-helpers.js
++++ b/lib/module/navigators/blank-stack/hooks/use-navigation-helpers.js
+@@ -2,6 +2,7 @@
+ 
+ import { useCallback } from "react";
+ import { runOnUISync } from "react-native-worklets";
++import { IS_WEB } from "../../../constants";
+ import { useBuilderStore } from "../../../providers/builder";
+ import { getMotionStore } from "../../../providers/motion";
+ import { LifecycleTransitionRequestKind } from "../../../providers/motion/hooks/use-transition-values";
+@@ -47,13 +48,15 @@ export function useNavigationHelpers() {
+     } = getMotionStore(route.key).state;
+ 
+     // Publish before the remaining React commit delays JS's queued UI writes.
+-    runOnUISync(() => {
++    const publishClose = () => {
+       "worklet";
+ 
+       if (!closing.get()) {
+         requestLifecycleTransition(LifecycleTransitionRequestKind.Close, 0);
+       }
+-    });
++    };
++    if (IS_WEB) publishClose();
++    else runOnUISync(publishClose);
+     return true;
+   }, [navigation, route, requestStackDismiss]);
+   return {
+diff --git a/lib/module/stores/bounds/internals/links.js b/lib/module/stores/bounds/internals/links.js
+index 9c72d75f308cd1ae7b7c9cc2bd72dbd890ef4c76..572db68da665fe8f92273988445e62bf5e36c4b5 100644
+--- a/lib/module/stores/bounds/internals/links.js
++++ b/lib/module/stores/bounds/internals/links.js
+@@ -17,32 +17,25 @@ const snapshotSharedValue = value => {
+ 
+   return value.value;
+ };
+-const snapshotTransformArrayValue = value => {
++// One worklet owns recursion: mutually capturing worklets fail during Metro initialization.
++const snapshotTransformEntryValue = value => {
+   "worklet";
+-
+-  const snapshot = [];
+-  for (let index = 0; index < value.length; index++) {
+-    const snapshotValue = snapshotTransformEntryValue(value[index]);
+-    if (snapshotValue !== undefined) {
+-      snapshot.push(snapshotValue);
++  function visit(entry) {
++    if (isSharedValueLike(entry)) return snapshotSharedValue(entry);
++    if (Array.isArray(entry)) {
++      const snapshot = [];
++      for (const child of entry) {
++        const result = visit(child);
++        if (result !== undefined) snapshot.push(result);
++      }
++      return snapshot;
+     }
++    if (typeof entry === "function") return undefined;
++    return entry === null || typeof entry !== "object" ? entry : undefined;
+   }
+-  return snapshot;
++  return visit(value);
+ };
+-const snapshotTransformEntryValue = value => {
+-  "worklet";
+ 
+-  if (isSharedValueLike(value)) {
+-    return snapshotSharedValue(value);
+-  }
+-  if (Array.isArray(value)) {
+-    return snapshotTransformArrayValue(value);
+-  }
+-  if (typeof value === "function") {
+-    return undefined;
+-  }
+-  return value === null || typeof value !== "object" ? value : undefined;
+-};
+ const snapshotTransformItem = value => {
+   "worklet";
+ 
+diff --git a/src/navigators/blank-stack/hooks/use-navigation-helpers.ts b/src/navigators/blank-stack/hooks/use-navigation-helpers.ts
+index 7ce4c1ff1f787d65bfbf325028ffbd17013b467a..4dce7e7737c4882b12646aa4d8d5354087f14541 100644
+--- a/src/navigators/blank-stack/hooks/use-navigation-helpers.ts
++++ b/src/navigators/blank-stack/hooks/use-navigation-helpers.ts
+@@ -1,5 +1,6 @@
+ import { useCallback } from "react";
+ import { runOnUISync } from "react-native-worklets";
++import { IS_WEB } from "../../../constants";
+ import { useBuilderStore } from "../../../providers/builder";
+ import { getMotionStore } from "../../../providers/motion";
+ import { LifecycleTransitionRequestKind } from "../../../providers/motion/hooks/use-transition-values";
+@@ -52,12 +53,14 @@ export function useNavigationHelpers() {
+ 		} = getMotionStore(route.key).state;
+ 
+ 		// Publish before the remaining React commit delays JS's queued UI writes.
+-		runOnUISync(() => {
++		const publishClose = () => {
+ 			"worklet";
+ 			if (!closing.get()) {
+ 				requestLifecycleTransition(LifecycleTransitionRequestKind.Close, 0);
+ 			}
+-		});
++		};
++		if (IS_WEB) publishClose();
++		else runOnUISync(publishClose);
+ 		return true;
+ 	}, [navigation, route, requestStackDismiss]);
+ 
+diff --git a/src/stores/bounds/internals/links.ts b/src/stores/bounds/internals/links.ts
+index 4260f42896b2ed11947a61072451007f40d97c72..6c05f8eb867350536c959bf5ae51087b9857d4a6 100644
+--- a/src/stores/bounds/internals/links.ts
++++ b/src/stores/bounds/internals/links.ts
+@@ -54,37 +54,23 @@ const snapshotSharedValue = (value: SharedValueLike): unknown => {
+ 	return value.value;
+ };
+ 
+-const snapshotTransformArrayValue = (
+-	value: unknown[],
+-): unknown[] | undefined => {
+-	"worklet";
+-	const snapshot: unknown[] = [];
+-
+-	for (let index = 0; index < value.length; index++) {
+-		const snapshotValue = snapshotTransformEntryValue(value[index]);
+-		if (snapshotValue !== undefined) {
+-			snapshot.push(snapshotValue);
+-		}
+-	}
+-
+-	return snapshot;
+-};
+-
++// One worklet owns recursion: mutually capturing worklets fail during Metro initialization.
+ const snapshotTransformEntryValue = (value: unknown): unknown => {
+-	"worklet";
+-	if (isSharedValueLike(value)) {
+-		return snapshotSharedValue(value);
+-	}
+-
+-	if (Array.isArray(value)) {
+-		return snapshotTransformArrayValue(value);
+-	}
+-
+-	if (typeof value === "function") {
+-		return undefined;
+-	}
+-
+-	return value === null || typeof value !== "object" ? value : undefined;
++  "worklet";
++  function visit(entry: unknown): unknown {
++    if (isSharedValueLike(entry)) return snapshotSharedValue(entry);
++    if (Array.isArray(entry)) {
++      const snapshot: unknown[] = [];
++      for (const child of entry) {
++        const result = visit(child);
++        if (result !== undefined) snapshot.push(result);
++      }
++      return snapshot;
++    }
++    if (typeof entry === "function") return undefined;
++    return entry === null || typeof entry !== "object" ? entry : undefined;
++  }
++  return visit(value);
+ };
+ 
+ const snapshotTransformItem = (value: unknown): unknown => {

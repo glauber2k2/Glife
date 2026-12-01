@@ -34,7 +34,8 @@ describe('movimento escolhido pelo contexto', () => {
   it('expansão exige origem ligada à mesma nota; links sem origem continuam navegáveis', () => {
     const params = { id: 'n1', entrada: 'expandir', origem: 'today:note:n1' };
     expect(getRouteMotion('nota/[id]', params)).toBe('zoom');
-    expect(getNavigationSource(params)).toBe('today:note:n1');
+    expect(getNavigationSource(params)).toBe('today-note-n1');
+    expect(getNavigationSource({ ...params, origem: 'today-note-n1' })).toBe('today-note-n1');
     expect(getRouteMotion('nota/[id]', { ...params, origem: 'today:note:outra' })).toBe('detail');
     expect(getRouteMotion('nota/[id]', { id: 'n1', entrada: 'expandir' })).toBe('detail');
     expect(getNavigationSource({ id: ['n1'], origem: ['today:note:n1'] })).toBeUndefined();

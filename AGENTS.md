@@ -95,7 +95,11 @@ O Claude é o agente principal; o Codex só assume quando os créditos do Claude
 - **Movimento "curto e gentil"** (Reanimated): toda mudança de estado anima; toque afunda 0,96 em 90 ms e volta com mola
   (`usePress`); durações 90–500 ms com as curvas de `t.easing`; listas em cascata de 70 ms até o 6º item (`Reveal`); folha
   sobe em 400 e desce em 240 ms; troca de aba desliza do lado da aba escolhida (esmaece e cresce de leve);
-  tela nova empurra da direita com paralaxe (`ios_from_right`) e o voltar faz o inverso; troca que significa voltar
+  navegação usa `react-native-screen-transitions` (BlankStack): política em `shared/navigation/routeMotion.ts`, detalhes
+  laterais com profundidade, criação por baixo, leitura com deslocamento curto e cards de notas do Início com zoom real;
+  `NavigationScene` isola foco/toque/acessibilidade e o host mantém o fundo do tema. `inactiveBehavior: 'keep'` preserva
+  efeitos/rascunhos (o `hide` da biblioteca dispara cleanup de editores). Mantenha o patch versionado de compatibilidade
+  4.2.0 no `pnpm-workspace.yaml`. Troca que significa voltar
   (capítulo anterior, voltar sem histórico) usa `replaceBack`/`goBackOr` para animar como voltar; respeite "reduzir movimento" (vira esmaecer de
   160 ms); haptics leve nas ações importantes.
 - Conferir toda tela nos dois temas (Ajustes → Aparência) e no Android e web.
