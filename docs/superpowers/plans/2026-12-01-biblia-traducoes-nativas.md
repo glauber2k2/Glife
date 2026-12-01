@@ -39,7 +39,7 @@
 - [x] Integrar fonte no seletor e créditos; indicar internet nas traduções e na busca.
 - [x] Tratar estado de busca por chave de consulta/tradução e falhas; botão para repetir leitura/busca.
 - [x] Rodar lint, tipos e testes completos; revisar o diff e exportar web.
-- [ ] Gerar APK com versão incrementada, validar versão/assinatura, integrar no checkout do usuário e registrar o resultado.
+- [x] Gerar APK com versão incrementada, validar versão/assinatura, integrar no checkout do usuário e registrar o resultado.
 
 ## Evidências da revisão
 
@@ -47,3 +47,5 @@
 - Revisão independente apontou filtro de testamento após truncamento, contagem de registros NVI distinta da numeração e curingas em busca SQL. Todos reproduzidos RED e corrigidos GREEN, incluindo cancelamento da paginação.
 - Início usa o estado do capítulo atual; registros não disparam downloads em massa para prévias online e não exibem trechos de outra tradução; destaque de referência aguarda o texto carregar. Revisão das correções sem achados críticos/importantes restantes.
 - Exportação web passou. Sete capítulos reais e buscas de ambas as fontes conferidos por contagens e referências; os 66 mapeamentos de livros conferidos por metadados. Conferência visual em aparelho pendente: nenhum Android conectado.
+- Android release passou (8m43s). APK 0.14.2/código 26, assinatura igual à 0.14.1, ids das duas traduções no bundle e hashes das cópias APK/ZIP conferidos. Fontes da cópia curta de build equivalentes ao commit `baa95df`, normalizando CRLF/LF; integração local por fast-forward em `telas-guiadas`, sem push.
+- Verificações repetidas no checkout integrado: tipos gerados do Expo regenerados por cache antigo; um teste de fronteiras excedeu o timeout durante o R8, e a suíte completa passou novamente com o build encerrado, sem mudança no produto ou nos timeouts.
