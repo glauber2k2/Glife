@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0 — 2026-11-28
+
+- Glife IA no centro: tocar no mascote abre a conversa; segurar fala e, ao soltar, a resposta volta resumida num
+  balão acima do botão (com "Confirmar?" e "Desfazer" quando a IA mexe em dados, e expandir para a conversa).
+- Travar a gravação: arrastar até o cadeado enche uma cápsula, fecha o cadeado e o leva até o canto do botão.
+- Mascote animado: olha para os lados, arregala os olhos ouvindo e mexe os olhos enquanto digita (no botão e na
+  conversa). Microfone para ditar no campo da conversa.
+- Voz reconhecida no próprio aparelho quando o pacote de português do Google está instalado (mais rápido, sem rede);
+  sem ele, usa o serviço online e pede o download do pacote.
+
 ## 0.10.0 — 2026-11-28
 
 - Glife IA no centro da barra (mascote): toque para digitar; segure para falar e solte para enviar; segure e arraste

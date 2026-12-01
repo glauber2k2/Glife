@@ -27,7 +27,7 @@ export { DateInput, RepeatFields, TimeInput, WeekdayPicker, type RepeatValue } f
 export { TopBar } from './BackHeader';
 export { Card, ListGroup, useInListGroup, type CardProps, type ListGroupProps } from './Card';
 export { SectionHeader, type EmptyStateProps, type SectionHeaderProps } from './Section';
-export { Mascot, type MascotMood, type MascotProps } from './Mascot';
+export { Mascot, type MascotActivity, type MascotMood, type MascotProps } from './Mascot';
 export { ModuleIcon, type ModuleIconProps } from './ModuleIcon';
 export { ModuleTile, ModuleTiles, type ModuleTileProps } from './ModuleTile';
 export { Dialog, type DialogProps } from './Dialog';

@@ -4,6 +4,7 @@ import { AccessibilityInfo, StyleSheet, useColorScheme, type ImageStyle, type Te
 import {
   easing,
   field,
+  glife,
   hairlineWidth,
   icon,
   layout,
@@ -44,6 +45,7 @@ export interface Theme {
   size: typeof size;
   field: typeof field;
   reading: typeof reading;
+  glife: typeof glife;
   hairline: number;
 }
 
@@ -75,6 +77,7 @@ function buildTheme(scheme: ColorScheme): Theme {
     size,
     field,
     reading,
+    glife,
     hairline: hairlineWidth,
   };
 }

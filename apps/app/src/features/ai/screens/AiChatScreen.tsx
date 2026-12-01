@@ -1,4 +1,5 @@
-// Glife IA (tela /ia, aberta pelo botão do mascote): conversa com o agente. Ações aparecem como cartão com "Desfazer"; lixeira, dinheiro e lote
+// Glife IA (tela /ia, aberta pelo toque no mascote ou pelo expandir do balão): conversa com o agente. As mensagens
+// do Glife levam o mascote ao lado, que mexe os olhos enquanto ele digita; o microfone dita no campo vazio. Ações aparecem como cartão com "Desfazer"; lixeira, dinheiro e lote
 // pedem "Confirmar?" antes. O texto do usuário sai mascarado (ver agentTransport) e a resposta é mostrada com os
 // dados reais repostos.
 import { parseAttachmentPart } from "@glife/domain/ai";
@@ -6,11 +7,13 @@ import type { UIMessage } from "ai";
 import {
   ArrowUp,
   ChevronLeft,
+  Mic,
   SquarePen,
   Square,
   Sparkles,
+  X,
 } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { goBackOr } from "@/shared/navigation/backNavigation";
@@ -23,10 +26,10 @@ import {
   Input,
   Mascot,
   Screen,
-  Spinner,
   Text,
   makeStyles,
   useTheme,
+  useToast,
 } from "@/shared/ui";
 
 import { ActionCard } from "../components/ActionCard";
@@ -37,7 +40,9 @@ import {
   useAttachments,
 } from "../components/Attachments";
 import { ConfirmCard } from "../components/ConfirmCard";
+import { GlifeAvatar, TypingDots } from "../components/GlifeBubble";
 import { useAiChat } from "../AiChatProvider";
+import { voice, type VoiceSession } from "../data/speech";
 
 const SUGGESTIONS = [
   "O que tenho na agenda hoje?",
@@ -58,7 +63,15 @@ export function AiChatScreen() {
   const chat = useAiChat();
   const [text, setText] = useState("");
   const files = useAttachments();
+  const toast = useToast();
   const busy = chat.status === "submitted" || chat.status === "streaming";
+  // ditado no campo: o texto ouvido aparece no campo; enviar termina e manda
+  const [rec, setRec] = useState<Promise<VoiceSession | null> | null>(null);
+  const recRef = useRef(rec);
+  useEffect(() => {
+    recRef.current = rec;
+  }, [rec]);
+  useEffect(() => () => void recRef.current?.then((v) => v?.cancel()), []);
 
   const send = (value = text) => {
     const v = value.trim().slice(0, MESSAGE_MAX);
@@ -68,6 +81,42 @@ export function AiChatScreen() {
     setText("");
     files.clear();
   };
+
+  const startDictation = () => {
+    setText("");
+    setRec(
+      voice
+        .start(setText, (message) => toast({ message }))
+        .then((r) => {
+          if (r.session) return r.session;
+          setRec(null);
+          toast({
+            message:
+              r.status === "denied"
+                ? "Sem acesso ao microfone. Digite o pedido."
+                : "Ditado indisponível aqui. Digite o pedido.",
+          });
+          return null;
+        }),
+    );
+  };
+  const sendDictation = () => {
+    const pending = rec;
+    setRec(null);
+    void pending?.then(async (v) => {
+      if (!v) return;
+      const said = (await v.finish()).trim();
+      if (said) send(said);
+      else setText("");
+    });
+  };
+  const cancelDictation = () => {
+    const pending = rec;
+    setRec(null);
+    setText("");
+    void pending?.then((v) => v?.cancel());
+  };
+  const empty = !text.trim() && !files.items.length;
 
   const last = chat.messages[chat.messages.length - 1];
   const thinking =
@@ -86,13 +135,20 @@ export function AiChatScreen() {
             variant="ghost"
             onPress={() => goBackOr("/")}
           />
-          <Mascot size={t.size.iconButton - t.space[2.5]} />
+          <Mascot
+            size={t.size.iconButton - t.space[2.5]}
+            activity={busy ? "typing" : "peek"}
+          />
           <View style={s.grow}>
             <Text variant="heading" accessibilityRole="header">
               Glife IA
             </Text>
-            <Text variant="caption" tone="tertiary">
-              Lê e organiza suas notas e sua agenda
+            <Text
+              variant="caption"
+              tone="tertiary"
+              accessibilityLiveRegion="polite"
+            >
+              {busy ? "digitando…" : "Lê e organiza suas notas e sua agenda"}
             </Text>
           </View>
           <IconButton
@@ -106,31 +162,48 @@ export function AiChatScreen() {
         <View style={s.footer}>
           <AttachmentChips items={files.items} onRemove={files.remove} />
           <View style={s.composer}>
-            <AttachButton
-              onPress={() => void files.add()}
-              reading={files.reading}
-              disabled={busy || files.full}
-            />
+            {rec ? (
+              <IconButton
+                icon={X}
+                label="Cancelar ditado"
+                onPress={cancelDictation}
+              />
+            ) : (
+              <AttachButton
+                onPress={() => void files.add()}
+                reading={files.reading}
+                disabled={busy || files.full}
+              />
+            )}
             <Input
-              placeholder="Peça qualquer coisa…"
+              placeholder={rec ? "Pode falar…" : "Escreva ou fale…"}
               value={text}
               onChangeText={setText}
               onSubmitEditing={() => send()}
               returnKeyType="send"
               maxLength={MESSAGE_MAX}
+              editable={!rec}
               accessibilityLabel="Mensagem para a Glife IA"
               style={s.grow}
             />
             {busy ? (
               <IconButton icon={Square} label="Parar" onPress={chat.stop} />
+            ) : rec ? (
+              <IconButton
+                icon={ArrowUp}
+                label="Enviar"
+                variant="accent"
+                onPress={sendDictation}
+              />
+            ) : empty ? (
+              <IconButton icon={Mic} label="Falar" onPress={startDictation} />
             ) : (
               <IconButton
                 icon={ArrowUp}
                 label="Enviar"
+                variant="accent"
                 onPress={() => send()}
-                disabled={
-                  (!text.trim() && !files.items.length) || files.reading
-                }
+                disabled={files.reading}
               />
             )}
           </View>
@@ -178,7 +251,9 @@ export function AiChatScreen() {
             })}
           </View>
         ) : (
-          <View key={m.id} style={s.reply}>
+          <View key={m.id} style={s.glifeRow}>
+            <GlifeAvatar activity={busy && m === last ? "typing" : "rest"} />
+            <View style={s.reply}>
             {m.parts.map((p, i) => {
               if (p.type === "text" && p.text.trim()) {
                 return (
@@ -193,6 +268,7 @@ export function AiChatScreen() {
                 <ActionCard key={i} entry={entry} onUndo={chat.undo} />
               ) : null;
             })}
+            </View>
           </View>
         ),
       )}
@@ -200,11 +276,11 @@ export function AiChatScreen() {
       {chat.pending && <ConfirmCard pending={chat.pending} />}
 
       {thinking && !chat.pending && (
-        <View style={s.thinking} accessibilityLabel="A Glife IA está pensando">
-          <Spinner />
-          <Text variant="small" tone="tertiary">
-            Pensando…
-          </Text>
+        <View style={s.glifeRow}>
+          <GlifeAvatar activity="typing" />
+          <Card padding="sm" style={s.bubble}>
+            <TypingDots />
+          </Card>
         </View>
       )}
 
@@ -238,8 +314,8 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.space[4],
     paddingVertical: t.space[2.5],
   },
-  reply: { gap: t.space[2], alignItems: "flex-start" },
-  thinking: { flexDirection: "row", alignItems: "center", gap: t.space[2] },
+  glifeRow: { flexDirection: "row", alignItems: "flex-end", gap: t.space[2] },
+  reply: { flex: 1, gap: t.space[2], alignItems: "flex-start" },
   footer: { gap: t.space[2] },
   composer: { flexDirection: "row", alignItems: "center", gap: t.space[2] },
   mineGroup: { alignItems: "flex-end", gap: t.space[1] },
