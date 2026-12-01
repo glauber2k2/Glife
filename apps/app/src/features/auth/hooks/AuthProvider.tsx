@@ -1,21 +1,34 @@
 import type { AuthService, AuthState } from '@glife/domain/auth';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { createAuthStateBridge, type AuthSnapshot } from '../data/authTransitions';
 
 interface AuthContextValue {
   /** null enquanto a sessão guardada ainda está sendo lida. */
   state: AuthState | null;
   service: AuthService;
+  sessionKey: number;
+  refresh(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** O serviço concreto é injetado na raiz (src/app/_layout.tsx). */
-export function AuthProvider({ service, children }: { service: AuthService; children: ReactNode }) {
-  const [state, setState] = useState<AuthState | null>(null);
+const noCleanup = async () => {};
 
-  useEffect(() => service.watch(setState), [service]);
+export function AuthProvider({ service, children, onSignedOut = noCleanup }: { service: AuthService; children: ReactNode; onSignedOut?: () => Promise<void> }) {
+  const [snapshot, setSnapshot] = useState<AuthSnapshot>({ state: null, sessionKey: 0 });
+  const bridge = useRef<ReturnType<typeof createAuthStateBridge> | null>(null);
 
-  const value = useMemo(() => ({ state, service }), [state, service]);
+  useEffect(() => {
+    const current = createAuthStateBridge(setSnapshot, onSignedOut);
+    bridge.current = current;
+    const stop = service.watch(current.push);
+    return () => { stop(); current.stop(); if (bridge.current === current) bridge.current = null; };
+  }, [service, onSignedOut]);
+  const refresh = useCallback(async () => { await bridge.current?.refresh(() => service.getState()); }, [service]);
+
+  const value = useMemo(() => ({ ...snapshot, service, refresh }), [snapshot, service, refresh]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

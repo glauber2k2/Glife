@@ -20,6 +20,18 @@ function nativeStorage() {
   });
 }
 
+/** Lê a mesma sessão já persistida pelo SDK, sem renovação ou chamada de rede. */
+export async function getCachedSupabaseSession(): Promise<unknown> {
+  if (!url?.startsWith('https://')) return null;
+  // Mesma chave padrão usada pelo SupabaseClient instalado; não cria uma segunda cópia da sessão.
+  const key = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+  const raw = Platform.OS === 'web'
+    ? (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null)
+    : await nativeStorage().getItem(key);
+  if (!raw) return null;
+  try { return JSON.parse(raw) as unknown; } catch { return null; }
+}
+
 export function getSupabase(): SupabaseClient {
   if (client) return client;
   if (!url?.startsWith('https://') || !anonKey) {

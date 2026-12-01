@@ -6,7 +6,7 @@ import type { Listener, Unsubscribe } from '../core/index.ts';
 
 // ---------- Etapas ----------
 
-export type AuthStage = 'signed_out' | 'enroll_mfa' | 'verify_mfa' | 'ready';
+export type AuthStage = 'signed_out' | 'unavailable' | 'enroll_mfa' | 'verify_mfa' | 'ready';
 export type AssuranceLevel = 'aal1' | 'aal2';
 
 export interface AuthFacts {

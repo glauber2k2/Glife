@@ -50,7 +50,7 @@ import { installCrashReport, takeCrashReport, type GlobalErrorUtils } from '@/sh
 import { createSeenStore } from '@/shared/lib/seenStore';
 import { SyncStatusProvider, createLocalSync } from '@/shared/lib/powersync';
 import { createNoticeScheduler } from '@/shared/lib/notices';
-import { getSupabase } from '@/shared/lib/supabase';
+import { getCachedSupabaseSession, getSupabase } from '@/shared/lib/supabase';
 import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
 import { isBackParams, replaceAnimationFor, resolveNavigationMotion } from '@/shared/navigation/navigationMotion';
 import { SEARCH_ACTIONS } from '@/shared/navigation/searchActions';
@@ -61,7 +61,7 @@ installIdGenerator();
 const themePreferenceStore = createThemePreferenceStore(AsyncStorage);
 // "Ocultar valores" (olhinho de Finanças): preferência do aparelho, lembrada ao fechar e abrir o app.
 const moneyVisibilityStore = createMoneyVisibilityStore(AsyncStorage);
-const authService = createSupabaseAuthService(getSupabase());
+const authService = createSupabaseAuthService(getSupabase(), getCachedSupabaseSession);
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
 const quoteClient = createEdgeQuoteClient(getSupabase());
 const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
@@ -71,6 +71,11 @@ const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
 const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables }, [notesSearchIndex]);
+const clearSignedOutSession = async () => {
+  await localSync.clearForSignOut();
+  await appLock.forget();
+  await deviceBiometrics.disarm();
+};
 /** Nome de cada tabela (fila de envio e contagens de Ajustes › Sincronização), entregue por cada módulo. */
 const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels };
 /** Avisos locais do aparelho (agenda e dieta); no web não faz nada. */
@@ -138,7 +143,7 @@ function RootStack() {
   const reduceMotion = useReduceMotion();
   const animation = resolveNavigationMotion(reduceMotion);
   const navigationTheme = useMemo(() => toNavigationTheme(t), [t]);
-  const { state } = useAuth();
+  const { state, sessionKey } = useAuth();
   const stage = state?.stage;
   // Enquanto a sessão guardada é lida, a splash continua na tela.
   useEffect(() => {
@@ -150,14 +155,14 @@ function RootStack() {
   }, []);
   // Sincroniza só com MFA concluído; ao sair, apaga o banco local.
   useEffect(() => {
-    if (stage) void localSync.apply(stage);
-  }, [stage]);
+    if (stage && stage !== 'signed_out') void localSync.apply(stage);
+  }, [stage, sessionKey]);
   if (!stage) return null;
 
   // Dados locais só com sessão aal2; ao sair, os provedores ficam sem repositório.
   const userId = stage === 'ready' ? (state?.userId ?? null) : null;
   return (
-    <AppLockProvider lock={appLock} bio={deviceBiometrics} signedOut={stage === 'signed_out'} signOut={signOut}>
+    <AppLockProvider key={`${sessionKey}/${state?.userId ?? 'none'}`} lock={appLock} bio={deviceBiometrics} signedOut={stage === 'signed_out'} signOut={signOut}>
     <SyncStatusProvider sync={localSync} labels={syncLabels}>
       <NotesProvider db={localSync.db} userId={userId}>
         <LinksProvider db={localSync.db} userId={userId}>
@@ -246,7 +251,7 @@ function RootStack() {
                   <Stack.Screen name="seguranca" options={{ animation: animation.detail }} />
                   <Stack.Screen name="trocar-senha" options={{ animation: animation.detail }} />
                 </Stack.Protected>
-                <Stack.Protected guard={stage === 'signed_out'}>
+                <Stack.Protected guard={stage === 'signed_out' || stage === 'unavailable'}>
                   <Stack.Screen name="entrar" options={{ animation: animation.stack }} />
                 </Stack.Protected>
                 <Stack.Protected guard={stage === 'enroll_mfa' || stage === 'verify_mfa'}>
@@ -292,7 +297,7 @@ export default function RootLayout() {
       <KeyboardProvider>
         <ThemeProvider store={themePreferenceStore}>
           <MoneyVisibilityProvider store={moneyVisibilityStore}>
-            <AuthProvider service={authService}>
+            <AuthProvider service={authService} onSignedOut={clearSignedOutSession}>
               <RootStack />
             </AuthProvider>
           </MoneyVisibilityProvider>

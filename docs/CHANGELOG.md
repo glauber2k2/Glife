@@ -5,6 +5,7 @@
 - BKJ e NVI podem ser baixadas uma única vez no aparelho. Leitura e busca usam somente SQLite após a instalação; não há consulta à API durante o uso.
 - Download mostra progresso, permite pausar e retomar sem repetir os capítulos salvos e só publica a tradução após os 66 livros/1.189 capítulos estarem completos.
 - Cópias locais preservam os créditos; remover ou reinstalar não afeta grifos, notas e planos. Nenhum texto integral é embutido no APK ou sincronizado com o servidor.
+- Falha de renovação por conexão permite reabrir com a sessão MFA já guardada, sem tratar falta de rede como saída e apagar os dados locais. Logout, rejeição do servidor e bloqueio do aparelho continuam sendo respeitados.
 
 ## 0.14.2 — 2026-12-01
 

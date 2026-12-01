@@ -19,6 +19,7 @@ export interface LocalSync {
   db: LocalDb;
   /** acompanhe o estado de acesso: conecta em `ready`, pausa na verificação, apaga ao sair */
   apply: (stage: SyncStage) => Promise<void>;
+  clearForSignOut(): Promise<void>;
   /** avisa quando a conexão com o servidor de sincronização muda */
   onConnectedChange: (listener: (connected: boolean) => void) => () => void;
   /** estado da sincronização agora e a cada mudança */
@@ -116,6 +117,10 @@ export function createLocalSync(tables: Record<string, Table>, searchIndexes: Ft
 
   return {
     db,
+    clearForSignOut: async () => {
+      await controller.clearForSignOut();
+      await dropSearchIndexes(db, searchIndexes);
+    },
     apply: async (stage) => {
       await controller.apply(stage);
       // Índice de busca só com acesso completo; ao sair, apagado junto com o banco local.

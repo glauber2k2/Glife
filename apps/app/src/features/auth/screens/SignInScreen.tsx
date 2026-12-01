@@ -18,7 +18,7 @@ const RATE_LIMIT_COOLDOWN_MS = 60_000;
 export function SignInScreen() {
   const s = useStyles();
   const t = useTheme();
-  const { service } = useAuth();
+  const { service, state, refresh } = useAuth();
   const { busy, error, setError, run } = useAuthAction();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,6 +56,12 @@ export function SignInScreen() {
           </View>
         </View>
         <View style={s.form}>
+          {state?.stage === 'unavailable' && (
+            <>
+              <Text tone="tertiary">Não foi possível verificar a sessão salva. Seus dados continuam neste aparelho. Tente novamente ou entre com a conta.</Text>
+              <Button label={busy ? 'Verificando…' : 'Tentar novamente'} variant="secondary" disabled={busy} onPress={() => void run(refresh)} />
+            </>
+          )}
           <Input
             label="E-mail"
             value={email}

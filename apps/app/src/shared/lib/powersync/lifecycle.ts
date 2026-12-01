@@ -1,6 +1,6 @@
 // Liga a sincronização ao estado de acesso: conecta só com MFA concluído; ao sair, apaga o banco local.
 
-export type SyncStage = 'signed_out' | 'enroll_mfa' | 'verify_mfa' | 'ready';
+export type SyncStage = 'signed_out' | 'unavailable' | 'enroll_mfa' | 'verify_mfa' | 'ready';
 
 export interface SyncDatabase<C = unknown> {
   connect: (connector: C) => Promise<void>;
@@ -13,6 +13,7 @@ export type ReconnectResult = 'started' | 'failed' | 'disabled';
 
 const ACTION: Record<SyncStage, Action> = {
   ready: 'connect',
+  unavailable: 'disconnect',
   // Sessão só com senha: pausa a sincronização, mas mantém os dados (é o mesmo usuário verificando o código).
   enroll_mfa: 'disconnect',
   verify_mfa: 'disconnect',
@@ -30,25 +31,32 @@ export function createSyncController<C>(
   let wanted: Action | null = null;
   let queue: Promise<void> = Promise.resolve();
 
+  const enqueue = (action: Action, strict: boolean): Promise<void> => {
+    wanted = action;
+    const result = queue.then(async () => {
+      if (action === last) return;
+      try {
+        if (action === 'connect') await db.connect(connector);
+        else if (action === 'disconnect') await db.disconnect();
+        else await db.disconnectAndClear();
+        last = action;
+      } catch (e) {
+        last = null;
+        onError(e);
+        if (strict) throw e;
+      }
+    });
+    queue = result.catch(() => {});
+    return result;
+  };
+
   return {
     /** Aplica o estado em ordem; repetir o mesmo estado não faz nada. */
     apply(stage: SyncStage): Promise<void> {
-      const action = ACTION[stage];
-      wanted = action;
-      queue = queue.then(async () => {
-        if (action === last) return;
-        try {
-          if (action === 'connect') await db.connect(connector);
-          else if (action === 'disconnect') await db.disconnect();
-          else await db.disconnectAndClear();
-          last = action;
-        } catch (e) {
-          last = null;
-          onError(e);
-        }
-      });
-      return queue;
+      return enqueue(ACTION[stage], false);
     },
+    /** Uma saída real só termina quando a limpeza foi confirmada, ou falha para manter o acesso fechado. */
+    clearForSignOut: () => enqueue('clear', true),
     /** "Sincronizar agora": reconecta (envia a fila e baixa) só se a sincronização estiver ligada. */
     reconnect(): Promise<ReconnectResult> {
       const attempt = queue.then(async (): Promise<ReconnectResult> => {

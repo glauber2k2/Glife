@@ -16,10 +16,18 @@ As alternativas de abrir páginas externas e consultar APIs enquanto lê foram r
 
 Testar instalação completa com corpus artificial, falha sem publicação parcial, retomada sem repetir capítulos salvos, cancelamento, siglas existentes, mutex e limite de concorrência. Recriar a fonte de leitura para simular reinício e comprovar leitura e busca com uma rede que falha em qualquer chamada. Lint, tipos, suíte completa, export web e APK 0.14.3; nenhum download integral real durante testes ou build.
 
-## Reabertura offline: autorização pendente
+## Reabertura offline: correção autorizada
 
 A revisão encontrou um impedimento anterior à Bíblia: com JWT expirado, falha na renovação pode resultar em `INITIAL_SESSION` sem sessão; `supabaseAuthService.ts` emite `signed_out`, e `RootStack` chama `localSync.apply`, que limpa o banco PowerSync com suas tabelas locais. Assim, testar a fonte SQLite não garante reabrir o aplicativo offline depois da expiração.
 
-O `AGENTS.md` exige pedido explícito para autenticação. Foi solicitada autorização ao usuário; nenhuma alteração nesse fluxo foi feita. A proposta é conservar apenas o acesso local de uma sessão previamente validada em MFA quando a falha for de conexão, mantendo o bloqueio configurado; saída explícita e rejeição definitiva pelo servidor continuam encerrando o acesso e limpando dados. Sessão ausente ou sem MFA não recebe acesso offline. O conector não pode enviar credenciais expiradas como se fossem válidas.
+O usuário autorizou explicitamente com “corrija”. A correção conserva apenas o acesso local de uma sessão previamente persistida pelo SDK quando a falha for de conexão, mantendo o bloqueio configurado; saída explícita e rejeição definitiva pelo servidor continuam encerrando o acesso e limpando dados. Sessão ausente ou sem MFA não recebe acesso aos dados. O conector não pode enviar credenciais expiradas como se fossem válidas.
 
-Antes de afirmar que o app completo reabre offline, é necessário aprovar, implementar e testar essa correção de autenticação, inclusive logout, troca de usuário, MFA incompleto e retorno da conexão. Até lá, o APK final desta etapa permanece pendente.
+O leitor de sessão usa a mesma chave padrão e o mesmo armazenamento do SDK: SecureStore em pedaços no celular e localStorage no web. Não cria uma segunda cópia de tokens. A feature auth valida estrutura, vínculo do sujeito do JWT com o usuário, audiência e nível MFA; isso representa confiança no armazenamento local já usado pelo app, não verificação criptográfica ou autorização do servidor. Não usar esse resultado em credenciais do PowerSync.
+
+Eventos com sessão usam os níveis já presentes no JWT, evitando uma nova renovação para ler AAL. INITIAL_SESSION vazio consulta o resultado do SDK; só AuthRetryableFetchError ou falha de fetch reconhecida pode ler a cópia local. Rejeição definitiva não consulta cache. SIGNED_OUT é sempre respeitado. Cada observador invalida resultados atrasados e operações explícitas de saída/login invalidam restaurações em andamento. Falha de leitura do armazenamento não emite uma falsa saída que limparia dados.
+
+Cache ausente, parcial ou ilegível durante uma falha de rede produz `unavailable`: bloqueia o acesso e oferece Tentar novamente, preservando o banco e o bloqueio local. Uma leitura inconclusiva fora do lock interno do SDK nunca confirma logout.
+
+Uma barreira serializada no AuthProvider executa a limpeza do banco, senha local e biometria antes de publicar a próxima sessão após uma saída real ou troca de identidade. Eventos SIGNED_OUT nunca são descartados por login posterior. Falha de limpeza mantém o acesso indisponível e permite nova tentativa. `sessionKey` recria o portão do AppLock e reaplica a conexão do PowerSync mesmo quando o React agrupa saída e entrada no mesmo render. A barreira garante transições no processo ativo; não introduz um protocolo persistente de propriedade para troca entre contas interrompida pela morte do processo.
+
+Testar cache nativo/web, sessão expirada offline, MFA incompleto, ausência/corrupção da sessão, logout, troca de usuário, resultado atrasado, renovação, revogação e falha/retomada de limpeza. As políticas remotas permanecem como estão; o bloqueio do aparelho continua exigido para acesso local.

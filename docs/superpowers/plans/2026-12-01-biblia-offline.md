@@ -39,11 +39,24 @@
 - [x] Remover fonte online da composição do leitor; expor serviço de download separado.
 - [x] Exibir baixar/pausar/continuar e traduções locais; invalidar índice ao instalar/remover; cancelar ao sair da tela.
 - [x] Lint, tipos, testes completos, revisão e export web.
-- [ ] Gerar APK 0.14.3/código 27, validar assinatura e integrar localmente, sem push.
+- [x] Gerar APK 0.14.3/código 27 e validar assinatura; integração local por fast-forward preparada, sem push.
 
-## Evidências e impedimento de autenticação
+### Task 3: Reabertura offline autorizada
+
+**Files:** `features/auth/data/sessionState.ts`, `authTransitions.ts`, `supabaseAuthService.ts`, AuthProvider, AppLockProvider, SignInScreen, `shared/lib/supabase.ts`, ciclo de vida PowerSync, composição raiz e testes `authOffline.test.ts`/`authOfflineStorage.test.ts`/`authTransitions.test.ts`.
+
+- [x] Autorização explícita recebida do usuário: “corrija”.
+- [x] RED para sessão expirada offline, MFA incompleto, ausência/rejeição, logout, concorrência de eventos e troca de usuário.
+- [x] Ler a sessão no armazenamento original do SDK e só restaurar estado local diante de erro de conexão; usar o nível MFA do token persistido sem nova chamada de AAL.
+- [x] GREEN para cache nativo/web, revogação, renovação e ausência de credenciais de sincronização durante a restauração offline.
+- [x] Revisão: cache parcial bloqueia sem apagar; saída e nova entrada aguardam limpeza independente de renders; sessionKey reinicia bloqueio e conexão mesmo com ready→ready agrupado.
+- [x] Revisão independente da correção, lint/tipos/suíte completa, export web e APK final.
+
+## Evidências da etapa local
 
 - 1.909 testes verdes: domain 855, banco 238, app 816. Lint, tipos e export web passaram. Os dez testes de download usam apenas texto artificial, com SQLite real no formato de views/gatilhos PowerSync.
 - Revisão de publicação concorrente corrigida RED/GREEN: sigla e cobertura canônica revalidadas na mesma transação; mesmo id completo aceito de forma idempotente; refresh após publicação mesmo se a tela sair; progresso resetado ao remover.
-- Autenticação existente pode limpar o banco ao interpretar falha de renovação offline como saída. Pedido explícito de autorização enviado conforme AGENTS; sem resposta ainda. Não editar autenticação nem anunciar reabertura offline garantida enquanto isso estiver pendente.
-- Antes do APK final, implementar a correção de login somente se autorizada e verificar sessão expirada offline, MFA incompleto, ausência de sessão, logout explícito, troca de usuário e reconexão. Detalhes na seção final da spec.
+- Autenticação offline autorizada pelo usuário e implementada; testes específicos passaram. Detalhes e limites na seção final da spec.
+- Revisão final sem problemas críticos/importantes no escopo corrigido. Validação final: 1.934 testes (domain 855, banco 238, app 841), lint, tipos e export web passaram.
+- Android `assembleRelease` concluído em 5min01s. APK 0.14.3/código 27, pacote app.glife.pessoal, assinatura válida e igual à 0.14.2; bundle com catálogo offline/controle de sessão conferido; 22 arquivos de produção da cópia curta comparados com a fonte.
+- Entregáveis fora do repositório: Glife-0.14.3.apk (57.435.837 bytes) e ZIP com uma cópia idêntica. SHA256 do APK: `96c4aa0c9d6f1ac710a0964a69210335062763b21f64871fb460f3dc625fdb1d`. Sem aparelho ADB conectado; validação visual no Android e download completo real no aparelho permanecem pendentes. Nenhum corpus integral obtido nos testes/build.

@@ -36,7 +36,7 @@ const AppLockContext = createContext<AppLockContextValue | null>(null);
 interface AppLockProviderProps {
   lock: AppLock;
   bio: DeviceBiometrics;
-  /** sem sessão: o registro é apagado (o bloqueio protege uma sessão) */
+  /** sem sessão: fecha o portão; a composição limpa o registro antes da próxima entrada */
   signedOut: boolean;
   signOut: () => Promise<void>;
   children: ReactNode;
@@ -70,15 +70,11 @@ export function AppLockProvider({ lock, bio, signedOut, signOut, children }: App
     void refresh();
   }, [refresh, locked]);
 
-  // Só depois que a sessão já acabou: apagar antes deixaria um app logado sem senha.
+  // A limpeza de senha/biometria fica na barreira de autenticação, antes da próxima sessão.
   useEffect(() => {
     if (!signedOut) return;
     gate.lock();
-    void (async () => {
-      await lock.forget();
-      await bio.disarm();
-      await refresh();
-    })();
+    void refresh();
   }, [signedOut, gate, lock, bio, refresh]);
 
   const withSystemPrompt = useCallback(

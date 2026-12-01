@@ -2,7 +2,6 @@ import {
   AuthError,
   normalizeEmail,
   normalizeTotpCode,
-  resolveAuthStage,
   type AuthService,
   type AuthState,
 } from '@glife/domain/auth';
@@ -10,6 +9,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
 import { toAuthError } from './errors';
 import { svgFromDataUrl } from './qr';
+import { isConnectionFailure, storedAuthState } from './sessionState';
 
 /** Fatores TOTP verificados, lidos da própria sessão (sem rede). */
 function verifiedTotp(session: Session | null) {
@@ -17,19 +17,39 @@ function verifiedTotp(session: Session | null) {
 }
 
 /** Implementação do AuthService sobre o Supabase Auth. */
-export function createSupabaseAuthService(supabase: SupabaseClient): AuthService {
+export function createSupabaseAuthService(supabase: SupabaseClient, readCachedSession: () => Promise<unknown> = async () => null): AuthService {
   const auth = supabase.auth;
+  let operation = 0;
+  let signedOut = false;
+  let observedUser: string | null = null;
+  const absent = (): AuthState => ({ stage: 'signed_out', email: null, userId: null });
+  const unavailable = (): AuthState => ({ stage: 'unavailable', email: null, userId: null });
 
-  async function stateOf(session: Session | null): Promise<AuthState> {
-    if (!session) return { stage: 'signed_out', email: null, userId: null };
-    // Lê o nível da sessão a partir do JWT guardado: funciona offline.
-    const { data } = await auth.mfa.getAuthenticatorAssuranceLevel();
-    const stage = resolveAuthStage({
-      signedIn: true,
-      currentLevel: data?.currentLevel === 'aal2' ? 'aal2' : data?.currentLevel === 'aal1' ? 'aal1' : null,
-      verifiedTotpFactors: verifiedTotp(session).length,
-    });
-    return { stage, email: session.user.email ?? null, userId: session.user.id };
+  function stateOf(session: Session | null): AuthState {
+    // O SDK pode tentar renovar outra vez ao consultar AAL. A sessão recebida já contém esse nível.
+    return storedAuthState(session) ?? absent();
+  }
+
+  async function offlineState(): Promise<AuthState> {
+    if (signedOut) return absent();
+    let cached: AuthState | null;
+    try { cached = storedAuthState(await readCachedSession()); } catch { return unavailable(); }
+    if (signedOut) return absent();
+    if (cached && observedUser && cached.userId !== observedUser) return unavailable();
+    // O SecureStore pode estar entre dois pedaços de uma gravação do SDK. Isso não prova uma saída.
+    return cached ?? unavailable();
+  }
+
+  async function resolveCurrent(): Promise<AuthState> {
+    if (signedOut) return absent();
+    try {
+      const { data, error } = await auth.getSession();
+      if (error) return isConnectionFailure(error) ? offlineState() : absent();
+      return stateOf(data.session);
+    } catch (error) {
+      if (isConnectionFailure(error)) return offlineState();
+      throw toAuthError(error);
+    }
   }
 
   /** Executa uma chamada do Supabase e converte qualquer falha em AuthError. */
@@ -56,18 +76,35 @@ export function createSupabaseAuthService(supabase: SupabaseClient): AuthService
 
   return {
     async getState() {
-      return stateOf(await currentSession());
+      const started = operation;
+      const state = await resolveCurrent();
+      return signedOut || started !== operation ? absent() : state;
     },
 
     watch(listener) {
       let active = true;
-      const emit = (session: Session | null) => {
-        void stateOf(session).then((s) => active && listener(s));
-      };
+      let sequence = 0;
       // O Supabase já emite INITIAL_SESSION ao se inscrever.
-      const { data } = auth.onAuthStateChange((_event, session) => {
+      const { data } = auth.onAuthStateChange((event, session) => {
+        if (!active) return;
+        if (event === 'SIGNED_OUT') { signedOut = true; observedUser = null; }
+        else if (session && event === 'SIGNED_IN') signedOut = false;
+        else if (signedOut) return;
+        if (session) observedUser = session.user.id;
+        const turn = ++sequence;
+        const started = operation;
         // Não chamar o Supabase de dentro do callback (trava o lock interno): adia.
-        setTimeout(() => emit(session), 0);
+        setTimeout(() => {
+          // Saída é uma barreira: não pode ser descartada por uma entrada ou operação mais recente.
+          if (active && event === 'SIGNED_OUT') { listener(absent()); return; }
+          if (!active || turn !== sequence || started !== operation) return;
+          const result = session ? Promise.resolve(stateOf(session)) : resolveCurrent();
+          void result.then((s) => {
+            if (active && turn === sequence && started === operation) listener(s);
+          }).catch(() => {
+            if (active && turn === sequence && started === operation) listener(unavailable());
+          });
+        }, 0);
       });
       return () => {
         active = false;
@@ -78,10 +115,15 @@ export function createSupabaseAuthService(supabase: SupabaseClient): AuthService
     async signIn(email, password) {
       const normalized = normalizeEmail(email);
       if (!normalized || !password) throw new AuthError('invalid_credentials');
+      const started = ++operation;
       await run(() => auth.signInWithPassword({ email: normalized, password }));
+      if (started === operation) signedOut = false;
     },
 
     async signOut() {
+      operation++;
+      signedOut = true;
+      observedUser = null;
       // 'local': encerra só este aparelho, também sem rede.
       await run(() => auth.signOut({ scope: 'local' }));
     },
