@@ -39,7 +39,8 @@ function decode<T>(raw: Record<string, unknown>): T {
   return out as T;
 }
 
-function encode(row: object): Record<string, unknown> {
+/** Linha do domínio → colunas do Postgres (listas viram texto JSON). Exportada para o teste contra as tabelas reais. */
+export function encodeAgendaRow(row: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, JSON_COLUMNS.has(k) ? JSON.stringify(v ?? []) : v]));
 }
 
@@ -69,7 +70,7 @@ export function createPostgrestRowStore(db: SupabaseClient, userId: string): Row
     },
     async put(t, row) {
       const name = table(t);
-      await query(() => db.from(name).upsert(encode(row), { onConflict: 'id' }));
+      await query(() => db.from(name).upsert(encodeAgendaRow(row), { onConflict: 'id' }));
     },
   };
   return {
