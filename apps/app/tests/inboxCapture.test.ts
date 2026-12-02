@@ -60,8 +60,100 @@ describe('captura local', () => {
     expect(await reopened.getDraft()).toBeNull();
     expect((await reopened.list()).map((entry) => entry.text)).toEqual([raw]);
 
-    await expect(repo.keep(before!)).resolves.toBeUndefined();
+    await expect(repo.keep(before!, before!.id)).resolves.toBeUndefined();
     expect(await reopened.list()).toHaveLength(1);
+  });
+
+  it('guardar em outra sessão conserva a versão mais recente que já virou rascunho', async () => {
+    const { db, repo, session: a } = await setup();
+    a.edit('versão de A');
+    await a.flush();
+    const b = createInboxSession(createLocalInboxRepository(db, alice));
+    await b.load();
+    b.edit('  versão de B\r\nsegunda linha  ');
+    await b.flush();
+
+    await expect(a.keep()).resolves.toBe(true);
+    expect((await repo.list()).map((entry) => entry.text)).toEqual(['versão de A']);
+    const reopened = createInboxSession(createLocalInboxRepository(db, alice));
+    await reopened.load();
+    expect(reopened.getSnapshot().text).toBe('  versão de B\r\nsegunda linha  ');
+    await expect(Promise.all([reopened.keep(), reopened.keep()])).resolves.toEqual([true, true]);
+    expect((await repo.list()).map((entry) => entry.text).sort()).toEqual(['  versão de B\r\nsegunda linha  ', 'versão de A']);
+  });
+
+  it('persiste um flush pendente mesmo se outra sessão acabou de guardar a versão de origem', async () => {
+    const { db, repo, session: a } = await setup();
+    a.edit('original');
+    await a.flush();
+    const b = createInboxSession(createLocalInboxRepository(db, alice));
+    await b.load();
+    b.edit('versão paralela');
+
+    await expect(a.keep()).resolves.toBe(true);
+    await expect(b.flush()).resolves.toBe(true);
+    const reopened = createInboxSession(createLocalInboxRepository(db, alice));
+    await reopened.load();
+    expect(reopened.getSnapshot().text).toBe('versão paralela');
+    await expect(reopened.keep()).resolves.toBe(true);
+    expect((await repo.list()).map((entry) => entry.text).sort()).toEqual(['original', 'versão paralela']);
+  });
+
+  it('reabre as duas versões duráveis após gravações divergentes da mesma base', async () => {
+    const { repo, session: a } = await setup();
+    a.edit('base compartilhada');
+    await a.flush();
+    const b = createInboxSession(repo);
+    await b.load();
+    b.edit('rascunho anterior');
+    await b.flush();
+    a.edit('rascunho mais recente');
+    await a.flush();
+
+    const reopened = createInboxSession(repo);
+    await reopened.load();
+    expect(reopened.getSnapshot().text).toBe('rascunho mais recente');
+    await expect(reopened.keep()).resolves.toBe(true);
+    expect(reopened.getSnapshot().text).toBe('');
+    await reopened.load();
+    expect(reopened.getSnapshot().text).toBe('rascunho anterior');
+  });
+
+  it('permite repetir o flush após perder a confirmação e outra aba editar a versão gravada', async () => {
+    const db = await createSqliteLocalDb(inboxLocalTables);
+    let day = 1;
+    const clock = () => new Date(Date.UTC(2026, 11, day++));
+    let loseAcknowledgment = true;
+    const unstableDb: LocalDb = {
+      ...db,
+      async writeTransaction<T>(work: (tx: LocalQueries) => Promise<T>) {
+        const result = await db.writeTransaction(work);
+        if (loseAcknowledgment) {
+          loseAcknowledgment = false;
+          throw new Error('resposta da gravação perdida');
+        }
+        return result;
+      },
+    };
+    const a = createInboxSession(createLocalInboxRepository(unstableDb, alice, clock));
+    await a.load();
+    a.edit('versão de A');
+    await expect(a.flush()).resolves.toBe(false);
+
+    const repo = createLocalInboxRepository(db, alice, clock);
+    const b = createInboxSession(repo);
+    await b.load();
+    expect(b.getSnapshot().text).toBe('versão de A');
+    b.edit('versão de B');
+    await expect(b.flush()).resolves.toBe(true);
+
+    await expect(a.flush()).resolves.toBe(true);
+    const reopened = createInboxSession(repo);
+    await reopened.load();
+    expect(reopened.getSnapshot().text).toBe('versão de A');
+    await expect(reopened.keep()).resolves.toBe(true);
+    await reopened.load();
+    expect(reopened.getSnapshot().text).toBe('versão de B');
   });
 
   it('mantém o compositor e o rascunho gravado se a confirmação falhar', async () => {

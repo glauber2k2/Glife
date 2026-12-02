@@ -37,7 +37,7 @@ export function createInboxSession(repository: InboxRepository) {
       const current = draft;
       if (!current || current === persisted) return true;
       try {
-        await repository.writeDraft(current);
+        await repository.writeDraft(current, persisted?.id ?? null);
         persisted = current;
         if (state.error === 'draft') update({ error: null });
         return true;
@@ -55,7 +55,8 @@ export function createInboxSession(repository: InboxRepository) {
       return () => { listeners.delete(listener); };
     },
     load: () => enqueue(async () => {
-      if (state.text !== null) return true;
+      // Ao voltar com o compositor vazio, pode haver outra versão guardada por uma aba paralela.
+      if (draft && (draft.text !== '' || draft !== persisted)) return true;
       try {
         persisted = draft = await repository.getDraft();
         update({ text: draft?.text ?? '', error: null });
@@ -67,7 +68,7 @@ export function createInboxSession(repository: InboxRepository) {
     }),
     edit(text: string) {
       if (stopped || state.saving || state.text === null || state.text === text) return;
-      draft = { id: draft?.id ?? newId(), text };
+      draft = { id: newId(), text };
       update({ text, error: null });
       clearTimeout(timer);
       timer = setTimeout(() => void flush(), DRAFT_DEBOUNCE_MS);
@@ -80,7 +81,7 @@ export function createInboxSession(repository: InboxRepository) {
       update({ saving: true, error: null });
       keeping = enqueue(async () => {
         try {
-          await repository.keep(current);
+          await repository.keep(current, persisted?.id ?? null);
           persisted = draft = null;
           update({ text: '' });
           return true;

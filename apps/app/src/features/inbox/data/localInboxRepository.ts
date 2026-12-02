@@ -1,43 +1,65 @@
-import { nowIso, type LocalDb, type LocalQueries } from '@glife/domain/core';
+import { newId, nowIso, type LocalDb, type LocalQueries } from '@glife/domain/core';
 import type { InboxDraft, InboxEntry, InboxRepository } from '@glife/domain/inbox';
 
-const draftQuery = 'SELECT capture_id AS id, text FROM inbox_drafts WHERE id = ? AND user_id = ? AND deleted_at IS NULL';
+const draftQuery = `SELECT capture_id AS id, text FROM inbox_drafts WHERE user_id = ? AND deleted_at IS NULL
+  ORDER BY updated_at DESC, capture_id DESC LIMIT 1`;
 const listQuery = 'SELECT * FROM inbox_entries WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, id DESC';
 
+function sameVersion(stored: Pick<InboxDraft, 'text'> | null, draft: InboxDraft) {
+  if (!stored) return false;
+  if (stored.text !== draft.text) throw new Error('Identidade do rascunho já usada por outro texto.');
+  return true;
+}
+
 export function createLocalInboxRepository(db: LocalDb, userId: string, clock?: () => Date): InboxRepository {
-  // A linha do compositor tem a própria identidade da conta; capture_id segue o texto até a entrada pendente.
-  const draftKey = [userId, userId];
-  const entryExists = (tx: LocalQueries, id: string) =>
-    tx.getOptional<{ id: string }>('SELECT id FROM inbox_entries WHERE id = ? AND user_id = ?', [id, userId]);
+  const keptVersion = (tx: LocalQueries, id: string) =>
+    tx.getOptional<{ text: string }>('SELECT text FROM inbox_entries WHERE id = ? AND user_id = ?', [id, userId]);
+  const findDraft = (tx: LocalQueries, versionId: string | null) =>
+    tx.getOptional<{ id: string; text: string }>(
+      'SELECT id, text FROM inbox_drafts WHERE user_id = ? AND capture_id = ? AND deleted_at IS NULL',
+      [userId, versionId],
+    );
 
   return {
-    getDraft: () => db.getOptional<InboxDraft>(draftQuery, draftKey),
-    writeDraft: ({ id, text }) => db.writeTransaction(async (tx) => {
-      if (await entryExists(tx, id)) return;
+    getDraft: () => db.getOptional<InboxDraft>(draftQuery, [userId]),
+    writeDraft: (draft, baseId) => db.writeTransaction(async (tx) => {
+      const { id, text } = draft;
+      if (sameVersion(await findDraft(tx, id), draft) || sameVersion(await keptVersion(tx, id), draft)) return;
+
       const at = nowIso(clock);
-      const exists = await tx.getOptional<{ id: string }>('SELECT id FROM inbox_drafts WHERE id = ? AND user_id = ?', draftKey);
-      if (exists) {
+      if (text === '') {
         await tx.execute(
-          'UPDATE inbox_drafts SET capture_id = ?, text = ?, updated_at = ?, deleted_at = NULL WHERE id = ? AND user_id = ?',
-          [id, text, at, ...draftKey],
+          'UPDATE inbox_drafts SET text = ?, deleted_at = ?, updated_at = ? WHERE user_id = ? AND capture_id = ? AND deleted_at IS NULL',
+          ['', at, at, userId, baseId],
+        );
+        return;
+      }
+      const base = await findDraft(tx, baseId);
+      if (base) {
+        await tx.execute(
+          'UPDATE inbox_drafts SET capture_id = ?, text = ?, updated_at = ? WHERE id = ? AND user_id = ?',
+          [id, text, at, base.id, userId],
         );
       } else {
+        // A versão-base pode ter sido editada ou guardada por outra aba. O novo texto ganha seu próprio rascunho.
         await tx.execute(
           'INSERT INTO inbox_drafts (id, user_id, capture_id, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-          [...draftKey, id, text, at, at],
+          [newId(), userId, id, text, at, at],
         );
       }
     }),
-    keep: ({ id, text }) => db.writeTransaction(async (tx) => {
-      if (!text.trim() || await entryExists(tx, id)) return;
+    keep: (draft, baseId) => db.writeTransaction(async (tx) => {
+      const { id, text } = draft;
+      if (!text.trim() || sameVersion(await keptVersion(tx, id), draft)) return;
       const at = nowIso(clock);
       await tx.execute(
         'INSERT INTO inbox_entries (id, user_id, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
         [id, userId, text, at, at],
       );
       await tx.execute(
-        'UPDATE inbox_drafts SET text = ?, deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND capture_id = ?',
-        ['', at, at, ...draftKey, id],
+        `UPDATE inbox_drafts SET text = ?, deleted_at = ?, updated_at = ?
+          WHERE user_id = ? AND capture_id IN (?, ?) AND deleted_at IS NULL`,
+        ['', at, at, userId, id, baseId],
       );
     }),
     list: () => db.getAll<InboxEntry>(listQuery, [userId]),

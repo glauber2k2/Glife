@@ -5,7 +5,7 @@ export interface InboxEntry extends BaseEntity {
   text: string;
 }
 
-/** Identidade estável do rascunho enquanto é editado e quando vira entrada. */
+/** Versão imutável do texto, com identidade preservada ao virar entrada. */
 export interface InboxDraft {
   id: string;
   text: string;
@@ -13,8 +13,8 @@ export interface InboxDraft {
 
 export interface InboxRepository {
   getDraft(): Promise<InboxDraft | null>;
-  writeDraft(draft: InboxDraft): Promise<void>;
-  keep(draft: InboxDraft): Promise<void>;
+  writeDraft(draft: InboxDraft, baseId: string | null): Promise<void>;
+  keep(draft: InboxDraft, baseId: string | null): Promise<void>;
   list(): Promise<InboxEntry[]>;
   watch(onEntries: (entries: InboxEntry[]) => void, onError?: (error: unknown) => void): Unsubscribe;
   remove(id: string): Promise<void>;
