@@ -76,7 +76,7 @@ export function PassageBar({ refLabel, mode, onModeChange, current, anyMarked, b
             })}
           </View>
         </View>
-        <View style={s.row}>
+        <View style={[s.row, s.actions]}>
           {actions.map((a) => (
             <BarButton key={a.id} label={a.label} icon={a.icon} disabled={busy} onPress={() => onAction(a)} />
           ))}
@@ -144,7 +144,8 @@ const useStyles = makeStyles((t) => ({
   dotLine: { borderWidth: t.size.radioBorder, borderColor: t.colors.onInverseSoft },
   dotStroke: { position: 'absolute', left: t.space[2], right: t.space[2], bottom: t.space[2], height: t.size.underline + t.hairline, borderRadius: t.radius.full },
   check: { alignItems: 'center', justifyContent: 'center' },
-  slot: { flex: 1, minWidth: t.space[0] },
+  actions: { flexWrap: 'wrap' },
+  slot: { flexGrow: 1, flexBasis: '46%', minWidth: t.space[0] },
   button: {
     height: t.size.buttonMedium - t.space[0.5],
     borderRadius: t.radius.fieldLarge,

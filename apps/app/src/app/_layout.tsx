@@ -229,6 +229,7 @@ function RootStack() {
                   <Stack.Screen name="biblia" />
                   <Stack.Screen name="biblia/[livro]/[cap]" />
                   <Stack.Screen name="biblia/traducoes" />
+                  <Stack.Screen name="biblia/livros" />
                   <Stack.Screen name="agenda/mes" />
                   <Stack.Screen name="agenda/evento/novo" />
                   <Stack.Screen name="agenda/evento/[id]" />

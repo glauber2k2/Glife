@@ -1,6 +1,6 @@
 // Folha com as notas (e outros itens) ligadas a um versículo ou ao capítulo: tocar abre o item; "Anotar" cria
 // outra nota ligada ao mesmo trecho.
-import { NotebookPen, StickyNote } from 'lucide-react-native';
+import { NotebookPen, Sparkles, StickyNote } from 'lucide-react-native';
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
@@ -14,12 +14,14 @@ export function LinkedItemsSheet({
   items,
   onClose,
   onAnnotate,
+  onAskAi,
 }: {
   visible: boolean;
   title: string;
   items: readonly LinkedItem[];
   onClose(): void;
   onAnnotate(): void;
+  onAskAi?: () => void;
 }) {
   const s = useStyles();
   return (
@@ -46,6 +48,7 @@ export function LinkedItemsSheet({
           <Text tone="tertiary">Nenhuma nota ligada ainda.</Text>
         )}
         <Button label="Anotar" icon={NotebookPen} variant="secondary" onPress={onAnnotate} />
+        {onAskAi && <Button label="Glife IA" icon={Sparkles} variant="secondary" onPress={onAskAi} />}
       </View>
     </Sheet>
   );

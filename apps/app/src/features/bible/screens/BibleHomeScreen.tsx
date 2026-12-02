@@ -2,13 +2,12 @@
 // leitura de hoje (planos lado a lado), continuar de onde parou, últimos registros com filtro e o crédito da tradução.
 import { getBook } from '@glife/domain/bible';
 import { router, type Href } from 'expo-router';
-import { Bookmark, BookOpen, Library, ScrollText, Search } from 'lucide-react-native';
+import { Bookmark, BookOpen, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BackHeader, Card, EmptyState, Icon, IconButton, ListGroup, ModuleIcon, NavRow, Pill, Screen, Section, SectionHeader, Text, makeStyles, moduleHue } from '@/shared/ui';
+import { BackHeader, Card, EmptyState, Icon, ListGroup, ModuleIcon, NavRow, Pill, Screen, Section, SectionHeader, Text, makeStyles, moduleHue } from '@/shared/ui';
 
-import { BooksSheet } from '../components/BooksSheet';
 import { chapterHref } from '../components/navigation';
 import { RecordFilter } from '../components/RecordFilter';
 import { RecordRow } from '../components/RecordRow';
@@ -28,7 +27,7 @@ const TODAY_LABEL = () => {
 export function BibleHomeScreen() {
   const s = useStyles();
   const { translation, last } = useBibleText();
-  const [sheet, setSheet] = useState<'books-AT' | 'books-NT' | 'translation' | null>(null);
+  const [sheet, setSheet] = useState<'translation' | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const { records, counts, loading } = useBibleRecords(filter, RECENT);
   const resume = last ?? { book: 'GEN', chapter: 1, verse: 1 };
@@ -36,7 +35,6 @@ export function BibleHomeScreen() {
   const chapter = useChapter(translation.id, resume.book, resume.chapter);
   const excerpt = chapter.status === 'ready' ? chapter.verses[(resume.verse ?? 1) - 1] ?? '' : '';
 
-  const testament = sheet === 'books-NT' ? 'NT' : 'AT';
   return (
     <Screen
       eyebrow={TODAY_LABEL()}
@@ -47,7 +45,6 @@ export function BibleHomeScreen() {
           right={
             <View style={s.right}>
               <Pill label={translation.abbr} onPress={() => setSheet('translation')} />
-              <IconButton icon={Library} label="Livros" onPress={() => setSheet('books-AT')} />
             </View>
           }
         />
@@ -61,8 +58,7 @@ export function BibleHomeScreen() {
       </Pressable>
 
       <ListGroup>
-        <NavRow icon={ScrollText} hue={moduleHue.bible} iconSize="sm" label="Antigo Testamento" meta="39 livros · Gênesis a Malaquias" onPress={() => setSheet('books-AT')} />
-        <NavRow icon={BookOpen} hue={moduleHue.neutral} iconSize="sm" label="Novo Testamento" meta="27 livros · Mateus a Apocalipse" onPress={() => setSheet('books-NT')} />
+        <NavRow icon={BookOpen} hue={moduleHue.bible} iconSize="sm" label="Abrir Bíblia" meta="Livros e capítulos" onPress={() => router.push('/biblia/livros' as Href)} />
       </ListGroup>
 
       <TodayPlans />
@@ -112,7 +108,6 @@ export function BibleHomeScreen() {
         </Text>
       )}
 
-      <BooksSheet key={testament} testament={testament} visible={sheet === 'books-AT' || sheet === 'books-NT'} onClose={() => setSheet(null)} current={last} />
       <TranslationSheet visible={sheet === 'translation'} onClose={() => setSheet(null)} />
     </Screen>
   );

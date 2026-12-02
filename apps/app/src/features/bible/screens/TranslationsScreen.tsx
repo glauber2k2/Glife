@@ -4,12 +4,12 @@
 import { getBook, parseTranslationFiles, type ImportedFile, type Translation } from '@glife/domain/bible';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { BookOpen, Download, Trash2 } from 'lucide-react-native';
+import { BookOpen, Download, Pause, Play, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { errorText } from '@/shared/lib/errorText';
-import { Alert, BackHeader, Button, Dialog, IconButton, Input, ListGroup, ListItem, Screen, Section, Sheet, Text, makeStyles, useToast } from '@/shared/ui';
+import { Alert, BackHeader, Button, Dialog, IconButton, Input, ListGroup, ListItem, Screen, Section, Sheet, Text, makeStyles, useTheme, useToast } from '@/shared/ui';
 
 import { useBibleText } from '../hooks/BibleData';
 import { DOWNLOAD_CHAPTERS, type DownloadProgress } from '../data/offlineDownloads';
@@ -27,6 +27,7 @@ async function readPicked(assets: readonly DocumentPicker.DocumentPickerAsset[])
 
 export function TranslationsScreen() {
   const s = useStyles();
+  const theme = useTheme();
   const toast = useToast();
   const { translations, translation, setTranslation, imported, downloads, textIndex, bundledAbbrs, refreshTranslations } = useBibleText();
   const [files, setFiles] = useState<ImportedFile[] | null>(null);
@@ -154,8 +155,8 @@ export function TranslationsScreen() {
                   ? `${transfer.done}/${transfer.total} capítulos · ${transfer.pausing ? 'Pausando…' : getBook(transfer.book)?.name ?? 'Preparando…'}`
                   : saved[t.id] ? `${saved[t.id]}/${DOWNLOAD_CHAPTERS} capítulos salvos` : '66 livros · leitura e busca offline'}
                 trailing={transfer?.id === t.id
-                  ? <Button label={transfer.pausing ? 'Pausando…' : 'Pausar'} size="compact" selfAlign="center" variant="neutral" disabled={transfer.pausing} onPress={() => { controller.current?.abort(); setTransfer((current) => current ? { ...current, pausing: true } : null); }} />
-                  : <Button label={saved[t.id] ? 'Continuar' : 'Baixar'} size="compact" selfAlign="center" variant="secondary" disabled={!!transfer || busy} onPress={() => void download(t.id)} />}
+                  ? <IconButton icon={Pause} label={transfer.pausing ? `Pausando ${t.abbr}` : `Pausar ${t.abbr}`} size={theme.touch.minTarget} variant="soft" disabled={transfer.pausing} onPress={() => { controller.current?.abort(); setTransfer((current) => current ? { ...current, pausing: true } : null); }} />
+                  : <IconButton icon={saved[t.id] ? Play : Download} label={`${saved[t.id] ? 'Continuar' : 'Baixar'} ${t.abbr}`} size={theme.touch.minTarget} variant="tonal" disabled={!!transfer || busy} onPress={() => void download(t.id)} />}
               />
             ))}
           </ListGroup>

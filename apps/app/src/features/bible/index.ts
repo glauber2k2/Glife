@@ -1,4 +1,5 @@
 export { BibleHomeScreen } from './screens/BibleHomeScreen';
+export { BooksScreen } from './screens/BooksScreen';
 export { BibleSearchScreen } from './screens/BibleSearchScreen';
 export { BibleRecordsScreen } from './screens/BibleRecordsScreen';
 export { PlansScreen } from './screens/PlansScreen';

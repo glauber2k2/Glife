@@ -2,8 +2,8 @@
 // cabeçalho leve do capítulo. As barras de cima e de baixo somem ao rolar para baixo e voltam ao subir. Tocar em
 // versículos seleciona (sobretom) e abre a barra de ações. `?v=` rola até o versículo e o destaca.
 import { formatRef, getBook, parseOsis, type BibleHighlight, type HighlightMark, type HighlightStyle } from '@glife/domain/bible';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, NotebookPen, Search, StickyNote, Type } from 'lucide-react-native';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, NotebookPen, Search, Sparkles, StickyNote, Type } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions, Platform, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -15,7 +15,8 @@ import { goBackOr } from '@/shared/navigation/backNavigation';
 
 import { passageActions, type PassageAction, type PassageContext } from '../components/actions';
 import { registerBuiltinActions } from '../components/builtinActions';
-import { BooksSheet } from '../components/BooksSheet';
+import { BibleAiSheet } from '../components/BibleAiSheet';
+import { bibleAiContext, type BibleAiContext } from '../components/bibleAiContext';
 import { ChapterHeader } from '../components/ChapterHeader';
 import { PlanReaderCard, PlanStrip } from '../components/PlanReader';
 import { LinkedItemsSheet } from '../components/LinkedItemsSheet';
@@ -104,7 +105,14 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const [flash, setFlash] = useState<number | null>(target);
   const [sheet, setSheet] = useState<{ verse: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [picker, setPicker] = useState<'books' | 'translation' | 'reading' | null>(null);
+  const [picker, setPicker] = useState<'translation' | 'reading' | null>(null);
+  const [aiContext, setAiContext] = useState<BibleAiContext | null>(null);
+  useFocusEffect(useCallback(() => () => setAiContext(null), []));
+  const openAi = (vs: readonly number[]) => {
+    if (state.status !== 'ready') return;
+    const context = bibleAiContext({ book, chapter, verses: vs, texts: verses, translation });
+    if (context) { setSheet(null); setAiContext(context); }
+  };
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(false);
   const top = useRef(0);
@@ -113,7 +121,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const [chrome, setChrome] = useState(true);
   const prevY = useRef(0);
   const shown = useSharedValue(1);
-  const barHeight = t.size.iconButton + t.space[2] * 2;
+  const barHeight = t.space[8] + t.space[6] + t.space[2] * 2;
   useEffect(() => {
     const [x1, y1, x2, y2] = t.easing.standard;
     shown.set(withTiming(chrome ? 1 : 0, { duration: reduceMotion ? t.motion.reduced : t.motion.standard, easing: Easing.bezier(x1, y1, x2, y2) }));
@@ -232,7 +240,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
         contentContainerStyle={[
           s.scroll,
           web && s.scrollWeb,
-          { paddingTop: insets.top + barHeight + t.space[6], paddingBottom: t.layout.tabBarSpace + insets.bottom + t.space[10] },
+          { paddingTop: insets.top + barHeight + t.space[6], paddingBottom: t.layout.tabBarSpace + insets.bottom + t.space[10] + (selected.length ? t.size.buttonMedium * 2 : 0) },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -313,19 +321,19 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
       <Animated.View style={[s.topBar, { paddingTop: insets.top }, topStyle]}>
         <View style={[s.topRow, web && s.topRowWeb]}>
           <IconButton icon={ChevronLeft} label="Voltar" variant="ghost" onPress={() => goBackOr('/biblia' as Href)} />
-          <Pressable style={s.title} onPress={() => setPicker('books')} accessibilityRole="button" accessibilityLabel={`${name} ${chapter}. Escolher livro e capítulo`}>
-            <View style={s.titleRow}>
-              <Text variant="emphasis" numberOfLines={1}>
+          <View style={s.title}>
+            <Pressable style={[s.titleRow, s.bookButton]} onPress={() => router.push('/biblia/livros' as Href)} accessibilityRole="button" accessibilityLabel={`${name} ${chapter}. Escolher livro e capítulo`}>
+              <Text variant="emphasis" numberOfLines={1} style={s.bookName}>
                 {name} {chapter}
               </Text>
               <Icon icon={ChevronDown} size={t.icon.small} color="textSecondary" />
-            </View>
-            <Pressable onPress={() => setPicker('translation')} accessibilityRole="button" accessibilityLabel={`Tradução ${translation.name}. Trocar`} hitSlop={t.touch.hitSlop}>
+            </Pressable>
+            <Pressable style={s.translationButton} onPress={() => setPicker('translation')} accessibilityRole="button" accessibilityLabel={`Tradução ${translation.name}. Trocar`}>
               <Text variant="mono" tone="tertiary">
                 {translation.abbr}
               </Text>
             </Pressable>
-          </Pressable>
+          </View>
           <IconButton icon={Search} label="Buscar na Bíblia" variant="ghost" onPress={() => router.push('/biblia/busca' as Href)} />
           <IconButton icon={Type} label="Ajustes de leitura" variant="ghost" onPress={() => setPicker('reading')} />
         </View>
@@ -339,7 +347,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
           current={current}
           anyMarked={selected.some((x) => marks.has(x))}
           busy={busy || !highlightsRepo}
-          actions={passageActions('verse')}
+          actions={[...passageActions('verse'), { id: 'glife-ai', label: 'Glife IA', icon: Sparkles, appliesTo: 'verse', run: () => openAi(selected) }]}
           onMark={(m) => void mark(m)}
           onClear={() => void clear()}
           onAction={(a) => runAction(a, selected)}
@@ -360,12 +368,13 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
                 </Text>
               </View>
             </Pressable>
+            <IconButton icon={Sparkles} label="Perguntar ao Glife IA sobre o capítulo" variant="ghost" disabled={state.status !== 'ready'} onPress={() => openAi([])} />
             <IconButton icon={ChevronRight} label={next ? 'Próximo capítulo' : 'Fim da Bíblia'} variant="ghost" disabled={!next} onPress={() => go(next)} />
           </View>
         </Animated.View>
       )}
 
-      <BooksSheet visible={picker === 'books'} onClose={() => setPicker(null)} current={{ book, chapter }} />
+      {aiContext && <BibleAiSheet context={aiContext} onClose={() => setAiContext(null)} />}
       <TranslationSheet visible={picker === 'translation'} onClose={() => setPicker(null)} />
       <ReadingSheet visible={picker === 'reading'} onClose={() => setPicker(null)} reading={reading} onChange={setReading} onReset={resetReading} />
       <LinkedItemsSheet
@@ -373,6 +382,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
         title={sheetTitle}
         items={sheetItems}
         onClose={() => setSheet(null)}
+        onAskAi={state.status === 'ready' ? () => openAi(sheet?.verse ? [sheet.verse] : []) : undefined}
         onAnnotate={() => {
           const annotate = passageActions(sheet?.verse === null ? 'chapter' : 'verse').find((a) => a.id === 'annotate');
           if (annotate) runAction(annotate, sheet?.verse ? [sheet.verse] : []);
@@ -395,7 +405,10 @@ const useStyles = makeStyles((t) => ({
   topBar: { position: 'absolute', top: t.space[0], left: t.space[0], right: t.space[0], backgroundColor: t.colors.paper },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[1], paddingHorizontal: t.space[2.5], paddingVertical: t.space[2] },
   topRowWeb: { width: '100%', maxWidth: t.layout.contentMaxWidth + t.layout.gutterWeb * 2, alignSelf: 'center' },
-  title: { flex: 1, alignItems: 'center', minWidth: t.space[0] },
+  title: { flex: 1, alignItems: 'flex-start', minWidth: t.space[0] },
+  bookButton: { minHeight: t.space[8], maxWidth: '100%' },
+  bookName: { flexShrink: 1 },
+  translationButton: { minHeight: t.space[6], justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[1] },
   next: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[4], borderRadius: t.radius.tile, backgroundColor: t.colors.soft },
   grow: { flex: 1, gap: t.space[0.5] },
