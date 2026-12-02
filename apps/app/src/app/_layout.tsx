@@ -13,7 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AiToolsProvider, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
-import { AuthProvider, createSupabaseAuthService, useAuth } from '@/features/auth';
+import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
 import { BibleProvider, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
@@ -62,6 +62,7 @@ const themePreferenceStore = createThemePreferenceStore(AsyncStorage);
 // "Ocultar valores" (olhinho de Finanças): preferência do aparelho, lembrada ao fechar e abrir o app.
 const moneyVisibilityStore = createMoneyVisibilityStore(AsyncStorage);
 const authService = createSupabaseAuthService(getSupabase());
+const oauthConsent = createSupabaseOAuthConsent(getSupabase());
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
 const quoteClient = createEdgeQuoteClient(getSupabase());
 const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
@@ -173,6 +174,8 @@ function RootStack() {
           <ToastProvider>
             {/* Dentro do aviso (toast): um "Feito" do aviso que falhar diz o motivo. */}
             <NoticesSync scheduler={noticeScheduler} signedOut={stage === 'signed_out'} />
+            {/* Depois do login e do MFA, volta para a autorização do conector que estava esperando. */}
+            <ConsentResume />
             <NavigationThemeProvider value={navigationTheme}>
               <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
               {/* Com sessão pronta, nada do app aparece sem a senha do app ou a biometria. */}
@@ -250,6 +253,8 @@ function RootStack() {
                 <Stack.Protected guard={stage === 'enroll_mfa' || stage === 'verify_mfa'}>
                   <Stack.Screen name="verificacao" options={{ animation: animation.stack }} />
                 </Stack.Protected>
+                {/* Autorização do conector MCP: aberta em qualquer etapa; a própria tela manda para Entrar/Verificação. */}
+                <Stack.Screen name="oauth/consent" options={{ animation: animation.stack }} />
               </Stack>
               </ExpandProvider>
               </FirstSyncGate>
@@ -291,7 +296,9 @@ export default function RootLayout() {
         <ThemeProvider store={themePreferenceStore}>
           <MoneyVisibilityProvider store={moneyVisibilityStore}>
             <AuthProvider service={authService}>
-              <RootStack />
+              <OAuthConsentProvider service={oauthConsent}>
+                <RootStack />
+              </OAuthConsentProvider>
             </AuthProvider>
           </MoneyVisibilityProvider>
         </ThemeProvider>

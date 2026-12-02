@@ -2,6 +2,11 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## MCP do Glife: agenda e lembretes no Claude (02/12/2026) — branch `mcp-glife`
+
+- [ ] Protótipo da tela de autorização do Claude (`/oauth/consent`): a versão básica está no ar (cartão com o nome do app,
+  o que ele poderá fazer, Permitir/Negar); enviar protótipo se quiser outro visual.
+
 ## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
 
 Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` publicadas, sync-config publicado, os 4 segredos

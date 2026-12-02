@@ -93,3 +93,39 @@ export interface AuthService {
   /** Eleva a sessão para aal2 com o código do autenticador já cadastrado. */
   verifyTotp(code: string): Promise<void>;
 }
+
+// ---------- Autorização OAuth (conector MCP) ----------
+
+/** Pedido de acesso de um app (ex.: o Claude) aguardando o "Permitir" do dono. */
+export interface OAuthRequest {
+  authorizationId: string;
+  clientName: string;
+  redirectUri: string;
+  scope: string;
+}
+
+/** `done`: o dono já tinha consentido; basta seguir o retorno. */
+export type OAuthDetails = { kind: 'ask'; request: OAuthRequest } | { kind: 'done'; redirectUrl: string };
+
+export interface OAuthGrant {
+  clientId: string;
+  clientName: string;
+  createdAt: string;
+}
+
+export interface OAuthConsentService {
+  details(authorizationId: string): Promise<OAuthDetails>;
+  /** Devolve o endereço de retorno ao app que pediu. */
+  approve(authorizationId: string): Promise<string>;
+  /** Devolve o endereço de retorno com `error=access_denied`. */
+  deny(authorizationId: string): Promise<string>;
+  grants(): Promise<OAuthGrant[]>;
+  revoke(clientId: string): Promise<void>;
+}
+
+const AUTHORIZATION_ID = /^[A-Za-z0-9_-]{8,128}$/;
+
+/** `authorization_id` vindo da URL: só texto curto e seguro; o resto é inválido. */
+export function parseAuthorizationId(value: unknown): string | null {
+  return typeof value === 'string' && AUTHORIZATION_ID.test(value) ? value : null;
+}
