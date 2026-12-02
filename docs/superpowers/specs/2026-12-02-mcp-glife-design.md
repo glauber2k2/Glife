@@ -64,6 +64,9 @@ Todas as tabelas têm política restritiva que exige `aal = 'aal2'`. A documenta
 - **Etapa 0, resultado local (2026-12-02):** sessão do usuário `aal2` → token OAuth emitido com `aal = aal1`,
   `amr = [oauth_provider/authorization_code]`, `client_id` do cliente, `iss = <url>/auth/v1`, validade 3600 s, ES256.
   **Vale o Plano B** (política "MFA ou cliente MCP confiável" e `MCP_REQUIRE_AAL2=false`). Reconfirmar no hospedado.
+  Dependência (revisão final): a garantia de MFA fica na página de consentimento (só aprova com aal2) **e** no cliente
+  ser confidencial com cadastro dinâmico desligado — o endpoint de aprovação do Supabase não exige aal2 por si. Conferir
+  no hospedado se `approveAuthorization` recusa sessão aal1; se recusar, registrar aqui.
 - **`requireAal2` de `_shared/auth.ts` não muda** em nenhum cenário: as outras funções continuam exigindo aal2. O MCP tem
   validador próprio.
 - **Plano B, se vier `aal1`:** nova migração que troca a política restritiva "exige mfa" **só de `events` e `reminders`**

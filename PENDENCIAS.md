@@ -18,6 +18,9 @@ Publicar e conectar (nessa ordem; o Claude prepara os comandos com os valores qu
 - [ ] 4. Authentication → OAuth Server: ligar; Authorization Path `/oauth/consent`; **cadastro dinâmico desligado**.
   Authentication → OAuth Apps → novo app "Claude", confidencial, redirect `https://claude.ai/api/mcp/auth_callback`.
   Guardar client id e segredo em `INFRA.local.md` (nunca no repositório).
+  **Nunca** tornar esse cliente público (sem segredo) nem ligar o cadastro dinâmico: o token do conector vem sem MFA, e
+  é o segredo (guardado só pelo claude.ai) mais a página de autorização com MFA que impedem alguém com só a senha de
+  conseguir um token para a agenda.
 - [ ] 5. Migração do Plano B (o token OAuth vem sem o MFA; só eventos e lembretes aceitam o cliente confiável): revisar
   `supabase/migrations/20261207000001_mcp_cliente_confiavel.sql`, dar o ok ao Claude e publicar com
   `pnpm sb db push --remote`. Depois, no SQL Editor: `insert into private.trusted_oauth_clients (client_id) values ('<client id>');`
