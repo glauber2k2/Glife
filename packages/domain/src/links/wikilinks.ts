@@ -5,6 +5,7 @@
 //   ![[media:e5f6…]]                → imagem embutida
 // Links dentro de blocos de código (``` ou `inline`) são ignorados.
 import { parseBibleRef, toOsis } from '../bible/index.ts';
+import { maskMarkdownCode } from './markdownCode.ts';
 import { isEntityType, isValidRef, type EntityAddress } from './uri.ts';
 
 export type LinkRelation = 'ref' | 'embed' | 'receipt' | 'about';
@@ -27,24 +28,6 @@ export interface Wikilink {
 }
 
 const WIKILINK_RE = /(!?)\[\[([^[\]\n]+?)\]\]/g;
-
-/** Cerca ativa depois da linha. Uma cerca menor ou de outro tipo continua no código. */
-export function nextCodeFence(line: string, opening: string): string {
-  const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1] ?? '';
-  if (!opening) return marker;
-  return marker.startsWith(opening) && line.trim() === marker ? '' : opening;
-}
-
-/** Substitui código por espaços, mantendo posições e quebras no texto de origem. */
-function maskCode(md: string): string {
-  let fence = '';
-  return md.replace(/[^\r\n]+/g, (line) => {
-    const inside = !!fence;
-    fence = nextCodeFence(line, fence);
-    if (inside || fence) return ' '.repeat(line.length);
-    return line.replace(/``.*?``|`[^`]*`/g, (code) => ' '.repeat(code.length));
-  });
-}
 
 export function parseTarget(inner: string): WikilinkTarget | null {
   const text = inner.trim();
@@ -76,7 +59,7 @@ export function parseTarget(inner: string): WikilinkTarget | null {
 }
 
 export function parseWikilinks(markdown: string): Wikilink[] {
-  const masked = maskCode(markdown);
+  const masked = maskMarkdownCode(markdown);
   const out: Wikilink[] = [];
   for (const m of masked.matchAll(WIKILINK_RE)) {
     const [raw, bang, inner] = m;

@@ -89,7 +89,7 @@ export function NoteDocument({ body, session, sourceMode, onBegin, onWikilink, .
     if (snapshot) return snapshot;
     if (sourceMode) return [];
     const found = documentBlocks(body);
-    return found.length ? found : [{ start: 0, end: body.length, source: body }];
+    return found.length ? found : [{ kind: 'paragraph' as const, start: 0, end: body.length, source: body }];
   }, [body, snapshot, sourceMode]);
   const field = <DocumentInput {...input} sourceMode={sourceMode} maxLength={NOTE_BODY_MAX - body.length + input.value.length} />;
   if (sourceMode) return field;

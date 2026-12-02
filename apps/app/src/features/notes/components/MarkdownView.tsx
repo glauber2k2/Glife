@@ -13,14 +13,6 @@ export function MarkdownView({ markdown, onWikilink, onEdit }: { markdown: strin
   const s = useStyles();
   const blocks = useMemo(() => parseMarkdown(markdown), [markdown]);
 
-  const fence = /^\s*(`{3,}|~{3,})[^\r\n]*(?:\r\n|\n|\r|$)/.exec(markdown);
-  if (fence) {
-    const lines = markdown.slice(fence[0].length).split(/\r\n|\n|\r/);
-    const last = lines.at(-1)?.trim() ?? '';
-    if (last.startsWith(fence[1]!) && [...last].every((c) => c === fence[1]![0])) lines.pop();
-    return <Text style={s.code} onPress={onEdit}>{lines.join('\n') || ' '}</Text>;
-  }
-
   const inline = (parts: Inline[]) =>
     parts.map((p, i) => {
       if (p.type === 'code') return <Text key={i} style={s.code}>{p.text}</Text>;
@@ -52,6 +44,8 @@ export function MarkdownView({ markdown, onWikilink, onEdit }: { markdown: strin
     <View style={s.root}>
       {blocks.map((b, i) => {
         switch (b.type) {
+          case 'code':
+            return <Text key={i} style={s.code} onPress={onEdit}>{b.text || ' '}</Text>;
           case 'heading':
             return (
               // # título (20/500) · ## subtítulo e abaixo (17/500, um tom mais baixo).

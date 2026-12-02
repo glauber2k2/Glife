@@ -1,7 +1,7 @@
+export { markdownBlocks, nextCodeFence, inlineCodeSpans, fencedCodeText, type MarkdownBlock } from './markdownCode.ts';
 export { GLIFE_SCHEME, isEntityType, isValidRef, parseUri, toUri, type EntityAddress } from './uri.ts';
 export {
   formatWikilink,
-  nextCodeFence,
   parseTarget,
   parseWikilinks,
   type LinkOrigin,

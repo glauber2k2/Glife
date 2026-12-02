@@ -83,3 +83,26 @@ describe('linhas duplicadas vindas do sync', () => {
     expect(diff.remove).toEqual(['b', 'c']);
   });
 });
+
+describe('cercas e trechos de código com crases completas', () => {
+  it.each([
+    'Antes ```exemplo ``[[Jo 3:16]]`` fim``` depois',
+    '```[[Jo 3:16]]```',
+    'Exemplo ``linha\u2028[[Jo 3:16]]``',
+    'Exemplo ``linha\n[[Jo 3:16]]``',
+    'Exemplo `linha\r\n[[Jo 3:16]]`',
+    'Exemplo ```linha\r[[Jo 3:16]] fim```',
+  ])('exclui o trecho e conserva os índices do vínculo seguinte em %j', (example) => {
+    const md = example + '\n[[Ap 1]]';
+    const links = parseWikilinks(md);
+    expect(links.map((link) => link.target)).toEqual([{ type: 'bible', ref: 'REV.1' }]);
+    expect(md.slice(links[0]!.start, links[0]!.end)).toBe('[[Ap 1]]');
+  });
+
+  it('uma crase incompleta no parágrafo não esconde links depois da quebra de bloco', () => {
+    const md = 'Exemplo `\n\n[[Ap 1]] `\n- `item\n- [[Jo 3:16]] `';
+    expect(parseWikilinks(md).map((link) => link.target)).toEqual([
+      { type: 'bible', ref: 'REV.1' }, { type: 'bible', ref: 'JHN.3.16' },
+    ]);
+  });
+});

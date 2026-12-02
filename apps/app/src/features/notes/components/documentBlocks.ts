@@ -1,52 +1,6 @@
-import { nextCodeFence } from '@glife/domain/links';
+import { markdownBlocks as documentBlocks, type MarkdownBlock as DocumentBlock } from '@glife/domain/links';
 
-export interface DocumentBlock {
-  start: number;
-  end: number;
-  source: string;
-}
-
-function lineKind(line: string) {
-  if (!line.trim()) return 'space';
-  if (/^#{1,6}\s/.test(line)) return 'heading';
-  if (/^\s*[-*+]\s/.test(line)) return 'bullet';
-  if (/^\s*\d+[.)]\s/.test(line)) return 'number';
-  if (/^\s*>/.test(line)) return 'quote';
-  return 'paragraph';
-}
-
-/** As quebras que separam blocos ficam no documento, fora das regiões editáveis. */
-export function documentBlocks(text: string): DocumentBlock[] {
-  const blocks: DocumentBlock[] = [];
-  let start = 0;
-  let end = 0;
-  let group = '';
-  let fence = '';
-  const finish = () => {
-    if (group) blocks.push({ start, end, source: text.slice(start, end) });
-    group = '';
-  };
-  for (const match of text.matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
-    if (!match[0]) break;
-    const line = match[0].replace(/[\r\n]+$/, '');
-    const offset = match.index;
-    const insideFence = !!fence;
-    fence = nextCodeFence(line, fence);
-    if (insideFence) {
-      end = offset + line.length;
-      if (!fence) finish();
-      continue;
-    }
-    const kind = fence ? 'code' : lineKind(line);
-    if (group !== kind || kind === 'heading') finish();
-    if (kind === 'space') continue;
-    if (!group) start = offset;
-    group = kind;
-    end = offset + line.length;
-  }
-  finish();
-  return blocks;
-}
+export { documentBlocks, type DocumentBlock };
 
 export interface BlockSession {
   blocks: DocumentBlock[];
@@ -56,7 +10,7 @@ export interface BlockSession {
 
 export function blockAtOffset(body: string, offset: number): BlockSession {
   const blocks = documentBlocks(body);
-  if (!blocks.length) blocks.push({ start: 0, end: body.length, source: body });
+  if (!blocks.length) blocks.push({ kind: 'paragraph', start: 0, end: body.length, source: body });
   const index = Math.max(0, blocks.findIndex((block) => block.end >= offset));
   return { blocks, index, tailLength: body.length - blocks[index]!.end };
 }

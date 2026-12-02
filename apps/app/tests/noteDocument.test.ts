@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { documentBlocks, replaceBlock, applyInputText, blockAtOffset } from '../src/features/notes/components/documentBlocks';
 
-import { parseInline } from '../src/features/notes/components/markdown';
+import { parseInline, parseMarkdown } from '../src/features/notes/components/markdown';
 
 it('exibe aliases de embeds e mantém código inline sem vínculos ativos', () => {
   const parts = parseInline('Veja ![[Plano#Seção|roteiro]] e `[[literal]]`');
@@ -33,7 +33,7 @@ describe('intervalos de origem do documento', () => {
     const edited = 'primeiro\n\nnovo\n\n# Outro\n\nFim';
     const start = edited.indexOf('# Outro');
     const session = blockAtOffset(edited, start);
-    expect(session.blocks[session.index]).toEqual({ start, end: start + 7, source: '# Outro' });
+    expect(session.blocks[session.index]).toEqual({ kind: 'heading', start, end: start + 7, source: '# Outro' });
     expect(session.tailLength).toBe('\n\nFim'.length);
     expect(blockAtOffset('', 0)).toMatchObject({ blocks: [{ start: 0, end: 0, source: '' }], index: 0 });
   });
@@ -52,5 +52,23 @@ describe('intervalos de origem do documento', () => {
   it('conserva CRLF e LF fora da digitação quando o textarea normaliza as quebras', () => {
     expect(applyInputText('a\r\nb\nc\r\n', 'a\nb\nc!\n')).toBe('a\r\nb\nc!\r\n');
     expect(applyInputText('a\r\nb', 'a\nb')).toBe('a\r\nb');
+  });
+});
+
+describe('código apresentado na página', () => {
+  it('usa o fechamento do mesmo tamanho e deixa crases menores no texto', () => {
+    expect(parseInline('Antes ```exemplo ``[[Jo 3:16]]`` fim``` depois')).toEqual([
+      { type: 'text', text: 'Antes ' }, { type: 'code', text: 'exemplo ``[[Jo 3:16]]`` fim' }, { type: 'text', text: ' depois' },
+    ]);
+  });
+
+  it('distingue uma linha de código inline de uma cerca, inclusive no começo da nota', () => {
+    const inline = '```[[Jo 3:16]]```';
+    const md = inline + '\n[[Ap 1]]\n\n```ts\n[[Jo 3:16]]\n```';
+    expect(documentBlocks(md).map((block) => block.source)).toEqual([inline + '\n[[Ap 1]]', '```ts\n[[Jo 3:16]]\n```']);
+    expect(parseMarkdown(md)).toEqual([
+      { type: 'paragraph', inline: [{ type: 'code', text: '[[Jo 3:16]]' }, { type: 'text', text: ' ' }, { type: 'wikilink', target: 'Ap 1', text: 'Ap 1' }] },
+      { type: 'code', text: '[[Jo 3:16]]' },
+    ]);
   });
 });
