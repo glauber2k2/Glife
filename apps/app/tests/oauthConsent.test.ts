@@ -6,6 +6,7 @@ import {
   CONSENT_EXPIRED_TEXT,
   consentEntry,
   createPendingConsent,
+  isConsentPath,
   decideConsent,
   loadConsent,
   resumeTarget,
@@ -105,6 +106,15 @@ describe('pedido pendente (volta depois do login)', () => {
     expect(p.take()).toBeNull();
   });
 
+  it('has() avisa que há autorização esperando, sem consumir', () => {
+    const p = createPendingConsent(memoryStorage());
+    expect(p.has()).toBe(false);
+    p.save(ID);
+    expect(p.has()).toBe(true);
+    expect(p.take()).toBe(ID);
+    expect(p.has()).toBe(false);
+  });
+
   it('sem armazenamento (nativo): nada a guardar', () => {
     const p = createPendingConsent(null);
     p.save(ID);
@@ -184,5 +194,15 @@ describe('createSupabaseOAuthConsent', () => {
   it('erro do SDK vira exceção', async () => {
     const { supabase } = client({ getAuthorizationDetails: vi.fn(async () => ({ data: null, error: { message: 'not found' } })) });
     await expect(createSupabaseOAuthConsent(supabase).details(ID)).rejects.toThrow();
+  });
+});
+
+describe('isConsentPath (a autorização não baixa dados nem espera o primeiro sync)', () => {
+  it('reconhece só a rota de autorização', () => {
+    expect(isConsentPath('/oauth/consent')).toBe(true);
+    expect(isConsentPath('/oauth/consent/')).toBe(true);
+    expect(isConsentPath('/')).toBe(false);
+    expect(isConsentPath('/oauth/consentimento')).toBe(false);
+    expect(isConsentPath(null)).toBe(false);
   });
 });

@@ -38,6 +38,8 @@ type SmallStorage = { getItem(k: string): string | null; setItem(k: string, v: s
 
 export interface PendingConsent {
   save(id: string): void;
+  /** Há autorização esperando o login (sem consumir). */
+  has(): boolean;
   /** Devolve e apaga (uma vez só). */
   take(): string | null;
 }
@@ -49,6 +51,9 @@ export function createPendingConsent(storage: SmallStorage | null): PendingConse
   return {
     save(id) {
       storage?.setItem(KEY, id);
+    },
+    has() {
+      return !!storage && parseAuthorizationId(storage.getItem(KEY)) !== null;
     },
     take() {
       if (!storage) return null;
@@ -64,4 +69,9 @@ export function resumeTarget(stage: AuthStage, pending: PendingConsent): string 
   if (stage !== 'ready') return null;
   const id = pending.take();
   return id ? `/oauth/consent?authorization_id=${id}` : null;
+}
+
+/** Rota da autorização: nela o app não liga o sync nem mostra o primeiro sync (só aprova o acesso). */
+export function isConsentPath(pathname: string | null | undefined): boolean {
+  return !!pathname && pathname.replace(/\/+$/, '') === '/oauth/consent';
 }

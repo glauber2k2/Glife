@@ -5,6 +5,6 @@ export { SignInScreen } from './screens/SignInScreen';
 export { VerificationScreen } from './screens/VerificationScreen';
 export { ConsentResume } from './components/ConsentResume';
 export { createSupabaseOAuthConsent } from './data/supabaseOAuthConsent';
-export { OAuthConsentProvider, useOAuthConsent } from './hooks/OAuthConsentProvider';
+export { OAuthConsentProvider, useConsentInProgress, useOAuthConsent } from './hooks/OAuthConsentProvider';
 export { OAuthConsentScreen } from './screens/OAuthConsentScreen';
 export { OAuthConnectionsSection } from './components/OAuthConnectionsSection';

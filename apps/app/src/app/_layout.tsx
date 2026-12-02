@@ -1,7 +1,7 @@
 import { DMMono_400Regular } from '@expo-google-fonts/dm-mono';
 import { Outfit_200ExtraLight, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemeProvider as NavigationThemeProvider, Stack } from 'expo-router';
+import { ThemeProvider as NavigationThemeProvider, Stack, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -13,7 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AiToolsProvider, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
-import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth } from '@/features/auth';
+import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth, useConsentInProgress } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
 import { BibleProvider, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
@@ -149,10 +149,13 @@ function RootStack() {
   useEffect(() => {
     void takeCrashReport(AsyncStorage).then((r) => r && Alert.alert('O Glife fechou por um erro', `${r.at}\n\n${r.message}`));
   }, []);
+  // Autorizando o conector do Claude: não baixa os dados neste navegador (só aprova o acesso).
+  const consenting = useConsentInProgress(usePathname());
+  const holdSync = consenting && stage === 'ready';
   // Sincroniza só com MFA concluído; ao sair, apaga o banco local.
   useEffect(() => {
-    if (stage) void localSync.apply(stage);
-  }, [stage]);
+    if (stage && !holdSync) void localSync.apply(stage);
+  }, [stage, holdSync]);
   if (!stage) return null;
 
   // Dados locais só com sessão aal2; ao sair, os provedores ficam sem repositório.
@@ -181,7 +184,7 @@ function RootStack() {
               {/* Com sessão pronta, nada do app aparece sem a senha do app ou a biometria. */}
               <AppLockGate active={stage === 'ready'}>
               {/* Primeiro acesso do aparelho: traz os dados uma vez (depois do bloqueio); nas outras aberturas, nada. */}
-              <FirstSyncGate active={stage === 'ready'}>
+              <FirstSyncGate active={stage === 'ready' && !holdSync}>
               <ExpandProvider>
               {/* Toda tela empurra da direita (o voltar faz o inverso); troca marcada como "voltar" anima como voltar. */}
               <Stack
