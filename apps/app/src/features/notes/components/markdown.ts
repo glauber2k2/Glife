@@ -8,7 +8,7 @@ export type InlineStyle = keyof typeof INLINE_MARKS;
 const STYLE_GROUPS: InlineStyle[] = ['bold', 'italic', 'underline', 'strike', 'highlight'];
 
 export type Inline =
-  | { type: 'text'; text: string }
+  | { type: 'text' | 'code'; text: string }
   | { type: InlineStyle; text: string }
   | { type: 'wikilink'; target: string; text: string }
   | { type: 'link'; url: string; text: string };
@@ -21,7 +21,7 @@ export type Block =
 
 // Grupos 1–5: negrito, itálico, sublinhado, tachado, marca-texto (** antes de *); 6–7 vínculo; 8–9 link.
 const INLINE_RE =
-  /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+|~~([^~\n]+)~~|==([^=\n]+)==|\[\[([^[\]\n|]+)(?:\|([^[\]\n]+))?\]\]|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g;
+  /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+|~~([^~\n]+)~~|==([^=\n]+)==|!?\[\[([^[\]\n|]+)(?:\|([^[\]\n]+))?\]\]|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)|(`{1,2})([^\n]*?)\10/g;
 
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
@@ -37,6 +37,7 @@ export function parseInline(text: string): Inline[] {
     const styled = STYLE_GROUPS.findIndex((_, i) => m[i + 1] !== undefined);
     if (styled !== -1) out.push({ type: STYLE_GROUPS[styled]!, text: m[styled + 1]! });
     else if (m[6] !== undefined) out.push({ type: 'wikilink', target: m[6].trim(), text: (m[7] ?? m[6]).trim() });
+    else if (m[10]) out.push({ type: 'code', text: m[11]! });
     else out.push({ type: 'link', text: m[8]!, url: m[9]! });
     last = m.index + m[0].length;
   }

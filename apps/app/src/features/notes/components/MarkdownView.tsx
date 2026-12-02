@@ -9,12 +9,21 @@ import { parseMarkdown, type Inline } from './markdown';
  * Modo Ler: seção 20/500, lista com • em ink3, citação em Crimson Pro com fio de 1 px no destaque,
  * [[vínculos]] e links sublinhados no destaque. Nada vira HTML.
  */
-export function MarkdownView({ markdown, onWikilink }: { markdown: string; onWikilink: (title: string) => void }) {
+export function MarkdownView({ markdown, onWikilink, onEdit }: { markdown: string; onWikilink: (title: string) => void; onEdit?: () => void }) {
   const s = useStyles();
   const blocks = useMemo(() => parseMarkdown(markdown), [markdown]);
 
+  const fence = /^\s*(`{3,}|~{3,})[^\r\n]*(?:\r\n|\n|\r|$)/.exec(markdown);
+  if (fence) {
+    const lines = markdown.slice(fence[0].length).split(/\r\n|\n|\r/);
+    const last = lines.at(-1)?.trim() ?? '';
+    if (last.startsWith(fence[1]!) && [...last].every((c) => c === fence[1]![0])) lines.pop();
+    return <Text style={s.code} onPress={onEdit}>{lines.join('\n') || ' '}</Text>;
+  }
+
   const inline = (parts: Inline[]) =>
     parts.map((p, i) => {
+      if (p.type === 'code') return <Text key={i} style={s.code}>{p.text}</Text>;
       if (p.type === 'bold' || p.type === 'italic' || p.type === 'underline' || p.type === 'strike' || p.type === 'highlight') {
         return (
           <Text key={i} style={s[p.type]}>
@@ -24,14 +33,14 @@ export function MarkdownView({ markdown, onWikilink }: { markdown: string; onWik
       }
       if (p.type === 'wikilink') {
         return (
-          <Text key={i} tone="accent" style={s.link} accessibilityRole="link" onPress={() => onWikilink(p.target)}>
+          <Text key={i} tone="accent" style={s.link} accessibilityRole="link" onPress={(event) => { event.stopPropagation(); onWikilink(p.target); }}>
             {p.text}
           </Text>
         );
       }
       if (p.type === 'link') {
         return (
-          <Text key={i} tone="accent" style={s.link} accessibilityRole="link" onPress={() => void Linking.openURL(p.url)}>
+          <Text key={i} tone="accent" style={s.link} accessibilityRole="link" onPress={(event) => { event.stopPropagation(); void Linking.openURL(p.url); }}>
             {p.text}
           </Text>
         );
@@ -48,6 +57,7 @@ export function MarkdownView({ markdown, onWikilink }: { markdown: string; onWik
               // # título (20/500) · ## subtítulo e abaixo (17/500, um tom mais baixo).
               <Text
                 key={i}
+                onPress={onEdit}
                 variant={b.level === 1 ? 'heading' : 'item'}
                 tone={b.level === 1 ? 'primary' : 'secondary'}
                 accessibilityRole="header"
@@ -61,10 +71,10 @@ export function MarkdownView({ markdown, onWikilink }: { markdown: string; onWik
               <View key={i} style={s.list}>
                 {b.items.map((item, j) => (
                   <View key={j} style={s.item}>
-                    <Text tone="tertiary" style={s.body} numeric>
+                    <Text tone="tertiary" style={s.body} numeric onPress={onEdit}>
                       {b.ordered ? `${j + 1}.` : '•'}
                     </Text>
-                    <Text style={[s.body, s.itemText]}>{inline(item)}</Text>
+                    <Text style={[s.body, s.itemText]} onPress={onEdit}>{inline(item)}</Text>
                   </View>
                 ))}
               </View>
@@ -72,11 +82,11 @@ export function MarkdownView({ markdown, onWikilink }: { markdown: string; onWik
           case 'quote':
             return (
               <View key={i} style={s.quote}>
-                <Text variant="body" tone="secondary" style={s.quoteText}>
+                <Text variant="body" tone="secondary" style={s.quoteText} onPress={onEdit}>
                   {inline(b.inline)}
                 </Text>
                 {b.cite && (
-                  <Text variant="eyebrow" tone="accent">
+                  <Text variant="eyebrow" tone="accent" onPress={onEdit}>
                     {b.cite}
                   </Text>
                 )}
@@ -84,7 +94,7 @@ export function MarkdownView({ markdown, onWikilink }: { markdown: string; onWik
             );
           default:
             return (
-              <Text key={i} style={s.body}>
+              <Text key={i} style={s.body} onPress={onEdit}>
                 {inline(b.inline)}
               </Text>
             );
@@ -100,6 +110,7 @@ const useStyles = makeStyles((t) => {
   return {
     root: { gap: t.space[3] },
     body: { lineHeight: bodyLine },
+    code: { fontFamily: t.type.mono.font, lineHeight: bodyLine },
     bold: { fontFamily: t.type.button.font },
     italic: { fontStyle: 'italic' },
     underline: { textDecorationLine: 'underline' },

@@ -1,10 +1,12 @@
-import { parseBibleRef, toOsis } from '@glife/domain/bible';
-import { NOTE_TITLE_MAX, folderPath, type Note, type NoteFolder, type NotePatch } from '@glife/domain/notes';
+import { parseWikilinks } from '@glife/domain/links';
+import { NOTE_BODY_MAX, NOTE_TITLE_MAX, folderPath, type Note, type NoteFolder, type NotePatch } from '@glife/domain/notes';
 import type { Tag as TagModel } from '@glife/domain/tags';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   Bold,
+  Check,
   ChevronLeft,
+  Code,
   CloudOff,
   Ellipsis,
   FileText,
@@ -27,7 +29,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ComponentRef } from 'react';
 import {
   Keyboard,
   Platform,
@@ -35,13 +37,12 @@ import {
   ScrollView,
   TextInput,
   View,
-  type TextInputSelectionChangeEvent,
 } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLinksData, useOpenAddress } from '@/features/links';
+import { useLinksData, useOpenAddress, useOpenTarget } from '@/features/links';
 import { useSyncOnline } from '@/shared/lib/powersync';
 import {
   Button,
@@ -52,7 +53,6 @@ import {
   ListGroup,
   NavRow,
   Pill,
-  SegmentedControl,
   Sheet,
   Text,
   makeStyles,
@@ -64,9 +64,8 @@ import {
 import { FolderNameSheet } from '../components/FolderNameSheet';
 import { FolderPicker } from '../components/FolderPicker';
 import { INLINE_MARKS } from '../components/markdown';
-import { editorLineHeight } from '../components/editorLineHeight';
-import { LiveMarkdown } from '../components/LiveMarkdownText';
-import { MarkdownView } from '../components/MarkdownView';
+import { applyInputText, blockAtOffset, inputText, replaceBlock, type BlockSession } from '../components/documentBlocks';
+import { NoteDocument } from '../components/NoteDocument';
 import { NoteLinks } from '../components/NoteLinks';
 import {
   applyWikilink,
@@ -78,44 +77,34 @@ import {
   type Edit,
   type Selection,
 } from '../components/textEdits';
-import { syncNoteLinks } from '../data/noteLinks';
+import { useNoteDraft } from '../hooks/useNoteDraft';
 import { cursorIn, editorSelectionReducer, initialEditorSelection } from '../hooks/editorSelection';
 import { useNotesData } from '../hooks/NotesData';
 import { goBack, openNote, useTrashActions } from '../hooks/useNoteActions';
 
-const SAVE_DELAY_MS = 600;
 const BAR_TITLE_AFTER = 70;
 type SheetKind = 'mais' | 'pasta' | 'tags' | null;
-type Mode = 'read' | 'write';
-const MODES = [
-  { value: 'read' as const, label: 'Ler' },
-  { value: 'write' as const, label: 'Escrever' },
-];
-
-/**
- * Editor da nota (protótipo "Glife Notas"): Ler ⇄ Escrever, pasta e tags, salvamento silencioso,
- * [[vínculos]] com sugestões e, no Android, barra de formatação acima do teclado.
- */
-/** Markdown ao vivo no campo de escrever (o TextInput nativo aceita filhos com estilo; o do web, não). */
-const LIVE = Platform.OS !== 'web';
-
 export function NoteEditorScreen() {
+  const { id, nova } = useLocalSearchParams<{ id: string; nova?: string }>();
+  return <Editor key={id} id={id} isNew={!!nova} />;
+}
+
+function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
-  const { id, nova } = useLocalSearchParams<{ id: string; nova?: string }>();
   const { notes, folders } = useNotesData();
   const openAddress = useOpenAddress();
+  const openTarget = useOpenTarget();
   const { links, tags } = useLinksData();
   const { moveToTrash } = useTrashActions();
   const online = useSyncOnline();
 
-  const [note, setNote] = useState<Note | null | undefined>(undefined);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  // Escrever mostra a formatação ao vivo (Android/iOS) com as marcações apagadas; Ler mostra a nota limpa, sem elas.
-  const [mode, setMode] = useState<Mode>(nova ? 'write' : 'read');
-  const [saving, setSaving] = useState(false);
+  const { note, schedule, currentBody, flush, state, linkVersion, markRemoved, readError, retryRead } = useNoteDraft(notes, links, id, isNew);
+  const title = note?.title ?? '';
+  const body = note?.body_md ?? '';
+  const [sourceMode, setSourceMode] = useState(false);
+  const [session, setSession] = useState<BlockSession | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [newFolder, setNewFolder] = useState(false);
   const [folderList, setFolderList] = useState<NoteFolder[]>([]);
@@ -126,34 +115,47 @@ export function NoteEditorScreen() {
   const [cursor, dispatchCursor] = useReducer(editorSelectionReducer, initialEditorSelection);
   const [bodyFocused, setBodyFocused] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
-  const [linkVersion, setLinkVersion] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
   const [suggestions, setSuggestions] = useState<Note[]>([]);
 
+  const editVersion = useRef(0);
+  const pageRef = useRef<ComponentRef<typeof View>>(null);
   const bodyRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const pending = useRef<NotePatch>({});
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const removed = useRef(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef({ title, body });
+  const clearBlur = useCallback(() => {
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+    blurTimer.current = null;
+  }, []);
+  const finishBlock = useCallback(() => {
+    editVersion.current++;
+    bodyRef.current?.blur();
+    clearBlur();
+    setSession(null);
+    setBodyFocused(false);
+  }, [clearBlur]);
+  useEffect(() => clearBlur, [clearBlur]);
   useEffect(() => {
-    latest.current = { title, body };
-  }, [title, body]);
-
-  // ---------- carregar ----------
-  useEffect(() => {
-    let active = true;
-    void notes.get(id).then((n) => {
-      if (!active) return;
-      setNote(n);
-      setTitle(n?.title ?? '');
-      setBody(n?.body_md ?? '');
-      // Nota sem texto abre para escrever.
-      if (n && !n.body_md.trim()) setMode('write');
-    });
-    return () => {
-      active = false;
+    if (Platform.OS !== 'web' || !session) return;
+    const page = pageRef.current as unknown as HTMLElement;
+    page.addEventListener('wheel', finishBlock, { passive: true });
+    let touchY = 0;
+    const touchStart = (event: TouchEvent) => { touchY = event.touches[0]!.clientY; };
+    const touchMove = (event: TouchEvent) => {
+      if (Math.abs(event.touches[0]!.clientY - touchY) > t.space[2]) finishBlock();
     };
-  }, [notes, id]);
+    page.addEventListener('touchstart', touchStart, { passive: true });
+    page.addEventListener('touchmove', touchMove, { passive: true });
+    return () => {
+      page.removeEventListener('wheel', finishBlock);
+      page.removeEventListener('touchstart', touchStart);
+      page.removeEventListener('touchmove', touchMove);
+    };
+  }, [session, finishBlock, t.space]);
+  useFocusEffect(useCallback(() => () => {
+    finishBlock();
+    setSourceMode(false);
+    void flush();
+  }, [finishBlock, flush]));
 
   useEffect(() => tags.watchForEntity({ type: 'note', id }, setNoteTags), [tags, id]);
   useEffect(() => {
@@ -162,63 +164,28 @@ export function NoteEditorScreen() {
 
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
+    const hide = Keyboard.addListener('keyboardDidHide', () => { setKeyboard(false); finishBlock(); });
     return () => {
       show.remove();
       hide.remove();
     };
-  }, []);
+  }, [finishBlock]);
 
-  // ---------- salvar ----------
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const patch = pending.current;
-    pending.current = {};
-    if (removed.current || Object.keys(patch).length === 0) {
-      setSaving(false);
-      return;
-    }
-    try {
-      setNote(await notes.update(id, patch));
-      if (patch.body_md !== undefined) {
-        await syncNoteLinks({ notes, links }, id, patch.body_md);
-        setLinkVersion((v) => v + 1);
-      }
-    } finally {
-      setSaving(false);
-    }
-  }, [notes, links, id]);
-
-  const schedule = (patch: NotePatch) => {
-    pending.current = { ...pending.current, ...patch };
-    setSaving(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
+  const saveNow = (patch: NotePatch) => {
+    schedule(patch);
+    return flush();
   };
 
-  const saveNow = async (patch: NotePatch) => {
-    await flush();
-    setNote(await notes.update(id, patch));
-  };
-
-  // Ao sair: grava o que falta; nota que ficou vazia não vira lixo na lista.
-  useEffect(
-    () => () => {
-      const empty = !latest.current.title.trim() && !latest.current.body.trim();
-      if (empty && !removed.current) {
-        removed.current = true;
-        void notes.remove(id).catch(() => {});
-      } else void flush();
-    },
-    [notes, id, flush],
-  );
-
-  const selection = useMemo(() => cursorIn(body, cursor), [body, cursor]);
-  const forcedSelection = useMemo(() => cursor.forced && cursorIn(body, { raw: cursor.forced }), [body, cursor.forced]);
+  const range = session
+    ? { start: session.blocks[session.index]!.start, end: body.length - session.tailLength }
+    : { start: 0, end: body.length };
+  const raw = body.slice(range.start, range.end);
+  const value = inputText(raw);
+  const selection = cursorIn(value, cursor);
+  const forcedSelection = cursor.forced && cursorIn(value, { raw: cursor.forced });
 
   // ---------- [[ sugestões ----------
-  const query = mode === 'write' && bodyFocused ? wikilinkQuery(body, selection.start) : null;
+  const query = bodyFocused ? wikilinkQuery(value, selection.start) : null;
   const q = query?.query ?? null;
   useEffect(() => {
     let active = true;
@@ -232,37 +199,54 @@ export function NoteEditorScreen() {
   }, [notes, q, id]);
 
   // ---------- edições ----------
+  const updateBody = (next: string) => {
+    const result = replaceBlock(body, range, applyInputText(raw, next));
+    if (result.length > NOTE_BODY_MAX) return false;
+    editVersion.current++;
+    schedule({ body_md: result });
+    return true;
+  };
+
   const applyEdit = (edit: Edit) => {
-    setBody(edit.text);
-    schedule({ body_md: edit.text });
-    dispatchCursor({ type: 'edit', edit });
+    if (updateBody(edit.text)) dispatchCursor({ type: 'edit', edit });
   };
 
   const pickSuggestion = async (titleToLink: string, create = false) => {
     if (!query) return;
-    if (create) await notes.create({ title: titleToLink });
-    applyEdit(applyWikilink(body, query.start, selection.start, titleToLink));
+    clearBlur();
     bodyRef.current?.focus();
-  };
-
-  const onSelectionChange = (e: TextInputSelectionChangeEvent) => {
-    dispatchCursor({ type: 'native', selection: e.nativeEvent.selection });
-  };
-
-  const openWikilink = async (target: string) => {
-    const found = await notes.findIdByTitle(target);
-    if (found) return openNote(found);
-    // Sem nota com esse título: "[[Jo 3:16]]" abre o versículo no leitor.
-    const verse = parseBibleRef(target);
-    if (verse) openAddress('bible', toOsis(verse));
-  };
-
-  const toggleMode = () => {
-    if (mode === 'write') {
-      Keyboard.dismiss();
-      void flush();
+    if (create) {
+      const version = editVersion.current;
+      await notes.create({ title: titleToLink });
+      if (editVersion.current !== version) return;
     }
-    setMode(mode === 'write' ? 'read' : 'write');
+    applyEdit(applyWikilink(value, query.start, selection.start, titleToLink));
+  };
+
+  const openWikilink = useCallback(async (target: string) => {
+    const link = parseWikilinks(`[[${target}]]`)[0];
+    if (!link) return;
+    const titleToFind = link.target.type === 'note_title' ? link.target.title : link.titleFallback;
+    if (titleToFind) {
+      const found = await notes.findIdByTitle(titleToFind);
+      if (found) return openNote(found);
+    }
+    if (link.target.type === 'bible') openAddress('bible', link.target.ref);
+    else if (link.target.type !== 'note_title') await openTarget(link.target.type, link.target.ref);
+  }, [notes, openAddress, openTarget]);
+
+  const startBlock = useCallback((offset: number) => {
+    editVersion.current++;
+    clearBlur();
+    dispatchCursor({ type: 'native', selection: { start: 0, end: 0 } });
+    setSession(blockAtOffset(currentBody(), offset));
+  }, [clearBlur, currentBody]);
+
+  const toggleSource = () => {
+    finishBlock();
+    Keyboard.dismiss();
+    setSourceMode(!sourceMode);
+    void flush();
   };
 
   const openSheet = (kind: SheetKind) => {
@@ -277,14 +261,15 @@ export function NoteEditorScreen() {
   };
 
   const trash = async () => {
-    removed.current = true;
-    if (timer.current) clearTimeout(timer.current);
+    if (!(await flush())) return;
+    markRemoved();
     setSheet(null);
     goBack();
     await moveToTrash(id);
   };
 
   // ---------- render ----------
+  if (readError) return <SafeAreaView style={s.root}><EmptyState message="Não foi possível carregar a nota deste aparelho." actionLabel="Tentar novamente" onAction={retryRead} /></SafeAreaView>;
   if (note === undefined) return <SafeAreaView style={s.root} />;
   if (note === null) {
     return (
@@ -297,22 +282,23 @@ export function NoteEditorScreen() {
   }
 
   const folderName = note.folder_id ? folderPath(folderList, note.folder_id) || 'Sem pasta' : 'Sem pasta';
-  const showFormatBar = Platform.OS === 'android' && keyboard && bodyFocused && mode === 'write';
+  const showFormatBar = Platform.OS === 'android' && keyboard && bodyFocused;
   const fadeIn = reduceMotion ? undefined : FadeIn.duration(t.motion.standard);
   const fadeOut = reduceMotion ? undefined : FadeOut.duration(t.motion.tap);
+  const Footer = Platform.OS === 'web' ? View : KeyboardStickyView;
   const trimmedQuery = query?.query.trim() ?? '';
   const shown = query ? suggestions : [];
   const canCreate = trimmedQuery !== '' && !shown.some((n) => n.title.toLowerCase() === trimmedQuery.toLowerCase());
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={s.flex} behavior="padding">
+      <View style={s.flex} ref={pageRef}>
         {/* Barra (TopBar do Cobalto): voltar, estado de salvamento (ou o título ao rolar), fixar e mais ações */}
         <View style={[s.barWrap, scrolled && s.barLine]}>
           <View style={[s.column, s.bar]}>
             <IconButton icon={ChevronLeft} label="Voltar" onPress={() => goBack()} />
             <View style={s.barMiddle}>
-              {scrolled ? (
+              {scrolled && state !== 'error' ? (
                 <Animated.View key="title" entering={fadeIn} exiting={fadeOut} style={s.barTitle}>
                   <Text variant="emphasis" align="center" numberOfLines={1}>
                     {title || 'Sem título'}
@@ -320,10 +306,12 @@ export function NoteEditorScreen() {
                 </Animated.View>
               ) : (
                 <Animated.View key="save" entering={fadeIn} exiting={fadeOut}>
-                  <SaveStatus saving={saving} online={online} />
+                  <SaveStatus state={state} online={online} retry={() => void flush()} />
                 </Animated.View>
               )}
             </View>
+            {session && <IconButton icon={Check} label="Concluir edição" variant="ghost" onPress={finishBlock} />}
+            <IconButton icon={Code} label={sourceMode ? 'Fechar Markdown integral' : 'Editar Markdown integral'} variant={sourceMode ? 'tonal' : 'ghost'} onPress={toggleSource} />
             <IconButton
               icon={note.pinned ? Pin : PinOff}
               label={note.pinned ? 'Desafixar' : 'Fixar'}
@@ -334,9 +322,12 @@ export function NoteEditorScreen() {
           </View>
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={s.flex}
-          contentContainerStyle={s.scroll}
+          contentContainerStyle={[s.scroll, !!footerHeight && { paddingBottom: footerHeight + t.space[6] }]}
+          bottomOffset={footerHeight + t.space[4]}
+          disableScrollOnKeyboardHide
+          onScrollBeginDrag={() => { if (session) finishBlock(); }}
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={16}
           onScroll={(e) => {
@@ -345,33 +336,24 @@ export function NoteEditorScreen() {
           }}
         >
           <View style={s.column}>
-            <View style={s.modeRow}>
-              <SegmentedControl
-                label="Modo"
-                options={MODES}
-                value={mode}
-                onChange={(m) => {
-                  if (m !== mode) toggleMode();
-                }}
-              />
-            </View>
             <TextInput
               value={title}
-              editable={mode === 'write'}
               onChangeText={(v) => {
                 const clean = v.replace(/[\r\n]+/g, ' ');
-                setTitle(clean);
                 schedule({ title: clean });
               }}
               placeholder="Título"
               placeholderTextColor={t.colors.textTertiary}
               selectionColor={t.colors.accent}
               accessibilityLabel="Título"
-              autoFocus={!!nova}
+              autoFocus={isNew}
               multiline
               submitBehavior="blurAndSubmit"
               returnKeyType="next"
-              onSubmitEditing={() => bodyRef.current?.focus()}
+              onSubmitEditing={() => {
+                if (sourceMode || session) bodyRef.current?.focus();
+                else startBlock(0);
+              }}
               maxLength={NOTE_TITLE_MAX}
               style={[s.title, noFocusRing]}
             />
@@ -385,115 +367,100 @@ export function NoteEditorScreen() {
               <Pill size="sm" icon={Plus} label="Tag" tone="tertiary" onPress={() => openSheet('tags')} />
             </View>
 
-            {mode === 'write' ? (
-              <Animated.View key="write" entering={fadeIn} style={s.pane}>
-                <View style={s.bodyCard}>
-                <TextInput
-                  ref={bodyRef}
-                  // Ao vivo: o texto vem como filhos estilizados (o mesmo markdown, com as marcações apagadas).
-                  {...(LIVE ? { children: <LiveMarkdown markdown={body} /> } : { value: body })}
-                  onChangeText={(v) => {
-                    setBody(v);
+            <View style={s.pane}>
+              <NoteDocument
+                body={body}
+                value={value}
+                sourceMode={sourceMode}
+                session={session}
+                onBegin={startBlock}
+                onWikilink={openWikilink}
+                inputRef={bodyRef}
+                inputProps={{
+                  onChangeText: (next) => {
+                    updateBody(next);
                     dispatchCursor({ type: 'text' });
-                    schedule({ body_md: v });
-                  }}
-                  onSelectionChange={onSelectionChange}
-                  selection={forcedSelection}
-                  onFocus={() => {
-                    if (blurTimer.current) clearTimeout(blurTimer.current);
-                    setBodyFocused(true);
-                  }}
-                  // O toque numa sugestão tira o foco antes do clique: fecha só um instante depois.
-                  onBlur={() => {
-                    blurTimer.current = setTimeout(() => setBodyFocused(false), t.motion.standard);
-                  }}
-                  placeholder="Comece a escrever. Use [[ para ligar a outra nota."
-                  placeholderTextColor={t.colors.textTertiary}
-                  selectionColor={t.colors.accent}
-                  accessibilityLabel="Texto da nota"
-                  multiline
-                  scrollEnabled={false}
-                  textAlignVertical="top"
-                  style={[s.body, noFocusRing]}
-                />
-                </View>
-                {LIVE && <NoteLinks noteId={id} version={linkVersion} />}
-              </Animated.View>
-            ) : (
-              <Animated.View key="read" entering={fadeIn} style={s.pane}>
-                {body.trim() ? (
-                  <MarkdownView markdown={body} onWikilink={(target) => void openWikilink(target)} />
-                ) : (
-                  <Text tone="tertiary">Nota vazia. Toque em Escrever para começar.</Text>
-                )}
-                <NoteLinks noteId={id} version={linkVersion} />
-              </Animated.View>
-            )}
-          </View>
-        </ScrollView>
-
-        {query && (
-          <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(t.motion.tap)} style={s.suggestWrap}>
-            <View style={s.suggest}>
-              <Text variant="label" tone="tertiary" style={s.suggestLabel}>
-                Ligar a
-              </Text>
-              {shown.map((n, i) => (
-                <Pressable
-                  key={n.id}
-                  accessibilityRole="button"
-                  onPress={() => void pickSuggestion(n.title)}
-                  style={({ pressed }) => [s.suggestRow, (i === 0 || pressed) && s.soft]}
-                >
-                  <Icon icon={FileText} size={t.icon.small} color="textSecondary" />
-                  <Text variant="body" numberOfLines={1} style={s.suggestTitle}>
-                    {n.title}
-                  </Text>
-                </Pressable>
-              ))}
-              {canCreate && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void pickSuggestion(trimmedQuery, true)}
-                  style={({ pressed }) => [s.suggestRow, s.suggestCreate, pressed && s.soft]}
-                >
-                  <Icon icon={Plus} size={t.icon.small} color="accentInk" />
-                  <Text variant="body" tone="accent" numberOfLines={1} style={s.suggestTitle}>
-                    {`Nova nota: “${trimmedQuery}”`}
-                  </Text>
-                </Pressable>
-              )}
-              {!shown.length && !canCreate && (
-                <Text variant="small" tone="tertiary" style={s.suggestLabel}>
-                  Digite o título de uma nota.
-                </Text>
-              )}
+                  },
+                  selection: forcedSelection,
+                  onSelectionChange: ({ nativeEvent }) => dispatchCursor({ type: 'native', selection: nativeEvent.selection }),
+                  onFocus: () => { clearBlur(); setBodyFocused(true); },
+                  onBlur: () => {
+                    clearBlur();
+                    // Ao tocar uma sugestão no web, o blur chega antes do clique.
+                    blurTimer.current = setTimeout(() => { setBodyFocused(false); setSession(null); }, t.motion.standard);
+                  },
+                  onKeyPress: ({ nativeEvent }) => { if (nativeEvent.key === 'Escape') finishBlock(); },
+                }}
+              />
+              <NoteLinks noteId={id} version={linkVersion} />
             </View>
-          </Animated.View>
-        )}
-
-        {showFormatBar && (
-          <View style={s.formatBar}>
-            {/* Rola na horizontal: em 360 dp os botões não cabem todos; "fechar teclado" fica sempre à vista. */}
-            <ScrollView horizontal style={s.flex} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={s.formatScroll}>
-              {formatActions(body, selection).map((a) => (
-                <IconButton key={a.label} icon={a.icon} label={a.label} variant="ghost" size={t.touch.minTarget} onPress={() => applyEdit(a.edit())} />
-              ))}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Ligar a outra nota"
-                onPress={() => applyEdit(insertAt(body, selection, '[['))}
-                style={({ pressed }) => [s.linkButton, query && s.linkButtonActive, pressed && s.soft]}
-              >
-                <Text variant="chip" tone={query ? 'accent' : 'primary'}>
-                  {'[[ ]]'}
-                </Text>
-              </Pressable>
-            </ScrollView>
-            <IconButton icon={KeyboardOff} label="Fechar teclado" variant="ghost" size={t.touch.minTarget} onPress={() => Keyboard.dismiss()} />
           </View>
-        )}
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+
+        <Footer style={s.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+          {query && (
+            <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(t.motion.tap)} style={s.suggestWrap}>
+              <View style={s.suggest}>
+                <Text variant="label" tone="tertiary" style={s.suggestLabel}>
+                  Ligar a
+                </Text>
+                {shown.map((n, i) => (
+                  <Pressable
+                    key={n.id}
+                    accessibilityRole="button"
+                    onPress={() => void pickSuggestion(n.title)}
+                    style={({ pressed }) => [s.suggestRow, (i === 0 || pressed) && s.soft]}
+                  >
+                    <Icon icon={FileText} size={t.icon.small} color="textSecondary" />
+                    <Text variant="body" numberOfLines={1} style={s.suggestTitle}>
+                      {n.title}
+                    </Text>
+                  </Pressable>
+                ))}
+                {canCreate && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void pickSuggestion(trimmedQuery, true)}
+                    style={({ pressed }) => [s.suggestRow, s.suggestCreate, pressed && s.soft]}
+                  >
+                    <Icon icon={Plus} size={t.icon.small} color="accentInk" />
+                    <Text variant="body" tone="accent" numberOfLines={1} style={s.suggestTitle}>
+                      {`Nova nota: “${trimmedQuery}”`}
+                    </Text>
+                  </Pressable>
+                )}
+                {!shown.length && !canCreate && (
+                  <Text variant="small" tone="tertiary" style={s.suggestLabel}>
+                    Digite o título de uma nota.
+                  </Text>
+                )}
+              </View>
+            </Animated.View>
+          )}
+
+          {showFormatBar && (
+            <View style={s.formatBar}>
+              {/* Rola na horizontal: em 360 dp os botões não cabem todos; "fechar teclado" fica sempre à vista. */}
+              <ScrollView horizontal style={s.flex} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={s.formatScroll}>
+                {formatActions(value, selection).map((a) => (
+                  <IconButton key={a.label} icon={a.icon} label={a.label} variant="ghost" size={t.touch.minTarget} onPress={() => applyEdit(a.edit())} />
+                ))}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Ligar a outra nota"
+                  onPress={() => applyEdit(insertAt(value, selection, '[['))}
+                  style={({ pressed }) => [s.linkButton, query && s.linkButtonActive, pressed && s.soft]}
+                >
+                  <Text variant="chip" tone={query ? 'accent' : 'primary'}>
+                    {'[[ ]]'}
+                  </Text>
+                </Pressable>
+              </ScrollView>
+              <IconButton icon={KeyboardOff} label="Fechar teclado" variant="ghost" size={t.touch.minTarget} onPress={finishBlock} />
+            </View>
+          )}
+        </Footer>
+      </View>
 
       {/* Folhas */}
       <Sheet visible={sheet === 'mais'} onClose={() => setSheet(null)}>
@@ -563,9 +530,11 @@ export function NoteEditorScreen() {
 }
 
 /** "Salvando…" com ponto cinza → "Salvo" com ponto verde; sem conexão, "Salvo no aparelho" com nuvem riscada. */
-function SaveStatus({ saving, online }: { saving: boolean; online: boolean }) {
+function SaveStatus({ state, online, retry }: { state: 'saved' | 'pending' | 'error'; online: boolean; retry: () => void }) {
   const s = useStyles();
   const t = useTheme();
+  if (state === 'error') return <Text tone="danger" variant="caption" accessibilityRole="button" onPress={retry}>Falha ao salvar. Tentar de novo</Text>;
+  const saving = state === 'pending';
   const label = saving ? 'Salvando…' : online ? 'Salvo' : 'Salvo no aparelho';
   return (
     <View style={s.save} accessibilityLiveRegion="polite" accessibilityLabel={label}>
@@ -610,10 +579,10 @@ const useStyles = makeStyles((t) => {
     // alignItems flex-start: a pílula do tipo fica do tamanho do texto (não estica na coluna).
     barMiddle: { flex: 1, minWidth: 0, justifyContent: 'center', alignItems: 'center' },
     barTitle: { alignSelf: 'stretch' },
-    modeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2.5], marginBottom: t.space[5] },
     pane: { marginTop: t.space[5] },
     scroll: { paddingTop: t.space[2], paddingBottom: t.space[12] },
     title: {
+      ...(Platform.OS === 'web' && { fieldSizing: 'content' }),
       fontFamily: t.type.title.font,
       fontSize: t.type.title.fontSize - t.space[1],
       lineHeight: t.type.title.lineHeight - t.space[0.5],
@@ -626,15 +595,7 @@ const useStyles = makeStyles((t) => {
     saveDot: { width: t.size.badge - t.space[0.5], height: t.size.badge - t.space[0.5], borderRadius: t.radius.full },
     saveDotBusy: { backgroundColor: t.colors.textQuaternary },
     saveDotOk: { backgroundColor: t.colors.success },
-    bodyCard: { backgroundColor: t.colors.card, borderRadius: t.radius.fieldLarge, paddingHorizontal: t.space[4], paddingVertical: t.space[3.5] },
-    body: {
-      minHeight: t.size.captureFieldMinHeight * 2,
-      fontFamily: t.type.body.font,
-      fontSize: t.type.body.fontSize,
-      ...editorLineHeight(t.type.body.lineHeight),
-      color: t.colors.text,
-      padding: t.space[0],
-    },
+    footer: { position: 'absolute', left: t.space[0], right: t.space[0], bottom: t.space[0] },
     suggestWrap: { paddingHorizontal: t.layout.gutter, paddingBottom: t.space[2] },
     suggest: {
       width: '100%',
@@ -677,7 +638,6 @@ const useStyles = makeStyles((t) => {
       backgroundColor: t.colors.bg,
     },
     linkButtonActive: { backgroundColor: t.colors.tonal },
-    hidden: { opacity: t.opacity.hidden },
     tagForm: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
     tagRow: {
       flexDirection: 'row',
