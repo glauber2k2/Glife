@@ -30,6 +30,7 @@ import {
   useFinanceTaggedSource,
   useFinanceTargetSources,
 } from '@/features/finance';
+import { InboxProvider, drainInboxWrites, inboxLocalTables } from '@/features/inbox';
 import { LinksProvider, NoteLinkerProvider, TaggedItemsProvider, TargetsProvider, linksTableLabels, linksTables, useLinksSearchSources } from '@/features/links';
 import {
   NotesProvider,
@@ -72,8 +73,9 @@ const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables }, [notesSearchIndex]);
+const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
 const clearSignedOutSession = async () => {
+  await drainInboxWrites(localSync.db);
   await localSync.clearForSignOut();
   await appLock.forget();
   await deviceBiometrics.disarm();
@@ -176,6 +178,7 @@ function RootStack() {
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage}>
+          <InboxProvider db={localSync.db} userId={userId}>
           <NotificationsProvider store={seenStore} scheduler={noticeScheduler}>
           <SearchComposition enabled={stage === 'ready'}>
           <TaggedComposition>
@@ -257,6 +260,7 @@ function RootStack() {
           </TaggedComposition>
           </SearchComposition>
           </NotificationsProvider>
+          </InboxProvider>
           </BibleProvider>
           </DietProvider>
           </AgendaProvider>

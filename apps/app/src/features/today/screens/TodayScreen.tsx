@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, BookOpen, CalendarCheck, Plus, Salad, Search, Settings, ShoppingBasket, StickyNote, TrendingUp, Wallet } from 'lucide-react-native';
+import { Bell, BookOpen, CalendarCheck, Plus, Salad, Search, Settings, ShoppingBasket, Sparkles, StickyNote, TrendingUp, Wallet } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -7,6 +7,7 @@ import Animated from 'react-native-reanimated';
 import { TodayAgendaBlock } from '@/features/agenda';
 import { TodayDietBlock } from '@/features/diet';
 import { TodayBankReviewBlock, TodayFinanceBlock } from '@/features/finance';
+import { TodayInboxBlock } from '@/features/inbox';
 import { TodayNotesBlock, useTodayNotes } from '@/features/notes';
 import { openSearch } from '@/features/search';
 import { longDate } from '@/shared/lib/dates';
@@ -31,7 +32,7 @@ import { greeting } from './greeting';
 
 /**
  * Início (protótipo do redesign Cobalto): um resumo calmo do dia. A única tela que compõe várias features — cada
- * bloco vem da feature dona. Blocos de módulos que ainda não existem (Galeria, IA) ficam de fora.
+ * bloco vem da feature dona.
  */
 export function TodayScreen() {
   const s = useStyles();
@@ -46,19 +47,18 @@ export function TodayScreen() {
       action={<HeaderActions />}
       tabBar
     >
-      {notes && (
-        <View key={entrance} style={s.blocks}>
-          <Reveal>
-            <AskBar key="ask" />
-            <TodayAgendaBlock key="agenda" />
-            <TodayBankReviewBlock key="finance-review" />
-            <TodayFinanceBlock key="finance" />
-            <TodayDietBlock key="diet" />
-            <TodayNotesBlock key="notes" notes={notes} />
-            <Spaces key="spaces" />
-          </Reveal>
-        </View>
-      )}
+      <View key={entrance} style={s.blocks}>
+        <Reveal>
+          <AskBar key="ask" />
+          <TodayInboxBlock key="inbox" />
+          <TodayAgendaBlock key="agenda" />
+          <TodayBankReviewBlock key="finance-review" />
+          <TodayFinanceBlock key="finance" />
+          <TodayDietBlock key="diet" />
+          {notes && <TodayNotesBlock key="notes" notes={notes} />}
+          <Spaces key="spaces" />
+        </Reveal>
+      </View>
     </Screen>
   );
 }
@@ -80,7 +80,6 @@ function HeaderActions() {
   );
 }
 
-/** "Pergunte, anote ou lembre…": abre a captura (a conversa com a IA chega na Fase 6). */
 function AskBar() {
   const s = useStyles();
   const t = useTheme();
@@ -88,7 +87,7 @@ function AskBar() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Anotar ou lembrar"
+      accessibilityLabel="Abrir caixa de entrada"
       onPress={() => router.push('/caixa-de-entrada')}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
@@ -111,7 +110,7 @@ function Spaces() {
   const s = useStyles();
   return (
     <View style={s.section}>
-      <SectionHeader title="Seus espaços" />
+      <SectionHeader title="Meus espaços" />
       <ModuleTiles>
         <ModuleTile label="Notas" icon={StickyNote} module="notes" onPress={() => router.navigate('/notas')} />
         <ModuleTile label="Agenda" icon={CalendarCheck} module="agenda" onPress={() => router.navigate('/agenda')} />
@@ -120,6 +119,7 @@ function Spaces() {
         <ModuleTile label="Dieta" icon={Salad} module="diet" onPress={() => router.push('/dieta')} />
         <ModuleTile label="Compras" icon={ShoppingBasket} module="shopping" onPress={() => router.push('/financas/compras')} />
         <ModuleTile label="Bíblia" icon={BookOpen} module="bible" onPress={() => router.push('/biblia')} />
+        <ModuleTile label="Glife IA" icon={Sparkles} module="neutral" onPress={() => router.push('/ia')} />
       </ModuleTiles>
     </View>
   );

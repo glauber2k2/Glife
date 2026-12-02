@@ -618,10 +618,6 @@ export const motion = {
   /** a borda de trás do indicador da aba parte depois da da frente */
   tabLineDelay: 50,
   enterOffset: 18,
-  /** troca de aba: a tela nova entra deslizando 8% da largura, do lado da aba escolhida */
-  tabSlideFraction: 0.08,
-  /** troca de aba: desliza e esmaece em 320 ms */
-  tabSwitch: 320,
   collapseDelay: 650,
   toast: 2600,
   /** toast com ação ("Desfazer") fica mais tempo */
@@ -652,7 +648,6 @@ export const screenMotion = {
   readerTravel: 0.08,
   enterScale: 0.985,
   zoomBackdrop: 0.14,
-  tabEnterScale: 0.99,
 } as const;
 
 /** Deslocamentos (px) do tremor do campo de senha errada: 0 → −6 → 5 → −3 → 0. */

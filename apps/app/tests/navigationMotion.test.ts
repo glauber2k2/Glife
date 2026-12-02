@@ -3,15 +3,11 @@ import type { Href } from 'expo-router';
 
 import {
   asBackHref,
-  createTabFocusTracker,
   isTabBarHidden,
-  getTabDirection,
   getTabIndicatorX,
   getTabLineInsets,
   getTabLineMotion,
   isBackParams,
-  tabSceneEnterFrom,
-  tabSceneOffset,
 } from '../src/shared/navigation/navigationMotion';
 
 describe('voltar por troca de tela', () => {
@@ -28,47 +24,11 @@ describe('voltar por troca de tela', () => {
   });
 });
 
-describe('troca de aba', () => {
-  it('a direção segue a ordem das abas', () => {
-    expect(getTabDirection(0, 2)).toBe(1);
-    expect(getTabDirection(3, 1)).toBe(-1);
-  });
-
-  it('a primeira aba exibida não tem direção', () => {
-    expect(getTabDirection(-1, 2)).toBe(0);
-    expect(getTabDirection(2, -1)).toBe(0);
-    expect(getTabDirection(2, 2)).toBe(0);
-  });
-
-  it('o rastreador lembra a última aba e dá a direção da próxima', () => {
-    const tracker = createTabFocusTracker();
-    expect(tracker.advance(0)).toBe(0);
-    expect(tracker.advance(2)).toBe(1);
-    expect(tracker.advance(1)).toBe(-1);
-    expect(tracker.advance(1)).toBe(0);
-  });
-
-  it('primeira aba e retorno de um detalhe não repetem a animação da pilha', () => {
-    expect(tabSceneEnterFrom(false)).toEqual({ opacity: 1, scale: 1 });
-    expect(tabSceneEnterFrom(true)).toEqual({ opacity: 1, scale: 1 });
-  });
-
-  it('a aba escolhida entra do seu lado: à direita vem da direita, à esquerda vem da esquerda', () => {
-    expect(tabSceneEnterFrom(false, 1)).toEqual({ opacity: 0, scale: 0.99 });
-    expect(tabSceneOffset(1, false, 400, 0.08)).toBe(32);
-    expect(tabSceneOffset(-1, false, 400, 0.08)).toBe(-32);
-    expect(tabSceneOffset(0, false, 400, 0.08)).toBe(0);
-    expect(tabSceneOffset(1, true, 400, 0.08)).toBe(0);
-  });
-
+describe('pílula da aba ativa', () => {
   it('a pílula da aba ativa fica centrada na casa (o + ocupa o meio)', () => {
     expect(getTabIndicatorX(0, 4, 500, 52)).toBe(24);
     expect(getTabIndicatorX(2, 4, 500, 52)).toBe(324);
     expect(getTabIndicatorX(0, 4, 0, 52)).toBeNull();
-  });
-
-  it('com "reduzir movimento" só esmaece', () => {
-    expect(tabSceneEnterFrom(true, 1)).toEqual({ opacity: 0, scale: 1 });
   });
 });
 

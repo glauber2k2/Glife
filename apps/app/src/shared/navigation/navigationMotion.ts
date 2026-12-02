@@ -1,42 +1,4 @@
 import type { Href } from 'expo-router';
-import { screenMotion } from '../ui/theme/tokens';
-
-/** Deslocamento (fração da largura) de onde a aba nova entra: do lado da aba escolhida. */
-export function tabSceneOffset(direction: TabDirection, reduceMotion: boolean, width: number, fraction: number) {
-  if (reduceMotion || direction === 0) return 0;
-  return direction * width * fraction;
-}
-
-/** 1 = indo para a direita, −1 = para a esquerda, 0 = primeira aba exibida (sem lado). */
-export type TabDirection = -1 | 0 | 1;
-
-export function getTabDirection(fromIndex: number, toIndex: number): TabDirection {
-  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return 0;
-  return toIndex > fromIndex ? 1 : -1;
-}
-
-/** Lembra a última aba exibida para dizer de que lado vem a próxima (compartilhado pelas telas de um navegador). */
-export function createTabFocusTracker() {
-  let last = -1;
-  return {
-    advance(index: number): TabDirection {
-      const direction = getTabDirection(last, index);
-      last = index;
-      return direction;
-    },
-  };
-}
-export type TabFocusTracker = ReturnType<typeof createTabFocusTracker>;
-
-/**
- * Troca real de aba: esmaece com escala sutil. Primeira exibição/retorno de detalhe ficam em identidade,
- * deixando o Stack animar sozinho; reduzir movimento elimina escala e deslocamento.
- */
-export function tabSceneEnterFrom(reduceMotion: boolean, direction: TabDirection = 0) {
-  if (direction === 0) return { opacity: 1, scale: 1 } as const;
-  if (reduceMotion) return { opacity: 0, scale: 1 } as const;
-  return { opacity: 0, scale: screenMotion.tabEnterScale } as const;
-}
 
 /** A caixa de entrada ocupa um espaço no centro, mas nunca recebe a linha da aba ativa. */
 function getTabSlot(index: number, tabCount: number) {
@@ -57,7 +19,7 @@ export function getTabLineInsets(index: number, tabCount: number, barWidth: numb
  * A linha estica e recolhe: a borda do lado para onde vai parte primeiro (mola de toque)
  * e a outra segue depois (mola de ênfase, com atraso).
  */
-export function getTabLineMotion(direction: TabDirection) {
+export function getTabLineMotion(direction: -1 | 0 | 1) {
   return direction < 0 ? ({ left: 'lead', right: 'trail' } as const) : ({ left: 'trail', right: 'lead' } as const);
 }
 
