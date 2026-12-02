@@ -19,7 +19,11 @@ export function normalizeSelection(text: string, selection: Selection): Selectio
 }
 
 const editResult = (text: string, selection: Selection): Edit => ({ text, selection: normalizeSelection(text, selection) });
-const lineStartAt = (text: string, cursor: number) => cursor === 0 ? 0 : text.lastIndexOf('\n', cursor - 1) + 1;
+const lineStartAt = (text: string, cursor: number) => cursor === 0 ? 0 : Math.max(text.lastIndexOf('\n', cursor - 1), text.lastIndexOf('\r', cursor - 1)) + 1;
+const lineEndAt = (text: string, cursor: number) => {
+  const lf = text.indexOf('\n', cursor), cr = text.indexOf('\r', cursor);
+  return Math.min(lf < 0 ? text.length : lf, cr < 0 ? text.length : cr);
+};
 
 export function insertAt(text: string, sel: Selection, insert: string): Edit {
   sel = normalizeSelection(text, sel);
@@ -61,16 +65,17 @@ export function toggleHeading(text: string, sel: Selection, level: 1 | 2): Edit 
   sel = normalizeSelection(text, sel);
   const prefix = `${'#'.repeat(level)} `;
   const lineStart = lineStartAt(text, sel.start);
-  const nextBreak = text.indexOf('\n', sel.end);
-  const lineEnd = nextBreak === -1 ? text.length : nextBreak;
-  const lines = text.slice(lineStart, lineEnd).split('\n');
-  const levelOf = (l: string) => l.match(/^(#{1,6})\s+/)?.[1]?.length ?? 0;
-  const strip = (l: string) => l.replace(/^#{1,6}\s+/, '');
+  const lineEnd = lineEndAt(text, sel.end);
+  const parts = text.slice(lineStart, lineEnd).split(/(\r\n|\r|\n)/);
+  const lines = parts.filter((_, i) => i % 2 === 0);
+  const levelOf = (l: string) => l.match(/^(#{1,6})[ \t]+/)?.[1]?.length ?? 0;
+  const strip = (l: string) => l.replace(/^#{1,6}[ \t]+/, '');
   const remove = lines.every((l) => levelOf(l) === level);
   const changed = lines.map((l) => (remove ? strip(l) : prefix + strip(l)));
   const firstDelta = changed[0]!.length - lines[0]!.length;
   const totalDelta = changed.join('\n').length - lines.join('\n').length;
-  return editResult(text.slice(0, lineStart) + changed.join('\n') + text.slice(lineEnd), {
+  const middle = parts.map((part, i) => i % 2 ? part : changed[i / 2]).join('');
+  return editResult(text.slice(0, lineStart) + middle + text.slice(lineEnd), {
     start: Math.max(lineStart, sel.start + firstDelta),
     end: Math.max(lineStart, sel.end + totalDelta),
   });
@@ -80,13 +85,14 @@ export function toggleHeading(text: string, sel: Selection, level: 1 | 2): Edit 
 export function prefixLines(text: string, sel: Selection, prefix: string): Edit {
   sel = normalizeSelection(text, sel);
   const lineStart = lineStartAt(text, sel.start);
-  const nextBreak = text.indexOf('\n', sel.end);
-  const lineEnd = nextBreak === -1 ? text.length : nextBreak;
-  const lines = text.slice(lineStart, lineEnd).split('\n');
+  const lineEnd = lineEndAt(text, sel.end);
+  const parts = text.slice(lineStart, lineEnd).split(/(\r\n|\r|\n)/);
+  const lines = parts.filter((_, i) => i % 2 === 0);
   const remove = lines.every((l) => l.startsWith(prefix));
   const changed = lines.map((l) => (remove ? l.slice(prefix.length) : prefix + l));
   const delta = (remove ? -1 : 1) * prefix.length;
-  return editResult(text.slice(0, lineStart) + changed.join('\n') + text.slice(lineEnd), {
+  const middle = parts.map((part, i) => i % 2 ? part : changed[i / 2]).join('');
+  return editResult(text.slice(0, lineStart) + middle + text.slice(lineEnd), {
     start: Math.max(lineStart, sel.start + delta),
     end: Math.max(lineStart, sel.end + delta * lines.length),
   });

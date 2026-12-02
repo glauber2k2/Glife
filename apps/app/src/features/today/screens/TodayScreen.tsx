@@ -1,6 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { Bell, BookOpen, CalendarCheck, Plus, Salad, Search, Settings, ShoppingBasket, Sparkles, StickyNote, TrendingUp, Wallet } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -17,7 +16,6 @@ import {
   Mascot,
   ModuleTile,
   ModuleTiles,
-  Reveal,
   Screen,
   SectionHeader,
   Text,
@@ -26,7 +24,6 @@ import {
   useTheme,
 } from '@/shared/ui';
 
-import { shouldReplayEntrance } from '../entrance';
 import { useNotifications } from '../notifications/NotificationsData';
 import { greeting } from './greeting';
 
@@ -38,7 +35,6 @@ export function TodayScreen() {
   const s = useStyles();
   const notes = useTodayNotes();
   const firstUse = notes !== null && notes.length === 0;
-  const entrance = useEntranceReplay();
 
   return (
     <Screen
@@ -47,17 +43,15 @@ export function TodayScreen() {
       action={<HeaderActions />}
       tabBar
     >
-      <View key={entrance} style={s.blocks}>
-        <Reveal>
-          <AskBar key="ask" />
-          <TodayInboxBlock key="inbox" />
-          <TodayAgendaBlock key="agenda" />
-          <TodayBankReviewBlock key="finance-review" />
-          <TodayFinanceBlock key="finance" />
-          <TodayDietBlock key="diet" />
-          {notes && <TodayNotesBlock key="notes" notes={notes} />}
-          <Spaces key="spaces" />
-        </Reveal>
+      <View style={s.blocks}>
+        <AskBar key="ask" />
+        <TodayInboxBlock key="inbox" />
+        <TodayAgendaBlock key="agenda" />
+        <TodayBankReviewBlock key="finance-review" />
+        <TodayFinanceBlock key="finance" />
+        <TodayDietBlock key="diet" />
+        {notes && <TodayNotesBlock key="notes" notes={notes} />}
+        <Spaces key="spaces" />
       </View>
     </Screen>
   );
@@ -123,21 +117,6 @@ function Spaces() {
       </ModuleTiles>
     </View>
   );
-}
-
-/** Chave que muda ao voltar à aba depois de 30 min fora: os blocos refazem a cascata de entrada. */
-function useEntranceReplay(): number {
-  const [key, setKey] = useState(0);
-  const leftAt = useRef<number | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      if (shouldReplayEntrance(leftAt.current, Date.now())) setKey((k) => k + 1);
-      return () => {
-        leftAt.current = Date.now();
-      };
-    }, []),
-  );
-  return key;
 }
 
 const useStyles = makeStyles((t) => ({

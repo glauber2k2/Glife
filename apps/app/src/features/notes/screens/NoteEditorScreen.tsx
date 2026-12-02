@@ -64,7 +64,7 @@ import {
 import { FolderNameSheet } from '../components/FolderNameSheet';
 import { FolderPicker } from '../components/FolderPicker';
 import { INLINE_MARKS } from '../components/markdown';
-import { applyInputText, blockAtOffset, inputText, replaceBlock, type BlockSession } from '../components/documentBlocks';
+import { applyInputText, blockAtOffset, editInputSource, inputText, replaceBlock, sourceOffset, type BlockSession, type SourceEdit } from '../components/documentBlocks';
 import { NoteDocument } from '../components/NoteDocument';
 import { NoteLinks } from '../components/NoteLinks';
 import {
@@ -199,16 +199,16 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   }, [notes, q, id]);
 
   // ---------- edições ----------
-  const updateBody = (next: string, caretAfter?: number) => {
-    const result = replaceBlock(body, range, applyInputText(raw, next, caretAfter));
+  const writeBody = (result: string) => {
     if (result.length > NOTE_BODY_MAX) return false;
     editVersion.current++;
     schedule({ body_md: result });
     return true;
   };
+  const updateBody = (next: string, caretAfter?: number) => writeBody(replaceBlock(body, range, applyInputText(raw, next, caretAfter)));
 
-  const applyEdit = (edit: Edit) => {
-    if (updateBody(edit.text)) dispatchCursor({ type: 'edit', edit });
+  const applyEdit = (edit: SourceEdit) => {
+    if (writeBody(replaceBlock(body, range, edit.raw))) dispatchCursor({ type: 'edit', edit: edit.input });
   };
 
   const pickSuggestion = async (titleToLink: string, create = false) => {
@@ -220,7 +220,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
       await notes.create({ title: titleToLink });
       if (editVersion.current !== version) return;
     }
-    applyEdit(applyWikilink(value, query.start, selection.start, titleToLink));
+    applyEdit(editInputSource(raw, selection, (text, sel) => applyWikilink(text, sourceOffset(text, query.start), sel.start, titleToLink)));
   };
 
   const openWikilink = useCallback(async (target: string) => {
@@ -447,13 +447,13 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
             <View style={s.formatBar}>
               {/* Rola na horizontal: em 360 dp os botões não cabem todos; "fechar teclado" fica sempre à vista. */}
               <ScrollView horizontal style={s.flex} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={s.formatScroll}>
-                {formatActions(value, selection).map((a) => (
+                {formatActions(raw, selection).map((a) => (
                   <IconButton key={a.label} icon={a.icon} label={a.label} variant="ghost" size={t.touch.minTarget} onPress={() => applyEdit(a.edit())} />
                 ))}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Ligar a outra nota"
-                  onPress={() => applyEdit(insertAt(value, selection, '[['))}
+                  onPress={() => applyEdit(editInputSource(raw, selection, (text, sel) => insertAt(text, sel, '[[')))}
                   style={({ pressed }) => [s.linkButton, query && s.linkButtonActive, pressed && s.soft]}
                 >
                   <Text variant="chip" tone={query ? 'accent' : 'primary'}>
@@ -552,18 +552,19 @@ function SaveStatus({ state, online, retry }: { state: 'saved' | 'pending' | 'er
 }
 
 /** Botões da barra de formatação, na ordem: título, subtítulo, estilos de trecho, lista e citação. */
-function formatActions(body: string, selection: Selection): { label: string; icon: LucideIcon; edit: () => Edit }[] {
-  const wrap = (mark: string) => () => toggleWrap(body, selection, mark);
+function formatActions(body: string, selection: Selection): { label: string; icon: LucideIcon; edit: () => SourceEdit }[] {
+  const edit = (transform: (text: string, sel: Selection) => Edit) => () => editInputSource(body, selection, transform);
+  const wrap = (mark: string) => edit((text, sel) => toggleWrap(text, sel, mark));
   return [
-    { label: 'Título', icon: Heading1, edit: () => toggleHeading(body, selection, 1) },
-    { label: 'Subtítulo', icon: Heading2, edit: () => toggleHeading(body, selection, 2) },
+    { label: 'Título', icon: Heading1, edit: edit((text, sel) => toggleHeading(text, sel, 1)) },
+    { label: 'Subtítulo', icon: Heading2, edit: edit((text, sel) => toggleHeading(text, sel, 2)) },
     { label: 'Negrito', icon: Bold, edit: wrap(INLINE_MARKS.bold) },
     { label: 'Itálico', icon: Italic, edit: wrap(INLINE_MARKS.italic) },
     { label: 'Sublinhado', icon: Underline, edit: wrap(INLINE_MARKS.underline) },
     { label: 'Tachado', icon: Strikethrough, edit: wrap(INLINE_MARKS.strike) },
     { label: 'Marca-texto', icon: Highlighter, edit: wrap(INLINE_MARKS.highlight) },
-    { label: 'Lista', icon: List, edit: () => prefixLines(body, selection, '- ') },
-    { label: 'Citação', icon: TextQuote, edit: () => prefixLines(body, selection, '> ') },
+    { label: 'Lista', icon: List, edit: edit((text, sel) => prefixLines(text, sel, '- ')) },
+    { label: 'Citação', icon: TextQuote, edit: edit((text, sel) => prefixLines(text, sel, '> ')) },
   ];
 }
 

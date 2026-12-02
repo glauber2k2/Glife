@@ -18,6 +18,13 @@ const installed: Translation = { id: 'offline-nvi', abbr: 'NVI', name: 'Teste', 
 const progress = (done: number): DownloadProgress => ({ done, total: DOWNLOAD_CHAPTERS, book: 'GEN', chapter: 1 });
 
 describe('downloads pertencem à sessão, sem depender da tela', () => {
+  it('pausar após confirmação no banco não oculta uma tradução já instalada', async () => {
+    const ack = deferred<Translation>();
+    const service = createDownloadController({ progress: async () => 0, download: async (_id, report) => { report?.(progress(DOWNLOAD_CHAPTERS)); return ack.promise; } });
+    await service.setSession('u1'); const job = service.start('offline-nvi'); await Promise.resolve();
+    const paused = service.pause(); ack.resolve(installed); await paused; await job;
+    expect(service.getSnapshot().completed).toEqual(installed);
+  });
   it('continua sem assinante, reabre com progresso e publica sem trocar tradução', async () => {
     const done = deferred<Translation>(); let report!: (p: DownloadProgress) => void; let signal!: AbortSignal;
     const repo: OfflineDownloads = { progress: async () => 3, download: vi.fn(async (_id, cb, abort) => { report = cb!; signal = abort!; return done.promise; }) };

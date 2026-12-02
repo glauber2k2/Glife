@@ -29,6 +29,7 @@ import { TranslationSheet } from '../components/TranslationSheet';
 import { VerseRow } from '../components/VerseRow';
 import { useBibleText, useHighlightsMaybe } from '../hooks/BibleData';
 import { useChapter } from '../hooks/useChapter';
+import { useReadingPosition } from '../hooks/useReadingPosition';
 import { useChapterLinks } from '../hooks/useChapterLinks';
 import { usePlanViews } from '../hooks/usePlanStatuses';
 
@@ -137,7 +138,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
     prevY.current = y;
   }, []);
 
-  useEffect(() => setLast(book, chapter, target), [book, chapter, target, setLast]);
+  const rememberVerse = useReadingPosition(book, chapter, target, setLast);
   useEffect(() => {
     if (flash === null || state.status !== 'ready') return;
     const id = setTimeout(() => setFlash(null), FLASH_MS);
@@ -154,10 +155,10 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   // setLast fora do atualizador do estado (atualizador roda durante o render e não pode mexer em outro componente)
   const toggle = useCallback(
     (verse: number) => {
-      if (!selected.includes(verse)) setLast(book, chapter, verse);
+      if (!selected.includes(verse)) rememberVerse(verse);
       setSelected((cur) => (cur.includes(verse) ? cur.filter((x) => x !== verse) : [...cur, verse].sort((a, b) => a - b)));
     },
-    [book, chapter, setLast, selected],
+    [rememberVerse, selected],
   );
   const openLinked = useCallback((verse: number) => setSheet({ verse }), []);
   // Referência citada no texto abre o versículo em cima desta leitura (voltar retorna aqui).

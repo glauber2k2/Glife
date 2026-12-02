@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { documentBlocks, replaceBlock, applyInputText, blockAtOffset } from '../src/features/notes/components/documentBlocks';
+import { documentBlocks, replaceBlock, applyInputText, blockAtOffset, editInputSource } from '../src/features/notes/components/documentBlocks';
+import { prefixLines, toggleWrap, toggleHeading } from '../src/features/notes/components/textEdits';
 
 import { parseInline, parseMarkdown } from '../src/features/notes/components/markdown';
 
@@ -15,6 +16,24 @@ const code = '```js\r\n[[inativo]]\r\n\r\nconst x = 1;\r\n```';
 const source = `\r\n# Título 🪴  \r\n\r\n${list}\r\n\r\n${code}\r\n?!<marca> [[A#parte|Alias]]  \n`;
 
 describe('intervalos de origem do documento', () => {
+  it.each(['\r\n', '\r', '\n'])('barra de formatação preserva %j em múltiplas linhas e no cursor', (eol) => {
+    const source = `One${eol}Two`;
+    const selection = { start: 0, end: 7 };
+    const bold = editInputSource(source, selection, (text, sel) => toggleWrap(text, sel, '**'));
+    expect(bold.raw).toBe(`**One${eol}Two**`);
+    expect(bold.input).toEqual({ text: '**One\nTwo**', selection: { start: 2, end: 9 } });
+    expect(editInputSource(bold.raw, bold.input.selection, (text, sel) => toggleWrap(text, sel, '**')).raw).toBe(source);
+    for (const prefix of ['- ', '> ']) {
+      const result = editInputSource(source, selection, (text, sel) => prefixLines(text, sel, prefix));
+      expect(result.raw).toBe(`${prefix}One${eol}${prefix}Two`);
+      expect(editInputSource(result.raw, result.input.selection, (text, sel) => prefixLines(text, sel, prefix)).raw).toBe(source);
+    }
+  });
+  it('título em linha vazia mantém cada separador e bytes fora da seleção', () => {
+    const source = '🪴 antes\r\n# \r\n# Two\nfora  ';
+    const result = editInputSource(source, { start: 9, end: 17 }, (text, sel) => toggleHeading(text, sel, 1));
+    expect(result.raw).toBe('🪴 antes\r\n\r\nTwo\nfora  ');
+  });
   it('mantém quebras e espaços de todos os blocos, inclusive no código cercado', () => {
     const blocks = documentBlocks(source);
     expect(blocks.map((b) => b.source)).toEqual(['# Título 🪴  ', list, code, '?!<marca> [[A#parte|Alias]]  ']);

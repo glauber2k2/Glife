@@ -1,4 +1,5 @@
 import { markdownBlocks as documentBlocks, type MarkdownBlock as DocumentBlock } from '@glife/domain/links';
+import { normalizeSelection, type Edit, type Selection } from './textEdits';
 
 export { documentBlocks, type DocumentBlock };
 
@@ -21,6 +22,27 @@ export function replaceBlock(text: string, range: Pick<DocumentBlock, 'start' | 
 
 export const inputText = (source: string) => source.replace(/\r\n?/g, '\n');
 
+/** Offset LF do campo para o intervalo UTF-16 canônico, sem alterar separadores. */
+export function sourceOffset(source: string, offset: number): number {
+  let index = 0;
+  for (let i = 0; i < offset; i++, index++) {
+    if (source[index] === '\r' && source[index + 1] === '\n') index++;
+  }
+  return index;
+}
+
+export interface SourceEdit { raw: string; input: Edit }
+
+/** A barra edita a origem. Só a apresentação e o cursor voltam para coordenadas LF. */
+export function editInputSource(source: string, selection: Selection, transform: (text: string, selection: Selection) => Edit): SourceEdit {
+  const bounded = normalizeSelection(inputText(source), selection);
+  const edit = transform(source, { start: sourceOffset(source, bounded.start), end: sourceOffset(source, bounded.end) });
+  return { raw: edit.text, input: { text: inputText(edit.text), selection: {
+    start: inputText(edit.text.slice(0, edit.selection.start)).length,
+    end: inputText(edit.text.slice(0, edit.selection.end)).length,
+  } } };
+}
+
 /** O campo usa LF. Mapeia só o trecho alterado para a origem, mesmo com quebras mistas. */
 export function applyInputText(source: string, next: string, caretAfter?: number) {
   if (!source.includes('\r')) return next;
@@ -35,12 +57,5 @@ export function applyInputText(source: string, next: string, caretAfter?: number
   while (suffix < afterCaret && previous[previous.length - suffix - 1] === next[next.length - suffix - 1]) suffix++;
   while (prefix + suffix < length && previous[prefix] === next[prefix]) prefix++;
   while (prefix + suffix < length && previous[previous.length - suffix - 1] === next[next.length - suffix - 1]) suffix++;
-  const rawOffset = (offset: number) => {
-    let index = 0;
-    for (let i = 0; i < offset; i++, index++) {
-      if (source[index] === '\r' && source[index + 1] === '\n') index++;
-    }
-    return index;
-  };
-  return replaceBlock(source, { start: rawOffset(prefix), end: rawOffset(previous.length - suffix) }, next.slice(prefix, next.length - suffix));
+  return replaceBlock(source, { start: sourceOffset(source, prefix), end: sourceOffset(source, previous.length - suffix) }, next.slice(prefix, next.length - suffix));
 }

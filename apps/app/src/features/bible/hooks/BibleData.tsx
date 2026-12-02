@@ -116,6 +116,8 @@ export function BibleProvider({
       }),
     [prefsStore],
   );
+  const setLast = useCallback((book: string, chapter: number, verse: number | null = null) =>
+    update((p) => (p.last?.book === book && p.last.chapter === chapter && p.last.verse === verse ? p : { ...p, last: { book, chapter, verse } })), [update]);
 
   const value = useMemo<BibleText>(
     () => ({
@@ -124,8 +126,7 @@ export function BibleProvider({
       translation: translations.find((t) => t.id === prefs.translationId.replace(/^online-/, 'offline-')) ?? translations[0] ?? FALLBACK,
       setTranslation: (id) => update((p) => (p.translationId === id ? p : { ...p, translationId: id })),
       last: prefs.last,
-      setLast: (book, chapter, verse = null) =>
-        update((p) => (p.last?.book === book && p.last.chapter === chapter && p.last.verse === verse ? p : { ...p, last: { book, chapter, verse } })),
+      setLast,
       reading: { fontSize: prefs.fontSize, lineHeight: prefs.lineHeight, letterSpacing: prefs.letterSpacing, verseNumbers: prefs.verseNumbers },
       setReading: (patch) => update((p) => ((Object.keys(patch) as (keyof ReadingAdjust)[]).every((k) => p[k] === patch[k]) ? p : { ...p, ...patch })),
       resetReading: () => update((p) => ({ ...p, ...READING_DEFAULTS })),
@@ -136,7 +137,7 @@ export function BibleProvider({
       textIndex,
       recentSearches,
     }),
-    [text, translations, prefs, update, imported, downloadController, textIndex, recentSearches],
+    [text, translations, prefs, update, setLast, imported, downloadController, textIndex, recentSearches],
   );
 
   return (

@@ -73,7 +73,8 @@ export function createDownloadController(repository: OfflineDownloads): BibleDow
             if (version !== generation) return;
             publish({ ...snapshot, saved: { ...snapshot.saved, [id]: progress.done }, transfer: { id, ...progress, pausing: current.abort.signal.aborted } });
           }, current.abort.signal);
-          if (version === generation && !current.abort.signal.aborted) publish({ ...snapshot, completed, saved: { ...snapshot.saved, [id]: DOWNLOAD_CHAPTERS } });
+          // O repositório só resolve após confirmar a instalação. Pausa tardia não desfaz o commit.
+          if (version === generation) publish({ ...snapshot, completed, saved: { ...snapshot.saved, [id]: DOWNLOAD_CHAPTERS } });
         } catch (error) {
           if (version === generation && !current.abort.signal.aborted) publish({ ...snapshot, error: { id, message: userReason(error) ?? 'Não deu para concluir o download. Tente continuar.' } });
         } finally {

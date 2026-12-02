@@ -2,7 +2,6 @@ import type { Note } from '@glife/domain/notes';
 import { describe, expect, it } from 'vitest';
 
 import { pickTodayNotes } from '../src/features/notes/components/todayNotes';
-import { shouldReplayEntrance } from '../src/features/today/entrance';
 import { relativeDay } from '../src/shared/lib/dates';
 
 // Datas em horário local, para o teste não depender do fuso da máquina.
@@ -45,18 +44,6 @@ describe('pickTodayNotes', () => {
   it('muitas fixadas ainda deixam espaço para 2 recentes', () => {
     const pinned = ['p1', 'p2', 'p3', 'p4', 'p5'].map((id) => note(id, true));
     expect(pickTodayNotes(pinned, [note('r1'), note('r2')], 5).map((n) => n.id)).toEqual(['p1', 'p2', 'p3', 'r1', 'r2']);
-  });
-});
-
-describe('shouldReplayEntrance', () => {
-  const min = 60_000;
-  it('repete a cascata ao voltar depois de 30 min fora', () => {
-    expect(shouldReplayEntrance(0, 30 * min)).toBe(true);
-    expect(shouldReplayEntrance(0, 29 * min)).toBe(false);
-  });
-
-  it('sem saída registrada não repete', () => {
-    expect(shouldReplayEntrance(null, 99 * min)).toBe(false);
   });
 });
 
