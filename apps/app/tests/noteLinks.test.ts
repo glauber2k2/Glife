@@ -22,6 +22,17 @@ describe('vínculos [[ ]] gravados ao salvar a nota', () => {
     expect(out).toMatchObject([{ target_type: 'note', target_ref: alvo.id, origin: 'markdown' }]);
   });
 
+  it('mantém cercas de tils, crases e código inline fora do grafo', async () => {
+    const repos = setup();
+    const nota = await repos.notes.create({ title: 'Exemplo' });
+    const markdown = ['  ~~~~js', '[[Jo 3:16]]', '~~~', '[[Ap 12]]', '  ~~~~~',
+      '```md', '[[Sl 23]]', '```', '`[[Rm 8]]` e ``[[Êx 1]]``'].join('\r\n');
+    await syncNoteLinks(repos, nota.id, markdown);
+    expect(await repos.links.outgoing({ type: 'note', id: nota.id })).toEqual([]);
+    await syncNoteLinks(repos, nota.id, markdown + '\r\n[[Ap 1]]');
+    expect(await repos.links.outgoing({ type: 'note', id: nota.id })).toMatchObject([{ target_ref: 'REV.1' }]);
+  });
+
   it('remove o vínculo quando o [[ ]] sai do texto, sem tocar nos manuais', async () => {
     const repos = setup();
     const alvo = await repos.notes.create({ title: 'Alvo' });

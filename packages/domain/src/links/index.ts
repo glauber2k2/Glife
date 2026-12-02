@@ -1,6 +1,7 @@
 export { GLIFE_SCHEME, isEntityType, isValidRef, parseUri, toUri, type EntityAddress } from './uri.ts';
 export {
   formatWikilink,
+  nextCodeFence,
   parseTarget,
   parseWikilinks,
   type LinkOrigin,

@@ -1,3 +1,5 @@
+import { nextCodeFence } from '@glife/domain/links';
+
 export interface DocumentBlock {
   start: number;
   end: number;
@@ -28,22 +30,19 @@ export function documentBlocks(text: string): DocumentBlock[] {
     if (!match[0]) break;
     const line = match[0].replace(/[\r\n]+$/, '');
     const offset = match.index;
-    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) {
+    const insideFence = !!fence;
+    fence = nextCodeFence(line, fence);
+    if (insideFence) {
       end = offset + line.length;
-      if (marker?.startsWith(fence) && line.trim() === marker) {
-        finish();
-        fence = '';
-      }
+      if (!fence) finish();
       continue;
     }
-    const kind = marker ? 'code' : lineKind(line);
+    const kind = fence ? 'code' : lineKind(line);
     if (group !== kind || kind === 'heading') finish();
     if (kind === 'space') continue;
     if (!group) start = offset;
     group = kind;
     end = offset + line.length;
-    fence = marker ?? '';
   }
   finish();
   return blocks;
@@ -69,14 +68,18 @@ export function replaceBlock(text: string, range: Pick<DocumentBlock, 'start' | 
 export const inputText = (source: string) => source.replace(/\r\n?/g, '\n');
 
 /** O campo usa LF. Mapeia só o trecho alterado para a origem, mesmo com quebras mistas. */
-export function applyInputText(source: string, next: string) {
+export function applyInputText(source: string, next: string, caretAfter?: number) {
   if (!source.includes('\r')) return next;
   const previous = inputText(source);
   if (previous === next) return source;
   let prefix = 0;
   let suffix = 0;
   const length = Math.min(previous.length, next.length);
-  while (prefix < length && previous[prefix] === next[prefix]) prefix++;
+  // Um mesmo LF visível pode ser LF ou CRLF na origem. A seleção informada junto
+  // com o texto indica onde a edição terminou e, portanto, qual sufixo ficou intacto.
+  const afterCaret = caretAfter === undefined ? 0 : Math.min(length, next.length - caretAfter);
+  while (suffix < afterCaret && previous[previous.length - suffix - 1] === next[next.length - suffix - 1]) suffix++;
+  while (prefix + suffix < length && previous[prefix] === next[prefix]) prefix++;
   while (prefix + suffix < length && previous[previous.length - suffix - 1] === next[next.length - suffix - 1]) suffix++;
   const rawOffset = (offset: number) => {
     let index = 0;

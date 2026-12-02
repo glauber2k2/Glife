@@ -65,3 +65,38 @@ it('dois editores compartilham a escrita em voo depois de reassinar a mesma rota
   expect((await notes.get(note.id))?.body_md).toBe('rascunho');
   leave();
 });
+
+it.each([['', '', true], ['Título', '', false], ['', 'Corpo', false]] as const)(
+  'verifica a nota nova persistida ao sair durante a primeira leitura (%s, %s)',
+  async (title, body_md, empty) => {
+    const user = '11110000-0000-4000-8000-000000000001';
+    const { notes } = createInMemoryNotes(user);
+    const note = await notes.create({ title, body_md });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const delayed = { ...notes, get: async (id: string) => { await gate; return notes.get(id); } };
+    const initial = delayed.get(note.id);
+    const queue = noteSaveQueue(delayed, createInMemoryLinks(user), note.id);
+    const exit = queue.finishEditing(delayed, note.id, true);
+    release();
+    await Promise.all([initial, exit]);
+    expect(await notes.countTrash()).toBe(empty ? 1 : 0);
+  },
+);
+
+it('preserva a nota nova quando a gravação final falha ou o editor já voltou', async () => {
+  const user = '11110000-0000-4000-8000-000000000001';
+  const { notes } = createInMemoryNotes(user);
+  const note = await notes.create({});
+  const queue = new NoteSaveQueue(async () => { throw new Error('disco indisponível'); });
+  queue.add({ body_md: 'rascunho ainda em memória' });
+  await queue.finishEditing(notes, note.id, true);
+  expect(queue.draft.body_md).toBe('rascunho ainda em memória');
+  expect(await notes.countTrash()).toBe(0);
+  const fresh = noteSaveQueue(notes, createInMemoryLinks(user), note.id);
+  const closing = fresh.finishEditing(notes, note.id, true);
+  const detach = fresh.subscribe(() => {});
+  await closing;
+  expect(await notes.countTrash()).toBe(0);
+  detach();
+});

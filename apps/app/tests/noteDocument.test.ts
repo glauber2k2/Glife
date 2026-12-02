@@ -38,6 +38,17 @@ describe('intervalos de origem do documento', () => {
     expect(blockAtOffset('', 0)).toMatchObject({ blocks: [{ start: 0, end: 0, source: '' }], index: 0 });
   });
 
+  it.each([
+    [1, 'A\nB'], [2, 'A\r\nB'],
+  ] as const)('usa a posição %i da mudança para excluir só a quebra escolhida', (position, expected) => {
+    expect(applyInputText('A\r\n\nB', 'A\nB', position)).toBe(expected);
+  });
+
+  it('distingue inserções idênticas antes e depois de uma quebra CRLF', () => {
+    expect(applyInputText('A\r\nB', 'A\n\nB', 2)).toBe('A\n\r\nB');
+    expect(applyInputText('A\r\nB', 'A\n\nB', 3)).toBe('A\r\n\nB');
+  });
+
   it('conserva CRLF e LF fora da digitação quando o textarea normaliza as quebras', () => {
     expect(applyInputText('a\r\nb\nc\r\n', 'a\nb\nc!\n')).toBe('a\r\nb\nc!\r\n');
     expect(applyInputText('a\r\nb', 'a\nb')).toBe('a\r\nb');

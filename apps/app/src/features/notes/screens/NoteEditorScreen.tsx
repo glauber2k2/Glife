@@ -199,8 +199,8 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   }, [notes, q, id]);
 
   // ---------- edições ----------
-  const updateBody = (next: string) => {
-    const result = replaceBlock(body, range, applyInputText(raw, next));
+  const updateBody = (next: string, caretAfter?: number) => {
+    const result = replaceBlock(body, range, applyInputText(raw, next, caretAfter));
     if (result.length > NOTE_BODY_MAX) return false;
     editVersion.current++;
     schedule({ body_md: result });
@@ -377,8 +377,13 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
                 onWikilink={openWikilink}
                 inputRef={bodyRef}
                 inputProps={{
-                  onChangeText: (next) => {
-                    updateBody(next);
+                  onChange: (event) => {
+                    // Os dois eventos nativos (mudança/seleção) podem chegar em ordens diferentes.
+                    // Leia a posição junto da mudança, diretamente do textarea no React Native Web.
+                    const caret = Platform.OS === 'web'
+                      ? (event.currentTarget as unknown as HTMLTextAreaElement).selectionStart
+                      : event.nativeEvent.selection?.start;
+                    updateBody(event.nativeEvent.text, caret);
                     dispatchCursor({ type: 'text' });
                   },
                   selection: forcedSelection,

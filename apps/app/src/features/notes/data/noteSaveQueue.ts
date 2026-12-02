@@ -9,6 +9,7 @@ export class NoteSaveQueue {
   private pending: NotePatch = {};
   private writing: NotePatch = {};
   private job: Promise<boolean> | null = null;
+  private closingEditors = 0;
   private listeners = new Set<() => void>();
   state: SaveState = 'saved';
 
@@ -27,7 +28,7 @@ export class NoteSaveQueue {
   };
 
   private releaseIfUnused() {
-    if (!this.listeners.size && this.state === 'saved') this.release?.();
+    if (!this.closingEditors && !this.listeners.size && this.state === 'saved') this.release?.();
   }
 
   private notify(state: SaveState) {
@@ -45,6 +46,22 @@ export class NoteSaveQueue {
     if (!Object.keys(this.pending).length) return Promise.resolve(true);
     this.job = this.drain();
     return this.job;
+  }
+
+  async finishEditing(notes: Pick<NotesRepository, 'get' | 'remove'>, id: string, discardIfEmpty: boolean) {
+    // Segura a fila no registro durante a releitura. Um editor que reabrir a
+    // mesma nota nesse intervalo se inscreve nela e impede o descarte.
+    this.closingEditors++;
+    try {
+      const saved = await this.flush();
+      if (!saved || !discardIfEmpty || this.listeners.size) return;
+      const note = await notes.get(id);
+      if (this.listeners.size || this.state !== 'saved') return;
+      if (note && !note.title.trim() && !note.body_md.trim()) await notes.remove(id);
+    } finally {
+      this.closingEditors--;
+      this.releaseIfUnused();
+    }
   }
 
   private async drain() {

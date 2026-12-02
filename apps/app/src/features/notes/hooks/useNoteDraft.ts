@@ -57,15 +57,9 @@ export function useNoteDraft(notes: NotesRepository, links: LinksRepository, id:
   };
 
   useEffect(() => () => {
-    const draft = latest.current;
-    const discardEmpty = isNew && draft && !draft.title.trim() && !draft.body_md.trim() && !removed.current;
-    void flush().then(async (saved) => {
-      if (saved && discardEmpty) {
-        const current = await notes.get(id);
-        if (current && !current.title.trim() && !current.body_md.trim()) await notes.remove(id);
-      }
-    }).catch(() => {});
-  }, [notes, id, isNew, flush]);
+    if (timer.current) clearTimeout(timer.current);
+    void queue.finishEditing(notes, id, isNew && !removed.current).catch(() => {});
+  }, [notes, id, isNew, queue]);
 
   const retryRead = () => {
     setReadError(false);

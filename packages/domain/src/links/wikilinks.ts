@@ -28,13 +28,22 @@ export interface Wikilink {
 
 const WIKILINK_RE = /(!?)\[\[([^[\]\n]+?)\]\]/g;
 
-/** Substitui código (cercado e inline) por espaços, mantendo as posições do texto. */
+/** Cerca ativa depois da linha. Uma cerca menor ou de outro tipo continua no código. */
+export function nextCodeFence(line: string, opening: string): string {
+  const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1] ?? '';
+  if (!opening) return marker;
+  return marker.startsWith(opening) && line.trim() === marker ? '' : opening;
+}
+
+/** Substitui código por espaços, mantendo posições e quebras no texto de origem. */
 function maskCode(md: string): string {
-  const blank = (s: string) => s.replace(/[^\n]/g, ' ');
-  return md
-    .replace(/```[\s\S]*?(```|$)/g, blank)
-    .replace(/``[^\n]*?``/g, blank)
-    .replace(/`[^`\n]*`/g, blank);
+  let fence = '';
+  return md.replace(/[^\r\n]+/g, (line) => {
+    const inside = !!fence;
+    fence = nextCodeFence(line, fence);
+    if (inside || fence) return ' '.repeat(line.length);
+    return line.replace(/``.*?``|`[^`]*`/g, (code) => ' '.repeat(code.length));
+  });
 }
 
 export function parseTarget(inner: string): WikilinkTarget | null {

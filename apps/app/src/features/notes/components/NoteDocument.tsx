@@ -16,7 +16,7 @@ interface Props {
   onBegin: (offset: number) => void;
   onWikilink: (target: string) => void;
   inputRef: RefObject<ComponentRef<typeof TextInput> | null>;
-  inputProps: Pick<TextInputProps, 'onChangeText' | 'onFocus' | 'onBlur' | 'onSelectionChange' | 'selection' | 'onKeyPress'>;
+  inputProps: Pick<TextInputProps, 'onChange' | 'onFocus' | 'onBlur' | 'onSelectionChange' | 'selection' | 'onKeyPress'>;
 }
 
 const RenderedBlock = memo(function RenderedBlock({ block, offset, onBegin, onWikilink }: {
