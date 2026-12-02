@@ -21,9 +21,8 @@ Publicar e conectar (nessa ordem; o Claude prepara os comandos com os valores qu
   **Nunca** tornar esse cliente público (sem segredo) nem ligar o cadastro dinâmico: o token do conector vem sem MFA, e
   é o segredo (guardado só pelo claude.ai) mais a página de autorização com MFA que impedem alguém com só a senha de
   conseguir um token para a agenda.
-- [ ] 5. Migração do Plano B (o token OAuth vem sem o MFA; só eventos e lembretes aceitam o cliente confiável): revisar
-  `supabase/migrations/20261207000001_mcp_cliente_confiavel.sql`, dar o ok ao Claude e publicar com
-  `pnpm sb db push --remote`. Depois, no SQL Editor: `insert into private.trusted_oauth_clients (client_id) values ('<client id>');`
+- [ ] 5. Migração do Plano B **já publicada** (02/12/2026; `events`/`reminders` com "exige mfa ou mcp"). Falta, depois do
+  passo 4, no SQL Editor: `insert into private.trusted_oauth_clients (client_id) values ('<client id>');`
 - [ ] 6. Secrets e função: `pnpm sb secrets set MCP_PUBLIC_URL=https://<ref>.supabase.co MCP_OAUTH_CLIENT_ID=<client id> MCP_REQUIRE_AAL2=false`
   e `pnpm sb functions deploy mcp --import-map supabase/functions/deno.json --no-verify-jwt`.
 - [ ] 7. claude.ai → Configurações → Conectores → Adicionar conector personalizado: URL
