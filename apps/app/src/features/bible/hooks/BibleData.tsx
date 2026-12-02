@@ -11,7 +11,7 @@ import { BLIVRE } from '../data/bundled/blivre';
 import { BPM } from '../data/bundled/bpm';
 import { createBundledText } from '../data/bundledText';
 import { createImportedText, type ImportedTextSource } from '../data/importedText';
-import { createOfflineDownloads, type OfflineDownloads } from '../data/offlineDownloads';
+import type { BibleDownloadController } from '../data/downloadController';
 import { createLocalHighlights } from '../data/localHighlights';
 import { createLocalPlans } from '../data/localPlans';
 import { createRecentSearches, type RecentSearches } from '../data/recentSearches';
@@ -45,7 +45,7 @@ interface BibleText {
   refreshTranslations(): void;
   /** traduções importadas pelo usuário, só neste aparelho */
   imported: ImportedTextSource;
-  downloads: OfflineDownloads;
+  downloadController: BibleDownloadController;
   /** siglas das traduções que vêm no app (não podem repetir na importação) */
   bundledAbbrs: readonly string[];
   /** texto da tradução em memória para a busca (carrega na primeira busca) */
@@ -60,17 +60,17 @@ export function BibleProvider({
   db,
   userId,
   storage,
+  downloadController,
   children,
 }: {
   db: LocalDb;
   userId: string | null;
   storage: KeyValueStorage;
+  downloadController: BibleDownloadController;
   children: ReactNode;
 }) {
   const prefsStore = useMemo(() => createReadingPrefsStore(storage), [storage]);
   const imported = useMemo(() => createImportedText(db), [db]);
-  // A rede é usada somente pela ação explícita de download, nunca pelo leitor ou pela busca.
-  const downloads = useMemo(() => createOfflineDownloads(db), [db]);
   const text = useMemo(() => combineSources(bundled, imported), [imported]);
   const textIndex = useMemo(() => createTextIndex(text), [text]);
   const recentSearches = useMemo(() => createRecentSearches(storage), [storage]);
@@ -79,6 +79,21 @@ export function BibleProvider({
   const touched = useRef(new Set<keyof ReadingPrefs>());
   const [translations, setTranslations] = useState<Translation[]>([FALLBACK]);
   const [version, setVersion] = useState(0);
+
+  useEffect(() => { void downloadController.setSession(userId); }, [downloadController, userId]);
+  // Progresso não entra neste contexto amplo: só a publicação atualiza o catálogo do leitor.
+  useEffect(() => {
+    let previous: Translation | null = null;
+    const updateCatalog = () => {
+      const completed = downloadController.getSnapshot().completed;
+      if (!completed || completed === previous) return;
+      previous = completed;
+      textIndex.drop(completed.id);
+      setVersion((v) => v + 1);
+    };
+    updateCatalog();
+    return downloadController.subscribe(updateCatalog);
+  }, [downloadController, textIndex]);
 
   useEffect(() => void prefsStore.load().then((loaded) => setPrefs((cur) => mergeLoadedPrefs(cur, loaded, touched.current))), [prefsStore]);
   useEffect(() => {
@@ -116,12 +131,12 @@ export function BibleProvider({
       resetReading: () => update((p) => ({ ...p, ...READING_DEFAULTS })),
       refreshTranslations: () => setVersion((v) => v + 1),
       imported,
-      downloads,
+      downloadController,
       bundledAbbrs: BUNDLED_ABBRS,
       textIndex,
       recentSearches,
     }),
-    [text, translations, prefs, update, imported, downloads, textIndex, recentSearches],
+    [text, translations, prefs, update, imported, downloadController, textIndex, recentSearches],
   );
 
   return (

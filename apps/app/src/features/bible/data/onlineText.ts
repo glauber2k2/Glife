@@ -2,11 +2,11 @@
 // BKJ: REST público da edição Fiel 1611. NVI: serviço público ABíbliaDigital (terceiro).
 import { BIBLE_BOOKS, getBook, normalizeText, type BibleTextSource, type IndexedVerse, type SearchScope, type Translation } from '@glife/domain/bible';
 
+import { requestJson } from './requestJson';
 import { DOWNLOADABLE_TRANSLATIONS } from './translationCatalog';
 
 const BKJ_API = 'https://bkjfiel.com.br/wp-json/wp/v2/versiculos';
 const NVI_API = 'https://abibliadigital.api.br/api';
-const TIMEOUT_MS = 12000;
 const MAX_VERSE = 176;
 const CACHE_CHAPTERS = 8;
 
@@ -78,22 +78,7 @@ function bkjVerse(value: unknown): IndexedVerse {
 
 export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource {
   const cache = new Map<string, Promise<string[]>>();
-  const request = async (url: string, init?: RequestInit) => {
-    if (init?.signal?.aborted) throw new Error('Consulta cancelada.');
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    init?.signal?.addEventListener('abort', abort, { once: true });
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    try {
-      const response = await fetcher(url, { ...init, signal: controller.signal });
-      if (!response.ok) throw new Error(`A fonte da tradução não respondeu agora (HTTP ${response.status}). Tente novamente.`);
-      const data: unknown = await response.json();
-      return { data, headers: response.headers };
-    } finally {
-      clearTimeout(timer);
-      init?.signal?.removeEventListener('abort', abort);
-    }
-  };
+  const request = (url: string, init?: RequestInit) => requestJson(fetcher, url, init);
 
   const bkjRows = async (params: Record<string, string>, maxPages: number, options: { scope?: SearchScope; signal?: AbortSignal; limit?: number } = {}) => {
     const out: IndexedVerse[] = [];

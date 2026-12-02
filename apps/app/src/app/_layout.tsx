@@ -16,7 +16,7 @@ import { AiToolsProvider, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
 import { AuthProvider, createSupabaseAuthService, useAuth } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
-import { BibleProvider, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
+import { BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
 import {
   FinanceProvider,
@@ -74,7 +74,9 @@ const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
 const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
+const bibleDownloads = createBibleDownloadController(localSync.db);
 const clearSignedOutSession = async () => {
+  await bibleDownloads.cancelAndDrain();
   await drainInboxWrites(localSync.db);
   await localSync.clearForSignOut();
   await appLock.forget();
@@ -177,7 +179,7 @@ function RootStack() {
           <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
-          <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage}>
+          <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage} downloadController={bibleDownloads}>
           <InboxProvider db={localSync.db} userId={userId}>
           <NotificationsProvider store={seenStore} scheduler={noticeScheduler}>
           <SearchComposition enabled={stage === 'ready'}>

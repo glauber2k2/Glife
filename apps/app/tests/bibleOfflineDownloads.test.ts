@@ -14,6 +14,29 @@ const fakeSource = (): BibleTextSource => ({
 });
 
 describe('traduções instaladas para leitura offline', () => {
+  it('quatro workers terminam a mesma fonte artificial em menos ciclos de espera que dois', async () => {
+    const measure = async (concurrency: 2 | 4) => {
+      const db = await createSqliteLocalDb(bibleLocalTables);
+      // Uma rodada só libera os pedidos que já estavam em voo. Sem relógio ou rede real.
+      let waiting: (() => void)[] = [];
+      let finished = false;
+      let rounds = 0;
+      const source: BibleTextSource = { translations: async () => [], chapter: async () => {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+        return ['Texto artificial'];
+      } };
+      const job = createOfflineDownloads(db, source, { concurrency }).download('offline-nvi').finally(() => { finished = true; });
+      while (!finished) {
+        if (waiting.length) { const current = waiting; waiting = []; rounds++; current.forEach((resolve) => resolve()); }
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      await job;
+      expect(await createImportedText(db).chapter('offline-nvi', 'REV', 22)).toEqual(['Texto artificial']);
+      return rounds;
+    };
+    const two = await measure(2); const four = await measure(4);
+    expect(two).toBe(595); expect(four).toBe(298);
+  });
   it('instala todos os capítulos, preserva créditos e lê/pesquisa após recriar serviços sem usar rede', async () => {
     const db = await createSqliteLocalDb(bibleLocalTables);
     const network = fakeSource();
@@ -78,7 +101,7 @@ describe('traduções instaladas para leitura offline', () => {
     expect(network.chapter).not.toHaveBeenCalled();
   });
 
-  it('limita requisições a duas e impede dois downloads simultâneos no mesmo serviço', async () => {
+  it('limita requisições a quatro e impede dois downloads simultâneos no mesmo serviço', async () => {
     const db = await createSqliteLocalDb(bibleLocalTables);
     const controller = new AbortController();
     let release!: () => void;
@@ -95,7 +118,7 @@ describe('traduções instaladas para leitura offline', () => {
     await expect(service.download('offline-nvi')).rejects.toThrow();
     release();
     await failure;
-    expect(peak).toBeLessThanOrEqual(2);
+    expect(peak).toBe(4);
     expect(peak).toBeGreaterThan(0);
     expect(await createImportedText(db).translations()).toEqual([]);
   });

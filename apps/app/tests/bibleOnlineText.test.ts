@@ -89,7 +89,7 @@ describe('BKJ e NVI no leitor nativo', () => {
   });
 
   it('permite tentar de novo após falha HTTP', async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(json(nvi()));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(json(nvi()));
     const source = createOnlineText(fetcher);
     await expect(source.chapter('online-nvi', 'JHN', 3)).rejects.toThrow();
     await expect(source.chapter('online-nvi', 'JHN', 3)).resolves.toHaveLength(4);

@@ -5,14 +5,14 @@ import { getBook, parseTranslationFiles, type ImportedFile, type Translation } f
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { BookOpen, Download, Pause, Play, Trash2 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 
 import { errorText } from '@/shared/lib/errorText';
 import { Alert, BackHeader, Button, Dialog, IconButton, Input, ListGroup, ListItem, Screen, Section, Sheet, Text, makeStyles, useTheme, useToast } from '@/shared/ui';
 
 import { useBibleText } from '../hooks/BibleData';
-import { DOWNLOAD_CHAPTERS, type DownloadProgress } from '../data/offlineDownloads';
+import { DOWNLOAD_CHAPTERS } from '../data/offlineDownloads';
 import { DOWNLOADABLE_TRANSLATIONS } from '../data/translationCatalog';
 
 /** Lê o texto dos arquivos escolhidos (no web pelo `File` do navegador; no aparelho pela cópia em cache). */
@@ -29,51 +29,13 @@ export function TranslationsScreen() {
   const s = useStyles();
   const theme = useTheme();
   const toast = useToast();
-  const { translations, translation, setTranslation, imported, downloads, textIndex, bundledAbbrs, refreshTranslations } = useBibleText();
+  const { translations, translation, setTranslation, imported, downloadController, textIndex, bundledAbbrs, refreshTranslations } = useBibleText();
+  const { ready, saved, transfer, error } = useSyncExternalStore(downloadController.subscribe, downloadController.getSnapshot, downloadController.getSnapshot);
   const [files, setFiles] = useState<ImportedFile[] | null>(null);
   const [abbr, setAbbr] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Translation | null>(null);
-  const [saved, setSaved] = useState<Record<string, number>>({});
-  const [transfer, setTransfer] = useState<(DownloadProgress & { id: string; pausing: boolean }) | null>(null);
-  const controller = useRef<AbortController | null>(null);
-  const mounted = useRef(true);
-
-  useEffect(() => {
-    mounted.current = true;
-    let active = true;
-    void Promise.all(DOWNLOADABLE_TRANSLATIONS.map(async (t) => [t.id, await downloads.progress(t.id)] as const)).then(
-      (entries) => active && setSaved((current) => ({ ...Object.fromEntries(entries), ...current })),
-      () => undefined,
-    );
-    return () => { active = false; mounted.current = false; controller.current?.abort(); };
-  }, [downloads]);
-
-  const download = async (id: string) => {
-    if (controller.current) return;
-    const run = new AbortController();
-    controller.current = run;
-    setTransfer({ id, done: saved[id] ?? 0, total: DOWNLOAD_CHAPTERS, book: '', chapter: 0, pausing: false });
-    try {
-      const t = await downloads.download(id, (progress) => {
-        if (!mounted.current) return;
-        setSaved((current) => ({ ...current, [id]: progress.done }));
-        setTransfer({ id, ...progress, pausing: run.signal.aborted });
-      }, run.signal);
-      textIndex.drop(t.id);
-      refreshTranslations();
-      if (mounted.current) {
-        setTranslation(t.id);
-        toast({ message: `${t.abbr} pronta para ler e pesquisar sem internet.` });
-      }
-    } catch (e) {
-      if (mounted.current && !run.signal.aborted) toast({ message: `Download pausado: ${errorText(e)} O progresso foi salvo.` });
-    } finally {
-      if (controller.current === run) controller.current = null;
-      if (mounted.current) setTransfer(null);
-    }
-  };
 
   const pick = async () => {
     try {
@@ -108,14 +70,17 @@ export function TranslationsScreen() {
     if (!removing) return;
     const t = removing;
     setRemoving(null);
+    setBusy(true);
     try {
       await imported.removeTranslation(t.id);
-      setSaved((current) => ({ ...current, [t.id]: 0 }));
+      await downloadController.refreshSaved();
       textIndex.drop(t.id);
       refreshTranslations();
       toast({ message: `${t.name} removida deste aparelho` });
     } catch (e) {
       toast({ message: `Não deu para remover: ${errorText(e)}` });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -143,7 +108,8 @@ export function TranslationsScreen() {
 
       {available.length > 0 && (
         <Section title="Baixar para usar offline">
-          <Text variant="small" tone="tertiary">A internet é usada uma única vez para baixar. Depois, leitura e busca funcionam no aparelho, mesmo sem conexão. Se pausar, você pode continuar de onde parou.</Text>
+          <Text variant="small" tone="tertiary">Continue usando o app durante o download. Se o app fechar ou você pausar, continue de onde parou. Depois, leitura e busca funcionam sem internet.</Text>
+          {error && <Alert tone="info">{error.message} O progresso foi salvo. Toque em continuar para tentar novamente.</Alert>}
           <ListGroup>
             {available.map((t) => (
               <ListItem
@@ -155,8 +121,8 @@ export function TranslationsScreen() {
                   ? `${transfer.done}/${transfer.total} capítulos · ${transfer.pausing ? 'Pausando…' : getBook(transfer.book)?.name ?? 'Preparando…'}`
                   : saved[t.id] ? `${saved[t.id]}/${DOWNLOAD_CHAPTERS} capítulos salvos` : '66 livros · leitura e busca offline'}
                 trailing={transfer?.id === t.id
-                  ? <IconButton icon={Pause} label={transfer.pausing ? `Pausando ${t.abbr}` : `Pausar ${t.abbr}`} size={theme.touch.minTarget} variant="soft" disabled={transfer.pausing} onPress={() => { controller.current?.abort(); setTransfer((current) => current ? { ...current, pausing: true } : null); }} />
-                  : <IconButton icon={saved[t.id] ? Play : Download} label={`${saved[t.id] ? 'Continuar' : 'Baixar'} ${t.abbr}`} size={theme.touch.minTarget} variant="tonal" disabled={!!transfer || busy} onPress={() => void download(t.id)} />}
+                  ? <IconButton icon={Pause} label={transfer.pausing ? `Pausando ${t.abbr}` : `Pausar ${t.abbr}`} size={theme.touch.minTarget} variant="soft" disabled={transfer.pausing} onPress={() => void downloadController.pause()} />
+                  : <IconButton icon={saved[t.id] ? Play : Download} label={`${saved[t.id] ? 'Continuar' : 'Baixar'} ${t.abbr}`} size={theme.touch.minTarget} variant="tonal" disabled={!ready || !!transfer || busy} onPress={() => void downloadController.start(t.id)} />}
               />
             ))}
           </ListGroup>
@@ -174,7 +140,7 @@ export function TranslationsScreen() {
                 title={`${t.name} · ${t.abbr}`}
                 subtitle={t.id === translation.id ? 'Em uso' : 'Tocar para usar'}
                 onPress={() => setTranslation(t.id)}
-                trailing={<IconButton icon={Trash2} label={`Remover ${t.name}`} variant="ghost" disabled={!!transfer || busy} onPress={() => setRemoving(t)} />}
+                trailing={<IconButton icon={Trash2} label={`Remover ${t.name}`} variant="ghost" disabled={!ready || !!transfer || busy} onPress={() => setRemoving(t)} />}
               />
             ))}
           </ListGroup>
@@ -183,7 +149,7 @@ export function TranslationsScreen() {
           Fica só neste aparelho, nunca vai para o servidor. Use apenas traduções que você tem direito de usar. Formatos: USFM (um
           livro por arquivo; dá para escolher vários) ou o JSON do importador do Glife.
         </Alert>
-        <Button label="Importar tradução" icon={Download} variant="secondary" disabled={!!transfer || busy} onPress={() => void pick()} />
+        <Button label="Importar tradução" icon={Download} variant="secondary" disabled={!ready || !!transfer || busy} onPress={() => void pick()} />
       </Section>
 
       <Sheet visible={files !== null} onClose={() => !busy && setFiles(null)} title="Importar tradução" subtitle={files ? `${files.length} ${files.length === 1 ? 'arquivo' : 'arquivos'}` : undefined}>
