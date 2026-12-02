@@ -75,6 +75,8 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     return {
       // Activity "hide" desconecta efeitos e dispara o cleanup de editores ainda abertos; keep preserva rascunhos.
       inactiveBehavior: 'keep',
+      // NavigationScene isola as rotas cobertas. O fundo da transição não intercepta toques da tela visível.
+      backdropBehavior: 'passthrough',
       experimental_animateOnInitialMount: route.key !== lifecycle.initialRouteKey,
       gestureEnabled: gestures,
       gestureDirection: { gesture: 'horizontal', area: 'edge' },

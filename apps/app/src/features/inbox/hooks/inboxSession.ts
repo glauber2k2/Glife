@@ -57,11 +57,15 @@ export function createInboxSession(repository: InboxRepository) {
     load: () => enqueue(async () => {
       // Ao voltar com o compositor vazio, pode haver outra versão guardada por uma aba paralela.
       if (draft && (draft.text !== '' || draft !== persisted)) return true;
+      const beforeRead = draft;
       try {
-        persisted = draft = await repository.getDraft();
+        const stored = await repository.getDraft();
+        if (draft !== beforeRead) return true;
+        persisted = draft = stored;
         update({ text: draft?.text ?? '', error: null });
         return true;
       } catch {
+        if (draft !== beforeRead) return true;
         update({ error: 'load' });
         return false;
       }

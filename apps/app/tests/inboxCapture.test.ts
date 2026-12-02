@@ -47,6 +47,43 @@ describe('captura local', () => {
     }
   });
 
+  it.each(['leitura bem-sucedida', 'falha de leitura'])('preserva texto digitado durante a reabertura com %s', async (result) => {
+    const { repo, session: another } = await setup();
+    let pause = false;
+    let started!: () => void;
+    let release!: () => void;
+    const reading = new Promise<void>((resolve) => { started = resolve; });
+    const finish = new Promise<void>((resolve) => { release = resolve; });
+    const session = createInboxSession({
+      ...repo,
+      async getDraft() {
+        const existing = await repo.getDraft();
+        if (pause) {
+          started();
+          await finish;
+          if (result === 'falha de leitura') throw new Error('SQLite indisponível durante a leitura');
+        }
+        return existing;
+      },
+    });
+    await session.load();
+    expect(session.getSnapshot().text).toBe('');
+
+    another.edit('Rascunho de outra aba');
+    await another.flush();
+
+    pause = true;
+    const reopening = session.load();
+    await reading;
+    session.edit(raw);
+    const leaving = session.flush();
+    release();
+
+    await Promise.all([reopening, leaving]);
+    expect(session.getSnapshot()).toMatchObject({ text: raw, error: null });
+    expect((await repo.getDraft())?.text).toBe(raw);
+  });
+
   it('guarda somente uma entrada por rascunho mesmo com dois toques imediatos', async () => {
     const { db, repo, session } = await setup();
     session.edit(raw);

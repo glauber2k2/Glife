@@ -33,6 +33,15 @@ describe('opções entregues ao motor de transições', () => {
     expect(detail.gestureDirection).toEqual({ gesture: 'horizontal', area: 'edge' });
   });
 
+  it.each([false, true])('permite interação com a rota ativa de tela cheia com reduzir movimento = %s', (reduceMotion) => {
+    const resolve = createScreenTransitions(theme, reduceMotion);
+    for (const name of ['financas/conta/[id]', 'agenda/evento/novo', 'biblia/[livro]/[cap]', 'nota/[id]']) {
+      const options = resolve({ route: { name } });
+      expect(options.backdropBehavior).toBe('passthrough');
+      expect(options.inactiveBehavior).toBe('keep');
+    }
+  });
+
   it('editor e lista de compras mantêm rascunhos: gesto só em telas de consulta conhecidas', () => {
     const resolve = createScreenTransitions(theme, false);
     for (const name of ['nota/[id]', 'financas/compra/[id]', 'modulo-futuro/detalhe']) {
