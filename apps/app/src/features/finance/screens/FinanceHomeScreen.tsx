@@ -12,7 +12,7 @@ import {
   type CardOverview,
   type PlannedItem,
 } from '@glife/domain/finance';
-import { router } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import {
   ChartColumn,
   ChartNoAxesColumn,
@@ -23,6 +23,7 @@ import {
   Ellipsis,
   HandCoins,
   Landmark,
+  Menu,
   PencilLine,
   PiggyBank,
   Plus,
@@ -33,7 +34,7 @@ import {
   ShoppingCart,
   TrendingUp,
 } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { Easing, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -44,6 +45,7 @@ import { BankReviewBlock } from '../components/BankReviewBlock';
 import { ACCOUNT_KIND_LABEL, accountIcon, categoryIcon, TRANSFER_ICON } from '../components/categories';
 import { dm, lateText, longDay, monthName, monthShort, todayIso } from '../components/format';
 import { MoneyEyeButton } from '../components/MoneyEyeButton';
+import { PlanningMenu } from '../components/PlanningMenu';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { NewEntrySheet } from '../components/NewEntrySheet';
 import { useTransactionSheet } from '../components/deleteSheets';
@@ -83,6 +85,8 @@ export function FinanceHomeScreen() {
   const overview = useMemo(() => (data ? monthOverview(data, occurrences, today, month) : null), [data, occurrences, today, month]);
 
   const [entryOpen, setEntryOpen] = useState(false);
+  const [planningOpen, setPlanningOpen] = useState(false);
+  useFocusEffect(useCallback(() => () => setPlanningOpen(false), []));
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [fixing, setFixing] = useState<PlannedItem | null>(null);
   const [fixingOther, setFixingOther] = useState(false);
@@ -163,6 +167,10 @@ export function FinanceHomeScreen() {
     setMenuFor(null);
     setOffset(next);
   };
+  const goPlan = (href: Href) => {
+    setPlanningOpen(false);
+    router.push(href);
+  };
 
   const layout = reduceMotion
     ? undefined
@@ -184,21 +192,17 @@ export function FinanceHomeScreen() {
       title="Finanças"
       tabBar
       action={
-        hasAccounts ? (
-          <View style={s.topActions}>
-            <MonthStepper
-              compact
-              label={name}
-              onPrev={() => goMonth(-1)}
-              onNext={() => goMonth(1)}
-              canPrev={offset > 0}
-              canNext={offset < MAX_AHEAD}
-            />
-            <MoneyEyeButton />
-          </View>
-        ) : undefined
+        <View style={s.topActions}>
+          {hasAccounts && <MoneyEyeButton />}
+          <IconButton icon={Menu} label="Planejamento" onPress={() => { setMenuFor(null); setPlanningOpen(true); }} />
+        </View>
       }
     >
+      {hasAccounts && (
+        <View style={s.monthControls}>
+          <MonthStepper compact label={name} onPrev={() => goMonth(-1)} onNext={() => goMonth(1)} canPrev={offset > 0} canNext={offset < MAX_AHEAD} />
+        </View>
+      )}
       {!hasAccounts ? (
         <>
           <EmptyState
@@ -509,51 +513,50 @@ export function FinanceHomeScreen() {
               })}
             </Block>
 
-            {/* Planejamento */}
-            <Block gap={t.space[0]}>
-              <BlockHeader title="Planejamento" />
-              <PlanRow
-                icon={Repeat}
-                label="Recorrentes"
-                meta={`${activeRules} ${activeRules === 1 ? 'regra' : 'regras'}`}
-                onPress={() => router.push('/financas/recorrentes')}
-              />
-              <PlanRow
-                icon={ShoppingCart}
-                label="Compras"
-                meta={shoppingMeta}
-                onPress={() => router.push('/financas/compras')}
-              />
-              <PlanRow icon={TrendingUp} label="Investimentos" meta={investMeta} onPress={() => router.push('/financas/investimentos')} />
-              <PlanRow
-                icon={ChartNoAxesColumn}
-                label="Orçamentos"
-                meta={`${budgetCount} ${budgetCount === 1 ? 'categoria' : 'categorias'}`}
-                onPress={() =>
-                  router.push({
-                    pathname: '/financas/orcamentos',
-                    params: { mes: month },
-                  })
-                }
-              />
-              <PlanRow
-                icon={ChartColumn}
-                label="Gráficos"
-                meta="Entradas, gastos e saldo"
-                onPress={() => router.push({ pathname: '/financas/graficos', params: { modo: '6m', de: 'Finanças' } })}
-              />
-              <PlanRow
-                icon={Landmark}
-                label="Contas e cartões"
-                meta="Saldos, ordem, ajuste e arquivadas"
-                onPress={() => router.push('/financas/contas')}
-              />
-              <PlanRow icon={Shapes} label="Categorias" meta="Cores, ícones e ordem" onPress={() => router.push('/financas/categorias')} />
-            </Block>
           </Reveal>
         </MonthSlide>
 </MoneyFade>
       )}
+
+      <PlanningMenu visible={planningOpen} onClose={() => setPlanningOpen(false)}>
+        <PlanRow
+          icon={Repeat}
+          label="Recorrentes"
+          meta={`${activeRules} ${activeRules === 1 ? 'regra' : 'regras'}`}
+          onPress={() => goPlan('/financas/recorrentes')}
+        />
+        <PlanRow
+          icon={ShoppingCart}
+          label="Compras"
+          meta={shoppingMeta}
+          onPress={() => goPlan('/financas/compras')}
+        />
+        <PlanRow icon={TrendingUp} label="Investimentos" meta={investMeta} onPress={() => goPlan('/financas/investimentos')} />
+        <PlanRow
+          icon={ChartNoAxesColumn}
+          label="Orçamentos"
+          meta={`${budgetCount} ${budgetCount === 1 ? 'categoria' : 'categorias'}`}
+          onPress={() =>
+            goPlan({
+              pathname: '/financas/orcamentos',
+              params: { mes: month },
+            })
+          }
+        />
+        <PlanRow
+          icon={ChartColumn}
+          label="Gráficos"
+          meta="Entradas, gastos e saldo"
+          onPress={() => goPlan({ pathname: '/financas/graficos', params: { modo: '6m', de: 'Finanças' } })}
+        />
+        <PlanRow
+          icon={Landmark}
+          label="Contas e cartões"
+          meta="Saldos, ordem, ajuste e arquivadas"
+          onPress={() => goPlan('/financas/contas')}
+        />
+        <PlanRow icon={Shapes} label="Categorias" meta="Cores, ícones e ordem" onPress={() => goPlan('/financas/categorias')} />
+      </PlanningMenu>
 
       <NewEntrySheet visible={entryOpen} onClose={() => setEntryOpen(false)} today={today} aboveTabBar />
       <ConfirmSheet
@@ -702,6 +705,7 @@ const useStyles = makeStyles((t) => ({
   medium: { fontFamily: t.type.chip.font },
   semibold: { fontFamily: t.type.label.font },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 1, minWidth: 0 },
+  monthControls: { alignSelf: 'flex-start' },
   hero: { gap: t.space[1.5] },
   heroAction: { marginTop: t.space[3], flexDirection: 'row' },
   divider: { borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },

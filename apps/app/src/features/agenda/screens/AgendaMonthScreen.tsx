@@ -3,7 +3,7 @@
 import { agendaBetween, dayDots, monthGrid, shiftMonth, type AgendaItem, type DayDotModule, type DayOccurrence, type YearMonth } from '@glife/domain/agenda';
 import { localNow, type IsoDate } from '@glife/domain/time';
 import { router } from 'expo-router';
-import { AlarmClock, CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
+import { AlarmClock, CalendarDays, ChevronLeft, ChevronRight, Crosshair, Plus } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -127,7 +127,7 @@ export function AgendaMonthScreen() {
         <BackHeader
           title={`${monthName(month)} de ${month.slice(0, 4)}`}
           fallback="/agenda"
-          right={<Button label="Hoje" variant="neutral" size="sm" selfAlign="center" onPress={goToday} />}
+          right={<IconButton icon={Crosshair} label="Hoje" onPress={goToday} />}
         />
       }
       footer={<Button label="Novo no dia" icon={Plus} onPress={newOnDay} />}
@@ -159,7 +159,12 @@ export function AgendaMonthScreen() {
                   selected={c.date === selected}
                   today={c.date === today}
                   dots={dayDots(c.date, occurrences)}
-                  onPress={() => setSelected(c.date)}
+                  onPress={() => {
+                    const nextMonth = c.date.slice(0, 7);
+                    direction.current = nextMonth < month ? -1 : 1;
+                    setMonth(nextMonth);
+                    setSelected(c.date);
+                  }}
                 />
               ))}
             </View>
@@ -213,12 +218,11 @@ interface DayCellProps {
 function DayCell({ date, inMonth, selected, today, dots, onPress }: DayCellProps) {
   const s = useStyles();
   const t = useTheme();
-  const press = usePress(!inMonth);
+  const press = usePress();
   return (
     <Pressable
-      disabled={!inMonth}
       accessibilityRole="button"
-      accessibilityState={{ selected, disabled: !inMonth }}
+      accessibilityState={{ selected }}
       accessibilityLabel={`${longDay(date)}${dots.length ? `, ${dots.length} ${dots.length === 1 ? 'tipo de compromisso' : 'tipos de compromisso'}` : ''}`}
       onPress={onPress}
       onPressIn={press.onPressIn}

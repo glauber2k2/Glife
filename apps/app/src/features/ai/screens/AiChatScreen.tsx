@@ -10,7 +10,6 @@ import {
   Mic,
   SquarePen,
   Square,
-  Sparkles,
   X,
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -22,8 +21,6 @@ import { goBackOr } from "@/shared/navigation/backNavigation";
 import {
   Alert,
   Card,
-  Chip,
-  EmptyState,
   IconButton,
   Input,
   Mascot,
@@ -45,11 +42,6 @@ import { GlifeAvatar, TypingDots } from "../components/GlifeBubble";
 import { useAiChat } from "../AiChatProvider";
 import { voice, type VoiceSession } from "../data/speech";
 
-const SUGGESTIONS = [
-  "O que tenho na agenda hoje?",
-  "Me lembra de comprar café amanhã às 9h",
-  "Resumir minhas notas recentes",
-];
 const MESSAGE_MAX = 2000;
 
 type Part = UIMessage["parts"][number];
@@ -161,7 +153,8 @@ export function AiChatScreen() {
             onPress={chat.newConversation}
           />
         </View>
-        <ScrollView ref={messagesScroll} style={s.viewport} contentContainerStyle={s.messages}
+        <ScrollView ref={messagesScroll} style={s.viewport} contentContainerStyle={[s.messages, chat.messages.length === 0 && s.initialMessages]}
+          scrollEnabled={chat.messages.length > 0}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}
           onScroll={(e) => { const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent; nearBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height <= t.layout.blockGap * 2; }}
           scrollEventThrottle={t.motion.tap}
@@ -170,15 +163,11 @@ export function AiChatScreen() {
 
       {chat.messages.length === 0 && (
         <View style={s.empty}>
-          <EmptyState
-            title="Como posso ajudar?"
-            message="Crio notas, lembretes e eventos, encontro o que você guardou e organizo sua agenda."
-          />
-          <View style={s.chips}>
-            {SUGGESTIONS.map((q) => (
-              <Chip key={q} label={q} icon={Sparkles} onPress={() => send(q)} />
-            ))}
-          </View>
+          <Mascot size={t.size.mascot} eyes={t.colors.bg} />
+          <Text variant="heading" align="center">Como posso ajudar?</Text>
+          <Text tone="secondary" align="center" style={s.description}>
+            Crio notas, lembretes e eventos, encontro o que você guardou e organizo sua agenda.
+          </Text>
         </View>
       )}
 
@@ -322,8 +311,9 @@ const useStyles = makeStyles((t) => ({
     alignSelf: "center",
   },
   grow: { flex: 1, minWidth: 0 },
-  empty: { gap: t.space[4] },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: t.space[2] },
+  initialMessages: { flex: 1, minHeight: 0, paddingVertical: 0 },
+  empty: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', gap: t.space[4] },
+  description: { maxWidth: t.layout.emptyTextMax },
   bubble: { maxWidth: t.layout.chatBubbleMaxWidth, alignSelf: "flex-start" },
   mine: {
     alignSelf: "flex-end",
