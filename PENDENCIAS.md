@@ -7,6 +7,30 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 - [ ] Protótipo da tela de autorização do Claude (`/oauth/consent`): a versão básica está no ar (cartão com o nome do app,
   o que ele poderá fazer, Permitir/Negar); enviar protótipo se quiser outro visual.
 
+Publicar e conectar (nessa ordem; o Claude prepara os comandos com os valores quando você pedir):
+- [ ] 1. Hospedar o Glife web: `pnpm build:web` e publicar `apps/app/dist` na Cloudflare Pages (abre qualquer rota sem
+  configuração) ou na Vercel (precisa de `vercel.json` reescrevendo tudo para `/index.html`). Variáveis `EXPO_PUBLIC_*`
+  iguais às do `.env.local` do app. Anotar o endereço em `INFRA.local.md`.
+- [ ] 2. Supabase (projeto GLIFE) → Authentication → URL Configuration: Site URL = endereço do web; conferir a lista de
+  redirects. Depois entrar no app Android para confirmar que o login continua igual.
+- [ ] 3. Authentication → JWT Keys (Signing Keys): conferir que a chave em uso é assimétrica (ES256/RS256). Se for a
+  antiga (HS256), criar a assimétrica e girar antes de seguir.
+- [ ] 4. Authentication → OAuth Server: ligar; Authorization Path `/oauth/consent`; **cadastro dinâmico desligado**.
+  Authentication → OAuth Apps → novo app "Claude", confidencial, redirect `https://claude.ai/api/mcp/auth_callback`.
+  Guardar client id e segredo em `INFRA.local.md` (nunca no repositório).
+- [ ] 5. Migração do Plano B (o token OAuth vem sem o MFA; só eventos e lembretes aceitam o cliente confiável): revisar
+  `supabase/migrations/20261207000001_mcp_cliente_confiavel.sql`, dar o ok ao Claude e publicar com
+  `pnpm sb db push --remote`. Depois, no SQL Editor: `insert into private.trusted_oauth_clients (client_id) values ('<client id>');`
+- [ ] 6. Secrets e função: `pnpm sb secrets set MCP_PUBLIC_URL=https://<ref>.supabase.co MCP_OAUTH_CLIENT_ID=<client id> MCP_REQUIRE_AAL2=false`
+  e `pnpm sb functions deploy mcp --import-map supabase/functions/deno.json --no-verify-jwt`.
+- [ ] 7. claude.ai → Configurações → Conectores → Adicionar conector personalizado: URL
+  `https://<ref>.supabase.co/functions/v1/mcp`; em opções avançadas, client id e segredo do passo 4. Conectar: abre a
+  página do Glife; entrar (senha + código) e Permitir.
+- [ ] 8. Testar no app Claude do celular: "o que tenho hoje?", criar um evento, mudar o horário, concluir e reabrir um
+  lembrete, mandar um item para a lixeira; conferir tudo no app Glife (e restaurar da Lixeira).
+- [ ] 9. Se o claude.ai não conseguir conectar ou o Claude disser que não acessa (401), avisar o Claude: no Supabase
+  local a descoberta OAuth só responde em `/auth/v1/.well-known/...` (no hospedado a documentação diz que também na raiz).
+
 ## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
 
 Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` publicadas, sync-config publicado, os 4 segredos
