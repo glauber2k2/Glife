@@ -61,6 +61,9 @@ Todas as tabelas têm política restritiva que exige `aal = 'aal2'`. A documenta
   *Decisão do Claude:* rodar primeiro no Supabase local (`supabase start` com Docker, OAuth ligado no `config.toml`, um
   cliente de teste e uma página de consentimento provisória no `pnpm web`), sem esperar a hospedagem. O resultado vale
   como indício; ele é reconfirmado no hospedado no teste ponta a ponta antes de considerar pronto.
+- **Etapa 0, resultado local (2026-12-02):** sessão do usuário `aal2` → token OAuth emitido com `aal = aal1`,
+  `amr = [oauth_provider/authorization_code]`, `client_id` do cliente, `iss = <url>/auth/v1`, validade 3600 s, ES256.
+  **Vale o Plano B** (política "MFA ou cliente MCP confiável" e `MCP_REQUIRE_AAL2=false`). Reconfirmar no hospedado.
 - **`requireAal2` de `_shared/auth.ts` não muda** em nenhum cenário: as outras funções continuam exigindo aal2. O MCP tem
   validador próprio.
 - **Plano B, se vier `aal1`:** nova migração que troca a política restritiva "exige mfa" **só de `events` e `reminders`**
