@@ -39,3 +39,4 @@ export {
 } from './repository.ts';
 export { dayDots, monthGrid, shiftMonth, type DayDotModule, type DayOccurrence, type MonthCell, type YearMonth } from './month.ts';
 export { AGENDA_AI_TOOLS } from './ai-tools.ts';
+export { AGENDA_MCP_TOOLS, type McpToolDefinition } from './mcp-tools.ts';

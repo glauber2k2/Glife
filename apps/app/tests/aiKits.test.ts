@@ -121,6 +121,18 @@ describe('kits de ferramentas da IA', () => {
     expect((await agenda.getReminder(c.touches[0]!.id)).done_at).toBeNull();
   });
 
+  it('reabrir lembrete feito e desfazer (volta a feito)', async () => {
+    const { kit, run, agenda } = setup();
+    const c = await run(kit, 'reminder_create', { title: 'Remédio', start_date: '2026-11-27', time: '08:00' });
+    const id = c.touches[0]!.id;
+    await run(kit, 'reminder_complete', { reminder: 'r1', date: '2026-11-27' });
+    const reopened = await run(kit, 'reminder_uncomplete', { reminder: 'r1', date: '2026-11-27' });
+    expect((await agenda.getReminder(id)).done_at).toBeNull();
+    expect(reopened.summary).toBe('Lembrete reaberto: Remédio · 27/11');
+    await kit.undo.reminder!(reopened.touches[0]!);
+    expect((await agenda.getReminder(id)).done_at).not.toBeNull();
+  });
+
   it('pré-visualização da lixeira cita o título', async () => {
     const { kit, notes, ctx } = setup();
     const n = await notes.create({ title: 'Compras do mês' });

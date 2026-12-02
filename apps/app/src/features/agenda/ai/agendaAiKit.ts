@@ -71,6 +71,13 @@ export function createAgendaAiKit(agenda: AgendaRepository): AiToolKit {
         // O "antes" guarda a data (e o horário) concluídos: desfazer chama `uncompleteReminder`.
         return { output: { reminder, ok: true }, touches: [{ entity: 'reminder', id, kind: 'update', before: { __complete: { date, time: time ?? null } }, version: r.updated_at }], summary: `Lembrete feito: ${r.title} · ${dm(date)}` };
       },
+      async reminder_uncomplete(input, ctx) {
+        const { reminder, date, time } = input as { reminder: string; date: string; time?: string };
+        const id = resolveAlias(ctx.aliases, 'reminder', reminder);
+        const r = await agenda.uncompleteReminder(id, date, time);
+        // O "antes" guarda a data (e o horário) reabertos: desfazer chama `completeReminder`.
+        return { output: { reminder, ok: true }, touches: [{ entity: 'reminder', id, kind: 'update', before: { __uncomplete: { date, time: time ?? null } }, version: r.updated_at }], summary: `Lembrete reaberto: ${r.title} · ${dm(date)}` };
+      },
       async reminder_trash(input, ctx) {
         const id = resolveAlias(ctx.aliases, 'reminder', (input as { reminder: string }).reminder);
         const r = await agenda.getReminder(id);
@@ -102,8 +109,11 @@ export function createAgendaAiKit(agenda: AgendaRepository): AiToolKit {
         else if (t.kind === 'trash') await agenda.restoreReminder(t.id);
         else {
           assertUnchanged(t, await agenda.getReminder(t.id));
-          const done = (t.before as { __complete?: { date: string; time: string | null } } | null)?.__complete;
+          const marks = t.before as { __complete?: { date: string; time: string | null }; __uncomplete?: { date: string; time: string | null } } | null;
+          const done = marks?.__complete;
+          const reopened = marks?.__uncomplete;
           if (done) await agenda.uncompleteReminder(t.id, done.date, done.time ?? undefined);
+          else if (reopened) await agenda.completeReminder(t.id, reopened.date, reopened.time ?? undefined);
           else await agenda.updateReminder(t.id, (t.before ?? {}) as ReminderPatch);
         }
       },
