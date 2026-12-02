@@ -125,11 +125,19 @@ describe('JSON-RPC', () => {
     ['data impossível', { title: 'X', start_date: '2026-13-40' }],
     ['hora impossível', { title: 'X', start_date: '2026-12-03', start_time: '25:00' }],
     ['título vazio', { title: '', start_date: '2026-12-03' }],
+    ['campo desconhecido', { title: 'X', start_date: '2026-12-03', color: 'red' }],
   ])('entrada inválida (%s): isError e nada gravado', async (_n, args) => {
     const s = setup();
     const r = await s.call('event_create', args);
     expect(r.isError).toBe(true);
     expect((await s.agenda.snapshot()).events).toEqual([]);
+  });
+
+  it('motivos de entrada inválida em português', async () => {
+    const r = await setup().call('event_update', { event: 'e1', title: 5 });
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).not.toMatch(/Invalid|expected|received/);
+    expect(r.content[0].text).toMatch(/inválid|esperado/i);
   });
 
   it('não encontrado: isError com motivo, sem ecoar o pedido', async () => {

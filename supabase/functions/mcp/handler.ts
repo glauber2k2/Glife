@@ -9,6 +9,9 @@ import type { VerifyJwt } from '../_shared/auth.ts';
 import { authenticateMcp, resourceMetadata, unauthorized, type McpAuthConfig } from './auth.ts';
 import { createMcpTools } from './tools.ts';
 
+// Motivos de entrada inválida em português para o Claude repassar (só nesta função).
+z.config(z.locales.pt());
+
 export const MAX_BODY = 64 * 1024;
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const DEFAULT_PROTOCOL = '2025-06-18';

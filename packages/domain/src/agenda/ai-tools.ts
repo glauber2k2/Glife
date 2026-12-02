@@ -37,10 +37,12 @@ export const reminderFields = {
 };
 
 /** Período da listagem (comum à Glife IA e ao MCP). */
-export const agendaListInput = z
-  .object({ from: isoDateSchema, to: isoDateSchema })
-  .refine((r) => daysBetween(r.from, r.to) >= 0, 'O início é depois do fim.')
-  .refine((r) => daysBetween(r.from, r.to) <= AGENDA_LIST_MAX_DAYS, `No máximo ${AGENDA_LIST_MAX_DAYS} dias.`);
+export const agendaRange = <T extends z.ZodType<{ from: string; to: string }>>(schema: T) =>
+  schema
+    .refine((r) => daysBetween(r.from, r.to) >= 0, 'O início é depois do fim.')
+    .refine((r) => daysBetween(r.from, r.to) <= AGENDA_LIST_MAX_DAYS, `No máximo ${AGENDA_LIST_MAX_DAYS} dias.`);
+
+export const agendaListInput = agendaRange(z.object({ from: isoDateSchema, to: isoDateSchema }));
 
 export const someChange = (p: Record<string, unknown>, key: string) => Object.keys(p).some((k) => k !== key && p[k] !== undefined);
 
