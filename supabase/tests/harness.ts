@@ -53,12 +53,14 @@ export async function asUser<T>(
   userId: string,
   fn: (tx: Transaction) => Promise<T>,
   aal: Aal = 'aal2',
+  /** claims a mais no JWT (ex.: `client_id` de um token OAuth) */
+  extra: Record<string, unknown> = {},
 ): Promise<T> {
   let result!: T;
   let failure: unknown;
   await db
     .transaction(async (tx) => {
-      const claims = JSON.stringify({ sub: userId, role: 'authenticated', aal });
+      const claims = JSON.stringify({ sub: userId, role: 'authenticated', aal, ...extra });
       await tx.query(`select set_config('request.jwt.claims', $1, true)`, [claims]);
       await tx.exec('set local role authenticated');
       try {

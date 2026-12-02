@@ -1,7 +1,7 @@
-# Status: 2026-11-28
-- Tarefa atual: correção do app que fechava ao abrir (0.12.0/0.12.1) — versão 0.12.2
-- Branch: open-finance (empilhada sobre integracao-ia-investimentos, que ainda espera o PR #6)
-- Feito: causa achada no logcat do S23 (R8 apagava o construtor de WorkDatabase_Impl do WorkManager, trazido pelo expo-background-task); plugin `apps/app/plugins/withWorkManagerKeepRules.js` põe as regras de keep no proguard a cada prebuild; APK 0.12.2 instalado no S23 e abrindo sem crash
-- Falta: conectar o Nubank em Ajustes → Open Finance; conferir telas no aparelho (360 dp, claro/escuro) — PENDENCIAS.md
-- Atenção (riscos/decisões): todo módulo nativo novo pede testar o APK release (minificado) antes de entregar; local.properties da cópia C:\gl usa barras normais (C:/...); pendências menores da revisão do Open Finance seguem
-- Último commit: 5bd3017
+# Status: 2026-12-02
+- Tarefa atual: MCP do Glife (agenda e lembretes no Claude), plano docs/superpowers/plans/2026-12-02-mcp-glife.md
+- Branch: mcp-glife (worktree .worktrees/mcp-glife, base origin/master); commits locais, sem push
+- Feito: consentimento /oauth/consent, Conexões em Segurança, função mcp (token OAuth, JSON-RPC, agenda via PostgREST com RLS), reminder_uncomplete na Glife IA, migração 20261207000001 (Plano B); teste ponta a ponta no Supabase local ok
+- Falta: usuário publicar (PENDENCIAS.md, seção MCP): hospedar web, ligar OAuth, cliente Claude, migração + client id confiável, secrets, deploy, conector no claude.ai; revisão final da branch
+- Atenção (riscos/decisões): token OAuth vem aal1 (Etapa 0) → eventos/reminders aceitam aal1 só do cliente confiável; MCP sem máscara (decisão do usuário); migração 20261207000001 publicada no GLIFE em 02/12 (client id confiável ainda não cadastrado); função mcp publicada, falta o secret MCP_OAUTH_CLIENT_ID; descoberta OAuth na raiz 404 no local
+- Último commit: ver git log -1 (docs(mcp))

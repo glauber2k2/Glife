@@ -2,6 +2,39 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## MCP do Glife: agenda e lembretes no Claude (02/12/2026) — branch `mcp-glife`
+
+- [ ] Protótipo da tela de autorização do Claude (`/oauth/consent`): a versão básica está no ar (cartão com o nome do app,
+  o que ele poderá fazer, Permitir/Negar); enviar protótipo se quiser outro visual.
+
+Publicar e conectar (nessa ordem; o Claude prepara os comandos com os valores quando você pedir):
+- [ ] 1. Hospedar o Glife web: `pnpm build:web` e publicar `apps/app/dist` na Cloudflare Pages (abre qualquer rota sem
+  configuração) ou na Vercel (precisa de `vercel.json` reescrevendo tudo para `/index.html`). Variáveis `EXPO_PUBLIC_*`
+  iguais às do `.env.local` do app. Anotar o endereço em `INFRA.local.md`.
+- [ ] 2. Supabase (projeto GLIFE) → Authentication → URL Configuration: Site URL = endereço do web; conferir a lista de
+  redirects. Depois entrar no app Android para confirmar que o login continua igual.
+- [ ] 3. Authentication → JWT Keys (Signing Keys): conferir que a chave em uso é assimétrica (ES256/RS256). Se for a
+  antiga (HS256), criar a assimétrica e girar antes de seguir.
+- [ ] 4. Authentication → OAuth Server: ligar; Authorization Path `/oauth/consent`; **cadastro dinâmico desligado**.
+  Authentication → OAuth Apps → novo app "Claude", confidencial, redirect `https://claude.ai/api/mcp/auth_callback`.
+  Guardar client id e segredo em `INFRA.local.md` (nunca no repositório).
+  **Nunca** tornar esse cliente público (sem segredo) nem ligar o cadastro dinâmico: o token do conector vem sem MFA, e
+  é o segredo (guardado só pelo claude.ai) mais a página de autorização com MFA que impedem alguém com só a senha de
+  conseguir um token para a agenda.
+- [ ] 5. Migração do Plano B **já publicada** (02/12/2026; `events`/`reminders` com "exige mfa ou mcp"). Falta, depois do
+  passo 4, no SQL Editor: `insert into private.trusted_oauth_clients (client_id) values ('<client id>');`
+- [ ] 6. Função `mcp` **já publicada** (02/12/2026) com `MCP_PUBLIC_URL` e `MCP_REQUIRE_AAL2=false`. Até ganhar o client id
+  ela responde `misconfigured` (500) e recusa tudo. Falta: `pnpm sb secrets set MCP_OAUTH_CLIENT_ID=<client id> --yes`.
+  Depois do passo 4, conferir que `https://<ref>.supabase.co/.well-known/oauth-authorization-server/auth/v1` responde 200
+  (hoje 404, porque o servidor OAuth ainda está desligado no hospedado).
+- [ ] 7. claude.ai → Configurações → Conectores → Adicionar conector personalizado: URL
+  `https://<ref>.supabase.co/functions/v1/mcp`; em opções avançadas, client id e segredo do passo 4. Conectar: abre a
+  página do Glife; entrar (senha + código) e Permitir.
+- [ ] 8. Testar no app Claude do celular: "o que tenho hoje?", criar um evento, mudar o horário, concluir e reabrir um
+  lembrete, mandar um item para a lixeira; conferir tudo no app Glife (e restaurar da Lixeira).
+- [ ] 9. Se o claude.ai não conseguir conectar ou o Claude disser que não acessa (401), avisar o Claude: no Supabase
+  local a descoberta OAuth só responde em `/auth/v1/.well-known/...` (no hospedado a documentação diz que também na raiz).
+
 ## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
 
 Já feito: migrações aplicadas, funções `pluggy-sync` e `pluggy-webhook` publicadas, sync-config publicado, os 4 segredos

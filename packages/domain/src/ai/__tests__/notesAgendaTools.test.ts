@@ -15,6 +15,7 @@ const NAMES = [
   'reminder_create',
   'reminder_update',
   'reminder_complete',
+  'reminder_uncomplete',
   'reminder_trash',
 ];
 
@@ -27,6 +28,12 @@ const tool = (name: string) => {
 describe('ferramentas de notas e agenda', () => {
   it('estão todas no registro', () => {
     expect(AI_TOOLS.map((t) => t.name).sort()).toEqual([...NAMES].sort());
+  });
+
+  it('desfazer a conclusão de lembrete grava direto (com Desfazer)', () => {
+    expect(tool('reminder_uncomplete').risk).toBe('write');
+    expect(tool('reminder_uncomplete').input.safeParse({ reminder: 'r1', date: '2026-12-02' }).success).toBe(true);
+    expect(tool('reminder_uncomplete').input.safeParse({ reminder: 'r1', date: '2026-12-02', time: '25:00' }).success).toBe(false);
   });
 
   it('só mandar para a lixeira pede confirmação', () => {

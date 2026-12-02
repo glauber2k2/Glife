@@ -1,0 +1,10 @@
+// Glife web na Cloudflare (Workers com arquivos estáticos): o build roda `pnpm build:web` e publica `apps/app/dist`.
+// Página única: qualquer rota sem arquivo (ex.: /oauth/consent aberta direto pelo Claude) devolve o index.html.
+{
+  "name": "glife",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/app/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
