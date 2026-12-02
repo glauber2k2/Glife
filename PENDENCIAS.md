@@ -23,8 +23,10 @@ Publicar e conectar (nessa ordem; o Claude prepara os comandos com os valores qu
   conseguir um token para a agenda.
 - [ ] 5. Migração do Plano B **já publicada** (02/12/2026; `events`/`reminders` com "exige mfa ou mcp"). Falta, depois do
   passo 4, no SQL Editor: `insert into private.trusted_oauth_clients (client_id) values ('<client id>');`
-- [ ] 6. Secrets e função: `pnpm sb secrets set MCP_PUBLIC_URL=https://<ref>.supabase.co MCP_OAUTH_CLIENT_ID=<client id> MCP_REQUIRE_AAL2=false`
-  e `pnpm sb functions deploy mcp --import-map supabase/functions/deno.json --no-verify-jwt`.
+- [ ] 6. Função `mcp` **já publicada** (02/12/2026) com `MCP_PUBLIC_URL` e `MCP_REQUIRE_AAL2=false`. Até ganhar o client id
+  ela responde `misconfigured` (500) e recusa tudo. Falta: `pnpm sb secrets set MCP_OAUTH_CLIENT_ID=<client id> --yes`.
+  Depois do passo 4, conferir que `https://<ref>.supabase.co/.well-known/oauth-authorization-server/auth/v1` responde 200
+  (hoje 404, porque o servidor OAuth ainda está desligado no hospedado).
 - [ ] 7. claude.ai → Configurações → Conectores → Adicionar conector personalizado: URL
   `https://<ref>.supabase.co/functions/v1/mcp`; em opções avançadas, client id e segredo do passo 4. Conectar: abre a
   página do Glife; entrar (senha + código) e Permitir.
