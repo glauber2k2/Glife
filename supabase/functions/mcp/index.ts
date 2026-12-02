@@ -1,0 +1,42 @@
+// Composição da Edge Function `mcp` (conector do Claude para agenda e lembretes).
+// Secrets: MCP_PUBLIC_URL (URL pública do projeto, sem barra final), MCP_OAUTH_CLIENT_ID e, só se a política
+// "MFA ou cliente MCP confiável" estiver publicada, MCP_REQUIRE_AAL2=false. SUPABASE_URL e SUPABASE_ANON_KEY vêm do
+// ambiente. Nunca usa service_role: os dados são lidos e gravados com o token do próprio usuário (RLS).
+import { createAgendaRepository } from '@glife/domain/agenda';
+import { createClient } from '@supabase/supabase-js';
+
+import { createMcpHandler } from './handler.ts';
+import { createPostgrestRowStore } from './rowStore.ts';
+
+const env = (name: string) => Deno.env.get(name)?.trim() || null;
+const NO_SESSION = { persistSession: false, autoRefreshToken: false };
+
+const url = env('SUPABASE_URL');
+const anonKey = env('SUPABASE_ANON_KEY');
+const publicUrl = env('MCP_PUBLIC_URL')?.replace(/\/+$/, '') ?? null;
+const clientId = env('MCP_OAUTH_CLIENT_ID');
+const missing = Object.entries({ SUPABASE_URL: url, SUPABASE_ANON_KEY: anonKey, MCP_PUBLIC_URL: publicUrl, MCP_OAUTH_CLIENT_ID: clientId })
+  .filter(([, v]) => !v)
+  .map(([k]) => k);
+
+if (missing.length) {
+  console.error('mcp misconfigured', missing.join(','));
+  Deno.serve(() => new Response(JSON.stringify({ error: 'misconfigured' }), { status: 500, headers: { 'Content-Type': 'application/json' } }));
+} else {
+  const auth = createClient(url!, anonKey!, { auth: NO_SESSION });
+  Deno.serve(
+    createMcpHandler({
+      cfg: { publicUrl: publicUrl!, clientId: clientId!, requireAal2: env('MCP_REQUIRE_AAL2') !== 'false' },
+      verify: async (jwt) => {
+        const { data, error } = await auth.auth.getClaims(jwt);
+        return error || !data ? null : (data.claims as unknown as Record<string, unknown>);
+      },
+      agendaFor: (jwt, userId) =>
+        createAgendaRepository(
+          createPostgrestRowStore(createClient(url!, anonKey!, { auth: NO_SESSION, global: { headers: { Authorization: `Bearer ${jwt}` } } }), userId),
+          userId,
+        ),
+      now: () => new Date(),
+    }),
+  );
+}
