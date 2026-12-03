@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.6 — 2026-12-02
+
+- Navegação principal sem animações, mantendo os estados das telas.
+- Notas em documento com Markdown automático e edição integral discreta; correções de rolagem, cursor e preservação de quebras de linha.
+- Caixa de entrada para rascunhos da Home, saldo disponível e previsto do mês e acesso ao Glife IA em Meus espaços.
+- Calendário com dias dos meses vizinhos selecionáveis, Glife IA adaptado ao teclado e planejamento financeiro no menu superior.
+- Bíblia com livros e capítulos em tela cheia, traduções alinhadas, perguntas ao Glife IA com contexto e downloads que continuam ao navegar, com pausa e retomada.
+- Integração com o MCP/OAuth e o ícone de notificações da 0.14.5 preservados.
+
+## 0.14.5 — 2026-12-02
+
+- Ícone das notificações na barra de status do Android: silhueta própria do Glife, recortada para ocupar a área útil (antes o sistema usava o ícone do app, com margem de zona segura, e ele aparecia minúsculo). Cor de destaque cobalto.
+
+Validação: lint, tipos e testes aprovados. APK de teste gerado a partir de `59ab655` (antes do merge `16e0f74`; não inclui o MCP nem os refinamentos de uso): versionCode 29, arm64-v8a, assinatura igual à da 0.14.4, `notification_icon` (5 densidades) e cor conferidos no manifesto. Gerar novo APK desta árvore para a versão completa; teste no aparelho pendente.
+
+APK de teste (59ab655) SHA-256: `af9629ec8ba1a7f3e28ba21e92a332a5ba91711fde0e39cf095e83089ae1d507`.
+
 ## 0.14.4 — 2026-12-01
 
 - Navegação com transições por contexto: detalhes com profundidade, formulários e busca com entrada suave por baixo, leitura e conversa com movimento discreto.
