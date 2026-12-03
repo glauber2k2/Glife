@@ -1,9 +1,11 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 export function useReadingPosition(book: string, chapter: number, target: number | null, setLast: (book: string, chapter: number, verse?: number | null) => void) {
-  const verse = useRef(target);
-  useEffect(() => { verse.current = target; }, [target]);
-  useFocusEffect(useCallback(() => { setLast(book, chapter, verse.current); }, [book, chapter, target, setLast]));
-  return useCallback((next: number) => { verse.current = next; setLast(book, chapter, next); }, [book, chapter, setLast]);
+  const position = useRef({ target, verse: target });
+  useFocusEffect(useCallback(() => {
+    if (position.current.target !== target) position.current = { target, verse: target };
+    setLast(book, chapter, position.current.verse);
+  }, [book, chapter, target, setLast]));
+  return useCallback((next: number) => { position.current.verse = next; setLast(book, chapter, next); }, [book, chapter, setLast]);
 }
