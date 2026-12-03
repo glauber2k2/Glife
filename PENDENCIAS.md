@@ -29,7 +29,7 @@ truncar na linha da confirmação a 360 dp (o título acima também mostra o nom
 
 ## MCP do Glife: agenda e lembretes no Claude (conectado em 02/12/2026)
 
-Já feito: web publicado na Cloudflare (Workers, `wrangler.jsonc`, publica sozinho a cada merge na `master`; endereço em
+Já feito: web publicado na Cloudflare (Workers, `wrangler.jsonc`, publica sozinho a cada merge na `main`; endereço em
 `INFRA.local.md`), Site URL apontando para ele, chave de assinatura ECC, OAuth Server ligado (`/oauth/consent`, cadastro
 dinâmico desligado), cliente "Claude" confidencial cadastrado como confiável, secrets da função `mcp` e conector
 adicionado no claude.ai (token emitido com sucesso).
