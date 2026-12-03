@@ -2,6 +2,16 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Branch principal renomeada para `main` (03/12/2026)
+
+- [ ] Cloudflare: no painel do Worker do Glife (Settings → Builds), trocar a branch de produção de `master` para `main`.
+  Até lá, merges na `main` **não** publicam o web sozinhos.
+
+## Avisos com a descrição completa (03/12/2026)
+
+- [ ] Gerar APK novo e conferir no Android: lembrete com descrição longa e lista (`- item`, `- [ ] tarefa`, `**negrito**`)
+  aparece inteiro e sem marcas; o aviso do topo vem expandido e os outros expandem ao arrastar.
+
 ## Refinamentos de uso (02/12/2026)
 
 Implementação e verificação web registradas em `docs/superpowers/plans/2026-12-01-refinamentos-ux.md`.
