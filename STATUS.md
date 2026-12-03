@@ -1,7 +1,9 @@
-# Status: 2026-12-01
-- Tarefa atual: APK 0.14.4 com transições contextuais concluído
-- Branch: telas-guiadas; commits locais, sem push
-- Feito: APK release arm64 (versionCode 28) e ZIP na pasta Glauber; assinatura igual à 0.14.3, alinhamento 16 KB e integridade aprovados; fontes de C:/gl conferidos em 943 arquivos; lint/tipos e 2008 testes aprovados; assembleRelease passou; RLS sem pendências, cadastro público desligado, TOTP ativo e buckets privados; auditoria sem alertas altos/críticos
-- Falta: instalar e validar no Android físico e percorrer fluxos autenticados reais; sem ADB conectado; conferências anteriores de traduções offline e telas guiadas/webhook continuam pendentes
-- Atenção (riscos/decisões): keep mantém efeitos/rascunhos com trabalho em segundo plano; patch da biblioteca 4.2.0 deve ser revalidado ao atualizar; cross-spawn 7.1.2 fixado para corrigir ferramenta Windows; alerta moderado preexistente no CLI PowerSync permanece; sem alterações remotas ou migrações nesta entrega
-- Último commit: a4d10e5 (versão/dependências); documentação desta entrega em git log -1
+# Status: 2026-12-02
+- Tarefa atual: refinamentos de UX concluídos e reconciliados localmente com o MCP/OAuth do Claude
+- Branch: telas-guiadas; histórico master fb9a545 preservado no merge; sem push ou publicação desta entrega
+- Feito: abas estáticas, notas em documento, caixa de entrada, saldos e ajustes de agenda, Glife IA, financeiro e Bíblia; OAuth recupera sessão indisponível em Entrar e mantém o pedido pendente
+- Validação: lint/tipos e 2184 testes aprovados; exportações web/Android com a configuração 0.14.5; app web real exibe login e trata consentimento inválido/pendente sem erros
+- Falta: teclado/rolagem e fluxos autenticados em Android físico; testes do MCP no celular e demais itens de PENDENCIAS.md; APK 0.14.5 do Claude é anterior à integração e foi preservado
+- Atenção (riscos/decisões): inbox local limpa no logout; downloads continuam ao navegar e retomam após reinício; preservar cliente MCP confidencial com client_secret_post e a chave HS256 antiga; nenhuma configuração remota alterada
+- Preservado: app.json, CHANGELOG, ícone de notificações e .claude/launch.json preexistentes no checkout principal; não incluídos no commit por este trabalho
+- Último commit: ver git log -1; decisões e verificações em docs/superpowers/plans/2026-12-01-refinamentos-ux.md

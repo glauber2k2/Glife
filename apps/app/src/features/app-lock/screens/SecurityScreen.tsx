@@ -4,7 +4,7 @@
 import { LOCK_TIMEOUT_OPTIONS, disableBiometrics, enableBiometrics } from '@glife/domain/applock';
 import { router } from 'expo-router';
 import { Fingerprint, KeyRound, Lock } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -30,7 +30,8 @@ import { timeoutLabel } from '../hooks/lockText';
 
 const isWeb = Platform.OS === 'web';
 
-export function SecurityScreen() {
+/** `connections`: seção de apps conectados (OAuth), composta na rota. */
+export function SecurityScreen({ connections }: { connections?: ReactNode } = {}) {
   const s = useStyles();
   const toast = useToast();
   const { lock, bio, status, bioAvailable, refresh, withSystemPrompt } = useAppLock();
@@ -98,6 +99,8 @@ export function SecurityScreen() {
             {isWeb ? 'Conta o tempo com a aba escondida.' : 'Conta o tempo com o Glife em segundo plano.'}
           </Text>
         </Section>
+
+        {connections}
       </Reveal>
     </Screen>
   );

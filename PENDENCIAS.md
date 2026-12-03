@@ -2,6 +2,13 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Refinamentos de uso (02/12/2026)
+
+Implementação e verificação web registradas em `docs/superpowers/plans/2026-12-01-refinamentos-ux.md`.
+- [ ] Android físico: editar uma nota longa até o fim, concluir e reler sem reabrir o teclado; alternar abas sem animação.
+- [ ] Android físico: conferir o Glife IA com teclado aberto, Voltar entre livros/capítulos e pausar/retomar download após navegar.
+- [ ] Conferir caixa de entrada e posição de leitura com uma sessão real. A caixa de entrada é local neste aparelho e é limpa ao sair da conta.
+
 ## Telas guiadas (29/11/2026) — branch `telas-guiadas` (sobre `open-finance`)
 
 Carteira vazia nova, Novo ativo e Nova conta/cartão em etapas (protótipo `docs/prototipos/telas-guiadas/`).
@@ -19,6 +26,23 @@ Menores adiados da revisão (código): validar o código vindo do mercado já na
 contas que pagam duplicada nas duas telas; lápis da revisão da conta refaz as etapas seguintes; sem testes de useWizard;
 dica de "Começar do zero" usa a próxima fatura a pagar mesmo entre fechamento e vencimento; nome longo do ativo pode
 truncar na linha da confirmação a 360 dp (o título acima também mostra o nome).
+
+## MCP do Glife: agenda e lembretes no Claude (conectado em 02/12/2026)
+
+Já feito: web publicado na Cloudflare (Workers, `wrangler.jsonc`, publica sozinho a cada merge na `master`; endereço em
+`INFRA.local.md`), Site URL apontando para ele, chave de assinatura ECC, OAuth Server ligado (`/oauth/consent`, cadastro
+dinâmico desligado), cliente "Claude" confidencial cadastrado como confiável, secrets da função `mcp` e conector
+adicionado no claude.ai (token emitido com sucesso).
+- [ ] Testar no app Claude do celular: "o que tenho hoje?", criar um evento, mudar o horário, concluir e reabrir um
+  lembrete, mandar um item para a lixeira; conferir tudo no app Glife (e restaurar da Lixeira).
+- [ ] Entrar de novo no app Android para confirmar que o login continua igual depois da troca do Site URL.
+- [ ] Protótipo da tela de autorização (`/oauth/consent`): a versão básica está no ar; enviar protótipo se quiser outro visual.
+
+Para não quebrar: o cliente "Claude" precisa ficar **confidencial** e com **client_secret_post** (o claude.ai manda o
+segredo no corpo; com `client_secret_basic` a troca do código falha com "invalid authentication method"). **Nunca**
+torná-lo público nem ligar o cadastro dinâmico: o token do conector vem sem MFA, e são o segredo mais a página de
+autorização com MFA que protegem a agenda. Não revogar a chave HS256 antiga em JWT Keys (a anon key do app depende dela).
+Desligar o acesso: Glife → Segurança → Conexões (o token já emitido vale até 1 h).
 
 ## Open Finance (MeuPluggy) e Novo ativo (28/11/2026) — branch `open-finance` (versão 0.12.1)
 

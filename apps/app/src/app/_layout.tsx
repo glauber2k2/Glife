@@ -1,7 +1,7 @@
 import { DMMono_400Regular } from '@expo-google-fonts/dm-mono';
 import { Outfit_200ExtraLight, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { ThemeProvider as NavigationThemeProvider, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +14,7 @@ import { BlankStack as Stack } from 'react-native-screen-transitions/expo-router
 
 import { AiToolsProvider, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
-import { AuthProvider, createSupabaseAuthService, useAuth } from '@/features/auth';
+import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth, useConsentInProgress } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
 import { BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
@@ -65,6 +65,7 @@ const themePreferenceStore = createThemePreferenceStore(AsyncStorage);
 // "Ocultar valores" (olhinho de Finanças): preferência do aparelho, lembrada ao fechar e abrir o app.
 const moneyVisibilityStore = createMoneyVisibilityStore(AsyncStorage);
 const authService = createSupabaseAuthService(getSupabase(), getCachedSupabaseSession);
+const oauthConsent = createSupabaseOAuthConsent(getSupabase());
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
 const quoteClient = createEdgeQuoteClient(getSupabase());
 const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
@@ -163,10 +164,13 @@ function RootStack() {
   useEffect(() => {
     void takeCrashReport(AsyncStorage).then((r) => r && Alert.alert('O Glife fechou por um erro', `${r.at}\n\n${r.message}`));
   }, []);
+  // Autorizando o conector do Claude: não baixa os dados neste navegador (só aprova o acesso).
+  const consenting = useConsentInProgress(usePathname());
+  const holdSync = consenting && stage === 'ready';
   // Sincroniza só com MFA concluído; ao sair, apaga o banco local.
   useEffect(() => {
-    if (stage && stage !== 'signed_out') void localSync.apply(stage);
-  }, [stage, sessionKey]);
+    if (stage && stage !== 'signed_out' && !holdSync) void localSync.apply(stage);
+  }, [stage, sessionKey, holdSync]);
   if (!stage) return null;
 
   // Dados locais só com sessão aal2; ao sair, os provedores ficam sem repositório.
@@ -189,12 +193,14 @@ function RootStack() {
           <ToastProvider>
             {/* Dentro do aviso (toast): um "Feito" do aviso que falhar diz o motivo. */}
             <NoticesSync scheduler={noticeScheduler} signedOut={stage === 'signed_out'} />
+            {/* Depois do login e do MFA, volta para a autorização do conector que estava esperando. */}
+            <ConsentResume />
             <NavigationThemeProvider value={navigationTheme}>
               <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
               {/* Com sessão pronta, nada do app aparece sem a senha do app ou a biometria. */}
               <AppLockGate active={stage === 'ready'}>
               {/* Primeiro acesso do aparelho: traz os dados uma vez (depois do bloqueio); nas outras aberturas, nada. */}
-              <FirstSyncGate active={stage === 'ready'}>
+              <FirstSyncGate active={stage === 'ready' && !holdSync}>
               {/* Política por contexto para todas as rotas, incluindo as descobertas automaticamente pelo Router. */}
               <View style={s.host}>
               <Stack screenOptions={screenOptions} screenLayout={navigationSceneLayout}>
@@ -252,6 +258,8 @@ function RootStack() {
                 <Stack.Protected guard={stage === 'enroll_mfa' || stage === 'verify_mfa'}>
                   <Stack.Screen name="verificacao" />
                 </Stack.Protected>
+                {/* Autorização do conector MCP: aberta em qualquer etapa; a própria tela manda para Entrar/Verificação. */}
+                <Stack.Screen name="oauth/consent" />
               </Stack>
               </View>
               </FirstSyncGate>
@@ -298,7 +306,9 @@ export default function RootLayout() {
         <ThemeProvider store={themePreferenceStore}>
           <MoneyVisibilityProvider store={moneyVisibilityStore}>
             <AuthProvider service={authService} onSignedOut={clearSignedOutSession}>
-              <RootStack />
+              <OAuthConsentProvider service={oauthConsent}>
+                <RootStack />
+              </OAuthConsentProvider>
             </AuthProvider>
           </MoneyVisibilityProvider>
         </ThemeProvider>

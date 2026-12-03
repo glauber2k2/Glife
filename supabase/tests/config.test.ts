@@ -39,4 +39,14 @@ describe('segurança da autenticação (config.toml)', () => {
     expect(setting('auth.mfa.totp', 'enroll_enabled')).toBe('true');
     expect(setting('auth.mfa.totp', 'verify_enabled')).toBe('true');
   });
+
+  it('servidor OAuth ligado, com cadastro dinâmico de clientes desligado (conector MCP)', () => {
+    expect(setting('auth.oauth_server', 'enabled')).toBe('true');
+    expect(setting('auth.oauth_server', 'allow_dynamic_registration')).toBe('false');
+    expect(setting('auth.oauth_server', 'authorization_url_path')).toBe('"/oauth/consent"');
+  });
+
+  it('função mcp valida o próprio token OAuth (verify_jwt = false)', () => {
+    expect(setting('functions.mcp', 'verify_jwt')).toBe('false');
+  });
 });

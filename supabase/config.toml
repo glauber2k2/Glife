@@ -380,7 +380,7 @@ enabled = false
 # OAuth server configuration
 [auth.oauth_server]
 # Enable OAuth server functionality
-enabled = false
+enabled = true
 # Path for OAuth consent flow UI
 authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
@@ -430,4 +430,9 @@ enabled = true
 
 # Webhook da Pluggy: quem chama é a Pluggy (sem JWT de usuário). A função autentica por token próprio e assinatura.
 [functions.pluggy-webhook]
+verify_jwt = false
+
+# Conector MCP (Claude): o token é OAuth do próprio Auth, com client_id; a função confere tudo (functions/mcp/auth.ts)
+# e precisa responder sem token ao desafio 401 e aos metadados do recurso.
+[functions.mcp]
 verify_jwt = false

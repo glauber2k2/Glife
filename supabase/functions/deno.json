@@ -1,7 +1,9 @@
 {
   "imports": {
+    "@glife/domain/agenda": "../../packages/domain/src/agenda/index.ts",
     "@glife/domain/ai": "../../packages/domain/src/ai/index.ts",
     "@glife/domain/bible": "../../packages/domain/src/bible/index.ts",
+    "@glife/domain/core": "../../packages/domain/src/core/index.ts",
     "@glife/domain/openfinance": "../../packages/domain/src/openfinance/index.ts",
     "@glife/domain/quotes": "../../packages/domain/src/quotes/index.ts",
     "@ai-sdk/deepseek": "npm:@ai-sdk/deepseek@3.0.61",
