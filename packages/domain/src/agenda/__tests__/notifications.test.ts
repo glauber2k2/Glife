@@ -48,4 +48,10 @@ describe('agenda: adiamento ainda vale?', () => {
     expect(isReminderPending([pulado], remedio.id, '2026-11-27')).toBe(true);
     expect(isReminderPending([], luz.id, '2026-11-24')).toBe(false);
   });
+
+  it('o aviso do aparelho leva a descrição inteira, sem marcas de markdown', () => {
+    const lista = newReminder({ title: 'Mercado', start_date: '2026-11-26', time: '18:00', notes: '**Comprar:**\n- arroz\n- [ ] leite' }, USER, clock);
+    const [n] = agendaNotices([], [lista], '2026-11-26', 0);
+    expect(n?.body).toBe('Comprar:\n• arroz\n☐ leite');
+  });
 });

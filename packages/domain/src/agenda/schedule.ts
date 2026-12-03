@@ -1,5 +1,6 @@
 // O que acontece quando: ocorrências de eventos e lembretes num período, o próximo compromisso (bloco de Hoje) e os
 // avisos a agendar no aparelho. Funções puras sobre as linhas.
+import { noticeText } from '../notifications/index.ts';
 import { addDays, daysBetween, localNow, occurrenceDates, shiftMinutes, type IsoDate, type LocalTime, type ScheduledNotice } from '../time/index.ts';
 import { ALL_DAY_NOTICE_TIME, isMultiTime, reminderTimes, type CalendarEvent, type Reminder } from './model.ts';
 
@@ -163,7 +164,7 @@ export function agendaNotices(events: readonly CalendarEvent[], reminders: reado
   }
   for (const { r, date, time } of reminderSlots(reminders, today, to)) {
     const ref = isMultiTime(r) ? { kind: 'reminder' as const, id: r.id, date, time } : { kind: 'reminder' as const, id: r.id, date };
-    out.push({ key: reminderNoticeKey(r, date, time), title: r.title, body: r.notes.split('\n')[0] ?? '', date, time, url: `/agenda/lembrete/${r.id}`, ref });
+    out.push({ key: reminderNoticeKey(r, date, time), title: r.title, body: noticeText(r.notes), date, time, url: `/agenda/lembrete/${r.id}`, ref });
   }
   return out;
 }

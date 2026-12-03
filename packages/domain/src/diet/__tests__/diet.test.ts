@@ -48,6 +48,11 @@ describe('dieta: regras', () => {
     const keys = dietNotices([cafe, lanche], '2026-11-25', 1).map((n) => n.key);
     expect(keys).toEqual([`meal:${cafe.id}:2026-11-25`, `meal:${cafe.id}:2026-11-26`]);
   });
+
+  it('o aviso da refeição leva a descrição inteira, sem marcas de markdown', () => {
+    const jantar = newMealPlanItem({ name: 'Jantar', time: '19:30', description: 'Sopa de *legumes*\n- pão integral', remind: true }, USER, clock);
+    expect(dietNotices([jantar], '2026-11-25', 0)[0]?.body).toBe('Sopa de legumes\n• pão integral');
+  });
 });
 
 describe('dieta: repositório', () => {

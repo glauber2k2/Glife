@@ -1,5 +1,6 @@
 // O dia da dieta (o que o plano pede hoje e o que já foi registrado), a próxima refeição (bloco de Hoje) e os avisos
 // das refeições do plano. Funções puras.
+import { noticeText } from '../notifications/index.ts';
 import { addDays, hasWeekday, weekdayOf, type IsoDate, type LocalTime, type ScheduledNotice } from '../time/index.ts';
 import type { MealLog, MealPlanItem } from './model.ts';
 
@@ -62,7 +63,7 @@ export function dietNotices(items: readonly MealPlanItem[], today: IsoDate, days
   for (let i = 0; i <= days; i++) {
     const date = addDays(today, i);
     for (const item of planFor(items, date).filter((x) => x.remind)) {
-      out.push({ key: `meal:${item.id}:${date}`, title: item.name, body: item.description.split('\n')[0] ?? '', date, time: item.time, url: '/dieta', ref: { kind: 'meal', id: item.id, date } });
+      out.push({ key: `meal:${item.id}:${date}`, title: item.name, body: noticeText(item.description), date, time: item.time, url: '/dieta', ref: { kind: 'meal', id: item.id, date } });
     }
   }
   return out;
