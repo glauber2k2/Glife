@@ -31,6 +31,12 @@ describe('metadados de caixinha', () => {
       .toThrow(expect.objectContaining({ code: 'validation' }));
   });
 
+  it('cria caixinha já com valor inicial', async () => {
+    const finance = createInMemoryFinance(USER, () => new Date(2026, 10, 30, 12));
+    const reserve = await finance.accounts.create({ name: 'Viagem', kind: 'savings', is_reserve: true, initial_balance_cents: 25_000 });
+    expect(accountBalance(reserve, [])).toBe(25_000);
+  });
+
   it('permite metadados de reserva somente na poupança identificada', () => {
     expect(() => newAccount({ name: 'Reserva', kind: 'checking', is_reserve: true }, USER))
       .toThrow(expect.objectContaining({ code: 'validation' }));

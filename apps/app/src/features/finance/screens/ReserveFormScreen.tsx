@@ -50,6 +50,7 @@ function MetadataForm({ reserve }: { reserve?: Account }) {
   const t = useTheme();
   const [name, setName] = useState(reserve?.name ?? '');
   const [rate, setRate] = useState(() => reserve?.annual_rate_bps ? formatBRL(reserve.annual_rate_bps, { symbol: false }).replaceAll('.', '') : '');
+  const [initial, setInitial] = useState<number | null>(null);
   const rateBps = parseReserveAnnualRate(rate);
   const nameValid = name.trim().length > 0 && !/[\r\n]/.test(name);
   const { busy, submit } = useReserveSubmit();
@@ -61,9 +62,9 @@ function MetadataForm({ reserve }: { reserve?: Account }) {
     void submit(
       () => reserve
         ? repos.accounts.update(reserve.id, metadata)
-        : repos.accounts.create({ ...metadata, kind: 'savings', is_reserve: true }),
+        : repos.accounts.create({ ...metadata, kind: 'savings', is_reserve: true, initial_balance_cents: initial ?? 0 }),
       reserve ? 'Caixinha salva' : 'Caixinha criada',
-      'confira o nome e a taxa anual da caixinha.',
+      reserve ? 'confira o nome e a taxa anual da caixinha.' : 'confira o nome, o valor inicial e a taxa anual da caixinha.',
     );
   };
   return (
@@ -71,6 +72,14 @@ function MetadataForm({ reserve }: { reserve?: Account }) {
       <Reveal>
         <Card gap={t.space[4]}>
           <Input label="Nome" value={name} onChangeText={setName} maxLength={ACCOUNT_NAME_MAX} placeholder="Ex.: Reserva de emergência" />
+          {!reserve && (
+            <MoneyField
+              label="Valor inicial"
+              cents={initial}
+              onChange={setInitial}
+              hint="Opcional. Quanto já está guardado nesta caixinha hoje."
+            />
+          )}
           <Input
             label="Taxa anual (%)"
             value={rate}
