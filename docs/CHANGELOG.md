@@ -9,6 +9,8 @@
 - Bíblia com livros e capítulos em tela cheia, traduções alinhadas, perguntas ao Glife IA com contexto e downloads que continuam ao navegar, com pausa e retomada.
 - Integração com o MCP/OAuth e o ícone de notificações da 0.14.5 preservados.
 
+Validação: lint, tipos e 2.184 testes aprovados; `assembleRelease` concluído. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 30, assinatura igual à da 0.14.5 e alinhamento de 16 KB aprovados. Fontes do snapshot `dc9a741` conferidos antes e depois do build (986 arquivos); ícone de notificações preservado nas 5 densidades. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
 ## 0.14.5 — 2026-12-02
 
 - Ícone das notificações na barra de status do Android: silhueta própria do Glife, recortada para ocupar a área útil (antes o sistema usava o ícone do app, com margem de zona segura, e ele aparecia minúsculo). Cor de destaque cobalto.
