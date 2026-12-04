@@ -1,7 +1,7 @@
-# Status: 2026-12-03
-- Tarefa atual: avisos de lembrete e refeição com a descrição completa, em texto limpo (sem markdown) e expansível
+# Status: 2026-12-04
+- Tarefa atual: Investimentos e detalhe do ativo refeitos pelo protótipo, com dados de mercado guardados no aparelho
 - Branch: telas-guiadas; sem push
-- Feito: `noticeText` em `@glife/domain/notifications` (listas •, tarefas ☐/☑, links pelo nome, corte em 1.000 com "…"); usado em `agendaNotices` e `dietNotices`; lint/tipos e 2196 testes aprovados
-- Falta: gerar APK novo e conferir no Android físico (aviso do topo expandido, demais expansíveis); itens de PENDENCIAS.md
-- Atenção (riscos/decisões): negrito/itálico de verdade no aviso exigiria patch nativo do expo-notifications (descartado por ora); spec em docs/superpowers/specs/2026-12-03-avisos-descricao-completa-design.md
+- Feito: telas, cache local, comparação com o CDI, campos vencimento/taxa/liquidez; lint/tipos e 2245 testes aprovados; telas vistas no web a 360 px com dados de exemplo
+- Falta: aplicar `20261208000001_investimentos_prazos.sql` no banco hospedado (com ok do dono); gerar APK e conferir no Android; itens de PENDENCIAS.md
+- Atenção (riscos/decisões): não usar esta versão antes da migração (envio recusado é descartado); spec em docs/superpowers/specs/2026-12-04-investimentos-prototipo-design.md
 - Último commit: ver git log -1
