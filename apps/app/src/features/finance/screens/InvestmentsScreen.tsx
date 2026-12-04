@@ -1,18 +1,23 @@
 // Investimentos (protótipo "Glife — Investimentos"): patrimônio e ganho do mês, aportar e resgatar, rentabilidade
-// comparada com o CDI, números principais, distribuição, ativos e vencimentos. Tudo sai do que está no aparelho; cotações,
-// histórico e CDI se atualizam por trás, sem tirar nada da tela.
+// comparada com o CDI, números principais, Glife IA, distribuição, ativos e próximos eventos. Tudo sai do que está no
+// aparelho; cotações, histórico e CDI se atualizam por trás, sem tirar nada da tela. Ranking, metas e as outras
+// perguntas ficam na folha que o cartão da Glife IA abre.
 import {
-  ASSET_KIND_LABELS,
+  accountBalance,
   addDays,
   cdiReturns,
   dividendsSince,
+  emergencyReserve,
+  expectedDividend,
   isAutoQuoted,
+  monthOf,
   periodReturns,
   portfolio,
   portfolioHeadline,
   portfolioReturns,
   quickCash,
   quoteSourceOf,
+  reserveHeadline,
   upcomingMaturities,
   type AssetKind,
   type Period,
@@ -21,23 +26,26 @@ import {
 } from '@glife/domain/finance';
 import { keyOf, type MarketItem } from '@glife/domain/quotes';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowDownToLine, ArrowUpFromLine, CalendarClock, ChartNoAxesColumn, MessageCircleQuestion, Plus, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { ArrowDownToLine, ArrowUpFromLine, CalendarClock, ChartNoAxesColumn, Coins, Plus, Target, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { AIInsight, BackHeader, Button, Card, Chip, IconButton, ListGroup, NavRow, Reveal, Screen, SectionHeader, SegmentedControl, Tag, Text, makeStyles, useTheme } from '@/shared/ui';
+import { AIInsight, BackHeader, Button, Card, IconButton, ListGroup, NavRow, Reveal, Screen, SectionHeader, SegmentedControl, Tag, Text, assetHue, makeStyles, moduleHue, useTheme } from '@/shared/ui';
 
+import { KIND_ICONS } from '../components/assetKindIcons';
 import { InvestLineChart } from '../components/charts/InvestLineChart';
-import { dayMonth, signedPct } from '../components/charts/chartFormat';
-import { dmy, todayIso } from '../components/format';
+import { signedPct, tickPct } from '../components/charts/chartFormat';
+import { MONTH_NAMES, dm, dmy, todayIso } from '../components/format';
 import { InsightSheet, RankingSheet, TargetsSheet } from '../components/investmentCards';
-import { maturityText, pctSigned, quantityText, shareText } from '../components/investmentFormat';
-import { ChartHeader, DistributionCard, HoldingRow, PickAssetSheet, StatPairs, type FlowAction } from '../components/investmentOverview';
-import { ASSET_SORTS, PERIODS, PERIOD_TEXT, sortAssets, type AssetSort } from '../components/investmentPanel';
+import { KIND_NAMES, maturityText, ofName, pctSigned, shareText, unitsText } from '../components/investmentFormat';
+import { EventRow, HoldingRow, InvestList } from '../components/investmentList';
+import { ChartHeader, DistributionCard, PickAssetSheet, StatPairs, type FlowAction } from '../components/investmentOverview';
+import { PERIODS, PERIOD_POINTS, periodText, sortAssets } from '../components/investmentPanel';
 import { AssetRow, ClosedToggle, resultTone } from '../components/investmentRows';
 import { InvestmentsEmpty } from '../components/investmentsEmpty';
 import { MoneyEyeButton } from '../components/MoneyEyeButton';
 import { useCountUp } from '../components/ui';
+import { useChartsSource } from '../hooks/useCharts';
 import { useInvestments, useRefreshQuotes } from '../hooks/useInvestments';
 import { useMarketData, useTargets } from '../hooks/useMarket';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
@@ -50,9 +58,23 @@ function subOf({ asset, position }: PositionedAsset, notFound: ReadonlySet<strin
   const source = quoteSourceOf(asset.kind);
   if (source && asset.quote_symbol && notFound.has(keyOf({ source, symbol: asset.quote_symbol }))) return 'código não encontrado';
   if (isAutoQuoted(asset.kind) && !position.hasPrice) return 'sem cotação';
-  const units = position.units ? `${quantityText(position.units)} ${asset.kind === 'crypto' ? 'un.' : 'cotas'}` : '';
-  // A taxa já diz que é renda fixa, e o ícone mostra o tipo: sozinha ela cabe inteira.
-  return asset.rate_label ?? [ASSET_KIND_LABELS[asset.kind], units || asset.institution].filter(Boolean).join(' · ');
+  return [KIND_NAMES[asset.kind], asset.rate_label ?? (position.units ? unitsText(position.units, asset) : asset.institution)].filter(Boolean).join(' · ');
+}
+
+interface UpcomingEvent {
+  key: string;
+  date: string;
+  /** null: vencimento (abre o ativo, sem valor) */
+  amount: number | null;
+  title: string;
+  sub: string;
+  assetId: string;
+}
+
+/** "dezembro e janeiro": meses dos eventos deste mês e do próximo. */
+function eventMonths(events: readonly UpcomingEvent[], today: string): string | undefined {
+  const near = [...new Set(events.filter((e) => e.date <= addDays(today, 62)).map((e) => monthOf(e.date)))].slice(0, 2);
+  return near.map((m) => MONTH_NAMES[Number(m.slice(5, 7)) - 1]).join(' e ') || undefined;
 }
 
 export function InvestmentsScreen() {
@@ -66,10 +88,9 @@ export function InvestmentsScreen() {
   const { save: saveTargets } = useTargets(snap?.targets ?? null);
   const [closedOpen, setClosedOpen] = useState(false);
   const [period, setPeriod] = useState<Period>('1A');
-  const [sort, setSort] = useState<AssetSort>('value');
   const [flow, setFlow] = useState<FlowAction | null>(null);
   const [ranking, setRanking] = useState(false);
-  const [insight, setInsight] = useState<{ q: PortfolioQuestion | null } | null>(null);
+  const [insight, setInsight] = useState<PortfolioQuestion | null>(null);
   const [targetsOpen, setTargetsOpen] = useState(false);
   // `metas=1` (vindo do "Definir metas" do novo ativo): a folha de metas abre já aberta; fechar limpa o parâmetro.
   const { metas } = useLocalSearchParams<{ metas?: string }>();
@@ -86,8 +107,15 @@ export function InvestmentsScreen() {
   const returns = useMemo(() => (later ? portfolioReturns(later.p, later.movements, later.book, today) : null), [later, today]);
   const inPeriod = useMemo(() => periodReturns(returns?.total ?? [], period, today), [returns, period, today]);
   const cdiPct = useMemo(() => cdiReturns(cdi, inPeriod.dates), [cdi, inPeriod]);
-  const total = useCountUp(p?.total ?? 0);
-  const open = useMemo(() => (p ? sortAssets(p.groups.flatMap((g) => g.assets), sort) : []), [p, sort]);
+  const total = useCountUp(p?.total ?? 0, 0);
+  const ledger = useChartsSource();
+  const reserve = useMemo(() => {
+    if (!p || !ledger) return null;
+    const { accounts, transactions, flows } = ledger.data;
+    const boxes = accounts.filter((a) => a.deleted_at === null && a.is_reserve).reduce((sum, a) => sum + accountBalance(a, transactions, flows), 0);
+    return emergencyReserve(p, boxes, ledger.entries, today);
+  }, [p, ledger, today]);
+  const open = useMemo(() => (p ? sortAssets(p.groups.flatMap((g) => g.assets)) : []), [p]);
 
   const header = <BackHeader title="Investimentos" subtitle="Finanças" fallback="/financas" right={<MoneyEyeButton />} />;
   if (!p || !snap) return <Screen>{header}</Screen>;
@@ -113,55 +141,68 @@ export function InvestmentsScreen() {
   const month = periodReturns(returns?.total ?? [], '1M', today);
   const monthPct = month.pct.at(-1) ?? 0;
   const periodPct = inPeriod.pct.at(-1) ?? 0;
-  // Carteira mais nova que o período: o número é desde o início.
-  const periodText = inPeriod.dates[0] === returns?.total[0]?.date ? PERIOD_TEXT.Tudo : PERIOD_TEXT[period];
+  const span = periodText(period, inPeriod.dates, inPeriod.dates[0] === returns?.total[0]?.date);
   const cdiEnd = cdiPct?.at(-1) ?? 0;
   const quick = quickCash(p);
-  const maturities = upcomingMaturities(p, today);
   const largest = Math.max(1, ...open.map((x) => x.position.current));
-  const headline = portfolioHeadline(p, snap.targets);
+  // Os números sobem juntos ao abrir a tela.
+  const grown = p.total > 0 ? total / p.total : 1;
+  const up = (cents: number) => Math.round(cents * grown);
+
+  const events: UpcomingEvent[] = [
+    ...open.flatMap(({ asset }) => {
+      const d = expectedDividend(asset, snap.movements, today);
+      return d ? [{ key: `d-${asset.id}`, date: d.date, amount: d.amount, title: `Provento ${ofName(asset.name)}`, sub: `${dm(d.date)} · estimado, ${unitsText(d.units, asset)}`, assetId: asset.id }] : [];
+    }),
+    ...upcomingMaturities(p, today).map((m) => ({ key: `v-${m.asset.id}`, date: m.date, amount: null, title: `Vencimento ${ofName(m.asset.name)}`, sub: `${dmy(m.date)} · ${maturityText(m.days)}`, assetId: m.asset.id })),
+  ].sort((a, b) => (a.date < b.date ? -1 : 1));
+
+  const concentrated = portfolioHeadline(p, snap.targets);
+  const insightCard: { text: string; action: string; q: PortfolioQuestion } = reserve
+    ? { text: reserveHeadline(reserve, money), action: 'Ver plano da reserva', q: 'reserva' }
+    : concentrated
+      ? { text: concentrated, action: 'Ver como equilibrar', q: 'concentracao' }
+      : { text: `Você aplicou ${money(p.invested)} e o resultado é ${signed(p.result)}. Quer ver o que mais rendeu?`, action: 'Ver análise', q: 'melhor' };
 
   return (
     <Screen>
       {header}
-      <Reveal>
+      <Reveal duration={t.motion.expand}>
         <View style={s.top}>
           <View style={s.hero}>
             <Text variant="small" tone="tertiary">
               Patrimônio investido
             </Text>
-            <Text variant="big" numeric numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Patrimônio investido ${money(p.total)}`}>
+            <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Patrimônio investido ${money(p.total)}`}>
               {balance(total)}
             </Text>
             <View style={s.tagLine}>
-              {returns && <Tag large icon={monthPct < 0 ? TrendingDown : TrendingUp} tone={hidden ? 'neutral' : monthPct < 0 ? 'danger' : 'success'} label={`${signed(month.gain)} · ${pctSigned(monthPct)}`} />}
+              {returns && <Tag large icon={monthPct < 0 ? TrendingDown : TrendingUp} tone={hidden ? 'neutral' : monthPct < 0 ? 'danger' : 'success'} label={`${signed(month.gain)} · ${pctSigned(monthPct).slice(1)}`} />}
               <Text variant="caption" tone="tertiary" numeric>
-                {`no último mês · ${open.length} ${open.length === 1 ? 'ativo' : 'ativos'}`}
+                {`no mês · ${open.length} ${open.length === 1 ? 'ativo' : 'ativos'}`}
               </Text>
             </View>
           </View>
           <View style={s.actions}>
-            <Button label="Aportar" icon={ArrowDownToLine} size="md" grow onPress={() => startFlow('contribution')} />
-            <Button label="Resgatar" icon={ArrowUpFromLine} size="md" variant="secondary" grow disabled={open.length === 0} onPress={() => startFlow('withdrawal')} />
+            <Button label="Aportar" icon={ArrowDownToLine} size="compact" flat grow onPress={() => startFlow('contribution')} />
+            <Button label="Resgatar" icon={ArrowUpFromLine} size="compact" variant="secondary" grow disabled={open.length === 0} onPress={() => startFlow('withdrawal')} />
           </View>
         </View>
 
-        <Card gap={t.space[3.5]} style={s.chartCard}>
+        <Card padding="none" gap={t.space[3.5]} style={s.chartCard}>
           {inPeriod.pct.length > 1 ? (
             <InvestLineChart
-              series={[
-                { values: inPeriod.pct, color: t.colors.accent, area: true, label: 'Sua carteira' },
-                ...(cdiPct ? [{ values: cdiPct, color: t.colors.textTertiary, dashed: true, label: 'CDI' }] : []),
-              ]}
+              series={[{ values: inPeriod.pct, label: 'Sua carteira' }, ...(cdiPct ? [{ values: cdiPct, label: 'CDI' }] : [])]}
               dates={inPeriod.dates}
-              formatTick={signedPct}
-              header={(i) => {
-                const value = i === null ? periodPct : inPeriod.pct[i]!;
-                const badge = !cdiPct ? undefined : i !== null ? `CDI ${signedPct(cdiPct[i]!)}` : periodPct > 0 && cdiEnd > 0 ? `${Math.round((periodPct / cdiEnd) * 100)}% do CDI` : `CDI ${signedPct(cdiEnd)}`;
-                return <ChartHeader caption={i === null ? `Rentabilidade ${periodText}` : `Sua carteira em ${dayMonth(inPeriod.dates[i]!)}`} value={signedPct(value)} tone={resultTone(value)} badge={badge} />;
+              points={PERIOD_POINTS[period]}
+              formatTick={tickPct}
+              header={(at) => {
+                const value = at ? inPeriod.pct[at.index]! : periodPct;
+                const badge = !cdiPct ? undefined : at ? `CDI ${signedPct(cdiPct[at.index]!)}` : periodPct > 0 && cdiEnd > 0 ? `${Math.round((periodPct / cdiEnd) * 100)}% do CDI` : `CDI ${signedPct(cdiEnd)}`;
+                return <ChartHeader caption={at ? `Sua carteira em ${at.day}` : `Rentabilidade ${span}`} value={signedPct(value)} tone={resultTone(value)} badge={badge} />;
               }}
               resetKey={period}
-              accessibilityLabel={`Rentabilidade ${periodText}: ${signedPct(periodPct)}${cdiPct ? `; CDI ${signedPct(cdiEnd)}` : ''}`}
+              accessibilityLabel={`Rentabilidade ${span}: ${signedPct(periodPct)}${cdiPct ? `; CDI ${signedPct(cdiEnd)}` : ''}`}
             />
           ) : (
             returns && (
@@ -188,46 +229,41 @@ export function InvestmentsScreen() {
                   </View>
                 )}
               </View>
-              <SegmentedControl label="Período" shape="pill" fullWidth options={PERIODS} value={period} onChange={setPeriod} />
+              <SegmentedControl label="Período" shape="block" compact options={PERIODS} value={period} onChange={setPeriod} />
             </>
           )}
         </Card>
 
         <StatPairs
           items={[
-            { label: 'Valor aplicado', value: money(p.invested), sub: 'aportes menos resgates' },
-            { label: 'Resultado', value: signed(p.result), sub: `${pctSigned(p.pct)} sobre o aplicado`, tone: toneOf(resultTone(p.result), 'primary') },
-            { label: 'Proventos', value: money(dividendsSince(snap.assets, snap.movements, addDays(today, -365), today)), sub: 'últimos 12 meses' },
-            { label: 'Resgate em até 1 dia', value: money(quick), sub: `${shareText(p.total > 0 ? quick / p.total : 0)} da carteira` },
+            { label: 'Valor aplicado', value: money(up(p.invested)), sub: 'soma dos aportes' },
+            { label: 'Resultado', value: signed(up(p.result)), sub: `${signedPct(p.pct)} sobre o aplicado`, tone: toneOf(resultTone(p.result), 'primary') },
+            { label: 'Proventos', value: money(up(dividendsSince(snap.assets, snap.movements, addDays(today, -365), today))), sub: 'últimos 12 meses' },
+            { label: 'Resgate em até 1 dia', value: money(up(quick)), sub: `${shareText(p.total > 0 ? quick / p.total : 0)} da carteira` },
           ]}
         />
 
-        {headline && <AIInsight text={headline} actionLabel="Ver como equilibrar" onAction={() => setInsight({ q: 'concentracao' })} />}
+        <AIInsight label="Glife IA" text={insightCard.text} actionLabel={insightCard.action} onAction={() => setInsight(insightCard.q)} />
 
         {open.length > 0 && (
           <View style={s.group}>
-            <SectionHeader title="Distribuição" actionLabel={snap.targets ? 'Editar metas' : 'Definir metas'} onAction={() => setTargetsOpen(true)} />
-            <DistributionCard portfolio={p} targets={snap.targets} />
+            <SectionHeader title="Distribuição" />
+            <DistributionCard portfolio={p} grown={grown} />
           </View>
         )}
 
         <View style={s.group}>
           <SectionHeader title="Seus ativos" actionLabel="Adicionar" onAction={() => newAsset()} />
-          {open.length > 2 && (
-            <View style={s.sorts}>
-              {ASSET_SORTS.map((o) => (
-                <Chip key={o.value} label={o.label} size="sm" selected={sort === o.value} onPress={() => setSort(o.value)} />
-              ))}
-            </View>
-          )}
           {open.length > 0 && (
-            <ListGroup inset={t.size.rowInsetIcon}>
+            <InvestList>
               {open.map((x) => {
                 const change = periodReturns(returns?.byAsset.get(x.asset.id) ?? [], '1M', today).pct.at(-1) ?? 0;
                 return (
                   <HoldingRow
                     key={x.asset.id}
-                    item={x}
+                    icon={KIND_ICONS[x.asset.kind]}
+                    hue={assetHue[x.asset.kind]}
+                    name={x.asset.name}
                     sub={subOf(x, notFound)}
                     share={p.total > 0 ? x.position.current / p.total : 0}
                     width={x.position.current / largest}
@@ -238,7 +274,7 @@ export function InvestmentsScreen() {
                   />
                 );
               })}
-            </ListGroup>
+            </InvestList>
           )}
           {p.closed.length > 0 && <ClosedToggle count={p.closed.length} open={closedOpen} onPress={() => setClosedOpen((o) => !o)} />}
           {closedOpen && p.closed.length > 0 && (
@@ -259,23 +295,30 @@ export function InvestmentsScreen() {
           )}
         </View>
 
-        {maturities.length > 0 && (
-          <View style={s.group}>
-            <SectionHeader title="Próximos vencimentos" />
-            <ListGroup>
-              {maturities.map((m) => (
-                <NavRow key={m.asset.id} icon={CalendarClock} module="agenda" iconSize="md" label={m.asset.name} meta={`${dmy(m.date)} · ${maturityText(m.days)}`} onPress={() => openAsset(m.asset.id)} />
-              ))}
-            </ListGroup>
-          </View>
-        )}
-
         <View style={s.group}>
-          <SectionHeader title="Explorar" />
-          <ListGroup>
-            <NavRow icon={ChartNoAxesColumn} module="investments" iconSize="md" label="Ranking" meta="Da sua carteira e do mercado" onPress={() => setRanking(true)} />
-            <NavRow icon={MessageCircleQuestion} module="investments" iconSize="md" label="Leitura dos números" meta="Perguntas prontas sobre a carteira" onPress={() => setInsight({ q: null })} />
-          </ListGroup>
+          <SectionHeader title="Próximos eventos" meta={eventMonths(events, today)} />
+          {events.length > 0 ? (
+            <InvestList>
+              {events.map((e) => (
+                <EventRow
+                  key={e.key}
+                  icon={e.amount === null ? CalendarClock : Coins}
+                  hue={moduleHue.agenda}
+                  title={e.title}
+                  sub={e.sub}
+                  value={e.amount === null ? undefined : signed(e.amount)}
+                  valueTone={toneOf('success', 'primary')}
+                  onPress={() => openAsset(e.assetId)}
+                />
+              ))}
+            </InvestList>
+          ) : (
+            <Card padding="sm">
+              <Text variant="small" tone="tertiary">
+                Vencimentos e proventos esperados aparecem aqui.
+              </Text>
+            </Card>
+          )}
         </View>
       </Reveal>
 
@@ -303,7 +346,30 @@ export function InvestmentsScreen() {
         onOpenMarket={openMarket}
       />
       <TargetsSheet visible={targetsOpen || askedTargets} targets={snap.targets} onClose={closeTargets} onSave={saveTargets} />
-      <InsightSheet visible={insight !== null} initial={insight?.q ?? null} portfolio={p} targets={snap.targets} onClose={() => setInsight(null)} />
+      <InsightSheet visible={insight !== null} initial={insight ?? insightCard.q} portfolio={p} targets={snap.targets} reserve={reserve} onClose={() => setInsight(null)}>
+        <ListGroup>
+          <NavRow
+            icon={Target}
+            module="investments"
+            iconSize="md"
+            label={snap.targets ? 'Editar metas' : 'Definir metas'}
+            onPress={() => {
+              setInsight(null);
+              setTargetsOpen(true);
+            }}
+          />
+          <NavRow
+            icon={ChartNoAxesColumn}
+            module="investments"
+            iconSize="md"
+            label="Ranking"
+            onPress={() => {
+              setInsight(null);
+              setRanking(true);
+            }}
+          />
+        </ListGroup>
+      </InsightSheet>
     </Screen>
   );
 }
@@ -311,13 +377,12 @@ export function InvestmentsScreen() {
 const useStyles = makeStyles((t) => ({
   top: { gap: t.space[4] },
   hero: { gap: t.space[1.5] },
-  tagLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space[2], minHeight: t.size.tagLarge },
+  tagLine: { marginTop: t.space[0.5], flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space[2], minHeight: t.size.tagLarge },
   actions: { flexDirection: 'row', gap: t.space[3] },
-  chartCard: { minHeight: t.size.investChartCard },
+  chartCard: { minHeight: t.size.investChartCard, paddingTop: t.space[4.5], paddingHorizontal: t.space[4], paddingBottom: t.space[4] },
   legend: { flexDirection: 'row', gap: t.space[4] },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
-  legendLine: { width: t.space[3.5], height: t.size.chartStroke, borderRadius: t.size.chartStroke, backgroundColor: t.colors.accent },
-  legendDash: { width: t.space[3.5], height: 0, borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textTertiary },
+  legendLine: { width: t.space[3.5], height: t.size.barEmpty, borderRadius: t.size.chartStroke, backgroundColor: t.colors.accent },
+  legendDash: { width: t.space[3.5], height: 0, borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textQuaternary },
   group: { gap: t.space[3] },
-  sorts: { flexDirection: 'row', gap: t.space[1.5] },
 }));

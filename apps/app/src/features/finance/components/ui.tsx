@@ -286,12 +286,12 @@ export function ProgressTrack({ ratio }: { ratio: number }) {
 // ---------- Número que conta ----------
 
 /** Conta do valor anterior até o novo em 350 ms (com "reduzir movimento", troca direto). */
-export function useCountUp(value: number): number {
+export function useCountUp(value: number, start?: number): number {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const { hidden } = useMoneyVisibility();
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
+  const [shown, setShown] = useState(start ?? value);
+  const from = useRef(start ?? value);
   useEffect(() => {
     if (reduceMotion || hidden) {
       from.current = value;

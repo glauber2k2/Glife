@@ -1,12 +1,11 @@
 // Blocos da tela Investimentos (protótipo "Glife — Investimentos"): cabeçalho dos gráficos, números em dupla, rosca de
-// distribuição, linha de ativo com a participação e a folha que escolhe o ativo do aporte ou resgate.
-import { ALLOCATION_GROUPS, distribution, type AllocationGroup, type DistributionBy, type Portfolio, type PositionedAsset, type Targets } from '@glife/domain/finance';
+// distribuição e a folha que escolhe o ativo do aporte ou resgate.
+import { ALLOCATION_GROUPS, distribution, type DistributionBy, type Portfolio, type PositionedAsset } from '@glife/domain/finance';
 import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
-import { Card, Chip, ListGroup, ModuleIcon, NavRow, Sheet, Tag, Text, assetHue, makeStyles, usePress, useTheme, type TextTone } from '@/shared/ui';
+import { Card, Chip, ListGroup, NavRow, Sheet, Tag, Text, assetHue, makeStyles, useTheme, type TextTone } from '@/shared/ui';
 
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { KIND_ICONS } from './assetKindIcons';
@@ -22,15 +21,19 @@ export function ChartHeader({ caption, value, tone = 'primary', badge, badgeTone
   const s = useStyles();
   return (
     <View style={s.chartHead}>
-      <View style={s.grow}>
+      <View style={s.chartTexts}>
         <Text variant="micro" tone="tertiary" numberOfLines={1}>
           {caption}
         </Text>
-        <Text variant="title2" tone={tone} numeric numberOfLines={1}>
+        <Text variant="chartValue" tone={tone} numeric numberOfLines={1}>
           {value}
         </Text>
       </View>
-      {badge ? <Tag label={badge} tone={badgeTone} /> : null}
+      {badge ? (
+        <View>
+          <Tag medium label={badge} tone={badgeTone} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -54,7 +57,7 @@ export function StatPairs({ items }: { items: readonly StatItem[] }) {
             <Text variant="micro" tone="tertiary">
               {x.label}
             </Text>
-            <Text variant="emphasis" tone={x.tone ?? 'primary'} numeric numberOfLines={1} adjustsFontSizeToFit>
+            <Text variant="stat" tone={x.tone ?? 'primary'} numeric numberOfLines={1} adjustsFontSizeToFit>
               {x.value}
             </Text>
             <Text variant="micro" tone="tertiary" numeric>
@@ -74,28 +77,30 @@ const GROUPINGS: readonly { value: DistributionBy; label: string }[] = [
   { value: 'liquidity', label: 'Liquidez' },
   { value: 'institution', label: 'Instituição' },
 ];
-/** Fora das classes, as cores seguem a ordem das fatias; "não informada" e "Outras" ficam no tom neutro. */
-const SLICE_COLORS: readonly AllocationGroup[] = ['fixed_income', 'crypto', 'stocks', 'reits', 'funds'];
-const colorKey = (by: DistributionBy, key: string, i: number): AllocationGroup =>
-  by === 'class' ? (ALLOCATION_GROUPS.find((g) => g === key) ?? 'other') : key === 'unknown' || key === 'rest' ? 'other' : (SLICE_COLORS[i] ?? 'other');
+/** Cor fixa por prazo, mesmo quando falta um deles. */
+const BAND_COLOR: Record<string, number> = { d1: 1, d2: 2, long: 5, unknown: 4 };
 
-export function DistributionCard({ portfolio: p, targets }: { portfolio: Portfolio; targets: Targets | null }) {
+export function DistributionCard({ portfolio: p, grown }: { portfolio: Portfolio; /** 0–1: o total sobe junto com o patrimônio */ grown: number }) {
   const s = useStyles();
   const t = useTheme();
   const { money, hidden } = useMoneyFormat();
   const [by, setBy] = useState<DistributionBy>('class');
   const [selected, setSelected] = useState<string | null>(null);
-  const slices = distribution(p, by).map((x, i) => ({ ...x, value: x.total, color: t.colors.chart[colorKey(by, x.key, i)] }));
+  const colorOf = (key: string, i: number) => {
+    if (by === 'class') return t.colors.chart[ALLOCATION_GROUPS.find((g) => g === key) ?? 'other'];
+    return t.colors.slices[by === 'liquidity' ? BAND_COLOR[key]! : i]!;
+  };
+  const slices = distribution(p, by).map((x, i) => ({ ...x, value: x.total, color: colorOf(x.key, i) }));
   const sel = slices.find((x) => x.key === selected);
-  const target = (key: string) => (by === 'class' && targets ? ` · meta ${targets[key as AllocationGroup]}%` : '');
   return (
-    <Card gap={t.space[4]}>
+    <Card padding="sm" gap={t.space[4.5]}>
       <View style={s.chips}>
         {GROUPINGS.map((g) => (
           <Chip
             key={g.value}
             label={g.label}
             size="sm"
+            inverse
             selected={by === g.value}
             onPress={() => {
               setBy(g.value);
@@ -110,14 +115,13 @@ export function DistributionCard({ portfolio: p, targets }: { portfolio: Portfol
           slices={slices}
           selected={selected}
           onSelect={setSelected}
-          size={t.size.donutCompact}
           center={
             <>
               <Text variant="tab" tone="tertiary">
                 {sel ? shareText(sel.share) : 'Total'}
               </Text>
               <Text variant="amount" numeric numberOfLines={1}>
-                {hidden ? MONEY_MASK : compactMoney(sel?.total ?? p.total)}
+                {hidden ? MONEY_MASK : compactMoney(sel?.total ?? p.total * grown)}
               </Text>
             </>
           }
@@ -132,7 +136,7 @@ export function DistributionCard({ portfolio: p, targets }: { portfolio: Portfol
                   {x.label}
                 </Text>
                 <Text variant="tab" tone="tertiary" numeric>
-                  {money(x.total) + target(x.key)}
+                  {money(x.total)}
                 </Text>
               </View>
               <Text variant="caption" numeric style={s.strong}>
@@ -143,61 +147,6 @@ export function DistributionCard({ portfolio: p, targets }: { portfolio: Portfol
         </View>
       </View>
     </Card>
-  );
-}
-
-// ---------- Ativo na lista ----------
-
-export function HoldingRow({ item, sub, share, width, value, change, changeTone, onPress }: {
-  item: PositionedAsset;
-  sub: string;
-  /** fração da carteira (0–1) */
-  share: number;
-  /** barra em relação ao maior ativo (0–1) */
-  width: number;
-  value: string;
-  change: string;
-  changeTone: TextTone;
-  onPress: () => void;
-}) {
-  const s = useStyles();
-  const t = useTheme();
-  const press = usePress();
-  const { asset } = item;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${asset.name}, ${value}, ${change} no último mês`} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
-      <Animated.View style={[s.row, press.style]}>
-        <ModuleIcon icon={KIND_ICONS[asset.kind]} hue={assetHue[asset.kind]} />
-        <View style={s.rowTexts}>
-          <View style={s.rowMain}>
-            <View style={s.rowName}>
-              <Text variant="item" numberOfLines={2}>
-                {asset.name}
-              </Text>
-              <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                {sub}
-              </Text>
-            </View>
-            <View style={s.right}>
-              <Text variant="amount" numeric>
-                {value}
-              </Text>
-              <Text variant="caption" tone={changeTone} numeric>
-                {change}
-              </Text>
-            </View>
-          </View>
-          <View style={s.shareLine}>
-            <View style={s.track}>
-              <View style={[s.fill, { width: `${Math.max(width, 0) * 100}%`, backgroundColor: t.colors.accent }]} />
-            </View>
-            <Text variant="tab" tone="tertiary" numeric align="right" style={s.share}>
-              {`${Math.round(share * 100)}%`}
-            </Text>
-          </View>
-        </View>
-      </Animated.View>
-    </Pressable>
   );
 }
 
@@ -229,25 +178,17 @@ export function PickAssetSheet({ action, assets, onClose, onPick, onNew }: { act
 const useStyles = makeStyles((t) => ({
   grow: { flex: 1, minWidth: 0 },
   strong: { fontFamily: t.type.button.font },
-  chartHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: t.space[3] },
+  chartHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: t.space[3], minHeight: t.size.moduleIcon + t.space[2] },
+  chartTexts: { flexShrink: 1, gap: t.space[0.5] },
   stats: { flexDirection: 'row', flexWrap: 'wrap', margin: -t.space[1.5] },
   statCell: { width: '50%', padding: t.space[1.5] },
   stat: { flexGrow: 1, backgroundColor: t.colors.card, borderRadius: t.radius.tile, paddingVertical: t.space[3.5], paddingHorizontal: t.space[4], gap: t.space[1] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
-  alloc: { flexDirection: 'row', alignItems: 'center', gap: t.space[4] },
-  legend: { flex: 1, minWidth: 0, gap: t.space[1] },
-  legendRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingVertical: t.space[1] },
+  alloc: { flexDirection: 'row', alignItems: 'center', gap: t.space[5] },
+  legend: { flex: 1, minWidth: 0, gap: t.space[2.5] },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
   dim: { opacity: t.opacity.faint },
   dot: { width: t.size.dot, height: t.size.dot, borderRadius: t.radius.full },
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[3] },
-  rowTexts: { flex: 1, minWidth: 0, gap: t.space[0.5] },
-  rowMain: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
-  rowName: { flex: 1, minWidth: 0, gap: t.space[0.5] },
-  shareLine: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[0.5] },
-  track: { flex: 1, height: t.size.trackThin, borderRadius: t.radius.full, backgroundColor: t.colors.track, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: t.radius.full },
-  share: { width: t.size.shareColumn },
-  right: { flexShrink: 0, alignItems: 'flex-end', gap: t.space[0.5] },
   sheetScroll: { flexGrow: 0, flexShrink: 1 },
   sheetContent: { paddingBottom: t.space[2] },
 }));

@@ -38,7 +38,7 @@ const isoOk = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2
 
 export function ReminderFormScreen() {
   const s = useStyles();
-  const params = useLocalSearchParams<{ id?: string; data?: string }>();
+  const params = useLocalSearchParams<{ id?: string; data?: string; titulo?: string }>();
   const { repo } = useAgenda();
   const day = isoOk(params.data) ? params.data : localNow().date;
   const linked = useLinkedNotes('reminder', params.id);
@@ -47,7 +47,7 @@ export function ReminderFormScreen() {
     extra: linked,
     load: (id) => repo.getReminder(id),
     toForm: reminderToForm,
-    empty: () => emptyReminderForm(day),
+    empty: () => ({ ...emptyReminderForm(day), title: params.titulo ?? '' }),
     read: readReminderForm,
     create: (d) => repo.createReminder(d),
     update: (id, d) => repo.updateReminder(id, d),

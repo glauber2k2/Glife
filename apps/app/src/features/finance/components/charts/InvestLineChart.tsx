@@ -1,173 +1,181 @@
-// Linha de Investimentos: uma ou mais séries na mesma escala (a primeira cheia com área leve, as outras tracejadas),
-// linha de referência (preço médio), marcas (aportes) e o ponto de hoje. Desenha-se da esquerda; tocar ou arrastar
-// troca o número do cabeçalho pelo do dia sob o dedo. Dias sem dado (null) ficam fora do traço.
+// Linha de Investimentos (protótipo "Glife — Investimentos"): curva suave com poucos pontos, a primeira série cheia com
+// área leve e as outras tracejadas, linha do preço médio com etiqueta e o ponto de hoje pulsando. A linha se desenha da
+// esquerda; tocar ou arrastar troca o número do cabeçalho pelo do ponto sob o dedo.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import Animated, { Easing, cancelAnimation, useAnimatedProps, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { Text, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
 
-import { dayMonth, monthAbbr } from './chartFormat';
-import { lineGeometry, nearestValid, pathOf } from './investGeometry';
+import { axisDay } from './chartFormat';
+import { lineGeometry, sampleIndices, smoothPath } from './investGeometry';
 import { ScrubLayer, ScrubLine, useScrub } from './scrub';
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
 export interface InvestSeries {
-  values: readonly (number | null)[];
-  color: string;
-  area?: boolean;
-  dashed?: boolean;
+  values: readonly number[];
   label: string;
 }
 
 export interface InvestLineChartProps {
+  /** a primeira é a principal; as outras são comparações tracejadas */
   series: readonly InvestSeries[];
   dates: readonly string[];
   reference?: { value: number; label: string } | null;
-  /** índices com marca (aportes) */
-  marks?: readonly number[];
-  height?: number;
+  /** quantos pontos desenhar */
+  points: number;
   /** valor curto na escala à direita */
   formatTick: (v: number) => string;
-  /** cabeçalho: recebe o índice do dia tocado, ou null para mostrar o período */
-  header: (index: number | null) => ReactNode;
+  /** escala com valores longos ("R$ 17,5 mil") */
+  wideScale?: boolean;
+  /** cabeçalho: recebe o índice e o nome do ponto tocado, ou null para mostrar o período */
+  header: (touched: { index: number; day: string } | null) => ReactNode;
   accessibilityLabel: string;
   resetKey: string;
 }
 
-export function InvestLineChart({ series, dates, reference, marks = [], height: h, formatTick, header, accessibilityLabel, resetKey }: InvestLineChartProps) {
+/** Preço médio longe demais da linha achataria o gráfico: só entra até 60% da variação além das pontas. */
+const REFERENCE_REACH = 0.6;
+
+export function InvestLineChart({ series, dates, reference, points, formatTick, wideScale, header, accessibilityLabel, resetKey }: InvestLineChartProps) {
   const s = useStyles();
   const t = useTheme();
-  const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
-  const height = h ?? t.size.investLine;
-  const pad = t.size.chartLinePad;
+  const height = t.size.investLine;
 
-  const g = useMemo(
-    () => lineGeometry(series.map((x) => x.values), { width, height, pad, reference: reference?.value ?? null }),
-    [series, width, height, pad, reference?.value],
-  );
-  const main = useMemo(() => g.ys[0] ?? [], [g]);
-  const pick = useCallback((fx: number) => nearestValid(g.xs, main, fx), [g.xs, main]);
+  const idx = useMemo(() => sampleIndices(dates.length, points), [dates.length, points]);
+  const sampled = useMemo(() => series.map((x) => idx.map((i) => x.values[i]!)), [series, idx]);
+  const main = sampled[0] ?? [];
+  const low = Math.min(...main);
+  const high = Math.max(...main);
+  const reach = (high - low) * REFERENCE_REACH;
+  const ref = reference && reference.value >= low - reach && reference.value <= high + reach ? reference : null;
+  const g = useMemo(() => lineGeometry(sampled, { width, height, reference: ref?.value ?? null }), [sampled, width, height, ref?.value]);
+
+  const pick = useCallback((fx: number) => Math.round(fx * (idx.length - 1)), [idx.length]);
   const scrub = useScrub(pick, resetKey);
   // Os dados podem encolher com o dedo no gráfico (atualização por trás).
-  const index = scrub.index !== null && scrub.index < dates.length ? scrub.index : null;
+  const touched = scrub.index !== null && scrub.index < idx.length ? scrub.index : null;
+  const last = idx.length - 1;
+  const at = touched ?? last;
+  const day = (i: number) => axisDay(dates[idx[i]!]!, dates[0]!, dates.at(-1)!);
 
-  const reveal = useSharedValue(reduceMotion ? 1 : 0);
-  useEffect(() => {
-    const [x1, y1, x2, y2] = t.easing.standard;
-    reveal.set(0);
-    reveal.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.grow, easing: Easing.bezier(x1, y1, x2, y2) }));
-  }, [resetKey, reduceMotion, reveal, t]);
-  const mask = useAnimatedStyle(() => ({ width: reveal.get() * (width + 2 * pad) }));
-
-  const first = main.findIndex((y) => y !== null);
-  const lastIndex = main.length - 1;
-  const lastY = main[lastIndex] ?? null;
+  const line = smoothPath(g.xs, g.ys[0] ?? []);
+  const scaleWidth = wideScale ? t.size.chartScaleWide : t.size.chartScale;
+  // O Android corta o que passa da borda do desenho: folga dos lados para o ponto de hoje e a onda.
+  const bleed = t.space[3.5];
+  const dash = [t.size.dashOn + 1, t.size.dashOff].join(' ');
 
   return (
-    <View style={s.root}>
-      {header(index)}
+    <>
+      {header(touched === null ? null : { index: idx[touched]!, day: day(touched) })}
       <View style={s.plotRow}>
-      <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={[s.plot, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {width > 0 && first >= 0 && (
-          <Animated.View style={[s.mask, { height }, mask]}>
-            {/* Folga dos lados: o ponto de hoje e as marcas na ponta aparecem inteiros. */}
-            <Svg width={width + 2 * pad} height={height} viewBox={`${-pad} 0 ${width + 2 * pad} ${height}`} style={s.svg}>
+        <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={[s.plot, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          {width > 0 && idx.length > 1 && (
+            <Svg width={width + 2 * bleed} height={height} viewBox={`${-bleed} 0 ${width + 2 * bleed} ${height}`} style={s.svg}>
               {g.ticks.map((k) => (
                 <Line key={k.value} x1={0} x2={width} y1={k.y} y2={k.y} stroke={t.colors.hairline} strokeWidth={t.hairline} />
               ))}
-              {series.map((x, k) => {
-                const ys = g.ys[k]!;
-                const d = pathOf(g.xs, ys);
-                const start = ys.findIndex((y) => y !== null);
-                return (
-                  <G key={x.label}>
-                    {x.area && start >= 0 && <Path d={`${d}L${width} ${height}L${g.xs[start]!} ${height}Z`} fill={x.color} fillOpacity={t.opacity.area} />}
-                    <Path
-                      d={d}
-                      fill="none"
-                      stroke={x.color}
-                      strokeWidth={t.size.chartStroke}
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      strokeDasharray={x.dashed ? `${t.size.dashOn * 2} ${t.size.dashOff * 2}` : undefined}
-                    />
-                  </G>
-                );
-              })}
-              {g.refY !== null && (
-                <Line x1={0} x2={width} y1={g.refY} y2={g.refY} stroke={t.colors.textTertiary} strokeWidth={t.hairline} strokeDasharray={`${t.size.dashOn * 2} ${t.size.dashOff * 2}`} />
-              )}
-              {marks.map((i) => (main[i] !== null && main[i] !== undefined ? <Circle key={i} cx={g.xs[i]} cy={main[i]!} r={t.size.investMark} fill={t.colors.card} stroke={series[0]!.color} strokeWidth={t.size.chartStroke} /> : null))}
-              {lastY !== null && <Circle cx={g.xs[lastIndex]} cy={lastY} r={t.size.chartDot + 0.5} fill={series[0]!.color} stroke={t.colors.card} strokeWidth={t.size.chartStroke} />}
+              <Faded key={`area-${resetKey}`} d={`${line}L${width} ${height}L0 ${height}Z`} fill={t.colors.accent} opacity={t.opacity.area} />
+              {g.ys.slice(1).map((ys, k) => (
+                <Faded key={`${series[k + 1]!.label}-${resetKey}`} d={smoothPath(g.xs, ys)} stroke={t.colors.textQuaternary} width={t.size.caretWidth} dash={dash} opacity={1} />
+              ))}
+              {g.refY !== null && <Faded key={`ref-${resetKey}`} d={`M0 ${g.refY}H${width}`} stroke={t.colors.textTertiary} width={t.size.caretWidth} dash="4 4" opacity={1} />}
+              <Drawn key={resetKey} d={line} length={width * 4} />
+              {touched === null && <Pulse cx={g.xs[last]!} cy={g.ys[0]![last]!} />}
+              {touched !== null &&
+                g.ys.slice(1).map((ys, k) => <Circle key={series[k + 1]!.label} cx={g.xs[at]} cy={ys[at]} r={t.size.dayDot} fill={t.colors.card} stroke={t.colors.textQuaternary} strokeWidth={t.size.chartStroke} />)}
+              <Circle cx={g.xs[at]} cy={g.ys[0]![at]} r={t.size.investDot} fill={t.colors.accent} stroke={t.colors.card} strokeWidth={t.size.investDotBorder} />
             </Svg>
-          </Animated.View>
-        )}
-        {index !== null && width > 0 && (
-          <>
-            <ScrubLine x={g.xs[index]!} top={0} height={height} />
-            {series.map((x, k) =>
-              g.ys[k]![index] !== null && g.ys[k]![index] !== undefined ? (
-                <View key={x.label} pointerEvents="none" style={[s.marker, { backgroundColor: x.color, left: g.xs[index]! - t.size.scrubDot / 2, top: g.ys[k]![index]! - t.size.scrubDot / 2 }]} />
-              ) : null,
-            )}
-          </>
-        )}
-        <ScrubLayer layer={scrub.layer} />
-      </View>
-      <View style={s.scale}>
-        {g.ticks.map((k) => (
-          <Text key={k.value} variant="tab" tone="tertiary" numeric numberOfLines={1} style={[s.tick, { top: k.y - t.type.tab.lineHeight / 2 }]}>
-            {formatTick(k.value)}
-          </Text>
-        ))}
-      </View>
-      </View>
-      <View style={s.axis}>
-        {axisDates(dates).map((i) => (
-          <Text key={i} variant="tab" tone="tertiary" numeric>
-            {i === dates.length - 1 ? 'Hoje' : axisLabel(dates, i)}
-          </Text>
-        ))}
-      </View>
-      {reference && (
-        <View style={s.refLine}>
-          <View style={s.refDash} />
-          <Text variant="caption" tone="secondary" numeric>
-            {reference.label}
-          </Text>
+          )}
+          {touched !== null && width > 0 && <ScrubLine x={g.xs[touched]!} top={0} height={height} />}
+          {ref && g.refY !== null && width > 0 && (
+            <Text variant="tab" tone="secondary" numeric numberOfLines={1} style={[s.refLabel, { top: g.refY < t.space[6] + t.space[0.5] ? g.refY + t.space[1] : g.refY - t.space[4.5] }]}>
+              {ref.label}
+            </Text>
+          )}
+          <ScrubLayer layer={scrub.layer} />
         </View>
-      )}
-    </View>
+        <View style={{ width: scaleWidth }}>
+          {g.ticks.map((k) => (
+            <Text key={k.value} variant="tab" tone="tertiary" numeric numberOfLines={1} style={[s.tick, { top: k.y - t.type.tab.lineHeight / 2 }]}>
+              {formatTick(k.value)}
+            </Text>
+          ))}
+        </View>
+      </View>
+      <View style={[s.axis, { marginRight: scaleWidth }]}>
+        {[...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])].map((i) => (
+          <Text key={i} variant="tab" tone="tertiary" numeric style={s.light}>
+            {day(i)}
+          </Text>
+        ))}
+      </View>
+    </>
   );
 }
 
-/** Começo, terços e fim (só começo e fim em séries curtas). */
-const axisDates = (dates: readonly string[]): number[] => {
-  const end = dates.length - 1;
-  return end < 3 ? [...new Set([0, end])] : [0, Math.round(end / 3), Math.round((2 * end) / 3), end];
-};
-/** Dia e mês em janelas curtas; mês e ano nas longas. */
-const axisLabel = (dates: readonly string[], i: number) => (dates.length > 100 ? `${monthAbbr(dates[i]!.slice(0, 7))}/${dates[i]!.slice(2, 4)}` : dayMonth(dates[i]!));
+/** Linha principal, desenhada da esquerda para a direita. */
+function Drawn({ d, length }: { d: string; length: number }) {
+  const t = useTheme();
+  const reduceMotion = useReduceMotion();
+  const drawn = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    const [x1, y1, x2, y2] = t.easing.standard;
+    drawn.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.grow, easing: Easing.bezier(x1, y1, x2, y2) }));
+  }, [drawn, reduceMotion, t]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - drawn.get()) }));
+  return <AnimatedPath d={d} fill="none" stroke={t.colors.accent} strokeWidth={t.size.investStroke} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${length} ${length}`} animatedProps={props} />;
+}
+
+/** Área e linhas de comparação surgem quando a principal já está a caminho. */
+function Faded({ d, fill = 'none', stroke, width, dash, opacity }: { d: string; fill?: string; stroke?: string; width?: number; dash?: string; opacity: number }) {
+  const t = useTheme();
+  const reduceMotion = useReduceMotion();
+  const shown = useSharedValue(reduceMotion ? opacity : 0);
+  useEffect(() => {
+    shown.set(reduceMotion ? opacity : withDelay(t.motion.indicator, withTiming(opacity, { duration: t.motion.expand })));
+  }, [shown, opacity, reduceMotion, t]);
+  const props = useAnimatedProps(() => ({ fillOpacity: shown.get(), strokeOpacity: shown.get() }));
+  return <AnimatedPath d={d} fill={fill} stroke={stroke} strokeWidth={width} strokeDasharray={dash} strokeLinecap="round" animatedProps={props} />;
+}
+
+/** Onda que sai do ponto de hoje. Parada ao reduzir movimento. */
+function Pulse({ cx, cy }: { cx: number; cy: number }) {
+  const t = useTheme();
+  const reduceMotion = useReduceMotion();
+  const wave = useSharedValue(1);
+  useEffect(() => {
+    if (reduceMotion) return;
+    const [x1, y1, x2, y2] = t.easing.loop;
+    wave.set(0);
+    wave.set(withRepeat(withTiming(1, { duration: t.motion.pulse, easing: Easing.bezier(x1, y1, x2, y2) }), -1, false));
+    return () => cancelAnimation(wave);
+  }, [wave, reduceMotion, t]);
+  const r = t.size.investDot;
+  const from = t.opacity.muted;
+  const props = useAnimatedProps(() => ({ r: r * (1 + 1.6 * wave.get()), fillOpacity: from * (1 - wave.get()) }));
+  return <AnimatedCircle cx={cx} cy={cy} fill={t.colors.accent} animatedProps={props} />;
+}
 
 const useStyles = makeStyles((t) => ({
-  root: { gap: t.space[3] },
-  plotRow: { flexDirection: 'row', gap: t.space[2] },
+  plotRow: { flexDirection: 'row' },
   plot: { flex: 1, minWidth: 0 },
-  scale: { width: t.size.chartScale },
-  tick: { position: 'absolute', right: 0 },
-  mask: { position: 'absolute', left: -t.size.chartLinePad, overflow: 'hidden' },
-  svg: { overflow: 'visible' },
-  refLine: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  refDash: { width: t.space[4], borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textTertiary },
-  marker: {
+  svg: { position: 'absolute', left: -t.space[3.5], top: 0 },
+  tick: { position: 'absolute', right: 0, fontFamily: t.type.micro.font },
+  refLabel: {
     position: 'absolute',
-    width: t.size.scrubDot,
-    height: t.size.scrubDot,
+    left: 0,
+    paddingHorizontal: t.space[1.5],
+    paddingVertical: t.hairline,
     borderRadius: t.radius.full,
-    borderWidth: t.size.chartStroke,
-    borderColor: t.colors.card,
+    overflow: 'hidden',
+    backgroundColor: t.colors.card,
+    fontFamily: t.type.micro.font,
   },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginRight: t.size.chartScale + t.space[2] },
+  axis: { flexDirection: 'row', justifyContent: 'space-between' },
+  light: { fontFamily: t.type.micro.font },
 }));

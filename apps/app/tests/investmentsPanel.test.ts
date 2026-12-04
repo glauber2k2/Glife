@@ -1,7 +1,7 @@
 import { newInvestmentAsset, type PositionedAsset } from '@glife/domain/finance';
 import { describe, expect, it } from 'vitest';
 
-import { marketQuery, readTargetsForm, sortAssets, targetsToForm } from '../src/features/finance/components/investmentPanel';
+import { marketQuery, periodText, readTargetsForm, sortAssets, targetsToForm } from '../src/features/finance/components/investmentPanel';
 
 const USER = '11110000-0000-4000-8000-000000000001';
 const pa = (name: string, current: number, pct: number): PositionedAsset =>
@@ -9,10 +9,13 @@ const pa = (name: string, current: number, pct: number): PositionedAsset =>
 
 describe('lista de ativos', () => {
   const list = [pa('Bitcoin', 600, 0.08), pa('CDB', 8000, 0.07), pa('Ações BB', 500, -0.06)];
-  it('ordena por valor, resultado ou nome', () => {
-    expect(sortAssets(list, 'value').map((x) => x.asset.name)).toEqual(['CDB', 'Bitcoin', 'Ações BB']);
-    expect(sortAssets(list, 'result').map((x) => x.asset.name)).toEqual(['Bitcoin', 'CDB', 'Ações BB']);
-    expect(sortAssets(list, 'name').map((x) => x.asset.name)).toEqual(['Ações BB', 'Bitcoin', 'CDB']);
+  it('do maior para o menor valor', () => {
+    expect(sortAssets(list).map((x) => x.asset.name)).toEqual(['CDB', 'Bitcoin', 'Ações BB']);
+  });
+  it('período: série que começa no início do histórico diz desde quando', () => {
+    expect(periodText('1A', ['2025-12-04', '2026-12-04'], false)).toBe('em 12 meses');
+    expect(periodText('1A', ['2026-09-01', '2026-12-04'], true)).toBe('desde set/26');
+    expect(periodText('Tudo', ['2024-03-01', '2026-12-04'], false)).toBe('desde mar/24');
   });
 });
 

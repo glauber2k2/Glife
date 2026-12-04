@@ -6,11 +6,12 @@ import {
   portfolioInsight,
   rankBySinceBuy,
   type Portfolio,
+  type EmergencyReserve,
   type PortfolioQuestion,
   type Targets,
 } from '@glife/domain/finance';
 import type { MarketItem, MarketType } from '@glife/domain/quotes';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { errorText } from '@/shared/lib/errorText';
@@ -189,7 +190,7 @@ function MarketRanking({ onOpen }: { onOpen: (item: MarketItem) => void }) {
 // ---------- Leitura da carteira ----------
 
 /** Perguntas prontas e a resposta embaixo, na mesma folha. */
-export function InsightSheet({ visible, initial, portfolio, targets, onClose }: { visible: boolean; initial: PortfolioQuestion | null; portfolio: Portfolio; targets: Targets | null; onClose: () => void }) {
+export function InsightSheet({ visible, initial, portfolio, targets, reserve, onClose, children }: { visible: boolean; initial: PortfolioQuestion; portfolio: Portfolio; targets: Targets | null; reserve: EmergencyReserve | null; onClose: () => void; /** atalhos depois da resposta */ children?: ReactNode }) {
   const s = useStyles();
   const { money } = useMoneyFormat();
   const [question, setQuestion] = useState(initial);
@@ -206,7 +207,8 @@ export function InsightSheet({ visible, initial, portfolio, targets, onClose }: 
             <Chip key={q} label={label} size="sm" selected={question === q} onPress={() => setQuestion(q)} />
           ))}
         </View>
-        {question && <InsightBlocks blocks={portfolioInsight(question, { portfolio, targets, money })} />}
+        <InsightBlocks blocks={portfolioInsight(question, { portfolio, targets, money, reserve })} />
+        {children}
       </ScrollView>
     </Sheet>
   );
