@@ -12,4 +12,4 @@
 
 **CDI:** Banco Central (SGS, série 12), direto do app, no máximo 10 anos por consulta.
 
-**Antes de usar esta versão:** aplicar a migração `20261208000001_investimentos_prazos.sql` no banco hospedado. Sem ela, o envio de um ativo com esses campos é recusado e descartado.
+**Banco hospedado:** migração `20261208000001_investimentos_prazos.sql` aplicada em 04/12/2026.
