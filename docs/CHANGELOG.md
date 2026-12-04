@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0 — 2026-12-04
+
+- Investimentos e detalhe do ativo refeitos: rentabilidade comparada ao CDI, distribuição, próximos vencimentos, posição e proventos por mês.
+- Histórico de preços, CDI e ranking guardados no aparelho: a tela abre com o que já tem e atualiza por trás.
+- Vencimento, taxa e liquidez (opcionais) nos ativos sem cotação automática.
+- Avisos de lembrete e refeição com a descrição inteira em texto limpo.
+- Caixinha pode ser criada já com valor inicial.
+
 ## 0.14.6 — 2026-12-02
 
 - Navegação principal sem animações, mantendo os estados das telas.
