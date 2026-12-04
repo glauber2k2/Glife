@@ -1,12 +1,14 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { CalendarCheck, House, StickyNote, Wallet } from 'lucide-react-native';
+import { BookOpen, CalendarCheck, House, StickyNote } from 'lucide-react-native';
 
-import { GlifeAiButton } from '@/features/ai';
 import { TabBar, tabIcon } from '@/shared/navigation/TabBar';
 import { tabSceneLayout } from '@/shared/navigation/TabScene';
 import { TopNav, useTopNavigation } from '@/shared/navigation/TopNav';
 
-/** Abas do Cobalto: Início · Agenda · Glife IA (mascote, no centro) · Notas · Finanças. A conversa abre em /ia. */
+/**
+ * Abas do layout padrão: cinco vagas fixas, Início · Agenda · + · Notas · Bíblia. O + abre a folha Criar.
+ * Finanças, Investimentos, Dieta, Compras, IA e Caixa de entrada ficam nos atalhos em arte do Início.
+ */
 export default function TabsLayout() {
   // Web largo: abas no topo (64 px); no Android e em janelas estreitas, a barra flutuante embaixo.
   const top = useTopNavigation();
@@ -14,12 +16,12 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{ headerShown: false, animation: 'none', tabBarPosition: top ? 'top' : 'bottom' }}
       screenLayout={tabSceneLayout}
-      tabBar={(props) => (top ? <TopNav {...props} center={<GlifeAiButton placement="top" />} /> : <TabBar {...props} center={<GlifeAiButton />} />)}
+      tabBar={(props) => (top ? <TopNav {...props} /> : <TabBar {...props} />)}
     >
       <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: tabIcon(House) }} />
       <Tabs.Screen name="agenda" options={{ title: 'Agenda', tabBarIcon: tabIcon(CalendarCheck) }} />
       <Tabs.Screen name="notas" options={{ title: 'Notas', tabBarIcon: tabIcon(StickyNote) }} />
-      <Tabs.Screen name="financas" options={{ title: 'Finanças', tabBarIcon: tabIcon(Wallet) }} />
+      <Tabs.Screen name="biblia" options={{ title: 'Bíblia', tabBarIcon: tabIcon(BookOpen) }} />
     </Tabs>
   );
 }

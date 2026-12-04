@@ -9,6 +9,8 @@ export interface RevealProps {
   children: ReactNode;
   /** atraso antes do primeiro item (ms), ex.: esperar a saída da etapa anterior */
   delay?: number;
+  /** duração de cada entrada (padrão 240; o Início usa 500) */
+  duration?: number;
 }
 
 /**
@@ -29,7 +31,7 @@ export function riseIn(offset: number, duration: number, delay = 0) {
  * Entrada em cascata: cada filho sobe 18 px e aparece, 70 ms depois (até o 6º) do anterior, na duração padrão.
  * Com "reduzir movimento" os filhos aparecem sem animação.
  */
-export function Reveal({ children, delay = 0 }: RevealProps) {
+export function Reveal({ children, delay = 0, duration }: RevealProps) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   return (
@@ -43,7 +45,7 @@ export function Reveal({ children, delay = 0 }: RevealProps) {
             entering={
               reduceMotion
                 ? undefined
-                : riseIn(t.motion.enterOffset, t.motion.standard, delay + Math.min(index, t.motion.staggerMax) * t.motion.stagger)
+                : riseIn(t.motion.enterOffset, duration ?? t.motion.standard, delay + Math.min(index, t.motion.staggerMax) * t.motion.stagger)
             }
           >
             {child}

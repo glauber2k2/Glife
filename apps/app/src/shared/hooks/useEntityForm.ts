@@ -31,6 +31,8 @@ export interface EntityFormOptions<E, F, D> {
 export function useEntityForm<E, F, D>(o: EntityFormOptions<E, F, D>) {
   const toast = useToast();
   const [form, setFormState] = useState<F>(o.empty);
+  // Como o formulário começou: fechar com algo diferente pergunta antes de descartar.
+  const [initial, setInitial] = useState(() => JSON.stringify(form));
   const [entity, setEntity] = useState<E | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>(o.id ? 'loading' : 'ready');
   const [saving, setSaving] = useState(false);
@@ -43,7 +45,9 @@ export function useEntityForm<E, F, D>(o: EntityFormOptions<E, F, D>) {
       (e) => {
         if (!active) return;
         setEntity(e);
-        setFormState(toForm(e));
+        const loaded = toForm(e);
+        setInitial(JSON.stringify(loaded));
+        setFormState(loaded);
         setState('ready');
       },
       () => active && setState('missing'),
@@ -103,5 +107,5 @@ export function useEntityForm<E, F, D>(o: EntityFormOptions<E, F, D>) {
     }
   };
 
-  return { form, setForm, entity, state, saving, save, remove, isNew: !o.id };
+  return { form, setForm, entity, state, saving, save, remove, isNew: !o.id, dirty: JSON.stringify(form) !== initial };
 }

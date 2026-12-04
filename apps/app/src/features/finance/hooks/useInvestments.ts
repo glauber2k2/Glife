@@ -8,13 +8,22 @@ import { useSyncOnline } from '@/shared/lib/powersync';
 import { useFinance } from './FinanceData';
 
 /** null enquanto a primeira leitura não termina. */
+// Último retrato lido por repositório: reabrir uma tela mostra a carteira na hora e atualiza em seguida.
+const lastSnapshot = new WeakMap<object, InvestmentsSnapshot>();
+
 export function useInvestments(): InvestmentsSnapshot | null {
   const { repos } = useFinance();
-  const [snap, setSnap] = useState<{ repos: typeof repos; data: InvestmentsSnapshot } | null>(null);
+  const [snap, setSnap] = useState<{ repos: typeof repos; data: InvestmentsSnapshot } | null>(() => {
+    const cached = lastSnapshot.get(repos);
+    return cached ? { repos, data: cached } : null;
+  });
   useEffect(
     () =>
       repos.investments.watch(
-        (data) => setSnap({ repos, data }),
+        (data) => {
+          lastSnapshot.set(repos, data);
+          setSnap({ repos, data });
+        },
         (e) => console.warn('Falha ao ler os investimentos', e),
       ),
     [repos],

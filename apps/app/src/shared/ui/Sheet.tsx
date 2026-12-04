@@ -20,11 +20,17 @@ export interface SheetProps {
   subtitle?: string;
   /** véu claro: o que está atrás continua visível (ajustes com prévia ao vivo, como a leitura da Bíblia) */
   veil?: 'default' | 'light';
+  /** frase curta à direita do título (ex.: "O que você quer guardar?") */
+  aside?: string;
+  /** espaço extra no fim da folha (ex.: a folha Criar deixa a barra de abas à mostra por cima) */
+  bottomSpace?: number;
+  /** por cima do véu e da folha (ex.: o + virado em X no lugar da barra de abas) */
+  overlay?: ReactNode;
   children: ReactNode;
 }
 
 /** Folha inferior branca (r28 em cima, sombra nível 3): sobe em 400 ms e desce em 240 ms; véu sem desfoque. */
-export function Sheet({ visible, onClose, title, subtitle, veil = 'default', children }: SheetProps) {
+export function Sheet({ visible, onClose, title, subtitle, veil = 'default', aside, bottomSpace = 0, overlay, children }: SheetProps) {
   const s = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -87,12 +93,20 @@ export function Sheet({ visible, onClose, title, subtitle, veil = 'default', chi
         <Animated.View
           accessibilityViewIsModal
           onLayout={(event) => sheetHeight.set(event.nativeEvent.layout.height)}
-          style={[s.sheet, wide && s.sheetWide, { paddingBottom: t.space[6] + (wide ? t.space[0] : insets.bottom) }, sheetStyle]}
+          style={[s.sheet, wide && s.sheetWide, { paddingBottom: t.space[6] + (wide ? t.space[0] : insets.bottom + bottomSpace) }, sheetStyle]}
         >
           {!wide && <View style={s.grabber} />}
           {(title || subtitle) && (
             <View style={s.titles}>
-              {title && <Text variant="heading">{title}</Text>}
+              {title && !aside && <Text variant="heading">{title}</Text>}
+              {title && !!aside && (
+                <View style={s.titleRow}>
+                  <Text variant="heading">{title}</Text>
+                  <Text variant="caption" tone="tertiary" numberOfLines={1} style={s.aside}>
+                    {aside}
+                  </Text>
+                </View>
+              )}
               {subtitle && (
                 <Text variant="small" tone="tertiary">
                   {subtitle}
@@ -102,6 +116,7 @@ export function Sheet({ visible, onClose, title, subtitle, veil = 'default', chi
           )}
           <SurfaceProvider value="card">{children}</SurfaceProvider>
         </Animated.View>
+        {!wide && overlay}
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -139,4 +154,6 @@ const useStyles = makeStyles((t) => ({
     marginBottom: t.space[1],
   },
   titles: { gap: t.space[1] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
+  aside: { flexShrink: 1 },
 }));

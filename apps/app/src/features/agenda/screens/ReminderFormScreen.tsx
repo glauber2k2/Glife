@@ -8,7 +8,7 @@ import { View } from 'react-native';
 
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
 import { useEntityForm } from '@/shared/hooks/useEntityForm';
-import { BackHeader, Button, Chip, DateInput, EmptyState, Input, RepeatFields, Screen, SegmentedControl, Tag, Text, TimeInput, makeStyles } from '@/shared/ui';
+import { BackHeader, CreateHeader, Button, Chip, DateInput, EmptyState, Input, RepeatFields, Screen, SegmentedControl, Tag, Text, TimeInput, makeStyles } from '@/shared/ui';
 
 import {
   EVERY_OPTIONS,
@@ -71,7 +71,7 @@ export function ReminderFormScreen() {
 
   return (
     <Screen>
-      <BackHeader title={f.isNew ? 'Novo lembrete' : 'Lembrete'} backLabel="Agenda" fallback="/agenda" />
+      <CreateHeader title={f.isNew ? 'Novo lembrete' : 'Lembrete'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/agenda" />
       <Input label="O que lembrar" value={form.title} onChangeText={(title) => setForm({ title })} maxLength={200} />
       <View style={s.block}>
         <Text variant="label" tone="tertiary">
@@ -143,7 +143,6 @@ export function ReminderFormScreen() {
 
       <LinkedNotesField state={linked} />
       {f.entity?.done_at && <Tag tone="success" label="Concluído" />}
-      <Button label="Salvar" onPress={() => void f.save()} loading={f.saving} haptic fullWidth />
       {!f.isNew && <Button label="Excluir lembrete" variant="danger" onPress={() => void f.remove()} fullWidth />}
     </Screen>
   );

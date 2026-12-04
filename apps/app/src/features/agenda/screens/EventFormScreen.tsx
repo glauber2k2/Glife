@@ -8,7 +8,7 @@ import { LinkedNotesField, useLinkedNotes } from '@/features/links';
 import { useEntityForm } from '@/shared/hooks/useEntityForm';
 import { errorText } from '@/shared/lib/errorText';
 import { formatDateInput } from '@/shared/lib/calendarInput';
-import { BackHeader, Button, EmptyState, Chip, DateInput, Input, RepeatFields, Screen, Switch, Text, TimeInput, makeStyles, useToast } from '@/shared/ui';
+import { BackHeader, CreateHeader, Button, EmptyState, Chip, DateInput, Input, RepeatFields, Screen, Switch, Text, TimeInput, makeStyles, useToast } from '@/shared/ui';
 
 import { REMIND_OPTIONS, emptyEventForm, eventToForm, readEventForm } from '../components/forms';
 import { useAgenda } from '../hooks/AgendaData';
@@ -60,7 +60,7 @@ export function EventFormScreen() {
 
   return (
     <Screen>
-      <BackHeader title={f.isNew ? 'Novo evento' : 'Evento'} backLabel="Agenda" fallback="/agenda" />
+      <CreateHeader title={f.isNew ? 'Novo evento' : 'Evento'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/agenda" />
       <Input label="Título" value={form.title} onChangeText={(title) => setForm({ title })} maxLength={200} />
       <View style={s.switchRow}>
         <Text style={s.grow}>Dia inteiro</Text>
@@ -101,7 +101,6 @@ export function EventFormScreen() {
           ))}
         </View>
       </View>
-      <Button label="Salvar" onPress={() => void f.save()} loading={f.saving} haptic fullWidth />
       {!f.isNew && f.entity?.frequency !== 'none' && isoOk(params.data) && (
         <Button label={`Pular só ${formatDateInput(params.data)}`} variant="secondary" onPress={() => void skip()} fullWidth />
       )}
