@@ -8,6 +8,10 @@
 - Avisos de lembrete e refeição com a descrição inteira em texto limpo.
 - Caixinha pode ser criada já com valor inicial.
 
+Validação: lint, tipos e 2.245 testes aprovados; `assembleRelease` concluído a partir de `c5c7cdf`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 31, assinatura igual à da 0.14.6 e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `b5b211267f5fb78f8dcb3af30b3582a34426a7f4e3cebbbc1373bc1bda15f3db`.
+
 ## 0.14.6 — 2026-12-02
 
 - Navegação principal sem animações, mantendo os estados das telas.
