@@ -1,6 +1,6 @@
 import { screenMotion } from '../ui/theme/tokens';
 
-export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom';
+export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom' | 'push';
 
 /** ':' é separador de grupo na biblioteca; o identificador visual precisa ser inequívoco. */
 export function noteTransitionSource(id: string): string {
@@ -28,7 +28,8 @@ export function allowsBackGesture(name: string): boolean {
 
 /** Política única, também usada pelas rotas que o Expo Router descobre automaticamente. */
 export function getRouteMotion(name: string, params?: object): RouteMotion {
-  if (['(tabs)', 'entrar', 'verificacao', 'nao-encontrado'].includes(name)) return 'fade';
+  if (['(tabs)', 'entrar', 'verificacao', 'nao-encontrado', 'financas/investimentos'].includes(name)) return 'fade';
+  if (name === 'financas/investimento/[id]') return 'push';
   if (name === 'busca' || name === 'caixa-de-entrada') return 'overlay';
   if (name === 'ia') return 'conversation';
   if (name === 'biblia/[livro]/[cap]' || name === 'biblia/busca') return 'reader';
@@ -75,6 +76,11 @@ export function navigationFrame(
     if (profile !== 'conversation') {
       frame.scale = 1 - (1 - screenMotion.enterScale) * entering - (1 - screenMotion.backgroundScale) * covered;
     }
+    return frame;
+  }
+  if (profile === 'push') {
+    frame.translateX = width * (entering - covered * screenMotion.pushParallax) * direction;
+    frame.opacity = 1 - covered * (1 - screenMotion.pushDim);
     return frame;
   }
   // Inclui o fallback de zoom sem origem medida.

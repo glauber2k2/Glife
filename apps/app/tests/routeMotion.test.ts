@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getNavigationSource, getRouteMotion, navigationFrame, type RouteMotion } from '../src/shared/navigation/routeMotion';
 
-const profiles: RouteMotion[] = ['fade', 'detail', 'form', 'overlay', 'reader', 'conversation', 'zoom'];
+const profiles: RouteMotion[] = ['fade', 'detail', 'form', 'overlay', 'reader', 'conversation', 'zoom', 'push'];
 
 describe('movimento escolhido pelo contexto', () => {
   it.each([
@@ -15,7 +15,7 @@ describe('movimento escolhido pelo contexto', () => {
     ['dieta/refeicao/novo', 'form'], ['dieta/registro/novo', 'form'], ['biblia/planos/novo', 'form'],
     ['biblia/planos/[id]/editar', 'form'],
     ['ajustes', 'detail'], ['ajustes/sincronizacao', 'detail'], ['ajustes/open-finance', 'detail'],
-    ['financas/conta/[id]', 'detail'], ['financas/investimento/[id]', 'detail'],
+    ['financas/conta/[id]', 'detail'], ['financas/investimento/[id]', 'push'], ['financas/investimentos', 'fade'],
     ['financas/fatura/[id]', 'detail'], ['financas/caixinhas/index', 'detail'],
     ['agenda/mes', 'detail'], ['agenda/evento/[id]', 'form'], ['agenda/lembrete/[id]', 'form'],
     ['dieta/refeicao/[id]', 'form'], ['dieta/registro/[id]', 'form'], ['dieta/historico', 'detail'],
@@ -52,6 +52,11 @@ describe('geometria da transição', () => {
     expect(navigationFrame('detail', 0.5, 360, 800, 1, false).translateX).toBe(180);
     expect(navigationFrame('detail', 1.5, 360, 800, 1, false).translateX).toBeLessThan(0);
     expect(navigationFrame('detail', 0.5, 1440, 800, 1, false).translateX).toBe(720);
+  });
+
+  it('detalhe do ativo: entra inteiro pela direita e a carteira fica a 30% da largura, meio apagada e sem encolher', () => {
+    expect(navigationFrame('push', 0, 360, 800, 1, false)).toEqual({ opacity: 1, translateX: 360, translateY: 0, scale: 1 });
+    expect(navigationFrame('push', 2, 360, 800, 1, false)).toEqual({ opacity: 0.5, translateX: -108, translateY: 0, scale: 1 });
   });
 
   it('replace para trás espelha o movimento de ambas as telas', () => {

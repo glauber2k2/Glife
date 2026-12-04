@@ -18,6 +18,7 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
   const radius = theme.radius.card;
   const openEasing = Easing.bezier(...theme.easing.enter);
   const closeEasing = Easing.bezier(...theme.easing.exit);
+  const fadeEasing = Easing.bezier(...theme.easing.linear);
   const durations: Record<RouteMotion, number> = {
     fade: theme.motion.standard,
     detail: theme.motion.push,
@@ -26,6 +27,7 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     reader: theme.motion.standard,
     conversation: theme.motion.gentle,
     zoom: theme.motion.push,
+    push: theme.motion.push,
   };
 
   const screenStyleInterpolator: ScreenStyleInterpolator = (props) => {
@@ -53,7 +55,7 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     const { opacity, translateX, translateY, scale } = navigationFrame(
       profile, props.progress, props.layouts.screen.width, props.layouts.screen.height, direction, reduceMotion,
     );
-    const depth = reduceMotion ? 0 : Math.max(0, Math.min(1, props.progress - 1));
+    const depth = reduceMotion || profile === 'push' ? 0 : Math.max(0, Math.min(1, props.progress - 1));
     return {
       content: {
         style: {
@@ -83,8 +85,8 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
       meta: { motion: profile, direction, source: getNavigationSource(route.params) },
       transitionSpec: {
         // Nossa preferência já converte o movimento em fade; não deixar o SO pular o fade de 160 ms.
-        open: { duration: reduceMotion ? theme.motion.reduced : durations[profile], easing: openEasing, reduceMotion: ReduceMotion.Never },
-        close: { duration: reduceMotion ? theme.motion.reduced : theme.motion.standard, easing: closeEasing, reduceMotion: ReduceMotion.Never },
+        open: { duration: reduceMotion ? theme.motion.reduced : durations[profile], easing: profile === 'fade' ? fadeEasing : openEasing, reduceMotion: ReduceMotion.Never },
+        close: { duration: reduceMotion ? theme.motion.reduced : profile === 'push' ? theme.motion.push : theme.motion.standard, easing: profile === 'push' ? openEasing : closeEasing, reduceMotion: ReduceMotion.Never },
       },
       screenStyleInterpolator,
     };

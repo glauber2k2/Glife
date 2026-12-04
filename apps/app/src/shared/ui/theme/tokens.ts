@@ -612,6 +612,9 @@ export const easing = {
   exit: [0.3, 0, 0.8, 0.15],
   spring: [0.34, 1.56, 0.64, 1],
   loop: [0.45, 0, 0.55, 1],
+  /** surgir sem deslocar */
+  ease: [0.25, 0.1, 0.25, 1],
+  linear: [0, 0, 1, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
 /** Durações (ms): "curto e gentil", 90 · 160 · 240 · 400 · 500. Saída ≈ 60% da entrada. */
@@ -625,6 +628,13 @@ export const motion = {
   emphasis: 400,
   /** cartão que vira tela */
   expand: 500,
+  /** Investimentos: a linha se desenha, a área surge depois, a rosca se revela junto com os números, barras em sequência */
+  draw: 1000,
+  areaIn: 600,
+  areaDelay: 350,
+  sweep: 900,
+  barDelay: 200,
+  barStagger: 40,
   /** ponto de hoje do gráfico de Investimentos */
   pulse: 1800,
   gentle: 300,
@@ -672,6 +682,9 @@ export const motion = {
 /** Navegação Cobalto: profundidade discreta, distância curta para leitura e criação. */
 export const screenMotion = {
   detailParallax: 0.22,
+  /** detalhe do ativo: a carteira recua 30% e fica meio apagada */
+  pushParallax: 0.3,
+  pushDim: 0.5,
   backgroundScale: 0.975,
   formTravel: 0.075,
   overlayTravel: 0.16,

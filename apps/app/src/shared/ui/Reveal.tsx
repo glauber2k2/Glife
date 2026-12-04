@@ -1,6 +1,6 @@
-import { Children, type ReactNode } from 'react';
+import { Children, useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import Animated, { FadeIn, Keyframe } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, Keyframe, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
@@ -27,29 +27,37 @@ export function riseIn(offset: number, duration: number, delay = 0) {
     .delay(delay);
 }
 
+/** Sobe e aparece com a curva de entrada. Valor compartilhado em vez de `entering`: funciona igual no Android e na web. */
+function Rise({ children, duration, delay }: { children: ReactNode; duration: number; delay: number }) {
+  const t = useTheme();
+  const reduceMotion = useReduceMotion();
+  const shown = useSharedValue(reduceMotion ? 1 : 0);
+  // Irmão que surge no meio da cascata muda a posição: quem já partiu segue com o atraso inicial.
+  const [wait] = useState(delay);
+  useEffect(() => {
+    const [a, b, c, d] = t.easing.enter;
+    shown.set(reduceMotion ? 1 : withDelay(wait, withTiming(1, { duration, easing: Easing.bezier(a, b, c, d) })));
+  }, [shown, duration, wait, reduceMotion, t]);
+  const offset = t.motion.enterOffset;
+  const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: offset * (1 - shown.get()) }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 /**
- * Entrada em cascata: cada filho sobe 18 px e aparece, 70 ms depois (até o 6º) do anterior, na duração padrão.
+ * Entrada em cascata: cada filho sobe 18 px e aparece, 70 ms depois do anterior (até o 6º), na duração padrão.
  * Com "reduzir movimento" os filhos aparecem sem animação.
  */
 export function Reveal({ children, delay = 0, duration }: RevealProps) {
   const t = useTheme();
-  const reduceMotion = useReduceMotion();
   return (
     <>
       {Children.toArray(children)
         .filter(Boolean)
         .map((child, index) => (
-          <Animated.View
-            // Filhos de Children.toArray já têm chave estável.
-            key={(child as { key?: string }).key ?? index}
-            entering={
-              reduceMotion
-                ? undefined
-                : riseIn(t.motion.enterOffset, duration ?? t.motion.standard, delay + Math.min(index, t.motion.staggerMax) * t.motion.stagger)
-            }
-          >
+          // Filhos de Children.toArray já têm chave estável.
+          <Rise key={(child as { key?: string }).key ?? index} duration={duration ?? t.motion.standard} delay={delay + Math.min(index, t.motion.staggerMax - 1) * t.motion.stagger}>
             {child}
-          </Animated.View>
+          </Rise>
         ))}
     </>
   );
