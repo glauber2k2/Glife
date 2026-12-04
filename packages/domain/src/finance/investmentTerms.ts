@@ -1,10 +1,11 @@
 // Prazos e recebimentos dos investimentos: liquidez (informada ou deduzida do tipo), dinheiro que dá para resgatar
 // rápido, vencimentos, proventos e a distribuição da carteira por liquidez e instituição.
 import { isAlive } from "../core/index.ts";
-import { ALLOCATION_GROUPS, ALLOCATION_LABELS, allocation } from "./allocation.ts";
-import { addMonths, monthOf, type IsoDate, type Month } from "./calendar.ts";
+import { ALLOCATION_LABELS, allocation } from "./allocation.ts";
+import { addMonths, dateInMonth, monthOf, type IsoDate, type Month } from "./calendar.ts";
 import {
-  LIQUIDITIES,
+  assetPosition,
+  chronological,
   isAutoQuoted,
   isPaidDividend,
   type AssetKind,
@@ -87,7 +88,73 @@ export function dividendMonths(asset: InvestmentAsset, movements: readonly Inves
   });
 }
 
+export interface ExpectedDividend {
+  date: IsoDate;
+  amount: number;
+  /** cotas × 10⁸ de hoje */
+  units: number;
+}
+
+/**
+ * Próximo provento estimado pelo histórico do próprio usuário: repete o intervalo entre os dois últimos meses pagos e o
+ * valor por cota do último. Sem dois meses pagos, ou se a data estimada já passou, não há previsão.
+ */
+export function expectedDividend(asset: InvestmentAsset, movements: readonly InvestmentMovement[], today: IsoDate): ExpectedDividend | null {
+  const paid = movements.filter((m) => isDividendOf(asset, m) && m.amount_cents > 0 && m.date <= today).sort(chronological);
+  const last = paid.at(-1);
+  const before = last && paid.filter((m) => monthOf(m.date) < monthOf(last.date)).at(-1);
+  if (!last || !before) return null;
+  const index = (d: IsoDate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  const date = dateInMonth(addMonths(monthOf(last.date), index(last.date) - index(before.date)), Number(last.date.slice(8, 10)));
+  if (date < today) return null;
+  const units = assetPosition(asset, movements, today).units ?? 0;
+  const unitsThen = assetPosition(asset, movements.filter((m) => m.date <= last.date), last.date).units ?? 0;
+  if (units <= 0 || unitsThen <= 0) return null;
+  const paidThen = paid.filter((m) => m.date === last.date).reduce((s, m) => s + m.amount_cents, 0);
+  return { date, amount: Math.round((paidThen * units) / unitsThen), units };
+}
+
 // ---------- Distribuição ----------
+
+// ---------- Renda fixa: tipo, garantia e imposto ----------
+
+export interface FixedIncomeFacts {
+  type: string | null;
+  guarantee: string | null;
+  tax: string | null;
+}
+
+/** Imposto de renda regressivo: [até quantos dias, alíquota em %]. */
+const TAX_STEPS: readonly (readonly [days: number, rate: number])[] = [
+  [180, 22.5],
+  [360, 20],
+  [720, 17.5],
+  [Infinity, 15],
+];
+const taxRate = (from: IsoDate, today: IsoDate) => {
+  const days = Math.round((Date.parse(today) - Date.parse(from)) / 86_400_000);
+  return TAX_STEPS.find(([max]) => days <= max)![1];
+};
+
+function regressiveTax(asset: InvestmentAsset, movements: readonly InvestmentMovement[], today: IsoDate): string | null {
+  const dates = movements.filter((m) => isAlive(m) && m.asset_id === asset.id && m.kind === "contribution" && m.date <= today).map((m) => m.date).sort();
+  if (!dates.length) return null;
+  const text = (n: number) => `${String(n).replace(".", ",")}%`;
+  const [low, high] = [taxRate(dates[0]!, today), taxRate(dates.at(-1)!, today)];
+  return low === high ? `Regressivo · hoje ${text(low)}` : `Regressivo · ${text(low)} a ${text(high)}`;
+}
+
+const indexer = (rate: string | null) => (!rate ? "" : /IPCA|IGP/i.test(rate) ? " de inflação" : /CDI|Selic/i.test(rate) ? " pós-fixado" : " prefixado");
+
+/** O que dá para afirmar pelo nome do papel ("CDB Nubank", "LCI…", "Tesouro Selic 2029"); sem reconhecer, tudo null. */
+export function fixedIncomeFacts(asset: InvestmentAsset, movements: readonly InvestmentMovement[], today: IsoDate): FixedIncomeFacts {
+  if (asset.kind === "treasury")
+    return { type: asset.name.replace(/\s*\d{4}$/, ""), guarantee: "Tesouro Nacional", tax: regressiveTax(asset, movements, today) };
+  const paper = asset.kind === "fixed_income" ? /^(CDB|RDB|LCI|LCA)\b/i.exec(asset.name)?.[1]?.toUpperCase() : undefined;
+  if (!paper) return { type: null, guarantee: null, tax: null };
+  const exempt = paper === "LCI" || paper === "LCA";
+  return { type: exempt ? paper : `${paper}${indexer(asset.rate_label)}`, guarantee: "FGC até R$ 250 mil", tax: exempt ? "Isento" : regressiveTax(asset, movements, today) };
+}
 
 export type DistributionBy = "class" | "liquidity" | "institution";
 export interface DistributionSlice {
@@ -100,24 +167,28 @@ export interface DistributionSlice {
 /** Mais fatias que isso não se distinguem na rosca: as menores viram "Outras". */
 const MAX_SLICES = 6;
 
+const LIQUIDITY_BANDS = [
+  { key: "d1", label: "Em até 1 dia", of: ["same_day", "d1"] },
+  { key: "d2", label: "Em até 2 dias", of: ["d2"] },
+  { key: "long", label: "Longo prazo", of: ["d30", "maturity"] },
+  { key: "unknown", label: "Não informada", of: [null] },
+] as const;
+
 export function distribution(p: Portfolio, by: DistributionBy): DistributionSlice[] {
   const slice = (key: string, label: string, total: number) => ({ key, label, total, share: p.total > 0 ? total / p.total : 0 });
-  if (by === "class") {
-    const totals = allocation(p, null);
-    return ALLOCATION_GROUPS.map((g) => slice(g, ALLOCATION_LABELS[g], totals.find((x) => x.group === g)!.total)).filter((x) => x.total > 0);
-  }
-  if (by === "liquidity") {
-    const keys = [...LIQUIDITIES, null];
-    return keys
-      .map((l) =>
-        slice(
-          l ?? "unknown",
-          l ? LIQUIDITY_LABELS[l] : "Não informada",
-          openAssets(p).reduce((s, x) => (liquidityOf(x.asset) === l ? s + x.position.current : s), 0),
-        ),
-      )
-      .filter((x) => x.total > 0);
-  }
+  if (by === "class")
+    return allocation(p, null)
+      .map((x) => slice(x.group, x.group === "reits" ? "Fundos imobiliários" : ALLOCATION_LABELS[x.group], x.total))
+      .filter((x) => x.total > 0)
+      .sort((x, y) => y.total - x.total);
+  if (by === "liquidity")
+    return LIQUIDITY_BANDS.map((b) =>
+      slice(
+        b.key,
+        b.label,
+        openAssets(p).reduce((s, x) => ((b.of as readonly (Liquidity | null)[]).includes(liquidityOf(x.asset)) ? s + x.position.current : s), 0),
+      ),
+    ).filter((x) => x.total > 0);
   const groups = new Map<string, { label: string; total: number }>();
   for (const { asset, position } of openAssets(p)) {
     const name = asset.institution.trim();

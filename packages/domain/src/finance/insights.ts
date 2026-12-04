@@ -1,6 +1,7 @@
 // "Leitura dos números": respostas montadas a partir dos dados do usuário e do histórico disponível, sem modelo de
 // linguagem. Mostra números, pontos a favor e de atenção e o passado — nunca manda comprar ou vender. Toda frase com
 // número de mercado cita a janela; toda leitura termina com o aviso.
+import { RESERVE_GOAL_MONTHS, type EmergencyReserve } from "./emergencyReserve.ts";
 import { ALLOCATION_GROUPS, ALLOCATION_LABELS, allocation, contributionToReach, groupOf, type AllocationGroup, type Targets } from "./allocation.ts";
 import type { AssetStats } from "./investmentStats.ts";
 import type { AssetPosition, InvestmentAsset, InvestmentMovement, Portfolio, PositionedAsset } from "./investments.ts";
@@ -26,6 +27,7 @@ export const PORTFOLIO_QUESTIONS = [
   ["carteira", "Como está minha carteira?"],
   ["melhor", "O que mais rendeu?"],
   ["concentracao", "Estou concentrado em algo?"],
+  ["reserva", "Minha reserva está completa?"],
 ] as const;
 export type AssetQuestion = (typeof ASSET_QUESTIONS)[number][0];
 export type PortfolioQuestion = (typeof PORTFOLIO_QUESTIONS)[number][0];
@@ -41,6 +43,8 @@ export interface AssetInsightContext {
 }
 export interface PortfolioInsightContext {
   portfolio: Portfolio;
+  /** null sem gastos lançados para comparar */
+  reserve?: EmergencyReserve | null;
   targets: Targets | null;
   money: (cents: number) => string;
 }
@@ -190,6 +194,14 @@ export function portfolioHeadline(p: Portfolio, targets: Targets | null): string
   return `${ALLOCATION_LABELS[top.group]} são ${pct(top.share, 0)} da sua carteira, acima da meta de ${targets[top.group]}%. Quer ver como equilibrar só com aportes?`;
 }
 
+/** "Sua reserva de emergência cobre 5,2 meses de gastos. Faltam R$ 3.900,00 para chegar a 6 meses." */
+export function reserveHeadline(r: EmergencyReserve, money: (cents: number) => string): string {
+  if (r.total <= 0) return `Você ainda não tem reserva de emergência. ${RESERVE_GOAL_MONTHS} meses de gastos são ${money(r.goal)}.`;
+  const months = r.months.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const covers = `Sua reserva de emergência cobre ${months} meses de gastos.`;
+  return r.missing > 0 ? `${covers} Faltam ${money(r.missing)} para chegar a ${RESERVE_GOAL_MONTHS} meses.` : `${covers} A meta de ${RESERVE_GOAL_MONTHS} meses está completa.`;
+}
+
 export function portfolioInsight(q: PortfolioQuestion, c: PortfolioInsightContext): InsightBlock[] {
   const { portfolio: p, money } = c;
   const ranked = rankBySinceBuy(p);
@@ -212,6 +224,21 @@ export function portfolioInsight(q: PortfolioQuestion, c: PortfolioInsightContex
       { kind: "heading", text: "Desde que você comprou" },
       { kind: "numbers", items: ranked.slice(0, 6).map((r) => ({ label: r.asset.name, value: pctS(r.pct), tone: r.pct < 0 ? ("bad" as const) : ("ok" as const) })) },
       { kind: "text", text: "Ativos com pouco tempo de carteira ainda não tiveram tempo de render." },
+    ]);
+  }
+  if (q === "reserva") {
+    if (!c.reserve) return tail([{ kind: "text", text: "Lance seus gastos do mês para ver quantos meses a sua reserva cobre." }]);
+    return tail([
+      { kind: "text", text: reserveHeadline(c.reserve, money) },
+      {
+        kind: "numbers",
+        items: [
+          { label: "Reserva hoje", value: money(c.reserve.total) },
+          { label: "Gasto médio por mês", value: money(c.reserve.monthly) },
+          { label: `Meta de ${RESERVE_GOAL_MONTHS} meses`, value: money(c.reserve.goal) },
+        ],
+      },
+      { kind: "text", text: "Entram as caixinhas e a renda fixa que dá para resgatar em até 1 dia. O gasto é a média dos últimos 3 meses fechados." },
     ]);
   }
   // concentracao

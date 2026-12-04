@@ -258,6 +258,7 @@ export {
   PORTFOLIO_QUESTIONS,
   assetInsight,
   portfolioHeadline,
+  reserveHeadline,
   portfolioInsight,
   rankBySinceBuy,
   type AssetInsightContext,
@@ -307,13 +308,18 @@ export {
   distribution,
   dividendMonths,
   dividendsSince,
+  expectedDividend,
+  fixedIncomeFacts,
   liquidityOf,
   quickCash,
   upcomingMaturities,
   type DistributionBy,
   type DistributionSlice,
+  type ExpectedDividend,
+  type FixedIncomeFacts,
   type Maturity,
 } from './investmentTerms.ts';
+export { RESERVE_GOAL_MONTHS, emergencyReserve, type EmergencyReserve } from './emergencyReserve.ts';
 export {
   assetReturns,
   cdiReturns,

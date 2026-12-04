@@ -5,6 +5,7 @@ import {
   dividendMonths,
   dividendsSince,
   distribution,
+  fixedIncomeFacts,
   liquidityOf,
   newInvestmentAsset,
   newInvestmentMovement,
@@ -73,8 +74,12 @@ describe("distribuição", () => {
   it("por instituição junta nomes iguais com outra grafia e nomeia o vazio", () => {
     expect(distribution(p, "institution").map((x) => [x.label, x.total])).toEqual([["Nubank", 800], ["Não informada", 200]]);
   });
-  it("por liquidez segue do mais rápido ao não informado", () => {
-    expect(distribution(p, "liquidity").map((x) => [x.key, x.total])).toEqual([["same_day", 600], ["d2", 200], ["unknown", 200]]);
+  it("por liquidez junta em três prazos, do mais rápido ao não informado", () => {
+    expect(distribution(p, "liquidity").map((x) => [x.label, x.total])).toEqual([["Em até 1 dia", 600], ["Em até 2 dias", 200], ["Não informada", 200]]);
+  });
+  it("por classe vem da maior para a menor", () => {
+    const q = carteira([[a, buy(a, 100)], [c, buy(c, 900, 90_000_000)]]);
+    expect(distribution(q, "class").map((x) => [x.label, x.total])).toEqual([["Ações", 900], ["Renda fixa", 100]]);
   });
   it("as frações somam 1", () => {
     expect(distribution(p, "institution").reduce((s, x) => s + x.share, 0)).toBeCloseTo(1);
@@ -103,5 +108,38 @@ describe("proventos", () => {
     expect(r[0]).toEqual({ month: "2026-01", total: 0 });
     expect(r[10]).toEqual({ month: "2026-11", total: 2000 });
     expect(r[11]).toEqual({ month: "2026-12", total: 0 });
+  });
+});
+
+describe("tipo, garantia e imposto da renda fixa", () => {
+  const aporte = (a: InvestmentAsset, date: string) => newInvestmentMovement({ asset_id: a.id, kind: "contribution", amount_cents: 1000, quantity: null, date }, USER);
+  const facts = (extra: object, ...dates: string[]) => {
+    const a = cdb(extra);
+    return fixedIncomeFacts(a, dates.map((d) => aporte(a, d)), HOJE);
+  };
+
+  it("CDB: tipo pelo nome e pela taxa, FGC e imposto pela idade do aporte", () => {
+    expect(facts({ name: "CDB Nubank", rate_label: "120% do CDI" }, "2025-11-12")).toEqual({ type: "CDB pós-fixado", guarantee: "FGC até R$ 250 mil", tax: "Regressivo · hoje 17,5%" });
+    expect(facts({ name: "cdb Inter", rate_label: "12% ao ano" }, "2026-12-01")).toMatchObject({ type: "CDB prefixado", tax: "Regressivo · hoje 22,5%" });
+    expect(facts({ name: "CDB", rate_label: "IPCA + 6%" }, "2024-01-01")).toMatchObject({ type: "CDB de inflação", tax: "Regressivo · hoje 15%" });
+    expect(facts({ name: "CDB", rate_label: null }, "2026-05-01")).toMatchObject({ type: "CDB", tax: "Regressivo · hoje 20%" });
+  });
+
+  it("aportes de idades diferentes mostram a faixa", () => {
+    expect(facts({}, "2025-11-12", "2026-12-01").tax).toBe("Regressivo · 17,5% a 22,5%");
+  });
+
+  it("LCI e LCA são isentas", () => {
+    expect(facts({ name: "LCA Banco do Brasil" }, "2026-01-01")).toEqual({ type: "LCA", guarantee: "FGC até R$ 250 mil", tax: "Isento" });
+  });
+
+  it("Tesouro: garantia do Tesouro Nacional", () => {
+    expect(facts({ name: "Tesouro Selic 2029", kind: "treasury" }, "2024-01-01")).toEqual({ type: "Tesouro Selic", guarantee: "Tesouro Nacional", tax: "Regressivo · hoje 15%" });
+  });
+
+  it("sem reconhecer o papel ou sem aporte, não inventa", () => {
+    expect(facts({ name: "Debênture Vale" }, "2026-01-01")).toEqual({ type: null, guarantee: null, tax: null });
+    expect(facts({ name: "CDB" }).tax).toBeNull();
+    expect(facts({ name: "CDB", kind: "funds" }, "2026-01-01")).toEqual({ type: null, guarantee: null, tax: null });
   });
 });
