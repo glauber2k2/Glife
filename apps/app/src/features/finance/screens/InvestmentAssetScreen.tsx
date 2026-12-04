@@ -66,11 +66,10 @@ import { signedPct, tickMoney } from "../components/charts/chartFormat";
 import { MONEY_MASK, dm, dmy, todayIso } from "../components/format";
 import { KIND_NAMES, dayTime, maturityText, ofName, pctSigned, shareText, unitsText } from "../components/investmentFormat";
 import { EventRow, InvestList } from "../components/investmentList";
-import { ChartHeader } from "../components/investmentOverview";
+import { ChartHeader, Grown } from "../components/investmentOverview";
 import { PERIODS, PERIOD_POINTS, periodText } from "../components/investmentPanel";
 import { resultTone } from "../components/investmentRows";
 import { ActionRow } from "../components/shoppingSheets";
-import { useCountUp } from "../components/ui";
 import { useMoneyFormat } from "../hooks/useMoneyFormat";
 import { useFinance } from "../hooks/FinanceData";
 import { useInvestments, useRefreshQuotes } from "../hooks/useInvestments";
@@ -123,8 +122,9 @@ export function InvestmentAssetScreen() {
     [snap, asset],
   );
   const pos = asset ? assetPosition(asset, movements, today) : null;
-  const current = useCountUp(pos?.current ?? 0, 0);
   const [panel, setPanel] = useState<"stats" | "reading" | "links" | null>(null);
+  /** cotação atualizada pelo botão: a linha se desenha de novo */
+  const [redraw, setRedraw] = useState(0);
   const [allMoves, setAllMoves] = useState(false);
   const [period, setPeriod] = useState<Period>("1A");
   const { book } = useMarketData(snap);
@@ -434,15 +434,15 @@ export function InvestmentAssetScreen() {
         </View>
       }
     >
-      <BackHeader
-        title={asset.name}
-        subtitle={eyebrow}
-        backLabel="Investimentos"
-        fallback="/financas/investimentos"
-        right={<IconButton icon={Ellipsis} label="Mais opções" onPress={() => setMenu(true)} />}
-      />
-
       <Reveal duration={t.motion.expand}>
+        <BackHeader
+          title={asset.name}
+          subtitle={eyebrow}
+          backLabel="Investimentos"
+          fallback="/financas/investimentos"
+          right={<IconButton icon={Ellipsis} label="Mais opções" onPress={() => setMenu(true)} />}
+        />
+
         <View style={s.hero}>
           <View style={s.heroLabel}>
             <View style={[s.heroIcon, { backgroundColor: iconColors.soft }]}>
@@ -453,7 +453,7 @@ export function InvestmentAssetScreen() {
             </Text>
           </View>
           <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Seu saldo ${money(pos.current)}`}>
-            {balance(current)}
+            <Grown value={pos.current}>{(k) => balance(Math.round(pos.current * k))}</Grown>
           </Text>
           {!pos.closed && month.pct.length > 1 && (
             <View style={s.tagLine}>
@@ -469,7 +469,7 @@ export function InvestmentAssetScreen() {
               {quoteLine}
             </Text>
             {auto && !pos.closed && (
-              <RefreshLink busy={refreshing} onPress={() => void refresh(true).then((ok) => !ok && toast({ message: "Não foi possível atualizar a cotação agora. Confira a conexão." }))} />
+              <RefreshLink busy={refreshing} onPress={() => void refresh(true).then((ok) => (ok ? setRedraw((n) => n + 1) : toast({ message: "Não foi possível atualizar a cotação agora. Confira a conexão." })))} />
             )}
           </View>
         </View>
@@ -496,7 +496,7 @@ export function InvestmentAssetScreen() {
                   />
                 );
               }}
-              resetKey={period}
+              resetKey={`${period}-${redraw}`}
               accessibilityLabel={`${chart.kind === "price" ? "Preço" : "Valor"} de ${money(chart.values[0]!)} para ${money(chart.values.at(-1)!)} no período`}
             />
             <SegmentedControl label="Período" shape="block" compact options={PERIODS} value={period} onChange={setPeriod} />

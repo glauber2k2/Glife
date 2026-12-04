@@ -2,7 +2,7 @@
 // distribuição e a folha que escolhe o ativo do aporte ou resgate.
 import { ALLOCATION_GROUPS, distribution, type DistributionBy, type Portfolio, type PositionedAsset } from '@glife/domain/finance';
 import { Plus } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Card, Chip, ListGroup, NavRow, Sheet, Tag, Text, assetHue, makeStyles, useTheme, type TextTone } from '@/shared/ui';
@@ -14,6 +14,16 @@ import { Donut } from './charts/Donut';
 import { nextSelection } from './charts/investGeometry';
 import { MONEY_MASK } from './format';
 import { shareText } from './investmentFormat';
+import { useCountUp } from './ui';
+
+// ---------- Números que sobem juntos ----------
+
+/** Fração (0–1) que sobe ao abrir a tela. Só o que está dentro é redesenhado a cada quadro. */
+export function Grown({ value, children }: { value: number; children: (fraction: number) => ReactNode }) {
+  const t = useTheme();
+  const shown = useCountUp(value, 0, t.motion.sweep);
+  return children(value === 0 ? 1 : shown / value);
+}
 
 // ---------- Cabeçalho do gráfico ----------
 
@@ -80,7 +90,7 @@ const GROUPINGS: readonly { value: DistributionBy; label: string }[] = [
 /** Cor fixa por prazo, mesmo quando falta um deles. */
 const BAND_COLOR: Record<string, number> = { d1: 1, d2: 2, long: 5, unknown: 4 };
 
-export function DistributionCard({ portfolio: p, grown }: { portfolio: Portfolio; /** 0–1: o total sobe junto com o patrimônio */ grown: number }) {
+export function DistributionCard({ portfolio: p }: { portfolio: Portfolio }) {
   const s = useStyles();
   const t = useTheme();
   const { money, hidden } = useMoneyFormat();
@@ -121,7 +131,7 @@ export function DistributionCard({ portfolio: p, grown }: { portfolio: Portfolio
                 {sel ? shareText(sel.share) : 'Total'}
               </Text>
               <Text variant="amount" numeric numberOfLines={1}>
-                {hidden ? MONEY_MASK : compactMoney(sel?.total ?? p.total * grown)}
+                {hidden ? MONEY_MASK : sel ? compactMoney(sel.total) : <Grown value={p.total}>{(k) => compactMoney(p.total * k)}</Grown>}
               </Text>
             </>
           }

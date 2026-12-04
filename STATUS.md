@@ -1,5 +1,5 @@
 # Status: 2026-12-04
-- Tarefa atual: Investimentos e detalhe do ativo fiéis ao protótipo (segunda passada)
+- Tarefa atual: Investimentos e detalhe do ativo fiéis ao protótipo , com as animações dele
 - Branch: telas-guiadas; sem push
 - Feito: layout, tamanhos, cores, textos e ordem do protótipo com dados reais; lint/tipos e 2268 testes aprovados; telas vistas no web a 360 e 390 px, claro e escuro, com dados de exemplo
 - APK 0.15.0 (versionCode 31) é anterior a esta passada

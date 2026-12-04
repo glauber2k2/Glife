@@ -83,7 +83,7 @@ export function ReturnSources({ total, totalTone, growth, dividends, note, signe
         </Text>
       </View>
       <View style={s.bar}>
-        {parts.map((x) => (x.value !== 0 ? <GrowBar key={x.label} axis="x" delay={t.motion.tap} style={[s.barPart, { flexGrow: Math.abs(x.value), backgroundColor: x.color }]} /> : null))}
+        {parts.map((x) => (x.value !== 0 ? <GrowBar key={x.label} axis="x" delay={t.motion.barDelay} style={[s.barPart, { flexGrow: Math.abs(x.value), backgroundColor: x.color }]} /> : null))}
       </View>
       <View style={s.parts}>
         {parts.map((x) => (
@@ -116,7 +116,7 @@ export function DividendCard({ months, last, yieldText, summary }: { months: rea
           <GrowBar
             key={m.month}
             axis="y"
-            delay={i * t.motion.dotStagger}
+            delay={i * t.motion.barStagger}
             style={[
               s.monthBar,
               { height: `${Math.max(m.total / max, 0) * 100}%` },

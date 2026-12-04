@@ -2,7 +2,7 @@
 // outras; tocar de novo desmarca. O centro mostra o que a tela mandar (total ou o grupo escolhido).
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
@@ -57,6 +57,7 @@ export function Donut({
           );
         })}
       </Svg>
+      <Cover c={c} cx={size / 2} r={r} size={size} />
       <View style={s.center} pointerEvents="none">
         {center}
       </View>
@@ -67,17 +68,12 @@ export function Donut({
 function Arc(p: { cx: number; r: number; color: string; length: number; circumference: number; offset: number; dim: boolean; onPress?: () => void }) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
-  const grow = useSharedValue(reduceMotion ? 1 : 0);
   const opacity = useSharedValue(1);
-  useEffect(() => {
-    grow.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.grow }));
-  }, [grow, reduceMotion, t]);
   useEffect(() => {
     opacity.set(withTiming(p.dim ? t.opacity.faint : t.opacity.full, { duration: reduceMotion ? t.motion.reduced : t.motion.standard }));
   }, [p.dim, opacity, reduceMotion, t]);
   const props = useAnimatedProps(() => ({
     strokeOpacity: opacity.get(),
-    strokeDasharray: [p.length * grow.get(), p.circumference],
   }));
   return (
     <AnimatedCircle
@@ -87,12 +83,33 @@ function Arc(p: { cx: number; r: number; color: string; length: number; circumfe
       fill="none"
       stroke={p.color}
       strokeWidth={t.size.donutStroke}
+      strokeDasharray={`${p.length} ${p.circumference}`}
       strokeDashoffset={p.offset}
       rotation={-90}
       origin={`${p.cx}, ${p.cx}`}
       animatedProps={props}
       onPress={p.onPress}
     />
+  );
+}
+
+/** Cobertura da cor do cartão que se recolhe em volta, a partir do topo, e revela a rosca. */
+function Cover({ c, cx, r, size }: { c: number; cx: number; r: number; size: number }) {
+  const s = useStyles();
+  const t = useTheme();
+  const reduceMotion = useReduceMotion();
+  const open = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    const [x1, y1, x2, y2] = t.easing.standard;
+    open.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.sweep, easing: Easing.bezier(x1, y1, x2, y2) }));
+  }, [open, reduceMotion, t]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: -c * open.get(), strokeOpacity: open.get() === 1 ? 0 : 1 }));
+  return (
+    <View style={s.center} pointerEvents="none">
+      <Svg width={size} height={size}>
+        <AnimatedCircle cx={cx} cy={cx} r={r} fill="none" stroke={t.colors.card} strokeWidth={t.size.donutStroke + t.space[1]} strokeDasharray={`${c} ${c}`} rotation={-90} origin={`${cx}, ${cx}`} animatedProps={props} />
+      </Svg>
+    </View>
   );
 }
 

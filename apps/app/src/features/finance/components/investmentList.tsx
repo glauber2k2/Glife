@@ -65,7 +65,7 @@ export function HoldingRow({ icon, hue, name, sub, share, width, value, change, 
           </Text>
           <View style={s.shareLine}>
             <View style={s.track}>
-              <GrowBar axis="x" delay={t.motion.tap} style={[s.fill, { width: `${width * 100}%`, backgroundColor: moduleColors(hue, t.scheme).chart }]} />
+              <GrowBar axis="x" delay={t.motion.barDelay} style={[s.fill, { width: `${width * 100}%`, backgroundColor: moduleColors(hue, t.scheme).chart }]} />
             </View>
             <Text variant="tab" tone="tertiary" numeric align="right" style={s.share}>
               {`${Math.round(share * 100)}%`}

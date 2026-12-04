@@ -125,7 +125,7 @@ function Drawn({ d, length }: { d: string; length: number }) {
   const drawn = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
     const [x1, y1, x2, y2] = t.easing.standard;
-    drawn.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.grow, easing: Easing.bezier(x1, y1, x2, y2) }));
+    drawn.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.draw, easing: Easing.bezier(x1, y1, x2, y2) }));
   }, [drawn, reduceMotion, t]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - drawn.get()) }));
   return <AnimatedPath d={d} fill="none" stroke={t.colors.accent} strokeWidth={t.size.investStroke} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${length} ${length}`} animatedProps={props} />;
@@ -137,7 +137,8 @@ function Faded({ d, fill = 'none', stroke, width, dash, opacity }: { d: string; 
   const reduceMotion = useReduceMotion();
   const shown = useSharedValue(reduceMotion ? opacity : 0);
   useEffect(() => {
-    shown.set(reduceMotion ? opacity : withDelay(t.motion.indicator, withTiming(opacity, { duration: t.motion.expand })));
+    const [x1, y1, x2, y2] = t.easing.ease;
+    shown.set(reduceMotion ? opacity : withDelay(t.motion.areaDelay, withTiming(opacity, { duration: t.motion.areaIn, easing: Easing.bezier(x1, y1, x2, y2) })));
   }, [shown, opacity, reduceMotion, t]);
   const props = useAnimatedProps(() => ({ fillOpacity: shown.get(), strokeOpacity: shown.get() }));
   return <AnimatedPath d={d} fill={fill} stroke={stroke} strokeWidth={width} strokeDasharray={dash} strokeLinecap="round" animatedProps={props} />;
