@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, Keyframe } from 'react-native-reanimated';
 
 import { useTheme } from './theme';
@@ -11,6 +11,8 @@ export interface RevealProps {
   delay?: number;
   /** duração de cada entrada (padrão 240; o Início usa 500) */
   duration?: number;
+  /** estilo da caixa de cada item (ex.: célula de grade) */
+  itemStyle?: StyleProp<ViewStyle>;
 }
 
 /**
@@ -31,7 +33,7 @@ export function riseIn(offset: number, duration: number, delay = 0) {
  * Entrada em cascata: cada filho sobe 18 px e aparece, 70 ms depois (até o 6º) do anterior, na duração padrão.
  * Com "reduzir movimento" os filhos aparecem sem animação.
  */
-export function Reveal({ children, delay = 0, duration }: RevealProps) {
+export function Reveal({ children, delay = 0, duration, itemStyle }: RevealProps) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   return (
@@ -42,6 +44,7 @@ export function Reveal({ children, delay = 0, duration }: RevealProps) {
           <Animated.View
             // Filhos de Children.toArray já têm chave estável.
             key={(child as { key?: string }).key ?? index}
+            style={itemStyle}
             entering={
               reduceMotion
                 ? undefined
