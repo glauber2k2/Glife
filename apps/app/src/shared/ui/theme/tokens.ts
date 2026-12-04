@@ -333,6 +333,8 @@ export const typeScale = {
   tileValue: { fontSize: 18, lineHeight: 22, font: fonts.sans.bold, letterSpacing: -0.4 },
   /** linha de lista do layout padrão (título 15,5/500) */
   rowTitle: { fontSize: 15.5, lineHeight: 21, font: fonts.sans.medium, letterSpacing: 0 },
+  /** Versículo do dia (layout padrão) */
+  verse: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** rótulo de grupo em caixa alta */
   label: { fontSize: 12, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0.5, textTransform: 'uppercase' },
   micro: { fontSize: 12, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
@@ -492,8 +494,15 @@ export const size = {
   overflowMenu: 248,
   /** atalho em arte do Início: altura de cada linha da grade */
   artTileRow: 84,
+  /** cartão de nota da grade (altura mínima) */
+  noteCard: 168,
   /** progresso do Seu dia */
   dayProgress: 8,
+  /** barra do Continuar lendo da Bíblia */
+  readProgress: 6,
+  /** Continuar lendo da Bíblia: altura e largura da arte */
+  continueTile: 156,
+  continueArt: 118,
   /** botão de mês da faixa do cabeçalho */
   stepButton: 36,
   /** marca do limite na barra do orçamento */

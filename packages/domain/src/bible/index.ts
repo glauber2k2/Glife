@@ -51,3 +51,4 @@ export {
   type PlanRows,
   type PlanWithReads,
 } from './planRepository.ts';
+export { verseOfDay } from './verseOfDay.ts';
