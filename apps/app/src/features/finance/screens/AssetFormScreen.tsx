@@ -22,6 +22,8 @@ import { View } from 'react-native';
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
 import { BackHeader, Button, Chip, EmptyState, Icon, Input, Reveal, Screen, Text, makeStyles, useTheme, useToast } from '@/shared/ui';
 
+import { AssetTermsFields } from '../components/AssetTermsFields';
+import { termsFields, termsOfAsset, termsOk } from '../components/assetTerms';
 import { KIND_ICONS } from '../components/assetKindIcons';
 import { KIND_ORDER } from '../components/assetWizard';
 import { SymbolSearchField } from '../components/SymbolSearchField';
@@ -74,6 +76,7 @@ function AssetForm({ asset, hasMovements, mine }: { asset: InvestmentAsset; hasM
   const [typed, setTyped] = useState(false);
   const [institution, setInstitution] = useState(asset.institution);
   const [notes, setNotes] = useState(asset.notes);
+  const [terms, setTerms] = useState(() => termsOfAsset(asset));
   const [saving, setSaving] = useState(false);
   const linked = useLinkedNotes('asset', asset.id);
 
@@ -81,7 +84,7 @@ function AssetForm({ asset, hasMovements, mine }: { asset: InvestmentAsset; hasM
   const auto = source !== null;
   const symbolOk = !auto || SYMBOL_PATTERNS[source].test(symbol);
   const finalName = name.trim() || (auto ? symbol.toUpperCase() : '');
-  const ok = finalName.length > 0 && symbolOk && !saving;
+  const ok = finalName.length > 0 && symbolOk && termsOk(kind, terms) && !saving;
 
   const pickKind = (k: AssetKind) => {
     if (!canChangeKind(asset.kind, k, hasMovements)) return;
@@ -104,7 +107,14 @@ function AssetForm({ asset, hasMovements, mine }: { asset: InvestmentAsset; hasM
   const save = async () => {
     if (!ok) return;
     setSaving(true);
-    const fields = { name: finalName.slice(0, ASSET_NAME_MAX), kind, institution: institution.trim(), notes: notes.trim(), quote_symbol: auto ? symbol : null };
+    const fields = {
+      name: finalName.slice(0, ASSET_NAME_MAX),
+      kind,
+      institution: institution.trim(),
+      notes: notes.trim(),
+      quote_symbol: auto ? symbol : null,
+      ...termsFields(kind, terms),
+    };
     try {
       // Tudo ou nada: as notas vinculadas voltam se o ativo não grava.
       const undo = await linked.apply(asset.id);
@@ -188,6 +198,8 @@ function AssetForm({ asset, hasMovements, mine }: { asset: InvestmentAsset; hasM
             <Input label="Instituição (opcional)" value={institution} onChangeText={setInstitution} maxLength={ASSET_INSTITUTION_MAX} placeholder="Ex.: Nubank" />
           </View>
         )}
+
+        {!auto && <AssetTermsFields value={terms} onChange={setTerms} />}
 
         <View style={s.group}>
           <Text variant="label" tone="tertiary">

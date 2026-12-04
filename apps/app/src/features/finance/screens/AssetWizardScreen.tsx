@@ -45,6 +45,8 @@ import {
   type AssetMode,
   type AssetStep,
 } from '../components/assetWizard';
+import { AssetTermsFields } from '../components/AssetTermsFields';
+import { EMPTY_TERMS, termsFields, termsOk, type AssetTerms } from '../components/assetTerms';
 import { accountIcon } from '../components/categories';
 import { failureReason } from '../components/errors';
 import { todayIso } from '../components/format';
@@ -101,6 +103,7 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
   const { step, direction, go, back } = useWizard<AssetStep>(start.step);
   const [draft, setDraft] = useState<AssetDraft>(start.draft);
   const [notes, setNotes] = useState('');
+  const [terms, setTerms] = useState(EMPTY_TERMS);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const linked = useLinkedNotes('asset', undefined);
@@ -143,9 +146,13 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
         : missingMessage(incomplete, d) });
       return;
     }
+    if (!termsOk(d.kind, terms)) {
+      toast({ message: 'Confira a data de vencimento.' });
+      return;
+    }
     busy.current = true;
     setSaving(true);
-    const fields = { name: finalName, kind: d.kind, institution: d.institution.trim(), notes: notes.trim(), quote_symbol: auto ? d.symbol : null };
+    const fields = { name: finalName, kind: d.kind, institution: d.institution.trim(), notes: notes.trim(), quote_symbol: auto ? d.symbol : null, ...termsFields(d.kind, terms) };
     try {
       let created: InvestmentAsset;
       try {
@@ -197,7 +204,7 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
       {step === 'asset' && <AssetStepView d={d} set={set} mine={mine} />}
       {step === 'amount' && <AmountStep d={d} set={set} banks={banks} noBanks={noBanks} balanceOf={balanceOf} />}
       {step === 'review' && (
-        <ReviewStep d={d} finalName={finalName} today={today} balanceOf={balanceOf} edit={back} notes={notes} setNotes={setNotes} linked={linked} />
+        <ReviewStep d={d} finalName={finalName} today={today} balanceOf={balanceOf} edit={back} notes={notes} setNotes={setNotes} terms={terms} setTerms={setTerms} linked={linked} />
       )}
       {step === 'done' && <DoneStep d={d} finalName={finalName} />}
     </WizardShell>
@@ -479,6 +486,8 @@ function ReviewStep({
   edit,
   notes,
   setNotes,
+  terms,
+  setTerms,
   linked,
 }: {
   d: AssetDraft;
@@ -488,6 +497,8 @@ function ReviewStep({
   edit: (step: AssetStep) => void;
   notes: string;
   setNotes: (v: string) => void;
+  terms: AssetTerms;
+  setTerms: (t: AssetTerms) => void;
   linked: ReturnType<typeof useLinkedNotes>;
 }) {
   const s = useStyles();
@@ -539,6 +550,7 @@ function ReviewStep({
           }`}
         />
       )}
+      {!auto && <AssetTermsFields value={terms} onChange={setTerms} />}
       <Input label="Observação (opcional)" value={notes} onChangeText={setNotes} maxLength={ASSET_NOTES_MAX} multiline />
       <LinkedNotesField state={linked} />
       <View style={s.inline}>

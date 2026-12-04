@@ -66,3 +66,14 @@ describe('barras do ranking', () => {
     ]);
   });
 });
+
+describe('escala do gráfico de linha', () => {
+  it('marca o topo, o meio e a base nas alturas certas', () => {
+    const g = lineGeometry([[0, 10]], { width: 100, height: 100, pad: 10 });
+    expect(g.ticks).toEqual([{ value: 10, y: 10 }, { value: 5, y: 50 }, { value: 0, y: 90 }]);
+  });
+  it('valor que não muda tem uma marca só; sem dados, nenhuma', () => {
+    expect(lineGeometry([[7, 7]], { width: 100, height: 100, pad: 10 }).ticks).toEqual([{ value: 7, y: 50 }]);
+    expect(lineGeometry([[null]], { width: 100, height: 100, pad: 10 }).ticks).toEqual([]);
+  });
+});

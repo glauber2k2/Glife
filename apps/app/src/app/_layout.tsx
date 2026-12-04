@@ -20,9 +20,11 @@ import { BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTabl
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
 import {
   FinanceProvider,
+  createCdiClient,
   createEdgeOpenFinanceClient,
   createOpenFinancePrefsStore,
   createEdgeQuoteClient,
+  financeLocalTables,
   financeTableLabels,
   financeTables,
   openFinanceTableLabels,
@@ -68,13 +70,15 @@ const authService = createSupabaseAuthService(getSupabase(), getCachedSupabaseSe
 const oauthConsent = createSupabaseOAuthConsent(getSupabase());
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
 const quoteClient = createEdgeQuoteClient(getSupabase());
+// CDI do Banco Central, para comparar com a rentabilidade da carteira.
+const cdiClient = createCdiClient();
 const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
 const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 // Bloqueio local: senha do app (scrypt no armazenamento seguro) e biometria forte do aparelho.
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
+const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
 const bibleDownloads = createBibleDownloadController(localSync.db);
 const clearSignedOutSession = async () => {
   await bibleDownloads.cancelAndDrain();
@@ -180,7 +184,7 @@ function RootStack() {
     <SyncStatusProvider sync={localSync} labels={syncLabels}>
       <NotesProvider db={localSync.db} userId={userId}>
         <LinksProvider db={localSync.db} userId={userId}>
-          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
+          <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} cdi={cdiClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage} downloadController={bibleDownloads}>

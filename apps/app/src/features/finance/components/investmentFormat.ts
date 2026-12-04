@@ -48,3 +48,15 @@ export function dayTime(timestamp: string): string {
   const d = new Date(parseTimestamp(timestamp));
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
+
+/** "vence em 12 dias" · "vence em 2 anos" · "venceu há 9 dias". */
+export function maturityText(days: number): string {
+  if (days === 0) return 'vence hoje';
+  if (days === 1) return 'vence amanhã';
+  if (days === -1) return 'venceu ontem';
+  if (days < 0) return `venceu há ${-days} dias`;
+  if (days < 60) return `vence em ${days} dias`;
+  const years = Math.floor(days / 365);
+  if (years > 0) return `vence em ${years} ${years === 1 ? 'ano' : 'anos'}`;
+  return `vence em ${Math.floor(days / 30)} meses`;
+}

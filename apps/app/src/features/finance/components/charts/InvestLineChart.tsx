@@ -1,16 +1,16 @@
-// Linha de Investimentos: uma ou mais séries na mesma escala (Patrimônio cheio com área leve, Investido tracejado),
+// Linha de Investimentos: uma ou mais séries na mesma escala (a primeira cheia com área leve, as outras tracejadas),
 // linha de referência (preço médio), marcas (aportes) e o ponto de hoje. Desenha-se da esquerda; tocar ou arrastar
-// mostra data e valores do dia sob o dedo. Dias sem dado (null) ficam fora do traço.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// troca o número do cabeçalho pelo do dia sob o dedo. Dias sem dado (null) ficam fora do traço.
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 
 import { Text, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
 
-import { dayMonth } from './chartFormat';
+import { dayMonth, monthAbbr } from './chartFormat';
 import { lineGeometry, nearestValid, pathOf } from './investGeometry';
-import { ScrubLayer, ScrubLine, ScrubTag, useScrub } from './scrub';
+import { ScrubLayer, ScrubLine, useScrub } from './scrub';
 
 export interface InvestSeries {
   values: readonly (number | null)[];
@@ -27,18 +27,20 @@ export interface InvestLineChartProps {
   /** índices com marca (aportes) */
   marks?: readonly number[];
   height?: number;
-  format: (v: number) => string;
+  /** valor curto na escala à direita */
+  formatTick: (v: number) => string;
+  /** cabeçalho: recebe o índice do dia tocado, ou null para mostrar o período */
+  header: (index: number | null) => ReactNode;
   accessibilityLabel: string;
   resetKey: string;
 }
 
-export function InvestLineChart({ series, dates, reference, marks = [], height: h, format, accessibilityLabel, resetKey }: InvestLineChartProps) {
+export function InvestLineChart({ series, dates, reference, marks = [], height: h, formatTick, header, accessibilityLabel, resetKey }: InvestLineChartProps) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
   const height = h ?? t.size.investLine;
-  const top = t.size.chartTop;
   const pad = t.size.chartLinePad;
 
   const g = useMemo(
@@ -47,7 +49,9 @@ export function InvestLineChart({ series, dates, reference, marks = [], height: 
   );
   const main = useMemo(() => g.ys[0] ?? [], [g]);
   const pick = useCallback((fx: number) => nearestValid(g.xs, main, fx), [g.xs, main]);
-  const { index, layer } = useScrub(pick, resetKey);
+  const scrub = useScrub(pick, resetKey);
+  // Os dados podem encolher com o dedo no gráfico (atualização por trás).
+  const index = scrub.index !== null && scrub.index < dates.length ? scrub.index : null;
 
   const reveal = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
@@ -55,20 +59,23 @@ export function InvestLineChart({ series, dates, reference, marks = [], height: 
     reveal.set(0);
     reveal.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.grow, easing: Easing.bezier(x1, y1, x2, y2) }));
   }, [resetKey, reduceMotion, reveal, t]);
-  const mask = useAnimatedStyle(() => ({ width: `${reveal.get() * 100}%` }));
+  const mask = useAnimatedStyle(() => ({ width: reveal.get() * (width + 2 * pad) }));
 
   const first = main.findIndex((y) => y !== null);
   const lastIndex = main.length - 1;
   const lastY = main[lastIndex] ?? null;
 
   return (
-    <View>
-      <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={{ height: top + height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={s.root}>
+      {header(index)}
+      <View style={s.plotRow}>
+      <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={[s.plot, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width > 0 && first >= 0 && (
-          <Animated.View style={[s.mask, { top, height }, mask]}>
-            <Svg width={width} height={height} style={s.svg}>
-              {[0.25, 0.5, 0.75].map((k) => (
-                <Line key={k} x1={0} x2={width} y1={pad + k * (height - 2 * pad)} y2={pad + k * (height - 2 * pad)} stroke={t.colors.hairline} strokeWidth={t.hairline} />
+          <Animated.View style={[s.mask, { height }, mask]}>
+            {/* Folga dos lados: o ponto de hoje e as marcas na ponta aparecem inteiros. */}
+            <Svg width={width + 2 * pad} height={height} viewBox={`${-pad} 0 ${width + 2 * pad} ${height}`} style={s.svg}>
+              {g.ticks.map((k) => (
+                <Line key={k.value} x1={0} x2={width} y1={k.y} y2={k.y} stroke={t.colors.hairline} strokeWidth={t.hairline} />
               ))}
               {series.map((x, k) => {
                 const ys = g.ys[k]!;
@@ -97,54 +104,63 @@ export function InvestLineChart({ series, dates, reference, marks = [], height: 
             </Svg>
           </Animated.View>
         )}
-        {reference && g.refY !== null && width > 0 && (
-          <Text variant="micro" tone="tertiary" style={[s.refLabel, { top: top + g.refY - t.type.micro.lineHeight - t.space[0.5] }]}>
-            {reference.label}
-          </Text>
-        )}
         {index !== null && width > 0 && (
           <>
-            <ScrubTag fx={g.xs[index]! / width} width={width} top={0}>
-              <Text variant="caption" tone="tertiary" numeric>
-                {index === lastIndex ? 'Hoje' : dayMonth(dates[index]!)}
-              </Text>
-              {series.map((x, k) =>
-                x.values[index] !== null && x.values[index] !== undefined ? (
-                  <Text key={x.label} variant="caption" numeric style={s.medium}>
-                    {series.length > 1 ? `${x.label}: ` : ''}
-                    {format(x.values[index]!)}
-                  </Text>
-                ) : null,
-              )}
-            </ScrubTag>
-            <ScrubLine x={g.xs[index]!} top={top - t.space[2]} height={height + t.space[2]} />
+            <ScrubLine x={g.xs[index]!} top={0} height={height} />
             {series.map((x, k) =>
               g.ys[k]![index] !== null && g.ys[k]![index] !== undefined ? (
-                <View key={x.label} pointerEvents="none" style={[s.marker, { backgroundColor: x.color, left: g.xs[index]! - t.size.scrubDot / 2, top: top + g.ys[k]![index]! - t.size.scrubDot / 2 }]} />
+                <View key={x.label} pointerEvents="none" style={[s.marker, { backgroundColor: x.color, left: g.xs[index]! - t.size.scrubDot / 2, top: g.ys[k]![index]! - t.size.scrubDot / 2 }]} />
               ) : null,
             )}
           </>
         )}
-        <ScrubLayer layer={layer} />
+        <ScrubLayer layer={scrub.layer} />
+      </View>
+      <View style={s.scale}>
+        {g.ticks.map((k) => (
+          <Text key={k.value} variant="tab" tone="tertiary" numeric numberOfLines={1} style={[s.tick, { top: k.y - t.type.tab.lineHeight / 2 }]}>
+            {formatTick(k.value)}
+          </Text>
+        ))}
+      </View>
       </View>
       <View style={s.axis}>
-        <Text variant="tab" tone="tertiary" numeric>
-          {first >= 0 ? dayMonth(dates[first]!) : ''}
-        </Text>
-        <Text variant="tab" tone="accent" style={s.semibold}>
-          Hoje
-        </Text>
+        {axisDates(dates).map((i) => (
+          <Text key={i} variant="tab" tone="tertiary" numeric>
+            {i === dates.length - 1 ? 'Hoje' : axisLabel(dates, i)}
+          </Text>
+        ))}
       </View>
+      {reference && (
+        <View style={s.refLine}>
+          <View style={s.refDash} />
+          <Text variant="caption" tone="secondary" numeric>
+            {reference.label}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
 
+/** Começo, terços e fim (só começo e fim em séries curtas). */
+const axisDates = (dates: readonly string[]): number[] => {
+  const end = dates.length - 1;
+  return end < 3 ? [...new Set([0, end])] : [0, Math.round(end / 3), Math.round((2 * end) / 3), end];
+};
+/** Dia e mês em janelas curtas; mês e ano nas longas. */
+const axisLabel = (dates: readonly string[], i: number) => (dates.length > 100 ? `${monthAbbr(dates[i]!.slice(0, 7))}/${dates[i]!.slice(2, 4)}` : dayMonth(dates[i]!));
+
 const useStyles = makeStyles((t) => ({
-  medium: { fontFamily: t.type.chip.font },
-  semibold: { fontFamily: t.type.button.font },
-  mask: { position: 'absolute', left: 0, overflow: 'hidden' },
+  root: { gap: t.space[3] },
+  plotRow: { flexDirection: 'row', gap: t.space[2] },
+  plot: { flex: 1, minWidth: 0 },
+  scale: { width: t.size.chartScale },
+  tick: { position: 'absolute', right: 0 },
+  mask: { position: 'absolute', left: -t.size.chartLinePad, overflow: 'hidden' },
   svg: { overflow: 'visible' },
-  refLabel: { position: 'absolute', left: t.space[1], fontFamily: t.type.mono.font },
+  refLine: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
+  refDash: { width: t.space[4], borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textTertiary },
   marker: {
     position: 'absolute',
     width: t.size.scrubDot,
@@ -153,5 +169,5 @@ const useStyles = makeStyles((t) => ({
     borderWidth: t.size.chartStroke,
     borderColor: t.colors.card,
   },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: t.space[2] },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginRight: t.size.chartScale + t.space[2] },
 }));

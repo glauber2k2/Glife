@@ -6,28 +6,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSyncOnline } from '@/shared/lib/powersync';
 
 import { useFinance } from './FinanceData';
+import { useRefreshMarket } from './useMarket';
 
-/** null enquanto a primeira leitura não termina. */
+/** null enquanto a primeira leitura não termina. A leitura é uma só para o app: a tela abre já com os dados. */
 export function useInvestments(): InvestmentsSnapshot | null {
-  const { repos } = useFinance();
-  const [snap, setSnap] = useState<{ repos: typeof repos; data: InvestmentsSnapshot } | null>(null);
-  useEffect(
-    () =>
-      repos.investments.watch(
-        (data) => setSnap({ repos, data }),
-        (e) => console.warn('Falha ao ler os investimentos', e),
-      ),
-    [repos],
-  );
-  return snap && snap.repos === repos ? snap.data : null;
+  return useFinance().investments;
 }
 
 /**
- * Ao focar a tela (e ao reconectar com ela aberta), pede as cotações vencidas (> 30 min).
+ * Ao focar a tela (e ao reconectar com ela aberta), pede as cotações (> 30 min) e o histórico vencidos.
  * `refresh(true)` força (puxar para atualizar). Falha é silenciosa: a tela mostra o último preço com a data.
  */
 export function useRefreshQuotes(snapshot: InvestmentsSnapshot | null) {
   const { quoteRefresher } = useFinance();
+  const refreshMarket = useRefreshMarket();
   const online = useSyncOnline();
   const [refreshing, setRefreshing] = useState(false);
   // Códigos que o provedor não encontrou (keyOf): a tela avisa no lugar da data da cotação.
@@ -41,8 +33,10 @@ export function useRefreshQuotes(snapshot: InvestmentsSnapshot | null) {
 
   useFocusEffect(
     useCallback(() => {
-      if (ready && online && latest.current) void quoteRefresher.refresh(latest.current).then(() => setNotFound(quoteRefresher.notFound()));
-    }, [ready, online, quoteRefresher]),
+      if (!ready || !online || !latest.current) return;
+      void quoteRefresher.refresh(latest.current).then(() => setNotFound(quoteRefresher.notFound()));
+      void refreshMarket(latest.current);
+    }, [ready, online, quoteRefresher, refreshMarket]),
   );
 
   const refresh = useCallback(

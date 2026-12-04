@@ -39,7 +39,12 @@ export const ASSET_KIND_LABELS: Record<AssetKind, string> = {
   other: "Outro",
 };
 
+/** Em quanto tempo o dinheiro volta, do mais rápido ao mais demorado. */
+export const LIQUIDITIES = ["same_day", "d1", "d2", "d30", "maturity"] as const;
+export type Liquidity = (typeof LIQUIDITIES)[number];
+
 export const ASSET_NAME_MAX = 120;
+export const ASSET_RATE_MAX = 40;
 export const ASSET_INSTITUTION_MAX = 80;
 export const ASSET_NOTES_MAX = 500;
 export const MOVEMENT_NOTES_MAX = 200;
@@ -101,6 +106,9 @@ const assetFields = z.object({
   quote_symbol: z.string().trim().nullable(),
   last_price_e8: nonNegativeInt.nullable(),
   last_price_at: timestampSchema.nullable(),
+  maturity_date: isoDateSchema.nullable(),
+  rate_label: singleLine(ASSET_RATE_MAX).min(1).nullable(),
+  liquidity: z.enum(LIQUIDITIES).nullable(),
 });
 
 const assetData = assetFields.superRefine((a, ctx) => {
@@ -134,6 +142,9 @@ const ASSET_DEFAULTS = {
   quote_symbol: null,
   last_price_e8: null,
   last_price_at: null,
+  maturity_date: null,
+  rate_label: null,
+  liquidity: null,
 };
 
 export function newInvestmentAsset(

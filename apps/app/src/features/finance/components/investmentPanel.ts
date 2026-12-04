@@ -1,6 +1,14 @@
 // Regras puras do painel de Investimentos: ordenação da lista, formulário de metas e o que o ranking do mercado pede.
-import { ALLOCATION_GROUPS, targetsSchema, targetsSum, type AllocationGroup, type PositionedAsset, type Targets } from '@glife/domain/finance';
+import { ALLOCATION_GROUPS, targetsSchema, targetsSum, type AllocationGroup, type Period, type PositionedAsset, type Targets } from '@glife/domain/finance';
 import type { MarketSort, MarketType, QuoteSource } from '@glife/domain/quotes';
+
+export const PERIODS: readonly { value: Period; label: string }[] = [
+  { value: '1M', label: '1M' },
+  { value: '6M', label: '6M' },
+  { value: '1A', label: '1A' },
+  { value: 'Tudo', label: 'Tudo' },
+];
+export const PERIOD_TEXT: Record<Period, string> = { '1M': 'no último mês', '6M': 'em 6 meses', '1A': 'em 12 meses', Tudo: 'desde o início' };
 
 export type AssetSort = 'value' | 'result' | 'name';
 export const ASSET_SORTS: readonly { value: AssetSort; label: string }[] = [

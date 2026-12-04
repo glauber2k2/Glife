@@ -23,7 +23,7 @@ describe('gráfico do ativo', () => {
     const d = assetChartData(itsa, ms, prices, '2026-11-27', 'Tudo');
     expect(d.kind).toBe('price');
     expect(d.values).toEqual([950, 1000, 1050, 1100]);
-    expect(d.reference).toEqual({ value: 1033, label: 'seu preço médio' });
+    expect(d.reference).toEqual({ value: 1033, label: 'Seu preço médio' });
     expect(d.marks).toEqual([1, 2]);
   });
 

@@ -521,6 +521,8 @@ export const size = {
   /** Investimentos: rosca, mini gráfico da lista, barras do ranking e gráfico de linha */
   donut: 150,
   donutSmall: 84,
+  /** rosca ao lado da legenda (cabe em 360 dp) */
+  donutCompact: 120,
   donutStroke: 17,
   donutStrokeActive: 24,
   donutGap: 2.5,
@@ -532,6 +534,14 @@ export const size = {
   investLine: 150,
   investLineAsset: 130,
   investMark: 4.5,
+  /** espaço reservado do cartão do gráfico enquanto a primeira conta termina */
+  investChartCard: 330,
+  /** coluna da escala à direita do gráfico de linha */
+  chartScale: 52,
+  /** barras de proventos por mês */
+  dividendBars: 88,
+  /** coluna do percentual ao lado da barra de participação do ativo */
+  shareColumn: 34,
   /** quadradinho da legenda (entradas, saídas, previsto) */
   legendSwatch: 10,
   /** coluna do percentual em "Para onde foi" */

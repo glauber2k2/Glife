@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayTime, parseQuantity, pctSigned, quantityText, shareText } from '../src/features/finance/components/investmentFormat';
+import { maturityText, dayTime, parseQuantity, pctSigned, quantityText, shareText } from '../src/features/finance/components/investmentFormat';
 
 describe('textos de investimento', () => {
   it('percentual com sinal e duas casas', () => {
@@ -40,4 +40,17 @@ describe('textos de investimento', () => {
     expect(dayTime(at)).toBe('25/11 09:07');
     expect(dayTime('2026-11-25 12:07:00+00')).toMatch(/^25\/11 \d\d:07$/);
   });
+});
+
+describe('prazo do vencimento', () => {
+  it.each([
+    [0, 'vence hoje'],
+    [1, 'vence amanhã'],
+    [12, 'vence em 12 dias'],
+    [75, 'vence em 2 meses'],
+    [365, 'vence em 1 ano'],
+    [800, 'vence em 2 anos'],
+    [-1, 'venceu ontem'],
+    [-9, 'venceu há 9 dias'],
+  ])('%i dias → %s', (days, text) => expect(maturityText(days)).toBe(text));
 });

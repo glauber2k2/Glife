@@ -8,6 +8,8 @@ export interface LineGeometry {
   ys: (number | null)[][];
   /** y da linha de referência, se houver */
   refY: number | null;
+  /** marcas da escala: topo, meio e base (uma só se o valor não muda) */
+  ticks: { value: number; y: number }[];
 }
 
 /** Escala única para todas as séries (e a referência): mínimo embaixo, máximo em cima. */
@@ -23,6 +25,7 @@ export function lineGeometry(series: readonly (readonly (number | null)[])[], o:
     xs,
     ys: series.map((s) => s.map((v) => (v === null ? null : y(v)))),
     refY: o.reference !== undefined && o.reference !== null ? y(o.reference) : null,
+    ticks: !values.length ? [] : (max > min ? [max, (max + min) / 2, min] : [max]).map((value) => ({ value, y: y(value) })),
   };
 }
 

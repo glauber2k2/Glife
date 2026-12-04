@@ -26,7 +26,7 @@ export function assetChartData(asset: InvestmentAsset, movements: readonly Inves
       kind: 'price',
       values: pts.map((p) => Math.round(p.closeE8 / 1e6)),
       dates: pts.map((p) => p.date),
-      reference: avg !== null ? { value: avg, label: 'seu preço médio' } : null,
+      reference: avg !== null ? { value: avg, label: 'Seu preço médio' } : null,
       marks: pts.flatMap((p, i) => (buys.has(p.date) ? [i] : [])),
     };
   }

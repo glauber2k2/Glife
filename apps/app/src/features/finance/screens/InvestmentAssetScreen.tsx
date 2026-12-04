@@ -1,14 +1,19 @@
-// Investimentos, tela 2: detalhe do ativo (protótipo 2a–2c) — valor atual, investido, resultado, cotação, gráfico,
-// ações (Aporte, Resgate, Rendimento, Dividendo e, nos manuais, Cotação), histórico por mês e o menu ⋯ (editar, encerrar,
-// excluir). Tudo com desfazer. Ao abrir, pede a cotação se estiver vencida (ações, FIIs e cripto).
+// Investimentos, detalhe do ativo (protótipo "Glife — Investimentos"): saldo, gráfico, posição, de onde vem o retorno,
+// proventos, ficha, movimentos e notas, com Aportar e Resgatar presos no rodapé. O menu ⋯ guarda o resto (rendimento,
+// dividendo, novo valor, editar, encerrar, excluir). Tudo com desfazer. A cotação vencida é pedida por trás.
 import {
   ASSET_KIND_LABELS,
+  LIQUIDITY_LABELS,
   accountBalance,
   assetInsight,
   assetPosition,
+  assetReturns,
   assetStats,
+  dividendMonths,
   isAutoQuoted,
   isPaidDividend,
+  liquidityOf,
+  periodReturns,
   portfolio,
   quoteSourceOf,
   type Period,
@@ -17,35 +22,44 @@ import {
 } from "@glife/domain/finance";
 import { keyOf } from "@glife/domain/quotes";
 import { router, useLocalSearchParams } from "expo-router";
-import { Archive, Ellipsis, Pencil, Trash2 } from "lucide-react-native";
+import { Archive, ArrowDownToLine, ArrowUpFromLine, ChartNoAxesColumn, Coins, Ellipsis, MessageCircleQuestion, Pencil, RefreshCw, Trash2, TrendingDown, TrendingUp } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import {
   BackHeader,
   Button,
+  Card,
   Dialog,
   EmptyState,
   IconButton,
   ListGroup,
+  ModuleIcon,
+  NavRow,
   Reveal,
   Screen,
+  SectionHeader,
   SegmentedControl,
   Sheet,
+  Tag,
   Text,
+  assetHue,
   makeStyles,
   useTheme,
   useToast,
-  type TextTone,
 } from "@/shared/ui";
 
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
 
 import { MovementSheet, type MovementDraft } from "../components/MovementSheet";
+import { AboutCard, DividendCard, PositionCard, ReturnSources, type PositionItem } from "../components/assetBlocks";
 import { assetChartData } from "../components/assetDetail";
+import { KIND_ICONS } from "../components/assetKindIcons";
 import { AssetInsightPanel, AssetStatsGrid, useApplyLinkedNow } from "../components/assetPanels";
 import { InvestLineChart } from "../components/charts/InvestLineChart";
+import { compactMoney, dayMonth, signedPct } from "../components/charts/chartFormat";
 import {
+  MONEY_MASK,
   dm,
   dmy,
   todayIso,
@@ -53,9 +67,13 @@ import {
 } from "../components/format";
 import {
   dayTime,
+  maturityText,
   pctSigned,
   quantityText,
+  shareText,
 } from "../components/investmentFormat";
+import { ChartHeader } from "../components/investmentOverview";
+import { PERIODS, PERIOD_TEXT } from "../components/investmentPanel";
 import {
   MOVEMENT_LABELS,
   MovementRow,
@@ -67,7 +85,7 @@ import { useCountUp } from "../components/ui";
 import { useMoneyFormat } from "../hooks/useMoneyFormat";
 import { useFinance } from "../hooks/FinanceData";
 import { useInvestments, useRefreshQuotes } from "../hooks/useInvestments";
-import { usePriceBook } from "../hooks/useMarket";
+import { useMarketData } from "../hooks/useMarket";
 import { goBackOr } from '@/shared/navigation/backNavigation';
 
 const SOURCE_LABELS = { brapi: "B3", coingecko: "CoinGecko" } as const;
@@ -83,24 +101,13 @@ const DELETED: Record<MovementKind, string> = {
   income: "Rendimento excluído",
   quote: "Cotação excluída",
 };
-type Tab = "summary" | "stats" | "ai" | "notes";
-const TABS: readonly { value: Tab; label: string }[] = [
-  { value: "summary", label: "Resumo" },
-  { value: "stats", label: "Estatísticas" },
-  { value: "ai", label: "IA" },
-  { value: "notes", label: "Notas" },
-];
-const PERIODS: readonly { value: Period; label: string }[] = [
-  { value: "1M", label: "1M" },
-  { value: "6M", label: "6M" },
-  { value: "1A", label: "1A" },
-  { value: "Tudo", label: "Tudo" },
-];
+/** Movimentos visíveis antes de "Ver todos". */
+const RECENT = 4;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const warn = (what: string) => (e: unknown) => console.warn(what, e);
 
 export function InvestmentAssetScreen() {
-  const { money, signed, balance, toneOf } = useMoneyFormat();
+  const { money, signed, balance, toneOf, hidden } = useMoneyFormat();
   const s = useStyles();
   const t = useTheme();
   const toast = useToast();
@@ -126,15 +133,15 @@ export function InvestmentAssetScreen() {
   );
   const pos = asset ? assetPosition(asset, movements, today) : null;
   const current = useCountUp(pos?.current ?? 0);
-  const [tab, setTab] = useState<Tab>("summary");
-  const [period, setPeriod] = useState<Period>("6M");
-  const assetOnly = useMemo(() => (asset ? [asset] : null), [asset]);
-  const { book } = usePriceBook(assetOnly);
+  const [panel, setPanel] = useState<"stats" | "reading" | null>(null);
+  const [allMoves, setAllMoves] = useState(false);
+  const [period, setPeriod] = useState<Period>("1A");
+  const { book } = useMarketData(snap);
   const prices = asset ? (book.get(asset.id) ?? []) : [];
   const linked = useLinkedNotes("asset", id);
   useApplyLinkedNow(linked, id);
-  // Só a aba IA usa a carteira inteira (peso do ativo e metas).
-  const p = snap && tab === "ai" ? portfolio(snap.assets, snap.movements, today) : null;
+  // Só a leitura usa a carteira inteira (peso do ativo e metas).
+  const p = snap && panel === "reading" ? portfolio(snap.assets, snap.movements, today) : null;
   const accounts = useMemo(
     () =>
       (data?.accounts ?? [])
@@ -154,13 +161,13 @@ export function InvestmentAssetScreen() {
   const sheet = localSheet ?? (
     requestedMovement
       ? { kind: requestedMovement.kind, editing: requestedMovement }
-      : action === "dividend"
-        ? { kind: "dividend" as const, editing: null }
+      : action === "dividend" || action === "contribution" || action === "withdrawal"
+        ? { kind: action, editing: null }
         : null
   );
   const closeSheet = () => {
     setSheet(null);
-    if (movementId || action === "dividend") router.setParams({ movementId: undefined, action: undefined });
+    if (movementId || action) router.setParams({ movementId: undefined, action: undefined });
   };
 
   useEffect(() => {
@@ -217,7 +224,7 @@ export function InvestmentAssetScreen() {
       : null;
 
   // Histórico por mês, mais recente primeiro.
-  const history = [...movements].reverse();
+  const history = [...movements].reverse().slice(0, allMoves ? undefined : RECENT);
   const months: { key: string; label: string; items: InvestmentMovement[] }[] =
     [];
   for (const m of history) {
@@ -234,9 +241,40 @@ export function InvestmentAssetScreen() {
     g.items.push(m);
   }
 
-  const actions: MovementKind[] = auto
-    ? ["contribution", "withdrawal", "income"]
-    : ["contribution", "withdrawal", "income", "quote"];
+  const returns = assetReturns(asset, movements, prices, today);
+  const month = periodReturns(returns, "1M", today);
+  const monthPct = month.pct.at(-1) ?? 0;
+  const inPeriod = periodReturns(returns, period, today);
+  /** Variação até o índice: preço nos automáticos; nos manuais, rentabilidade (aporte não conta como alta). */
+  const changeAt = (i: number) => (chart.kind === "price" ? (chart.values[0] ? chart.values[i]! / chart.values[0] - 1 : 0) : (inPeriod.pct[i] ?? 0));
+  const unit = asset.kind === "crypto" ? "Quantidade" : "Cotas";
+  // Ativo mais novo que o período: o número é desde o início.
+  const periodText = chart.kind !== "price" && inPeriod.dates[0] === returns[0]?.date ? PERIOD_TEXT.Tudo : PERIOD_TEXT[period];
+  const position: PositionItem[] = [
+    ...(auto && pos.units !== null ? [{ label: unit, value: quantityText(Math.max(pos.units, 0)) }] : []),
+    ...(avgCents !== null ? [{ label: "Preço médio", value: money(avgCents) }] : []),
+    ...(auto && unitPrice !== null ? [{ label: "Preço atual", value: unitPrice > 0 ? money(unitPrice) : "< R$ 0,01" }] : []),
+    { label: "Aplicado", value: money(pos.invested) },
+    { label: "Resultado", value: signed(pos.result), tone: toneOf(resultTone(pos.result), "primary") },
+    { label: "Rentabilidade", value: pctSigned(pos.pct), tone: toneOf(resultTone(pos.result), "primary") },
+  ];
+  const dividends = dividendMonths(asset, movements, today);
+  const dividendTotal = dividends.reduce((sum, m) => sum + m.total, 0);
+  const lastPaid = [...movements].reverse().find((m) => m.kind === "income" && (auto || isPaidDividend(m))) ?? null;
+  const liquidity = liquidityOf(asset);
+  const daysLeft = asset.maturity_date ? Math.round((Date.parse(asset.maturity_date) - Date.parse(today)) / 86_400_000) : 0;
+  const about = [
+    { label: "Tipo", value: ASSET_KIND_LABELS[asset.kind] },
+    { label: "Taxa", value: asset.rate_label ?? "" },
+    { label: "Vencimento", value: asset.maturity_date ? `${dmy(asset.maturity_date)} · ${maturityText(daysLeft)}` : "" },
+    { label: "Liquidez", value: liquidity ? LIQUIDITY_LABELS[liquidity] : "" },
+    { label: "Onde está", value: asset.institution },
+    { label: "Observação", value: asset.notes },
+  ].filter((r) => r.value);
+  const openSheet = (kind: MovementKind | "dividend") => {
+    setMenu(false);
+    setSheet({ kind, editing: null });
+  };
 
   const saveMovement = async (draft: MovementDraft) => {
     const editing = sheet?.editing ?? null;
@@ -351,7 +389,14 @@ export function InvestmentAssetScreen() {
   };
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        <View style={s.footer}>
+          {!pos.closed && <Button label="Resgatar" icon={ArrowUpFromLine} variant="secondary" grow onPress={() => openSheet("withdrawal")} />}
+          <Button label="Aportar" icon={ArrowDownToLine} grow onPress={() => openSheet("contribution")} />
+        </View>
+      }
+    >
       <BackHeader
         title={asset.name}
         subtitle={eyebrow}
@@ -362,145 +407,118 @@ export function InvestmentAssetScreen() {
 
       <Reveal>
         <View style={s.hero}>
-          <Text variant="small" tone="tertiary">
-            Valor atual
-          </Text>
-          <Text
-            variant="big"
-            numeric
-            accessibilityLabel={`Valor atual ${money(pos.current)}`}
-          >
+          <View style={s.heroLabel}>
+            <ModuleIcon icon={KIND_ICONS[asset.kind]} hue={assetHue[asset.kind]} size="sm" />
+            <Text variant="small" tone="tertiary" style={s.shrink}>
+              Seu saldo
+            </Text>
+          </View>
+          <Text variant="big" numeric numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Seu saldo ${money(pos.current)}`}>
             {balance(current)}
           </Text>
+          {!pos.closed && month.pct.length > 1 && (
+            <View style={s.quoteLine}>
+              <Tag large icon={monthPct < 0 ? TrendingDown : TrendingUp} tone={hidden ? "neutral" : monthPct < 0 ? "danger" : "success"} label={`${signed(month.gain)} · ${pctSigned(monthPct)}`} />
+              <Text variant="caption" tone="tertiary">
+                no último mês
+              </Text>
+            </View>
+          )}
           <View style={s.quoteLine}>
-            <Text
-              variant="caption"
-              tone={missing ? "warning" : "tertiary"}
-              numeric
-              style={s.shrink}
-            >
+            <Text variant="caption" tone={missing ? "warning" : "tertiary"} numeric style={s.shrink}>
               {quoteLine}
             </Text>
-            {auto && !pos.closed && (
+            {!pos.closed && (
               <Pressable
                 accessibilityRole="button"
                 disabled={refreshing}
                 onPress={() =>
-                  void refresh(true).then(
-                    (ok) =>
-                      !ok &&
-                      toast({
-                        message:
-                          "Não foi possível atualizar a cotação agora. Confira a conexão.",
-                      }),
-                  )
+                  auto
+                    ? void refresh(true).then((ok) => !ok && toast({ message: "Não foi possível atualizar a cotação agora. Confira a conexão." }))
+                    : openSheet("quote")
                 }
                 hitSlop={t.touch.hitSlop}
               >
                 <Text variant="caption" tone="accent" style={s.semibold}>
-                  {refreshing ? "Atualizando…" : "Atualizar"}
+                  {refreshing ? "Atualizando…" : auto ? "Atualizar" : "Informar valor"}
                 </Text>
               </Pressable>
             )}
           </View>
         </View>
 
-        <View style={[s.block, s.grid]}>
-          <Stat label="Investido" value={money(pos.invested)} />
-          <Stat
-            label="Resultado"
-            value={signed(pos.result)}
-            sub={pctSigned(pos.pct)}
-            tone={toneOf(resultTone(pos.result), 'tertiary')}
-          />
-          {auto && pos.units !== null && (
-            <Stat
-              label={asset.kind === "crypto" ? "Quantidade" : "Cotas"}
-              value={quantityText(Math.max(pos.units, 0))}
-            />
-          )}
-          {auto && unitPrice !== null && (
-            <Stat
-              label="Preço hoje"
-              value={unitPrice > 0 ? money(unitPrice) : "< R$ 0,01"}
-            />
-          )}
-          {avgCents !== null && <Stat label="Preço médio" value={money(avgCents)} />}
-          {pos.income !== 0 && (
-            <Stat label="Rendimentos" value={money(pos.income)} tone={toneOf(resultTone(pos.income), "tertiary")} />
-          )}
-        </View>
-
-        <SegmentedControl
-          label="Seção do ativo"
-          options={TABS}
-          value={tab}
-          onChange={setTab}
-        />
-
-        {tab === "summary" && chart.values.length > 1 && (
-          <View style={s.block}>
-            <View style={s.chartHead}>
-              <Text variant="label" tone="tertiary">
-                {chart.kind === "price" ? "Preço" : "Valor"}
-              </Text>
-              <SegmentedControl label="Período" shape="pill" options={PERIODS} value={period} onChange={setPeriod} />
-            </View>
+        {chart.values.length > 1 && (
+          <Card gap={t.space[3.5]}>
             <InvestLineChart
               series={[{ values: chart.values, color: t.colors.accent, area: true, label: chart.kind === "price" ? "Preço" : "Valor" }]}
               dates={chart.dates}
               reference={chart.reference ? { value: chart.reference.value, label: `${chart.reference.label} ${money(chart.reference.value)}` } : null}
               marks={chart.marks}
-              height={t.size.investLineAsset}
-              format={balance}
-              resetKey={`${period}:${chart.values.length}`}
+              formatTick={(v) => (hidden ? MONEY_MASK : v < 100_000 ? money(Math.round(v)) : compactMoney(v).replace(/^R\$\s*/, ''))}
+              header={(i) => {
+                const k = i ?? chart.values.length - 1;
+                const change = changeAt(k);
+                const what = chart.kind === "price" ? "Preço por unidade" : "Valor do ativo";
+                return (
+                  <ChartHeader
+                    caption={i === null ? `${what} hoje` : `${what} em ${dayMonth(chart.dates[k]!)}`}
+                    value={money(chart.values[k]!)}
+                    badge={`${signedPct(change)}${i === null ? ` ${periodText}` : ""}`}
+                    badgeTone={hidden ? "neutral" : change < 0 ? "danger" : "success"}
+                  />
+                );
+              }}
+              resetKey={period}
               accessibilityLabel={`${chart.kind === "price" ? "Preço" : "Valor"} de ${money(chart.values[0]!)} para ${money(chart.values.at(-1)!)} no período`}
             />
-          </View>
+            <SegmentedControl label="Período" shape="pill" fullWidth options={PERIODS} value={period} onChange={setPeriod} />
+          </Card>
         )}
 
-        {tab === "stats" && <AssetStatsGrid stats={stats} money={money} auto={auto} />}
-
-        {tab === "ai" && p && (
-          <AssetInsightPanel
-            assetName={asset.name}
-            linked={linked}
-            today={today}
-            answer={(q) => assetInsight(q, { asset, position: pos, stats, portfolio: p, targets: snap.targets, movements, money })}
-          />
-        )}
-
-        {tab === "notes" && <LinkedNotesField state={linked} />}
-
-        {tab === "summary" && (
-        <>
-
-        <View style={[s.block, s.actions]}>
-          {actions.map((k) => (
-            <View key={k} style={s.action}>
-              <Button
-                label={MOVEMENT_LABELS[k]}
-                variant="secondary"
-                size="sm"
-                fullWidth
-                onPress={() => setSheet({ kind: k, editing: null })}
-              />
-            </View>
-          ))}
-          <View style={s.dividendAction}>
-            <Button
-              label="Registrar dividendo"
-              variant="secondary"
-              size="sm"
-              fullWidth
-              onPress={() => setSheet({ kind: "dividend", editing: null })}
-            />
-          </View>
+        <View style={s.group}>
+          <SectionHeader title="Sua posição" />
+          <PositionCard items={position} />
         </View>
 
-        <Text variant="heading" style={s.historyTitle}>
-          Histórico
-        </Text>
+        {auto && pos.income > 0 && (
+          <ReturnSources total={signed(pos.result)} totalTone={toneOf(resultTone(pos.result), "primary")} growth={pos.result - pos.income} dividends={pos.income} signed={signed} />
+        )}
+
+        {(dividendTotal > 0 || asset.kind === "stocks" || asset.kind === "reits") && (
+          <View style={s.group}>
+            <SectionHeader title="Proventos" actionLabel="Registrar" onAction={() => openSheet("dividend")} />
+            {dividendTotal > 0 ? (
+              <DividendCard
+                months={dividends}
+                last={lastPaid && { value: money(lastPaid.amount_cents), sub: dmy(lastPaid.date) }}
+                yieldText={pos.invested > 0 ? shareText(dividendTotal / pos.invested) : "—"}
+                summary={`${money(dividendTotal)} em proventos nos últimos 12 meses`}
+              />
+            ) : (
+              <EmptyState compact message="Nenhum provento registrado nos últimos 12 meses." />
+            )}
+          </View>
+        )}
+
+        <View style={s.group}>
+          <SectionHeader title="Entender este ativo" />
+          <ListGroup>
+            <NavRow icon={MessageCircleQuestion} module="investments" iconSize="md" label="Leitura dos números" meta="Perguntas prontas e Glife IA" onPress={() => setPanel("reading")} />
+            <NavRow icon={ChartNoAxesColumn} module="investments" iconSize="md" label="Estatísticas" meta="Oscilação, quedas e rendimentos" onPress={() => setPanel("stats")} />
+          </ListGroup>
+        </View>
+
+        <View style={s.group}>
+          <SectionHeader title="Sobre o ativo" actionLabel="Editar" onAction={() => router.push({ pathname: "/financas/investimento/editar/[id]", params: { id: asset.id } })} />
+          <AboutCard rows={about} />
+        </View>
+
+        <View style={s.group}>
+        <SectionHeader
+          title="Movimentos"
+          actionLabel={movements.length > RECENT ? (allMoves ? "Ver menos" : "Ver todos") : undefined}
+          onAction={() => setAllMoves((v) => !v)}
+        />
         {months.length === 0 ? (
           <EmptyState compact message="Nenhum movimento ainda. Comece por um aporte." />
         ) : (
@@ -509,7 +527,7 @@ export function InvestmentAssetScreen() {
               <Text
                 variant="small"
                 tone="secondary"
-                style={[s.semibold, s.monthLabel]}
+                style={s.semibold}
               >
                 {g.label}
               </Text>
@@ -548,9 +566,27 @@ export function InvestmentAssetScreen() {
             </View>
           ))
         )}
-        </>
-        )}
+        </View>
+
+        <View style={s.group}>
+          <SectionHeader title="Vínculos" />
+          <LinkedNotesField state={linked} />
+        </View>
       </Reveal>
+
+      <Sheet visible={panel !== null} onClose={() => setPanel(null)} title={panel === "stats" ? "Estatísticas" : "Leitura dos números"} subtitle={asset.name}>
+        <ScrollView style={s.sheetScroll}>
+          {panel === "stats" && <AssetStatsGrid stats={stats} money={money} auto={auto} />}
+          {panel === "reading" && p && (
+            <AssetInsightPanel
+              assetName={asset.name}
+              linked={linked}
+              today={today}
+              answer={(q) => assetInsight(q, { asset, position: pos, stats, portfolio: p, targets: snap.targets, movements, money })}
+            />
+          )}
+        </ScrollView>
+      </Sheet>
 
       <MovementSheet
         visible={!!sheet}
@@ -572,6 +608,9 @@ export function InvestmentAssetScreen() {
         subtitle={`${money(pos.current)} · ${movements.length === 1 ? "1 movimento" : `${movements.length} movimentos`}`}
       >
         <Reveal>
+          <ActionRow icon={TrendingUp} label="Registrar rendimento" onPress={() => openSheet("income")} />
+          <ActionRow icon={Coins} label="Registrar dividendo" onPress={() => openSheet("dividend")} />
+          {!auto && <ActionRow icon={RefreshCw} label="Informar valor de hoje" onPress={() => openSheet("quote")} />}
           <ActionRow
             icon={Pencil}
             label="Editar"
@@ -623,35 +662,6 @@ export function InvestmentAssetScreen() {
   );
 }
 
-function Stat({
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  tone?: TextTone;
-}) {
-  const s = useStyles();
-  return (
-    <View style={s.stat}>
-      <Text variant="caption" tone="tertiary">
-        {label}
-      </Text>
-      <Text tone={tone ?? "primary"} numeric style={s.statValue}>
-        {value}
-      </Text>
-      {sub ? (
-        <Text variant="caption" tone={tone ?? "tertiary"} numeric>
-          {sub}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   semibold: { fontFamily: t.type.button.font },
   shrink: { flexShrink: 1 },
@@ -662,25 +672,11 @@ const useStyles = makeStyles((t) => ({
     gap: t.space[3],
     flexWrap: "wrap",
   },
-  block: {
-    backgroundColor: t.colors.card,
-    borderRadius: t.radius.card,
-    padding: t.space[4.5],
-  },
-  grid: { flexDirection: "row", flexWrap: "wrap", rowGap: t.space[4] },
-  stat: { width: "50%", paddingRight: t.space[3], gap: t.space[1] },
-  statValue: { fontFamily: t.type.chip.font, fontSize: t.type.item.fontSize },
-  actions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    padding: t.space[3],
-  },
-  action: { width: "50%", padding: t.space[1] },
-  dividendAction: { width: "100%", padding: t.space[1] },
+  heroLabel: { flexDirection: "row", alignItems: "center", gap: t.space[2.5] },
+  group: { gap: t.space[3] },
+  footer: { flexDirection: "row", gap: t.space[3] },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   dialogActions: { flex: 1, flexDirection: "row", gap: t.space[2.5] },
   dialogAction: { flex: 1 },
-  historyTitle: { marginBottom: -t.space[3] },
   month: { gap: t.space[2] },
-  monthLabel: {},
-  chartHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: t.space[2], marginBottom: t.space[2] },
 }));
