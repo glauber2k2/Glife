@@ -1,145 +1,233 @@
-import { router } from 'expo-router';
-import { Bell, BookOpen, CalendarCheck, Plus, Salad, Search, Settings, ShoppingBasket, Sparkles, StickyNote, TrendingUp, Wallet } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { router, type Href } from 'expo-router';
+import { AlarmClock, Bell, CalendarCheck, Salad, Search, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { TodayAgendaBlock } from '@/features/agenda';
-import { TodayDietBlock } from '@/features/diet';
-import { TodayBankReviewBlock, TodayFinanceBlock } from '@/features/finance';
-import { TodayInboxBlock } from '@/features/inbox';
-import { TodayNotesBlock, useTodayNotes } from '@/features/notes';
+import { TodayAgendaSummary, type TodayAgenda } from '@/features/agenda';
+import { TodayDietSummary, type TodayMeal } from '@/features/diet';
+import { TodayBankReviewBlock, TodayFinanceSummary, type TodayFinance } from '@/features/finance';
+import { useInboxMaybe } from '@/features/inbox';
 import { openSearch } from '@/features/search';
-import { longDate } from '@/shared/lib/dates';
-import {
-  Icon,
-  IconButton,
-  Mascot,
-  ModuleTile,
-  ModuleTiles,
-  Screen,
-  SectionHeader,
-  Text,
-  makeStyles,
-  usePress,
-  useTheme,
-} from '@/shared/ui';
+import { Button, IconButton, ListGroup, ListItem, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, moduleHue, useTheme, type ModuleKey } from '@/shared/ui';
 
 import { useNotifications } from '../notifications/NotificationsData';
-import { greeting } from './greeting';
+import { ArtTile } from '../components/ArtTile';
+import { doneLabel, greeting, homeDate } from './greeting';
 
 /**
- * Início (protótipo do redesign Cobalto): um resumo calmo do dia. A única tela que compõe várias features — cada
- * bloco vem da feature dona.
+ * Início (layout padrão): um resumo calmo do dia — Seu dia, Próximos e os atalhos em arte dos módulos que não são
+ * abas. A única tela que compõe várias features; cada número vem do banco local da feature dona (nada espera a
+ * rede), e o que ainda está sendo lido mostra "—" no mesmo lugar, sem mexer no layout.
  */
 export function TodayScreen() {
-  const s = useStyles();
-  const notes = useTodayNotes();
-  const firstUse = notes !== null && notes.length === 0;
-
   return (
-    <Screen
-      eyebrow={longDate()}
-      title={firstUse ? 'Boas-vindas' : greeting(new Date().getHours())}
-      action={<HeaderActions />}
-      tabBar
-    >
-      <View style={s.blocks}>
-        <AskBar key="ask" />
-        <TodayInboxBlock key="inbox" />
-        <TodayAgendaBlock key="agenda" />
-        <TodayBankReviewBlock key="finance-review" />
-        <TodayFinanceBlock key="finance" />
-        <TodayDietBlock key="diet" />
-        {notes && <TodayNotesBlock key="notes" notes={notes} />}
-        <Spaces key="spaces" />
-      </View>
+    <TodayAgendaSummary>
+      {(agenda) => (
+        <TodayFinanceSummary>
+          {(finance) => <TodayDietSummary>{(meal) => <Home agenda={agenda} finance={finance} meal={meal} />}</TodayDietSummary>}
+        </TodayFinanceSummary>
+      )}
+    </TodayAgendaSummary>
+  );
+}
+
+function Home({ agenda, finance, meal }: { agenda: TodayAgenda | null; finance: TodayFinance | null; meal: TodayMeal | null }) {
+  const t = useTheme();
+  return (
+    <Screen eyebrow={homeDate()} title={greeting(new Date().getHours())} action={<HeaderActions />} tabBar>
+      <Reveal duration={t.motion.expand}>
+        <DayCard key="day" agenda={agenda} finance={finance} />
+        <Upcoming key="next" agenda={agenda} meal={meal} />
+        <Spaces key="spaces" finance={finance} />
+        <System key="system" />
+      </Reveal>
+      {/* Só existe com movimentações do banco para revisar: fica fora da cascata para não deixar espaço vazio. */}
+      <TodayBankReviewBlock />
     </Screen>
   );
 }
 
+/** Busca sempre primeiro; avisos com o ponto cobalto quando há novidade. */
 function HeaderActions() {
   const s = useStyles();
   const { hasUnread } = useNotifications();
   return (
     <View style={s.actions}>
       <IconButton icon={Search} label="Buscar" onPress={openSearch} />
-      <IconButton
-        icon={Bell}
-        label={hasUnread ? 'Notificações, há novidades' : 'Notificações'}
-        badge={hasUnread}
-        onPress={() => router.push('/notificacoes')}
-      />
-      <IconButton icon={Settings} label="Ajustes" onPress={() => router.push('/ajustes')} />
+      <IconButton icon={Bell} label={hasUnread ? 'Avisos, há novidades' : 'Avisos'} badge={hasUnread} onPress={() => router.push('/notificacoes')} />
     </View>
   );
 }
 
-function AskBar() {
+const DASH = '—';
+
+/** Seu dia: progresso do dia e três números (compromissos, lembretes, gasto de hoje). */
+function DayCard({ agenda, finance }: { agenda: TodayAgenda | null; finance: TodayFinance | null }) {
   const s = useStyles();
-  const t = useTheme();
-  const press = usePress();
+  const progress = agenda && agenda.total > 0 ? agenda.done / agenda.total : 0;
+  const stats = [
+    { label: 'Compromissos', value: agenda ? String(agenda.events) : DASH },
+    { label: 'Lembretes', value: agenda ? String(agenda.reminders) : DASH },
+    { label: 'Gasto hoje', value: finance?.hasAccounts ? finance.spentToday : DASH },
+  ];
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Abrir caixa de entrada"
-      onPress={() => router.push('/caixa-de-entrada')}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-    >
-      <Animated.View style={[s.ask, press.style]}>
-        <Mascot size={t.size.tabIndicatorHeight - t.space[0.5]} />
-        <Text tone="tertiary" style={s.askText} numberOfLines={1}>
-          Anote ou lembre…
+    <View style={s.card} accessibilityLabel="Resumo do dia">
+      <View style={s.cardTop}>
+        <Text variant="emphasis">Seu dia</Text>
+        <Text variant="caption" tone="tertiary" numeric>
+          {agenda ? doneLabel(agenda.done, agenda.total) : ' '}
         </Text>
-        <View style={s.mic}>
-          <Icon icon={Plus} />
-        </View>
-      </Animated.View>
-    </Pressable>
+      </View>
+      <ProgressBar value={progress} tone="accent" label={agenda ? doneLabel(agenda.done, agenda.total) : 'Carregando'} />
+      <View style={s.stats}>
+        {stats.map((st, i) => (
+          <View key={st.label} style={[s.stat, i > 0 && s.statDivided]}>
+            <Text variant="headerCaption" tone="tertiary" numberOfLines={1}>
+              {st.label}
+            </Text>
+            <Text variant="stat" numeric numberOfLines={1} adjustsFontSizeToFit>
+              {st.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
-/** Atalhos dos módulos que já existem. */
-function Spaces() {
+interface NextRow {
+  key: string;
+  title: string;
+  meta: string;
+  time: string;
+  sortKey: string;
+  icon: LucideIcon;
+  module: ModuleKey;
+  href: Href;
+}
+
+/** Próximos: o que ainda vem hoje (agenda, lembretes e a próxima refeição), até 4. */
+function Upcoming({ agenda, meal }: { agenda: TodayAgenda | null; meal: TodayMeal | null }) {
+  const s = useStyles();
+  const rows: NextRow[] = [
+    ...(agenda?.upcoming ?? []).map((i) => ({
+      key: i.key,
+      title: i.title,
+      meta: i.meta,
+      time: i.time,
+      sortKey: i.sortKey,
+      icon: i.kind === 'event' ? CalendarCheck : AlarmClock,
+      module: (i.kind === 'event' ? 'agenda' : 'reminders') as ModuleKey,
+      href: { pathname: i.kind === 'event' ? '/agenda/evento/[id]' : '/agenda/lembrete/[id]', params: { id: i.id, data: i.date } } as Href,
+    })),
+    ...(meal ? [{ key: `meal:${meal.id}`, title: meal.title, meta: meal.meta, time: meal.time, sortKey: meal.time, icon: Salad, module: 'diet' as ModuleKey, href: '/dieta' as Href }] : []),
+  ]
+    .sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0))
+    .slice(0, 4);
+  return (
+    <View style={s.section}>
+      <SectionHeader title="Próximos" actionLabel="Ver agenda" onAction={() => router.navigate('/agenda')} />
+      <ListGroup>
+        {rows.length === 0 ? (
+          <View style={s.empty}>
+            <Text variant="small" tone="tertiary" style={s.grow}>
+              {agenda ? 'Nada pela frente hoje.' : ' '}
+            </Text>
+            <Button label="Adicionar" variant="secondary" size="sm" selfAlign="center" onPress={() => router.push('/agenda/evento/novo')} />
+          </View>
+        ) : (
+          rows.map((r) => (
+            <ListItem
+              key={r.key}
+              title={r.title}
+              subtitle={r.meta}
+              icon={r.icon}
+              module={r.module}
+              onPress={() => router.push(r.href)}
+              trailing={
+                <Text variant="amount" numeric tone={r.time === 'Atrasado' ? 'danger' : 'primary'}>
+                  {r.time}
+                </Text>
+              }
+            />
+          ))
+        )}
+      </ListGroup>
+    </View>
+  );
+}
+
+/** Seus espaços: atalhos em arte dos módulos que não são abas (grade de 4 colunas, linhas de 84). */
+function Spaces({ finance }: { finance: TodayFinance | null }) {
+  const s = useStyles();
+  const t = useTheme();
+  const inbox = useInboxMaybe();
+  const pending = inbox?.entries?.length;
+  const row = t.size.artTileRow;
+  const tall = row * 2 + t.space[1.5];
+  return (
+    <View style={s.section}>
+      <SectionHeader title="Seus espaços" meta="6 módulos" />
+      <View style={s.grid}>
+        <View style={s.gridRow}>
+          <ArtTile
+            large
+            art="finance"
+            hue={moduleHue.finance}
+            title="Finanças"
+            caption={finance?.hasAccounts === false ? 'Comece por uma conta' : 'Saldo do mês'}
+            value={finance?.hasAccounts ? finance.monthBalance : finance ? undefined : DASH}
+            height={tall}
+            onPress={() => router.push('/financas')}
+          />
+          <View style={s.gridColumn}>
+            <ArtTile art="investments" hue={moduleHue.investments} title="Investimentos" caption={finance ? (finance.investments ?? 'Monte sua carteira') : DASH} height={row} onPress={() => router.push('/financas/investimentos')} />
+            <View style={s.gridRow}>
+              <ArtTile
+                art="inbox"
+                hue={moduleHue.inbox}
+                title="Entrada"
+                height={row}
+                accessibilityLabel={pending ? `Caixa de entrada, ${pending} ${pending === 1 ? 'captura' : 'capturas'} para organizar` : 'Caixa de entrada'}
+                onPress={() => router.push('/caixa-de-entrada')}
+              />
+              <ArtTile art="diet" hue={moduleHue.diet} title="Dieta" height={row} onPress={() => router.push('/dieta')} />
+            </View>
+          </View>
+        </View>
+        <View style={s.gridRow}>
+          <ArtTile art="shopping" hue={moduleHue.shopping} title="Compras" caption="Listas de compras" height={row} onPress={() => router.push('/financas/compras')} />
+          <ArtTile art="ai" hue={moduleHue.ai} title="Glife IA" caption="Pergunte ou peça" height={row} onPress={() => router.push('/ia')} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Lixeira e Ajustes: o que é do app, não de um módulo. */
+function System() {
   const s = useStyles();
   return (
     <View style={s.section}>
-      <SectionHeader title="Meus espaços" />
-      <ModuleTiles>
-        <ModuleTile label="Notas" icon={StickyNote} module="notes" onPress={() => router.navigate('/notas')} />
-        <ModuleTile label="Agenda" icon={CalendarCheck} module="agenda" onPress={() => router.navigate('/agenda')} />
-        <ModuleTile label="Finanças" icon={Wallet} module="finance" onPress={() => router.navigate('/financas')} />
-        <ModuleTile label="Investir" icon={TrendingUp} module="investments" onPress={() => router.push('/financas/investimentos')} />
-        <ModuleTile label="Dieta" icon={Salad} module="diet" onPress={() => router.push('/dieta')} />
-        <ModuleTile label="Compras" icon={ShoppingBasket} module="shopping" onPress={() => router.push('/financas/compras')} />
-        <ModuleTile label="Bíblia" icon={BookOpen} module="bible" onPress={() => router.push('/biblia')} />
-        <ModuleTile label="Glife IA" icon={Sparkles} module="neutral" onPress={() => router.push('/ia')} />
-      </ModuleTiles>
+      <SectionHeader title="Sistema" />
+      <ListGroup>
+        <ListItem title="Lixeira" subtitle="Notas excluídas, para restaurar" icon={Trash2} onPress={() => router.push('/lixeira')} />
+        <ListItem title="Ajustes" subtitle="Aparência, segurança e conta" icon={SlidersHorizontal} onPress={() => router.push('/ajustes')} />
+      </ListGroup>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  blocks: { gap: t.layout.blockGap },
-  section: { gap: t.space[3] },
   actions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  ask: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[3],
-    height: t.size.navRow,
-    paddingLeft: t.space[3.5],
-    paddingRight: t.space[2],
-    borderRadius: t.radius.full,
-    backgroundColor: t.colors.card,
-  },
-  askText: { flex: 1, fontSize: t.type.item.fontSize },
-  mic: {
-    width: t.size.iconButton - t.space[0.5],
-    height: t.size.iconButton - t.space[0.5],
-    borderRadius: t.radius.full,
-    backgroundColor: t.colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  section: { gap: t.space[3] },
+  card: { backgroundColor: t.colors.card, borderRadius: t.radius.card, padding: t.space[4.5], gap: t.space[3.5] },
+  cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: t.space[3] },
+  stats: { flexDirection: 'row' },
+  stat: { flex: 1, minWidth: 0, gap: t.space[0.5], paddingRight: t.space[3] },
+  statDivided: { paddingLeft: t.space[3], borderLeftWidth: t.hairline, borderLeftColor: t.colors.hairline },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[2] },
+  grow: { flex: 1 },
+  grid: { gap: t.space[1.5] },
+  gridRow: { flexDirection: 'row', gap: t.space[1.5] },
+  gridColumn: { flex: 1, minWidth: 0, gap: t.space[1.5] },
 }));
