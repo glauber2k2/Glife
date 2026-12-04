@@ -87,7 +87,7 @@ function DayCard({ agenda, finance }: { agenda: TodayAgenda | null; finance: Tod
             <Text variant="headerCaption" tone="tertiary" numberOfLines={1}>
               {st.label}
             </Text>
-            <Text variant="stat" numeric numberOfLines={1} adjustsFontSizeToFit>
+            <Text variant="dayStat" numeric numberOfLines={1} adjustsFontSizeToFit>
               {st.value}
             </Text>
           </View>

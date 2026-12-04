@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayTime, parseQuantity, pctSigned, quantityText, shareText } from '../src/features/finance/components/investmentFormat';
+import { maturityText, ofName, dayTime, parseQuantity, pctSigned, quantityText, shareText, unitsText } from '../src/features/finance/components/investmentFormat';
 
 describe('textos de investimento', () => {
   it('percentual com sinal e duas casas', () => {
@@ -37,7 +37,33 @@ describe('textos de investimento', () => {
 
   it('dia e hora locais da cotação', () => {
     const at = new Date(2026, 10, 25, 9, 7).toISOString();
-    expect(dayTime(at)).toBe('25/11 09:07');
-    expect(dayTime('2026-11-25 12:07:00+00')).toMatch(/^25\/11 \d\d:07$/);
+    expect(dayTime(at)).toBe('25/11 às 09:07');
+    expect(dayTime('2026-11-25 12:07:00+00')).toMatch(/^25\/11 às \d\d:07$/);
   });
+});
+
+describe('prazo do vencimento', () => {
+  it.each([
+    [0, 'hoje'],
+    [1, 'amanhã'],
+    [12, 'daqui a 12 dias'],
+    [75, 'daqui a 2 meses'],
+    [365, 'daqui a 1 ano'],
+    [800, 'daqui a 2 anos'],
+    [-1, 'venceu ontem'],
+    [-9, 'venceu há 9 dias'],
+  ])('%i dias → %s', (days, text) => expect(maturityText(days)).toBe(text));
+});
+
+describe('quantidade com a unidade', () => {
+  it.each([
+    [30e8, 'reits', 'HGLG11', '30 cotas'],
+    [1e8, 'stocks', 'ITSA4', '1 cota'],
+    [1_230_000, 'crypto', 'bitcoin', '0,0123 BTC'],
+    [5e8, 'crypto', 'moeda-rara', '5 un.'],
+  ] as const)('%i de %s → %s', (units, kind, quote_symbol, text) => expect(unitsText(units, { kind, quote_symbol })).toBe(text));
+});
+
+it('"do" ou "da" conforme o começo do nome', () => {
+  expect(['CDB Nubank', 'LCI Caixa', 'Conta corrente', 'Itaú'].map(ofName)).toEqual(['do CDB Nubank', 'da LCI Caixa', 'da Conta corrente', 'do Itaú']);
 });

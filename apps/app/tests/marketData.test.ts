@@ -1,8 +1,8 @@
-import { newInvestmentAsset, type InvestmentAsset } from '@glife/domain/finance';
+import { newInvestmentAsset, newInvestmentMovement, type InvestmentAsset } from '@glife/domain/finance';
 import type { MarketItem, PricePoint, QuoteKey } from '@glife/domain/quotes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createPriceBookLoader, createSearchController, loadMarketRank, type MarketClient } from '../src/features/finance/data/marketData';
+import { createSearchController, marketRequests, priceBookOf, type MarketClient } from '../src/features/finance/data/marketData';
 
 const USER = '11110000-0000-4000-8000-000000000001';
 const item = (ticker: string): MarketItem => ({ source: 'brapi', symbol: ticker, ticker, name: ticker, type: 'stock', priceE8: 1, changeDay: 1, change30d: null, change1y: null, volume: 1 });
@@ -93,36 +93,27 @@ describe('busca com tipos', () => {
   });
 });
 
-describe('histórico dos ativos', () => {
+describe('o que a tela de Investimentos precisa do mercado', () => {
   const stock = (s: string): InvestmentAsset => newInvestmentAsset({ name: s, kind: 'stocks', quote_symbol: s }, USER);
-  const manual = newInvestmentAsset({ name: 'CDB', kind: 'fixed_income', quote_symbol: null }, USER);
+  const manual = newInvestmentAsset({ name: 'CDB', kind: 'fixed_income' }, USER);
+  const cdi = { rates: async () => [] };
+  const buy = (a: InvestmentAsset, date: string) => newInvestmentMovement({ asset_id: a.id, kind: 'contribution', amount_cents: 100, quantity: a.quote_symbol ? 1 : null, date }, USER);
+  const snap = (assets: InvestmentAsset[], date = '2026-03-10') => ({ assets, movements: assets.map((a) => buy(a, date)), targets: null });
 
-  it('pede uma vez por ativo automático na sessão e ignora os manuais', async () => {
-    const { client, histories } = fakeClient();
-    const loader = createPriceBookLoader(client);
-    const a = stock('ITSA4');
-    const b1 = await loader.load([a, manual]);
-    const b2 = await loader.load([a, manual]);
-    expect(histories).toEqual([{ source: 'brapi', symbol: 'ITSA4' }]);
-    expect(b1.get(a.id)).toEqual([{ date: '2026-11-27', closeE8: 1 }]);
-    expect(b2.get(a.id)).toEqual(b1.get(a.id));
-    expect(b1.has(manual.id)).toBe(false);
+  it('um histórico por código (mesmo com dois ativos iguais) e o CDI desde o ano do primeiro aporte', () => {
+    const r = marketRequests(snap([stock('ITSA4'), stock('ITSA4'), manual]), fakeClient().client, cdi, '2026-12-04');
+    expect(r.map((x) => x.key)).toEqual(['history:brapi:ITSA4', 'cdi:2026-01-01']);
   });
 
-  it('sem internet: livro vazio, sem lançar, e tenta de novo depois', async () => {
-    const bad = fakeClient({ fail: true });
-    const loader = createPriceBookLoader(bad.client);
-    const a = stock('ITSA4');
-    expect((await loader.load([a])).size).toBe(0);
-    await loader.load([a]);
-    expect(bad.histories).toHaveLength(2);
+  it('carteira vazia não pede nada; carteira antiga respeita o limite de 10 anos do Banco Central', () => {
+    expect(marketRequests(snap([]), fakeClient().client, cdi, '2026-12-04')).toEqual([]);
+    expect(marketRequests(snap([manual], '2010-05-01'), fakeClient().client, cdi, '2026-12-04').map((x) => x.key)).toEqual(['cdi:2017-01-01']);
   });
-});
 
-describe('ranking do mercado', () => {
-  it('ok, vazio e offline', async () => {
-    expect(await loadMarketRank(fakeClient().client, 'brapi', 'up_day')).toEqual({ status: 'ok', items: [item('A1')] });
-    expect(await loadMarketRank(fakeClient({ empty: true }).client, 'brapi', 'up_day')).toEqual({ status: 'empty', items: [] });
-    expect(await loadMarketRank(fakeClient({ fail: true }).client, 'brapi', 'up_day')).toEqual({ status: 'offline', items: [] });
+  it('monta o livro de preços com o que já está guardado', () => {
+    const a = stock('ITSA4');
+    const points: PricePoint[] = [{ date: '2026-11-27', closeE8: 1 }];
+    const book = priceBookOf([a, stock('PETR4'), manual], (key) => (key === 'history:brapi:ITSA4' ? points : undefined));
+    expect([...book]).toEqual([[a.id, points]]);
   });
 });

@@ -81,7 +81,7 @@ const useStyles = makeStyles((t) => ({
   texts: { gap: t.space[0.5], maxWidth: '62%' },
   soft: { opacity: t.opacity.caption },
   regular: { fontFamily: t.type.caption.font },
-  title: { fontFamily: t.type.stat.font, fontSize: t.type.screenTitle.fontSize + t.space[0.5] },
+  title: { fontFamily: t.type.dayStat.font, fontSize: t.type.screenTitle.fontSize + t.space[0.5] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5] },
   track: { flex: 1, height: t.size.readProgress, borderRadius: t.radius.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: t.radius.full },

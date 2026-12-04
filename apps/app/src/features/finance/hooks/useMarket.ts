@@ -1,46 +1,46 @@
 // Hooks finos sobre `marketData`: histórico dos ativos, ranking do mercado, busca enquanto digita e metas.
-import type { InvestmentAsset, PriceBook, Targets } from '@glife/domain/finance';
-import type { MarketItem, MarketSort, MarketType, QuoteSource } from '@glife/domain/quotes';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CdiRate, InvestmentsSnapshot, PriceBook, Targets } from '@glife/domain/finance';
+import type { MarketItem, MarketSort, MarketType, PricePoint, QuoteSource } from '@glife/domain/quotes';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { createSearchController, loadMarketRank, type LoadStatus } from '../data/marketData';
+import { todayIso } from '../components/format';
+import type { MarketCache, MarketSnapshot } from '../data/marketCache';
+import { cdiKey, cdiStart, createSearchController, marketRequests, priceBookOf, rankRequest, type LoadStatus } from '../data/marketData';
 import { useFinance } from './FinanceData';
 
-const EMPTY: PriceBook = new Map();
+const NO_RATES: readonly CdiRate[] = [];
 
-/** Histórico diário dos ativos automáticos (um pedido por ativo na sessão). */
-export function usePriceBook(assets: readonly InvestmentAsset[] | null): { book: PriceBook; loading: boolean } {
-  const { priceBook } = useFinance();
-  const [state, setState] = useState<{ key: string; book: PriceBook } | null>(null);
-  const key = (assets ?? []).map((a) => `${a.id}:${a.quote_symbol ?? ''}`).join('|');
-  const latest = useRef(assets);
-  // Antes do efeito de busca (mesma ordem de declaração): ele lê a lista mais nova.
-  useEffect(() => {
-    latest.current = assets;
-  }, [assets]);
-  useEffect(() => {
-    if (!latest.current) return;
-    let active = true;
-    void priceBook.load(latest.current).then((book) => active && setState({ key, book }));
-    return () => {
-      active = false;
+function useMarketSnapshot(market: MarketCache): MarketSnapshot {
+  return useSyncExternalStore(market.subscribe, market.snapshot, market.snapshot);
+}
+
+/** Busca o que venceu do histórico e do CDI da carteira; a tela segue com o que já tem. */
+export function useRefreshMarket(): (snapshot: InvestmentsSnapshot) => Promise<void> {
+  const { quotes, cdi, market } = useFinance();
+  return useCallback((snapshot) => market.refresh(marketRequests(snapshot, quotes, cdi, todayIso())), [quotes, cdi, market]);
+}
+
+/** Histórico diário dos ativos automáticos e taxas do CDI, do que está guardado no aparelho. */
+export function useMarketData(snapshot: InvestmentsSnapshot | null): { book: PriceBook; cdi: readonly CdiRate[] } {
+  const { market } = useFinance();
+  const { values } = useMarketSnapshot(market);
+  return useMemo(() => {
+    const start = snapshot && cdiStart(snapshot, todayIso());
+    return {
+      book: priceBookOf(snapshot?.assets ?? [], (key) => values.get(key) as readonly PricePoint[] | undefined),
+      cdi: (start && (values.get(cdiKey(start)) as readonly CdiRate[] | undefined)) || NO_RATES,
     };
-  }, [key, priceBook]);
-  return { book: state?.key === key ? state.book : (state?.book ?? EMPTY), loading: state?.key !== key };
+  }, [snapshot, values]);
 }
 
 export function useMarketRank(source: QuoteSource, sort: MarketSort, type?: MarketType): { items: MarketItem[]; status: LoadStatus } {
-  const { quotes } = useFinance();
-  const [state, setState] = useState<{ id: string; items: MarketItem[]; status: LoadStatus } | null>(null);
-  const id = `${source}:${sort}:${type ?? ''}`;
-  useEffect(() => {
-    let active = true;
-    void loadMarketRank(quotes, source, sort, type).then((r) => active && setState({ id, ...r }));
-    return () => {
-      active = false;
-    };
-  }, [quotes, source, sort, type, id]);
-  return state?.id === id ? state : { items: state?.items ?? [], status: 'loading' };
+  const { quotes, market } = useFinance();
+  const { values, failed } = useMarketSnapshot(market);
+  const request = useMemo(() => rankRequest(quotes, source, sort, type), [quotes, source, sort, type]);
+  useEffect(() => void market.refresh([request]), [market, request]);
+  const items = values.get(request.key) as MarketItem[] | undefined;
+  if (items) return { items, status: items.length ? 'ok' : 'empty' };
+  return { items: [], status: failed.has(request.key) ? 'offline' : 'loading' };
 }
 
 export function useSymbolSearch(query: string, types?: readonly MarketType[]): { items: MarketItem[]; status: LoadStatus } {

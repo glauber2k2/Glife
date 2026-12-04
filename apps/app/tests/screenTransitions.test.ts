@@ -59,6 +59,13 @@ describe('opções entregues ao motor de transições', () => {
     expect(afterTheme({ route: { name: 'biblia/[livro]/[cap]', key: 'seguinte' } }).experimental_animateOnInitialMount).toBe(true);
   });
 
+  it('detalhe do ativo volta no mesmo tempo em que entra, sem arredondar a tela de trás', () => {
+    const options = createScreenTransitions(theme, false)({ route: { name: 'financas/investimento/[id]' } });
+    expect(options.transitionSpec?.open).toMatchObject({ duration: 420 });
+    expect(options.transitionSpec?.close).toMatchObject({ duration: 420 });
+    expect(options.screenStyleInterpolator!(input(options.meta!, 2))?.content).toMatchObject({ style: { borderRadius: 0 } });
+  });
+
   it('zoom solicita a origem antes de consultar o link para não esperar por uma medição que nunca iniciou', () => {
     const options = createScreenTransitions(theme, false)({ route: { name: 'nota/[id]', params: { id: 'n1', entrada: 'expandir', origem: 'today:note:n1' } } });
     let measured = false;

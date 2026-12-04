@@ -33,6 +33,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
    * 'center', senão o botão gruda no topo da linha.
    */
   selfAlign?: 'start' | 'center' | 'end';
+  /** primário sem a sombra azulada (no meio da tela) */
+  flat?: boolean;
   /** ocupa o espaço que sobrar numa linha de botões (rodapé de folha) */
   grow?: boolean;
 }
@@ -59,6 +61,7 @@ export function Button({
   fullWidth,
   selfAlign = 'start',
   grow,
+  flat,
   disabled,
   onPress,
   onPressIn,
@@ -100,6 +103,7 @@ export function Button({
             s[size],
             s[variant],
             link && s.link,
+            flat && s.flat,
             pressed && variant === 'primary' && s.primaryPressed,
             pressed && reduceMotion && s.reducedPressed,
             (fullWidth || grow) && s.fullWidth,
@@ -156,6 +160,7 @@ const useStyles = makeStyles((t) => ({
   danger: { backgroundColor: t.colors.dangerSoft },
   ghostDanger: { backgroundColor: 'transparent' },
   link: { paddingHorizontal: t.space[3] },
+  flat: { boxShadow: [] },
   reducedPressed: { opacity: t.opacity.pressed },
   fullWidth: { alignSelf: 'stretch' },
   disabledFill: { backgroundColor: t.colors.track, boxShadow: [] },

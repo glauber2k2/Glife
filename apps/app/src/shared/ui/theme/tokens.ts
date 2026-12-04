@@ -89,8 +89,10 @@ export interface Palette {
   qrInk: string;
   /** bolinha do interruptor */
   knob: string;
-  /** gráficos de Investimentos: um tom por grupo, em ordem fixa (validado para daltonismo, claro e escuro) */
+  /** gráficos de Investimentos: um tom por grupo, no mesmo matiz do ícone do ativo (`assetHue`) */
   chart: { fixed_income: string; crypto: string; stocks: string; reits: string; funds: string; other: string };
+  /** fatias sem cor própria (liquidez, instituição): da mais forte à mais leve */
+  slices: readonly string[];
   shadow: Shadows;
 }
 
@@ -138,7 +140,8 @@ const light: Palette = {
   qrPaper: '#FFFFFF',
   qrInk: '#0E1116',
   knob: '#FFFFFF',
-  chart: { fixed_income: '#2D5BFF', crypto: '#E29936', stocks: '#009A9B', reits: '#70449C', funds: '#348F4F', other: '#C9CED8' },
+  chart: { fixed_income: '#009AA8', crypto: '#AC7D1B', stocks: '#C46761', reits: '#9772C0', funds: '#339C6D', other: '#C9CED8' },
+  slices: ['#1F3FB8', '#2D5BFF', '#9DB2FF', '#C9D4FF', '#636A77', '#C9CED8'],
   shadow: {
     level1: '0px 1px 2px rgba(14,17,22,0.04), 0px 6px 16px -8px rgba(14,17,22,0.16)',
     level2: '0px 14px 32px -12px rgba(14,17,22,0.32)',
@@ -194,7 +197,8 @@ const dark: Palette = {
   qrPaper: '#FFFFFF',
   qrInk: '#0E1116',
   knob: '#FFFFFF',
-  chart: { fixed_income: '#5A7DFF', crypto: '#C8800D', stocks: '#008E96', reits: '#7D4DAD', funds: '#40A35C', other: '#3A4252' },
+  chart: { fixed_income: '#17BAC8', crypto: '#CC9C42', stocks: '#E6857E', reits: '#B691E1', funds: '#57BC8A', other: '#3A4252' },
+  slices: ['#B7C5FF', '#5A7DFF', '#2F57EE', '#2C3B78', '#98A1B0', '#3A4252'],
   shadow: {
     level1: '0px 1px 2px rgba(0,0,0,0.3), 0px 6px 16px -8px rgba(0,0,0,0.6)',
     level2: '0px 14px 32px -12px rgba(0,0,0,0.7)',
@@ -236,7 +240,7 @@ export const planHues = [350, 25, 130, 205, 260, 305] as const;
 export const statusHue = { ok: 150, attention: 45 } as const;
 
 /** Matiz do bloco de ícone de cada tipo de investimento (assistente "Novo ativo"; mesma fórmula oklch dos módulos). */
-export const assetHue = { treasury: 205, fixed_income: 160, stocks: 260, reits: 305, crypto: 55, funds: 130, savings: 180, other: 240 } as const;
+export const assetHue = { treasury: 205, fixed_income: 205, stocks: 25, reits: 305, crypto: 80, funds: 160, savings: 205, other: 240 } as const;
 
 /** Matiz do bloco de ícone de cada tipo de conta (assistente "Nova conta ou cartão"; mesma fórmula oklch dos módulos). */
 export const accountHue = { checking: 290, savings: 205, cash: 130, credit_card: 260 } as const;
@@ -258,6 +262,8 @@ export const radius = {
   bandWeb: 5,
   segment: 10,
   iconSmall: 10,
+  bar: 6,
+  heroIcon: 12,
   icon: 13,
   segmentTrack: 14,
   /** linha de dia na faixa da Agenda (layout padrão) */
@@ -305,6 +311,11 @@ export const typeScale = {
   display: { fontSize: 44, lineHeight: 46, font: fonts.sans.bold, letterSpacing: -2 },
   /** número no topo das telas */
   big: { fontSize: 40, lineHeight: 44, font: fonts.sans.bold, letterSpacing: -1.6 },
+  /** patrimônio e saldo do ativo em Investimentos */
+  balance: { fontSize: 40, lineHeight: 44, font: fonts.sans.bold, letterSpacing: -2 },
+  /** número do cabeçalho dos gráficos de Investimentos */
+  chartValue: { fontSize: 24, lineHeight: 30, font: fonts.sans.bold, letterSpacing: -0.6 },
+  stat: { fontSize: 17, lineHeight: 22, font: fonts.sans.semibold, letterSpacing: 0 },
   title: { fontSize: 32, lineHeight: 36, font: fonts.sans.semibold, letterSpacing: -1.2 },
   title2: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: -0.6 },
   /** título de seção */
@@ -316,6 +327,8 @@ export const typeScale = {
   button: { fontSize: 16, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   chip: { fontSize: 14, lineHeight: 18, font: fonts.sans.medium, letterSpacing: 0 },
   small: { fontSize: 14, lineHeight: 20, font: fonts.sans.regular, letterSpacing: 0 },
+  /** apoio sob o nome do ativo, cotação e notas de rodapé */
+  note: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
   /** metadados da linha de lista */
   caption: { fontSize: 13, lineHeight: 18, font: fonts.sans.regular, letterSpacing: 0 },
   /** texto acima do título (data de hoje) */
@@ -326,7 +339,7 @@ export const typeScale = {
   /** origem sob o título do cabeçalho de detalhe e números pequenos dos resumos */
   headerCaption: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
   /** valor dos resumos do Início (Seu dia) */
-  stat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
+  dayStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
   /** atalhos em arte do Início: nome (grande e pequeno) e valor do atalho grande */
   tileTitle: { fontSize: 14, lineHeight: 18, font: fonts.sans.semibold, letterSpacing: 0 },
   tileTitleSmall: { fontSize: 13, lineHeight: 17, font: fonts.sans.semibold, letterSpacing: 0 },
@@ -419,7 +432,7 @@ export const layout = {
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.08 } as const;
+export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -432,8 +445,10 @@ export const size = {
   search: 48,
   chipHeight: 36,
   chipSmall: 32,
+  chipInverse: 30,
   linkChip: 26,
   tag: 24,
+  tagMedium: 26,
   tagLarge: 28,
   /** barra de abas flutuante */
   tabBar: 68,
@@ -575,19 +590,33 @@ export const size = {
   /** marcador do ponto tocado na linha */
   scrubDot: 7,
   /** Investimentos: rosca, mini gráfico da lista, barras do ranking e gráfico de linha */
-  donut: 150,
-  donutSmall: 84,
-  donutStroke: 17,
-  donutStrokeActive: 24,
+  donut: 120,
+  donutStroke: 18,
   donutGap: 2.5,
-  sparkWidth: 56,
-  sparkHeight: 22,
   rankTrack: 10,
   rankName: 86,
   rankValue: 64,
-  investLine: 150,
-  investLineAsset: 130,
-  investMark: 4.5,
+  investLine: 140,
+  investStroke: 2.25,
+  investDot: 5,
+  investDotBorder: 2.5,
+  /** espaço reservado do cartão do gráfico enquanto a primeira conta termina */
+  investChartCard: 348,
+  /** coluna da escala à direita do gráfico de linha */
+  chartScale: 46,
+  /** a mesma coluna com valores longos ("R$ 17,5 mil") */
+  chartScaleWide: 60,
+  /** barras de proventos por mês */
+  dividendBars: 88,
+  /** coluna do percentual ao lado da barra de participação do ativo */
+  shareColumn: 34,
+  /** barra das partes do retorno */
+  returnBar: 12,
+  /** linha de ativo em Investimentos e recuo da divisória até o texto */
+  holdingRow: 72,
+  holdingInset: 68,
+  /** bloco de ícone ao lado do saldo do ativo */
+  heroIcon: 36,
   /** quadradinho da legenda (entradas, saídas, previsto) */
   legendSwatch: 10,
   /** coluna do percentual em "Para onde foi" */
@@ -639,6 +668,9 @@ export const easing = {
   exit: [0.3, 0, 0.8, 0.15],
   spring: [0.34, 1.56, 0.64, 1],
   loop: [0.45, 0, 0.55, 1],
+  /** surgir sem deslocar */
+  ease: [0.25, 0.1, 0.25, 1],
+  linear: [0, 0, 1, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
 /** Durações (ms): "curto e gentil", 90 · 160 · 240 · 400 · 500. Saída ≈ 60% da entrada. */
@@ -652,6 +684,15 @@ export const motion = {
   emphasis: 400,
   /** cartão que vira tela */
   expand: 500,
+  /** Investimentos: a linha se desenha, a área surge depois, a rosca se revela junto com os números, barras em sequência */
+  draw: 1000,
+  areaIn: 600,
+  areaDelay: 350,
+  sweep: 900,
+  barDelay: 200,
+  barStagger: 40,
+  /** ponto de hoje do gráfico de Investimentos */
+  pulse: 1800,
   gentle: 300,
   /** troca de tema, cores */
   fade: 300,
@@ -697,6 +738,9 @@ export const motion = {
 /** Navegação Cobalto: profundidade discreta, distância curta para leitura e criação. */
 export const screenMotion = {
   detailParallax: 0.22,
+  /** detalhe do ativo: a carteira recua 30% e fica meio apagada */
+  pushParallax: 0.3,
+  pushDim: 0.5,
   backgroundScale: 0.975,
   formTravel: 0.075,
   overlayTravel: 0.16,

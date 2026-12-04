@@ -1,5 +1,5 @@
 import type { LocalDb } from '@glife/domain/core';
-import { accountFlows, type FinanceData, type FinanceRepositories } from '@glife/domain/finance';
+import { accountFlows, type FinanceData, type FinanceRepositories, type InvestmentsSnapshot } from '@glife/domain/finance';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { DEFAULT_CATEGORIES } from '../components/categories';
@@ -7,8 +7,11 @@ import type { OpenFinanceClient } from '../data/edgeOpenFinanceClient';
 import type { OpenFinancePrefsStore } from '../data/openFinancePrefs';
 import type { ImmediateNotice } from '@/shared/lib/notices/types';
 import { BankAutoSettle } from '../components/BankAutoSettle';
+import { MarketPrefetch } from '../components/MarketPrefetch';
 import { createLocalFinance } from '../data/localFinanceStore';
-import { createPriceBookLoader, type MarketClient } from '../data/marketData';
+import type { CdiClient } from '../data/cdiClient';
+import { createLocalMarketStore, createMarketCache, type MarketCache } from '../data/marketCache';
+import type { MarketClient } from '../data/marketData';
 import { createQuoteRefresher, type QuoteClient, type QuoteRefresher } from '../data/quoteRefresher';
 import { OpenFinanceProvider } from './OpenFinanceData';
 
@@ -24,17 +27,21 @@ interface FinanceState {
   /** Cotações automáticas (ações, FIIs e cripto), histórico, ranking e busca do mercado. */
   quotes: QuoteClient & MarketClient;
   quoteRefresher: QuoteRefresher;
-  /** Histórico diário dos ativos automáticos, guardado na sessão. */
-  priceBook: ReturnType<typeof createPriceBookLoader>;
+  /** Ativos e movimentos, ao vivo; null enquanto a primeira leitura não termina. */
+  investments: InvestmentsSnapshot | null;
+  cdi: CdiClient;
+  /** Histórico, CDI e ranking guardados no aparelho. */
+  market: MarketCache;
 }
 
 const FinanceContext = createContext<FinanceState | null>(null);
 
 /** Composto na raiz: o banco local, o dono da sessão e a fonte de cotações. Sem sessão, não há repositório. */
-export function FinanceProvider({ db, userId, quotes, openFinance = null, openFinancePrefs = null, notify = null, children }: {
+export function FinanceProvider({ db, userId, quotes, cdi, openFinance = null, openFinancePrefs = null, notify = null, children }: {
   db: LocalDb;
   userId: string | null;
   quotes: QuoteClient & MarketClient;
+  cdi: CdiClient;
   openFinance?: OpenFinanceClient | null;
   openFinancePrefs?: OpenFinancePrefsStore | null;
   /** aviso imediato no aparelho (pagos sozinhos e fila nova do banco) */
@@ -46,8 +53,14 @@ export function FinanceProvider({ db, userId, quotes, openFinance = null, openFi
     () => (repos ? createQuoteRefresher({ client: quotes, apply: (q) => repos.investments.applyQuotes(q) }) : null),
     [repos, quotes],
   );
-  // Histórico é dado de mercado (não do usuário): um cache por cliente basta.
-  const priceBook = useMemo(() => createPriceBookLoader(quotes), [quotes]);
+  // Um cache por sessão: os códigos guardados revelam a carteira, então somem junto com a conta.
+  const market = useMemo(() => (userId ? createMarketCache(createLocalMarketStore(db)) : null), [db, userId]);
+  useEffect(() => {
+    void market?.hydrate();
+    return () => market?.dispose();
+  }, [market]);
+  const [invested, setInvested] = useState<{ repos: FinanceRepositories; snap: InvestmentsSnapshot } | null>(null);
+  const investments = invested && invested.repos === repos ? invested.snap : null;
   // Os dados ficam presos ao repositório que os leu: trocou a sessão, somem até a nova leitura.
   const [loaded, setLoaded] = useState<{
     repos: FinanceRepositories;
@@ -101,7 +114,8 @@ export function FinanceProvider({ db, userId, quotes, openFinance = null, openFi
     // Movimento de investimento com conta muda o saldo: relê o que é pequeno (inclui os fluxos).
     let first = true;
     const stopInvest = repos.investments.watch(
-      () => {
+      (snap) => {
+        if (active) setInvested({ repos, snap });
         if (first) {
           first = false;
           return;
@@ -118,13 +132,14 @@ export function FinanceProvider({ db, userId, quotes, openFinance = null, openFi
   }, [repos, refresh, readSmall]);
 
   const value = useMemo(
-    () => (repos && quoteRefresher ? { repos, data, refresh, quotes, quoteRefresher, priceBook } : null),
-    [repos, data, refresh, quotes, quoteRefresher, priceBook],
+    () => (repos && quoteRefresher && market ? { repos, data, refresh, quotes, quoteRefresher, investments, cdi, market } : null),
+    [repos, data, refresh, quotes, quoteRefresher, investments, cdi, market],
   );
   return (
     <FinanceContext.Provider value={value}>
       <OpenFinanceProvider db={db} userId={userId} client={openFinance} prefsStore={openFinancePrefs}>
-        {repos && quoteRefresher ? <BankAutoSettle notify={notify} /> : null}
+        {repos && quoteRefresher && market ? <BankAutoSettle notify={notify} /> : null}
+        {repos && quoteRefresher && market ? <MarketPrefetch /> : null}
         {children}
       </OpenFinanceProvider>
     </FinanceContext.Provider>

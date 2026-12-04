@@ -1,55 +1,79 @@
-// Investimentos (Opção A, painel): patrimônio com resultado desde o início, gráfico de evolução (Patrimônio ×
-// Investido, toque/arraste), alocação por tipo com metas, ranking da carteira e do mercado, leitura dos números e a
-// lista de ativos com mini gráfico. Encerrados ficam recolhidos no fim. Ao abrir, pede as cotações vencidas.
+// Investimentos (protótipo "Glife — Investimentos"): patrimônio e ganho do mês, aportar e resgatar, rentabilidade
+// comparada com o CDI, números principais, Glife IA, distribuição, ativos e próximos eventos. Tudo sai do que está no
+// aparelho; cotações, histórico e CDI se atualizam por trás, sem tirar nada da tela. Ranking, metas e as outras
+// perguntas ficam na folha que o cartão da Glife IA abre.
 import {
+  accountBalance,
+  addDays,
+  cdiReturns,
+  dividendsSince,
+  emergencyReserve,
+  expectedDividend,
   isAutoQuoted,
+  monthOf,
+  periodReturns,
   portfolio,
-  portfolioDaily,
   portfolioHeadline,
+  portfolioReturns,
+  quickCash,
   quoteSourceOf,
-  slicePeriod,
+  reserveHeadline,
+  upcomingMaturities,
+  type AssetKind,
   type Period,
   type PortfolioQuestion,
-  type AssetKind,
   type PositionedAsset,
 } from '@glife/domain/finance';
 import { keyOf, type MarketItem } from '@glife/domain/quotes';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Plus } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { ArrowDownToLine, ArrowUpFromLine, CalendarClock, ChartNoAxesColumn, Coins, Plus, Target, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { AIInsight, BackHeader, Button, Card, Chip, IconButton, ListGroup, Reveal, Screen, SegmentedControl, Tag, Text, makeStyles, useTheme } from '@/shared/ui';
+import { AIInsight, BackHeader, Button, Card, IconButton, ListGroup, NavRow, Reveal, Screen, SectionHeader, SegmentedControl, Tag, Text, assetHue, makeStyles, moduleHue, useTheme } from '@/shared/ui';
 
+import { KIND_ICONS } from '../components/assetKindIcons';
 import { InvestLineChart } from '../components/charts/InvestLineChart';
-import { Sparkline } from '../components/charts/Sparkline';
-import { dm, dmy, todayIso } from '../components/format';
-import { AllocationCard, InsightSheet, PortfolioQuestions, RankingCard, TargetsSheet } from '../components/investmentCards';
-import { pctSigned } from '../components/investmentFormat';
-import { ASSET_SORTS, sortAssets, type AssetSort } from '../components/investmentPanel';
+import { signedPct, tickPct } from '../components/charts/chartFormat';
+import { MONTH_NAMES, dm, dmy, todayIso } from '../components/format';
+import { InsightSheet, RankingSheet, TargetsSheet } from '../components/investmentCards';
+import { KIND_NAMES, maturityText, ofName, pctSigned, shareText, unitsText } from '../components/investmentFormat';
+import { EventRow, HoldingRow, InvestList } from '../components/investmentList';
+import { ChartHeader, DistributionCard, Grown, PickAssetSheet, StatPairs, type FlowAction } from '../components/investmentOverview';
+import { PERIODS, PERIOD_POINTS, periodText, sortAssets } from '../components/investmentPanel';
 import { AssetRow, ClosedToggle, resultTone } from '../components/investmentRows';
 import { InvestmentsEmpty } from '../components/investmentsEmpty';
-import { useCountUp } from '../components/ui';
-import { useMoneyFormat } from '../hooks/useMoneyFormat';
+import { MoneyEyeButton } from '../components/MoneyEyeButton';
+import { useChartsSource } from '../hooks/useCharts';
 import { useInvestments, useRefreshQuotes } from '../hooks/useInvestments';
-import { usePriceBook, useTargets } from '../hooks/useMarket';
+import { useMarketData, useTargets } from '../hooks/useMarket';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
-const openAsset = (id: string) => router.push({ pathname: '/financas/investimento/[id]', params: { id } });
-const PERIODS: readonly { value: Period; label: string }[] = [
-  { value: '1M', label: '1M' },
-  { value: '6M', label: '6M' },
-  { value: '1A', label: '1A' },
-  { value: 'Tudo', label: 'Tudo' },
-];
-const SPARK_DAYS = 90;
+const openAsset = (id: string, action?: FlowAction) => router.push({ pathname: '/financas/investimento/[id]', params: action ? { id, action } : { id } });
+const newAsset = (kind?: AssetKind) => router.push(kind ? { pathname: '/financas/investimento/novo', params: { kind } } : '/financas/investimento/novo');
 
-function subOf({ asset, position }: PositionedAsset, closed: boolean, notFound: ReadonlySet<string>): string {
-  const parts = [asset.institution];
+/** Problema da cotação quando houver; senão tipo e o que identifica o ativo (taxa, quantidade ou instituição). */
+function subOf({ asset, position }: PositionedAsset, notFound: ReadonlySet<string>): string {
   const source = quoteSourceOf(asset.kind);
-  if (closed && position.lastDate) parts.push(`encerrado em ${dmy(position.lastDate)}`);
-  else if (source && asset.quote_symbol && notFound.has(keyOf({ source, symbol: asset.quote_symbol }))) parts.push('código não encontrado');
-  else if (isAutoQuoted(asset.kind) && !position.hasPrice) parts.push('sem cotação');
-  return parts.filter(Boolean).join(' · ');
+  if (source && asset.quote_symbol && notFound.has(keyOf({ source, symbol: asset.quote_symbol }))) return 'código não encontrado';
+  if (isAutoQuoted(asset.kind) && !position.hasPrice) return 'sem cotação';
+  return [KIND_NAMES[asset.kind], asset.rate_label ?? (position.units ? unitsText(position.units, asset) : asset.institution)].filter(Boolean).join(' · ');
+}
+
+interface UpcomingEvent {
+  key: string;
+  date: string;
+  /** null: vencimento (abre o ativo, sem valor) */
+  amount: number | null;
+  title: string;
+  sub: string;
+  assetId: string;
+}
+
+/** "dezembro e janeiro": meses dos eventos deste mês e do próximo. */
+function eventMonths(events: readonly UpcomingEvent[], today: string): string | undefined {
+  const near = [...new Set(events.filter((e) => e.date <= addDays(today, 62)).map((e) => monthOf(e.date)))].slice(0, 2);
+  return near.map((m) => MONTH_NAMES[Number(m.slice(5, 7)) - 1]).join(' e ') || undefined;
 }
 
 export function InvestmentsScreen() {
@@ -59,11 +83,13 @@ export function InvestmentsScreen() {
   const today = todayIso();
   const snap = useInvestments();
   const { notFound } = useRefreshQuotes(snap);
-  const { book } = usePriceBook(snap?.assets ?? null);
+  const { book, cdi } = useMarketData(snap);
   const { save: saveTargets } = useTargets(snap?.targets ?? null);
   const [closedOpen, setClosedOpen] = useState(false);
   const [period, setPeriod] = useState<Period>('1A');
-  const [sort, setSort] = useState<AssetSort>('value');
+  const [flow, setFlow] = useState<FlowAction | null>(null);
+  const [ranking, setRanking] = useState(false);
+  const [insight, setInsight] = useState<PortfolioQuestion | null>(null);
   const [targetsOpen, setTargetsOpen] = useState(false);
   // `metas=1` (vindo do "Definir metas" do novo ativo): a folha de metas abre já aberta; fechar limpa o parâmetro.
   const { metas } = useLocalSearchParams<{ metas?: string }>();
@@ -72,163 +98,294 @@ export function InvestmentsScreen() {
     setTargetsOpen(false);
     if (askedTargets) router.setParams({ metas: undefined });
   };
-  const [question, setQuestion] = useState<{ q: PortfolioQuestion; label: string } | null>(null);
+
   const p = useMemo(() => (snap ? portfolio(snap.assets, snap.movements, today) : null), [snap, today]);
-  const daily = useMemo(() => (p && snap ? slicePeriod(portfolioDaily(p, snap.movements, book, today), period, today) : []), [p, snap, book, today, period]);
-  const total = useCountUp(p?.total ?? 0);
-  const newAsset = (kind?: AssetKind) => router.push(kind ? { pathname: '/financas/investimento/novo', params: { kind } } : '/financas/investimento/novo');
-  const empty = !!p && !!snap && snap.assets.length === 0;
-  const open = useMemo(() => (p ? sortAssets(p.groups.flatMap((g) => g.assets), sort) : []), [p, sort]);
-  const headline = p && snap ? portfolioHeadline(p, snap.targets) : null;
-  const income = useMemo(() => (p ? p.groups.flatMap((g) => g.assets).reduce((sum, x) => sum + x.position.income, 0) : 0), [p]);
+  // Conta dia a dia (pesada em carteiras antigas): a tela aparece primeiro, o gráfico entra logo em seguida.
+  const input = useMemo(() => (p && snap ? { p, movements: snap.movements, book } : null), [p, snap, book]);
+  const later = useDeferredValue(input, null);
+  const returns = useMemo(() => (later ? portfolioReturns(later.p, later.movements, later.book, today) : null), [later, today]);
+  const inPeriod = useMemo(() => periodReturns(returns?.total ?? [], period, today), [returns, period, today]);
+  const cdiPct = useMemo(() => cdiReturns(cdi, inPeriod.dates), [cdi, inPeriod]);
+  const ledger = useChartsSource();
+  const reserve = useMemo(() => {
+    if (!p || !ledger) return null;
+    const { accounts, transactions, flows } = ledger.data;
+    const boxes = accounts.filter((a) => a.deleted_at === null && a.is_reserve).reduce((sum, a) => sum + accountBalance(a, transactions, flows), 0);
+    return emergencyReserve(p, boxes, ledger.entries, today);
+  }, [p, ledger, today]);
+  const open = useMemo(() => (p ? sortAssets(p.groups.flatMap((g) => g.assets)) : []), [p]);
+
+  const header = <BackHeader title="Investimentos" subtitle="Finanças" fallback="/financas" right={<MoneyEyeButton />} />;
+  if (!p || !snap)
+    return <Screen header={header}>{null}</Screen>;
+
   const openMarket = (m: MarketItem) => {
-    const mine = snap?.assets.find((a) => a.quote_symbol === m.symbol && quoteSourceOf(a.kind) === m.source);
+    setRanking(false);
+    const mine = snap.assets.find((a) => a.quote_symbol === m.symbol && quoteSourceOf(a.kind) === m.source);
     if (mine) openAsset(mine.id);
     else router.push({ pathname: '/financas/investimento/novo', params: { symbol: m.symbol, type: m.type, name: m.name, ...(m.priceE8 !== null ? { price: String(Math.round(m.priceE8 / 1e6)) } : {}) } });
   };
 
-  return (
-    <Screen footer={empty ? <Button label="Adicionar primeiro ativo" icon={Plus} fullWidth onPress={() => newAsset()} /> : undefined}>
-      <BackHeader title="Investimentos" fallback="/financas" right={<IconButton icon={Plus} label="Novo ativo" onPress={() => newAsset()} />} />
-
-      {p && snap && snap.assets.length === 0 ? (
+  if (snap.assets.length === 0)
+    return (
+      <Screen footer={<Button label="Adicionar primeiro ativo" icon={Plus} fullWidth onPress={() => newAsset()} />}>
+        <BackHeader title="Investimentos" fallback="/financas" right={<IconButton icon={Plus} label="Novo ativo" onPress={() => newAsset()} />} />
         <Reveal>
           <InvestmentsEmpty onAdd={newAsset} onOpenMarket={openMarket} />
         </Reveal>
-      ) : p && snap ? (
-        <Reveal>
+      </Screen>
+    );
+
+  const startFlow = (action: FlowAction) => (open.length === 1 && action === 'withdrawal' ? openAsset(open[0]!.asset.id, action) : setFlow(action));
+  const month = periodReturns(returns?.total ?? [], '1M', today);
+  const monthPct = month.pct.at(-1) ?? 0;
+  const periodPct = inPeriod.pct.at(-1) ?? 0;
+  const span = periodText(period, inPeriod.dates, inPeriod.dates[0] === returns?.total[0]?.date);
+  const cdiEnd = cdiPct?.at(-1) ?? 0;
+  const quick = quickCash(p);
+  const paid = dividendsSince(snap.assets, snap.movements, addDays(today, -365), today);
+  const largest = Math.max(1, ...open.map((x) => x.position.current));
+
+  const events: UpcomingEvent[] = [
+    ...open.flatMap(({ asset }) => {
+      const d = expectedDividend(asset, snap.movements, today);
+      return d ? [{ key: `d-${asset.id}`, date: d.date, amount: d.amount, title: `Provento ${ofName(asset.name)}`, sub: `${dm(d.date)} · estimado, ${unitsText(d.units, asset)}`, assetId: asset.id }] : [];
+    }),
+    ...upcomingMaturities(p, today).map((m) => ({ key: `v-${m.asset.id}`, date: m.date, amount: null, title: `Vencimento ${ofName(m.asset.name)}`, sub: `${dmy(m.date)} · ${maturityText(m.days)}`, assetId: m.asset.id })),
+  ].sort((a, b) => (a.date < b.date ? -1 : 1));
+
+  const concentrated = portfolioHeadline(p, snap.targets);
+  const insightCard: { text: string; action: string; q: PortfolioQuestion } = reserve
+    ? { text: reserveHeadline(reserve, money), action: 'Ver plano da reserva', q: 'reserva' }
+    : concentrated
+      ? { text: concentrated, action: 'Ver como equilibrar', q: 'concentracao' }
+      : { text: `Você aplicou ${money(p.invested)} e o resultado é ${signed(p.result)}. Quer ver o que mais rendeu?`, action: 'Ver análise', q: 'melhor' };
+
+  return (
+    <Screen header={header}>
+      <Reveal duration={t.motion.expand}>
+        <View style={s.top}>
           <View style={s.hero}>
             <Text variant="small" tone="tertiary">
               Patrimônio investido
             </Text>
-            <Text variant="big" numeric accessibilityLabel={`Patrimônio investido ${money(p.total)}`}>
-              {balance(total)}
+            <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Patrimônio investido ${money(p.total)}`}>
+              <Grown value={p.total}>{(k) => balance(Math.round(p.total * k))}</Grown>
             </Text>
             <View style={s.tagLine}>
-              <Tag large tone={hidden ? 'neutral' : p.result < 0 ? 'danger' : 'success'} label={`${signed(p.result)} · ${pctSigned(p.pct)} desde o início`} />
+              {returns && <Tag large icon={monthPct < 0 ? TrendingDown : TrendingUp} tone={hidden ? 'neutral' : monthPct < 0 ? 'danger' : 'success'} label={`${signed(month.gain)} · ${pctSigned(monthPct).slice(1)}`} />}
+              <Text variant="caption" tone="tertiary" numeric>
+                {`no mês · ${open.length} ${open.length === 1 ? 'ativo' : 'ativos'}`}
+              </Text>
             </View>
-            <Text variant="caption" tone="tertiary" numeric>
-              {[`Investido ${money(p.invested)}`, income > 0 ? `inclui ${money(income)} em rendimentos` : '', p.updated ? `atualizado em ${dm(p.updated)}` : ''].filter(Boolean).join(' · ')}
-            </Text>
           </View>
+          <View style={s.actions}>
+            <Button label="Aportar" icon={ArrowDownToLine} size="compact" flat grow onPress={() => startFlow('contribution')} />
+            <Button label="Resgatar" icon={ArrowUpFromLine} size="compact" variant="secondary" grow disabled={open.length === 0} onPress={() => startFlow('withdrawal')} />
+          </View>
+        </View>
 
-          {daily.length > 1 && (
-            <Card>
-              <View style={s.chartHead}>
-                <View style={s.legend}>
-                  <View style={s.legendItem}>
-                    <View style={[s.legendLine, { backgroundColor: t.colors.accent }]} />
-                    <Text variant="caption" tone="secondary">
-                      Patrimônio
-                    </Text>
-                  </View>
+        <Card padding="none" gap={t.space[3.5]} style={s.chartCard}>
+          {inPeriod.pct.length > 1 ? (
+            <InvestLineChart
+              series={[{ values: inPeriod.pct, label: 'Sua carteira' }, ...(cdiPct ? [{ values: cdiPct, label: 'CDI' }] : [])]}
+              dates={inPeriod.dates}
+              points={PERIOD_POINTS[period]}
+              formatTick={tickPct}
+              header={(at) => {
+                const value = at ? inPeriod.pct[at.index]! : periodPct;
+                const badge = !cdiPct ? undefined : at ? `CDI ${signedPct(cdiPct[at.index]!)}` : periodPct > 0 && cdiEnd > 0 ? `${Math.round((periodPct / cdiEnd) * 100)}% do CDI` : `CDI ${signedPct(cdiEnd)}`;
+                return <ChartHeader caption={at ? `Sua carteira em ${at.day}` : `Rentabilidade ${span}`} value={signedPct(value)} tone={resultTone(value)} badge={badge} />;
+              }}
+              resetKey={period}
+              accessibilityLabel={`Rentabilidade ${span}: ${signedPct(periodPct)}${cdiPct ? `; CDI ${signedPct(cdiEnd)}` : ''}`}
+            />
+          ) : (
+            returns && (
+              <Text variant="small" tone="tertiary">
+                O gráfico de rentabilidade começa amanhã, com o segundo dia de carteira.
+              </Text>
+            )
+          )}
+          {inPeriod.pct.length > 1 && (
+            <>
+              <View style={s.legend}>
+                <View style={s.legendItem}>
+                  <View style={s.legendLine} />
+                  <Text variant="micro" tone="secondary">
+                    Sua carteira
+                  </Text>
+                </View>
+                {cdiPct && (
                   <View style={s.legendItem}>
                     <View style={s.legendDash} />
-                    <Text variant="caption" tone="secondary">
-                      Investido
+                    <Text variant="micro" tone="secondary">
+                      CDI
                     </Text>
                   </View>
-                </View>
-                <SegmentedControl label="Período" shape="pill" options={PERIODS} value={period} onChange={setPeriod} />
+                )}
               </View>
-              <InvestLineChart
-                series={[
-                  { values: daily.map((d) => d.value), color: t.colors.accent, area: true, label: 'Patrimônio' },
-                  { values: daily.map((d) => d.invested), color: t.colors.textTertiary, dashed: true, label: 'Investido' },
-                ]}
-                dates={daily.map((d) => d.date)}
-                format={balance}
-                resetKey={`${period}:${daily.length}`}
-                accessibilityLabel={`Patrimônio de ${money(daily[0]!.value)} para ${money(daily.at(-1)!.value)} no período; investido ${money(daily.at(-1)!.invested)}`}
-              />
-            </Card>
+              <SegmentedControl label="Período" shape="block" compact options={PERIODS} value={period} onChange={setPeriod} />
+            </>
           )}
+        </Card>
 
-          <Card>
-            <AllocationCard portfolio={p} targets={snap.targets} onEditTargets={() => setTargetsOpen(true)} />
-          </Card>
+        <Grown value={p.total}>
+          {(k) => (
+            <StatPairs
+              items={[
+                { label: 'Valor aplicado', value: money(Math.round(p.invested * k)), sub: 'soma dos aportes' },
+                { label: 'Resultado', value: signed(Math.round(p.result * k)), sub: `${signedPct(p.pct)} sobre o aplicado`, tone: toneOf(resultTone(p.result), 'primary') },
+                { label: 'Proventos', value: money(Math.round(paid * k)), sub: 'últimos 12 meses' },
+                { label: 'Resgate em até 1 dia', value: money(Math.round(quick * k)), sub: `${shareText(p.total > 0 ? quick / p.total : 0)} da carteira` },
+              ]}
+            />
+          )}
+        </Grown>
 
-          <Card>
-            <RankingCard portfolio={p} onOpenAsset={openAsset} onOpenMarket={openMarket} />
-          </Card>
+        <AIInsight label="Glife IA" text={insightCard.text} actionLabel={insightCard.action} onAction={() => setInsight(insightCard.q)} />
 
-          <View style={s.reading}>
-            {headline && <AIInsight text={headline} actionLabel="Ver como equilibrar" onAction={() => setQuestion({ q: 'concentracao', label: 'Estou concentrado em algo?' })} />}
-            <Text variant="label" tone="tertiary">
-              Leitura dos números
-            </Text>
-            <PortfolioQuestions onAsk={(q, label) => setQuestion({ q, label })} />
-          </View>
-
+        {open.length > 0 && (
           <View style={s.group}>
-            <View style={s.listHead}>
-              <Text variant="label" tone="tertiary">
-                Seus ativos
-              </Text>
-              <View style={s.sorts}>
-                {ASSET_SORTS.map((o) => (
-                  <Chip key={o.value} label={o.label} size="sm" selected={sort === o.value} onPress={() => setSort(o.value)} />
-                ))}
-              </View>
-            </View>
-            <ListGroup>
+            <SectionHeader title="Distribuição" />
+            <DistributionCard portfolio={p} />
+          </View>
+        )}
+
+        <View style={s.group}>
+          <SectionHeader title="Seus ativos" actionLabel="Adicionar" onAction={() => newAsset()} />
+          {open.length > 0 && (
+            <InvestList>
               {open.map((x) => {
-                const pts = book.get(x.asset.id)?.slice(-SPARK_DAYS) ?? [];
+                const change = periodReturns(returns?.byAsset.get(x.asset.id) ?? [], '1M', today).pct.at(-1) ?? 0;
                 return (
-                  <AssetRow
-                    key={x.asset.id}
-                    name={x.asset.name}
-                    sub={subOf(x, false, notFound)}
-                    value={money(x.position.current)}
-                    pct={pctSigned(x.position.pct)}
-                    pctTone={toneOf(resultTone(x.position.result), 'tertiary')}
-                    spark={pts.length > 1 ? <Sparkline values={pts.map((q) => q.closeE8)} tone={x.position.result < 0 ? 'bad' : 'ok'} /> : undefined}
-                    onPress={() => openAsset(x.asset.id)}
-                  />
-                );
-              })}
-            </ListGroup>
-            {p.closed.length > 0 && (
-              <>
-                <ClosedToggle count={p.closed.length} open={closedOpen} onPress={() => setClosedOpen((o) => !o)} />
-                {closedOpen && (
-                  <ListGroup>
-                    {p.closed.map((x) => (
-                      <AssetRow
-                        key={x.asset.id}
-                        closed
+                  <Grown key={x.asset.id} value={x.position.current}>
+                    {(k) => (
+                      <HoldingRow
+                        icon={KIND_ICONS[x.asset.kind]}
+                        hue={assetHue[x.asset.kind]}
                         name={x.asset.name}
-                        sub={subOf(x, true, notFound)}
-                        value={money(0)}
-                        pct={signed(x.position.result)}
-                        pctTone={toneOf(resultTone(x.position.result), 'tertiary')}
+                        sub={subOf(x, notFound)}
+                        share={p.total > 0 ? x.position.current / p.total : 0}
+                        width={x.position.current / largest}
+                        value={money(Math.round(x.position.current * k))}
+                        change={returns ? pctSigned(change) : ' '}
+                        changeTone={toneOf(resultTone(change), 'tertiary')}
                         onPress={() => openAsset(x.asset.id)}
                       />
-                    ))}
-                  </ListGroup>
-                )}
-              </>
-            )}
-          </View>
+                    )}
+                  </Grown>
+                );
+              })}
+            </InvestList>
+          )}
+          {p.closed.length > 0 && <ClosedToggle count={p.closed.length} open={closedOpen} onPress={() => setClosedOpen((o) => !o)} />}
+          {closedOpen && p.closed.length > 0 && (
+            <ListGroup>
+              {p.closed.map((x) => (
+                <AssetRow
+                  key={x.asset.id}
+                  closed
+                  name={x.asset.name}
+                  sub={[x.asset.institution, x.position.lastDate ? `encerrado em ${dmy(x.position.lastDate)}` : ''].filter(Boolean).join(' · ')}
+                  value={money(0)}
+                  pct={signed(x.position.result)}
+                  pctTone={toneOf(resultTone(x.position.result), 'tertiary')}
+                  onPress={() => openAsset(x.asset.id)}
+                />
+              ))}
+            </ListGroup>
+          )}
+        </View>
 
-          <TargetsSheet visible={targetsOpen || askedTargets} targets={snap.targets} onClose={closeTargets} onSave={saveTargets} />
-          <InsightSheet question={question} portfolio={p} targets={snap.targets} onClose={() => setQuestion(null)} />
-        </Reveal>
-      ) : null}
+        <View style={s.group}>
+          <SectionHeader title="Próximos eventos" meta={eventMonths(events, today)} />
+          {events.length > 0 ? (
+            <InvestList>
+              {events.map((e) => (
+                <EventRow
+                  key={e.key}
+                  icon={e.amount === null ? CalendarClock : Coins}
+                  hue={moduleHue.agenda}
+                  title={e.title}
+                  sub={e.sub}
+                  value={e.amount === null ? undefined : signed(e.amount)}
+                  valueTone={toneOf('success', 'primary')}
+                  onPress={() => openAsset(e.assetId)}
+                />
+              ))}
+            </InvestList>
+          ) : (
+            <Card padding="sm">
+              <Text variant="small" tone="tertiary">
+                Vencimentos e proventos esperados aparecem aqui.
+              </Text>
+            </Card>
+          )}
+        </View>
+      </Reveal>
+
+      <PickAssetSheet
+        action={flow}
+        assets={open}
+        onClose={() => setFlow(null)}
+        onPick={(id, action) => {
+          setFlow(null);
+          openAsset(id, action);
+        }}
+        onNew={() => {
+          setFlow(null);
+          newAsset();
+        }}
+      />
+      <RankingSheet
+        visible={ranking}
+        onClose={() => setRanking(false)}
+        portfolio={p}
+        onOpenAsset={(id) => {
+          setRanking(false);
+          openAsset(id);
+        }}
+        onOpenMarket={openMarket}
+      />
+      <TargetsSheet visible={targetsOpen || askedTargets} targets={snap.targets} onClose={closeTargets} onSave={saveTargets} />
+      <InsightSheet visible={insight !== null} initial={insight ?? insightCard.q} portfolio={p} targets={snap.targets} reserve={reserve} onClose={() => setInsight(null)}>
+        <ListGroup>
+          <NavRow
+            icon={Target}
+            module="investments"
+            iconSize="md"
+            label={snap.targets ? 'Editar metas' : 'Definir metas'}
+            onPress={() => {
+              setInsight(null);
+              setTargetsOpen(true);
+            }}
+          />
+          <NavRow
+            icon={ChartNoAxesColumn}
+            module="investments"
+            iconSize="md"
+            label="Ranking"
+            onPress={() => {
+              setInsight(null);
+              setRanking(true);
+            }}
+          />
+        </ListGroup>
+      </InsightSheet>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  top: { gap: t.space[4] },
   hero: { gap: t.space[1.5] },
-  tagLine: { flexDirection: 'row' },
-  chartHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2], marginBottom: t.space[2] },
-  legend: { flexDirection: 'row', gap: t.space[3] },
+  tagLine: { marginTop: t.space[0.5], flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space[2], minHeight: t.size.tagLarge },
+  actions: { flexDirection: 'row', gap: t.space[3] },
+  chartCard: { minHeight: t.size.investChartCard, paddingTop: t.space[4.5], paddingHorizontal: t.space[4], paddingBottom: t.space[4] },
+  legend: { flexDirection: 'row', gap: t.space[4] },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
-  legendLine: { width: t.space[3.5], height: t.size.chartStroke, borderRadius: t.size.chartStroke },
-  legendDash: { width: t.space[3.5], height: 0, borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textTertiary },
-  reading: { gap: t.space[3] },
+  legendLine: { width: t.space[3.5], height: t.size.barEmpty, borderRadius: t.size.chartStroke, backgroundColor: t.colors.accent },
+  legendDash: { width: t.space[3.5], height: 0, borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textQuaternary },
   group: { gap: t.space[3] },
-  listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: t.space[2] },
-  sorts: { flexDirection: 'row', gap: t.space[1.5] },
 }));

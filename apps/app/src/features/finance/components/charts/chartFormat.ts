@@ -80,3 +80,17 @@ export function monthBounds(first: Month | null, current: Month): { min: Month; 
 
 /** "dd/mm" */
 export const dayMonth = (d: IsoDate) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+/** Escala de rentabilidade: "+5,9%" · "+12%" · "0%" */
+export function tickPct(ratio: number): string {
+  if (Math.abs(ratio) < 0.0005) return '0%';
+  return Math.abs(ratio) < 0.1 ? signedPct(ratio) : `${ratio < 0 ? MINUS : '+'}${Math.round(Math.abs(ratio) * 100)}%`;
+}
+
+/** Escala de preço: "R$ 10,85" · "R$ 160" · "R$ 17,5 mil" */
+export const tickMoney = (cents: number) => (Math.abs(cents) < 10_000 ? `R$ ${(cents / 100).toFixed(2).replace('.', ',')}` : compactMoney(cents));
+
+const SHORT_SPAN_DAYS = 62;
+/** Dia e mês em janelas curtas ("04/11"); mês e ano nas longas ("dez/25"). */
+export const axisDay = (d: IsoDate, from: IsoDate, to: IsoDate) =>
+  (Date.parse(to) - Date.parse(from)) / 86_400_000 <= SHORT_SPAN_DAYS ? dayMonth(d) : `${monthAbbr(d.slice(0, 7))}/${d.slice(2, 4)}`;

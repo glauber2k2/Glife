@@ -106,6 +106,9 @@ export const financeTables = {
     quote_symbol: column.text,
     last_price_e8: column.integer,
     last_price_at: column.text,
+    maturity_date: column.text,
+    rate_label: column.text,
+    liquidity: column.text,
   }),
   investment_movements: new Table(
     {
@@ -129,6 +132,11 @@ export const financeTables = {
     crypto: column.integer,
     other: column.integer,
   }),
+};
+
+/** Só neste aparelho (não sincroniza; some ao sair da conta): respostas do mercado, para a tela abrir já preenchida. */
+export const financeLocalTables = {
+  market_cache: new Table({ payload: column.text, fetched_at: column.integer }, { localOnly: true }),
 };
 
 /** Nome de cada tabela na fila de envio e nas contagens de Ajustes › Sincronização (nunca o conteúdo). */

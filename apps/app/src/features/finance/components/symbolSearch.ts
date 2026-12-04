@@ -84,6 +84,8 @@ const POPULAR_CRYPTO = [
   stub('coingecko', 'solana', 'SOL', 'Solana', 'crypto'),
   stub('coingecko', 'tether', 'USDT', 'Tether', 'crypto'),
 ];
+/** Sigla das criptos mais comuns (o ativo guarda o nome usado na fonte: "bitcoin"). */
+export const coinTicker = (symbol: string | null) => POPULAR_CRYPTO.find((c) => c.symbol === symbol)?.ticker ?? '';
 const SUGGESTION_LIMIT = 4;
 
 /**

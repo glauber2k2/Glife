@@ -1,5 +1,7 @@
 // Textos de Investimentos (pt-BR, sem Intl, como em format.ts): percentuais, quantidade de cotas e hora da cotação.
-import { QTY_SCALE, parseTimestamp } from '@glife/domain/finance';
+import { QTY_SCALE, parseTimestamp, type AssetKind } from '@glife/domain/finance';
+
+import { coinTicker } from './symbolSearch';
 
 const MINUS = '−';
 const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -25,6 +27,27 @@ export function quantityText(unitsE8: number): string {
   return frac ? `${group(String(int))},${frac}` : group(String(int));
 }
 
+/** "30 cotas" · "1 cota" · "0,0123 BTC" */
+export function unitsText(unitsE8: number, asset: { kind: AssetKind; quote_symbol: string | null }): string {
+  const unit = asset.kind === 'crypto' ? coinTicker(asset.quote_symbol) || 'un.' : unitsE8 === QTY_SCALE ? 'cota' : 'cotas';
+  return `${quantityText(unitsE8)} ${unit}`;
+}
+
+/** Um ativo do tipo, no singular ("Fundo imobiliário"). */
+export const KIND_NAMES: Record<AssetKind, string> = {
+  fixed_income: 'Renda fixa',
+  treasury: 'Tesouro direto',
+  stocks: 'Ação',
+  reits: 'Fundo imobiliário',
+  funds: 'Fundo',
+  savings: 'Poupança',
+  crypto: 'Cripto',
+  other: 'Outro',
+};
+
+/** "do CDB Nubank" · "da LCI Caixa" (nomes que costumam ser femininos; o resto vai com "do") */
+export const ofName = (name: string) => `${/^(lci|lca|lf|conta|carteira|caixa|poupança|previdência|reserva|debênture|ação)/i.test(name) ? 'da' : 'do'} ${name}`;
+
 /** "100", "0,5", "1.234,5" ou "0.5" → cotas × 10⁸; vazio, zero, mais de 8 casas ou texto → null. */
 export function parseQuantity(text: string): number | null {
   const t = text.trim().replace(/\s/g, '');
@@ -43,8 +66,20 @@ export function parseQuantity(text: string): number | null {
   return Number.isSafeInteger(units) && units > 0 ? units : null;
 }
 
-/** Horário da cotação no fuso do aparelho: "25/11 09:07". */
+/** Horário da cotação no fuso do aparelho: "25/11 às 09:07". */
 export function dayTime(timestamp: string): string {
   const d = new Date(parseTimestamp(timestamp));
-  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} às ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** "daqui a 12 dias" · "daqui a 2 anos" · "venceu há 9 dias". */
+export function maturityText(days: number): string {
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'amanhã';
+  if (days === -1) return 'venceu ontem';
+  if (days < 0) return `venceu há ${-days} dias`;
+  if (days < 60) return `daqui a ${days} dias`;
+  const years = Math.floor(days / 365);
+  if (years > 0) return `daqui a ${years} ${years === 1 ? 'ano' : 'anos'}`;
+  return `daqui a ${Math.floor(days / 30)} meses`;
 }

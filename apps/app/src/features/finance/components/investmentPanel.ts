@@ -1,20 +1,26 @@
-// Regras puras do painel de Investimentos: ordenação da lista, formulário de metas e o que o ranking do mercado pede.
-import { ALLOCATION_GROUPS, targetsSchema, targetsSum, type AllocationGroup, type PositionedAsset, type Targets } from '@glife/domain/finance';
+// Regras puras do painel de Investimentos: períodos dos gráficos, ordenação da lista, formulário de metas e o que o ranking do mercado pede.
+import { ALLOCATION_GROUPS, targetsSchema, targetsSum, type AllocationGroup, type Period, type PositionedAsset, type Targets } from '@glife/domain/finance';
 import type { MarketSort, MarketType, QuoteSource } from '@glife/domain/quotes';
 
-export type AssetSort = 'value' | 'result' | 'name';
-export const ASSET_SORTS: readonly { value: AssetSort; label: string }[] = [
-  { value: 'value', label: 'Valor' },
-  { value: 'result', label: 'Resultado' },
-  { value: 'name', label: 'Nome' },
-];
+import { axisDay } from './charts/chartFormat';
 
-export function sortAssets(list: readonly PositionedAsset[], sort: AssetSort): PositionedAsset[] {
-  const byName = (a: PositionedAsset, b: PositionedAsset) => a.asset.name.localeCompare(b.asset.name, 'pt-BR', { sensitivity: 'base' });
-  return [...list].sort(
-    sort === 'value' ? (a, b) => b.position.current - a.position.current || byName(a, b) : sort === 'result' ? (a, b) => b.position.pct - a.position.pct || byName(a, b) : byName,
-  );
-}
+export const PERIODS: readonly { value: Period; label: string }[] = [
+  { value: '1M', label: '1M' },
+  { value: '6M', label: '6M' },
+  { value: '1A', label: '1A' },
+  { value: 'Tudo', label: 'Tudo' },
+];
+const PERIOD_TEXT: Record<Period, string> = { '1M': 'no último mês', '6M': 'em 6 meses', '1A': 'em 12 meses', Tudo: '' };
+/** Pontos da linha em cada período: um por mês no ano, um a cada poucos dias no mês. */
+export const PERIOD_POINTS: Record<Period, number> = { '1M': 9, '6M': 7, '1A': 13, Tudo: 12 };
+
+/** "em 12 meses" · "desde mar/24" quando a série começa no início do histórico (`whole`). */
+export const periodText = (period: Period, dates: readonly string[], whole: boolean) =>
+  dates.length > 0 && (period === 'Tudo' || whole) ? `desde ${axisDay(dates[0]!, dates[0]!, dates.at(-1)!)}` : PERIOD_TEXT[period];
+
+/** Do maior para o menor valor; empate pelo nome. */
+export const sortAssets = (list: readonly PositionedAsset[]): PositionedAsset[] =>
+  [...list].sort((a, b) => b.position.current - a.position.current || a.asset.name.localeCompare(b.asset.name, 'pt-BR', { sensitivity: 'base' }));
 
 export type TargetsForm = Record<AllocationGroup, string>;
 

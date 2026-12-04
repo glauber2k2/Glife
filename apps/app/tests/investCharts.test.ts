@@ -1,31 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { donutArcs, lineGeometry, nearestValid, nextSelection, pathOf, rankBars } from '../src/features/finance/components/charts/investGeometry';
+import { donutArcs, lineGeometry, nextSelection, rankBars, sampleIndices, smoothPath } from '../src/features/finance/components/charts/investGeometry';
 
 describe('linha da carteira', () => {
-  it('valores nulos no começo não entram no desenho nem na escala', () => {
-    const g = lineGeometry([[null, null, 10, 20, 30]], { width: 100, height: 50, pad: 5 });
-    expect(g.ys[0]!.slice(0, 2)).toEqual([null, null]);
-    expect(g.ys[0]![2]).toBe(45); // mínimo embaixo
-    expect(g.ys[0]![4]).toBe(5); // máximo em cima
-    expect(pathOf(g.xs, g.ys[0]!)).toBe('M50.0 45.0L75.0 25.0L100.0 5.0');
+  it('folga de 12% acima e abaixo, com 8 px de margem, e a referência na mesma escala', () => {
+    const g = lineGeometry([[0, 10]], { width: 100, height: 140, reference: 5 });
+    expect(g.xs).toEqual([0, 100]);
+    expect(g.ys[0]![1]).toBeCloseTo(8 + (1.2 / 12.4) * 124);
+    expect(g.ys[0]![0]).toBeCloseTo(8 + (11.2 / 12.4) * 124);
+    expect(g.refY).toBeCloseTo(70);
+    expect(g.ticks.map((k) => k.value)).toEqual([10, 5, 0]);
   });
 
-  it('a linha de referência entra na escala', () => {
-    const g = lineGeometry([[10, 10]], { width: 100, height: 50, pad: 5, reference: 30 });
-    expect(g.refY).toBe(5);
-    expect(g.ys[0]![0]).toBe(45);
+  it('série constante fica no meio, com uma marca só', () => {
+    const g = lineGeometry([[7, 7]], { width: 100, height: 140 });
+    expect(g.ys[0]).toEqual([70, 70]);
+    expect(g.ticks).toEqual([{ value: 7, y: 70 }]);
+    expect(lineGeometry([[]], { width: 100, height: 140 }).ticks).toEqual([]);
   });
 
-  it('série constante fica no meio, sem dividir por zero', () => {
-    const g = lineGeometry([[7, 7, 7]], { width: 100, height: 50, pad: 5 });
-    expect(g.ys[0]).toEqual([25, 25, 25]);
+  it('poucos pontos espaçados por igual, sempre com o primeiro e o último', () => {
+    expect(sampleIndices(367, 13)).toHaveLength(13);
+    expect(sampleIndices(101, 5)).toEqual([0, 25, 50, 75, 100]);
+    expect(sampleIndices(3, 13)).toEqual([0, 1, 2]);
+    expect(sampleIndices(0, 13)).toEqual([]);
   });
 
-  it('o toque escolhe o ponto válido mais próximo', () => {
-    const g = lineGeometry([[null, null, 10, 20, 30]], { width: 100, height: 50, pad: 5 });
-    expect(nearestValid(g.xs, g.ys[0]!, 0.05)).toBe(2);
-    expect(nearestValid(g.xs, g.ys[0]!, 0.8)).toBe(3);
+  it('curva suave que passa por todos os pontos', () => {
+    expect(smoothPath([0, 60], [10, 10])).toBe('M0.0 10.0C10.0 10.0 50.0 10.0 60.0 10.0');
+    expect(smoothPath([0, 60, 120], [0, 30, 0])).toContain('60.0 30.0C');
   });
 });
 
@@ -66,3 +69,4 @@ describe('barras do ranking', () => {
     ]);
   });
 });
+

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0 — 2026-12-04
+
+- Investimentos e detalhe do ativo refeitos: rentabilidade comparada ao CDI, distribuição, próximos vencimentos, posição e proventos por mês.
+- Histórico de preços, CDI e ranking guardados no aparelho: a tela abre com o que já tem e atualiza por trás.
+- Vencimento, taxa e liquidez (opcionais) nos ativos sem cotação automática.
+- Avisos de lembrete e refeição com a descrição inteira em texto limpo.
+- Caixinha pode ser criada já com valor inicial.
+
+Validação: lint, tipos e 2.245 testes aprovados; `assembleRelease` concluído a partir de `c5c7cdf`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 31, assinatura igual à da 0.14.6 e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `b5b211267f5fb78f8dcb3af30b3582a34426a7f4e3cebbbc1373bc1bda15f3db`.
+
 ## 0.14.6 — 2026-12-02
 
 - Navegação principal sem animações, mantendo os estados das telas.

@@ -285,13 +285,14 @@ export function ProgressTrack({ ratio }: { ratio: number }) {
 
 // ---------- Número que conta ----------
 
-/** Conta do valor anterior até o novo em 350 ms (com "reduzir movimento", troca direto). */
-export function useCountUp(value: number): number {
+/** Conta do valor anterior até o novo (com "reduzir movimento", troca direto). */
+export function useCountUp(value: number, start?: number, duration?: number): number {
   const t = useTheme();
+  const ms = duration ?? t.motion.emphasis;
   const reduceMotion = useReduceMotion();
   const { hidden } = useMoneyVisibility();
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
+  const [shown, setShown] = useState(start ?? value);
+  const from = useRef(start ?? value);
   useEffect(() => {
     if (reduceMotion || hidden) {
       from.current = value;
@@ -301,7 +302,7 @@ export function useCountUp(value: number): number {
     const t0 = Date.now();
     let raf = 0;
     const step = () => {
-      const k = Math.min(1, (Date.now() - t0) / t.motion.emphasis);
+      const k = Math.min(1, (Date.now() - t0) / ms);
       const e = 1 - (1 - k) ** 3;
       const v = Math.round(start + (value - start) * e);
       from.current = v;
@@ -310,7 +311,7 @@ export function useCountUp(value: number): number {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [value, reduceMotion, hidden, t.motion.emphasis]);
+  }, [value, reduceMotion, hidden, ms]);
   return reduceMotion || hidden ? value : shown;
 }
 

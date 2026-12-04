@@ -1,55 +1,55 @@
-// Geometria dos gráficos de Investimentos, pura (sem React) para testar: linha com buracos (null), rosca com espaço
+// Geometria dos gráficos de Investimentos, pura (sem React) para testar: linha suave com poucos pontos, rosca com espaço
 // entre fatias e barras simples ou divergentes.
 
 export interface LineGeometry {
-  /** posição x de cada índice, em px */
+  /** posição x de cada ponto, em px */
   xs: number[];
-  /** y de cada série (null = sem dado naquele dia) */
-  ys: (number | null)[][];
+  ys: number[][];
   /** y da linha de referência, se houver */
   refY: number | null;
+  /** marcas da escala: topo, meio e base (uma só se o valor não muda) */
+  ticks: { value: number; y: number }[];
 }
 
-/** Escala única para todas as séries (e a referência): mínimo embaixo, máximo em cima. */
-export function lineGeometry(series: readonly (readonly (number | null)[])[], o: { width: number; height: number; pad: number; reference?: number | null }): LineGeometry {
+/** Respiro acima e abaixo da linha: 12% da variação mais 8 px. */
+const PAD = 0.12;
+const MARGIN = 8;
+
+/** Escala única para todas as séries (e a referência). */
+export function lineGeometry(series: readonly (readonly number[])[], o: { width: number; height: number; reference?: number | null }): LineGeometry {
+  const reference = o.reference ?? null;
   const n = Math.max(0, ...series.map((s) => s.length));
-  const values = series.flatMap((s) => s.filter((v): v is number => v !== null));
-  if (o.reference !== undefined && o.reference !== null) values.push(o.reference);
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 0;
-  const y = (v: number) => (max > min ? o.pad + (1 - (v - min) / (max - min)) * (o.height - 2 * o.pad) : o.height / 2);
-  const xs = Array.from({ length: n }, (_, i) => (n > 1 ? (i / (n - 1)) * o.width : 0));
+  const values = [...series.flat(), ...(reference === null ? [] : [reference])];
+  const lo = values.length ? Math.min(...values) : 0;
+  const hi = values.length ? Math.max(...values) : 0;
+  const pad = (hi - lo) * PAD || 1;
+  const y = (v: number) => MARGIN + (1 - (v - lo + pad) / (hi - lo + 2 * pad)) * (o.height - 2 * MARGIN);
   return {
-    xs,
-    ys: series.map((s) => s.map((v) => (v === null ? null : y(v)))),
-    refY: o.reference !== undefined && o.reference !== null ? y(o.reference) : null,
+    xs: Array.from({ length: n }, (_, i) => (n > 1 ? (i / (n - 1)) * o.width : 0)),
+    ys: series.map((s) => s.map(y)),
+    refY: reference === null ? null : y(reference),
+    ticks: !values.length ? [] : (hi > lo ? [hi, (hi + lo) / 2, lo] : [hi]).map((value) => ({ value, y: y(value) })),
   };
 }
 
-/** Caminho SVG que pula os buracos. */
-export function pathOf(xs: readonly number[], ys: readonly (number | null)[]): string {
-  let d = '';
-  let pen = false;
-  ys.forEach((y, i) => {
-    if (y === null) {
-      pen = false;
-      return;
-    }
-    d += `${pen ? 'L' : 'M'}${xs[i]!.toFixed(1)} ${y.toFixed(1)}`;
-    pen = true;
-  });
-  return d;
+/** Até `max` índices espaçados por igual, com o primeiro e o último: a linha fica limpa sem perder as pontas. */
+export function sampleIndices(n: number, max: number): number[] {
+  const count = Math.min(n, max);
+  return Array.from({ length: count }, (_, i) => (count > 1 ? Math.round((i / (count - 1)) * (n - 1)) : 0));
 }
 
-/** Índice com dado mais perto da fração `fx` (0–1) da largura. */
-export function nearestValid(xs: readonly number[], ys: readonly (number | null)[], fx: number): number | null {
-  const width = xs.at(-1) ?? 0;
-  let best: number | null = null;
-  ys.forEach((y, i) => {
-    if (y === null) return;
-    if (best === null || Math.abs(xs[i]! - fx * width) < Math.abs(xs[best]! - fx * width)) best = i;
-  });
-  return best;
+/** Curva suave (Catmull-Rom) que passa por todos os pontos. */
+export function smoothPath(xs: readonly number[], ys: readonly number[]): string {
+  const f = (v: number) => v.toFixed(1);
+  let d = ys.length ? `M${f(xs[0]!)} ${f(ys[0]!)}` : '';
+  for (let i = 0; i < ys.length - 1; i++) {
+    const before = Math.max(i - 1, 0);
+    const after = Math.min(i + 2, ys.length - 1);
+    d += `C${f(xs[i]! + (xs[i + 1]! - xs[before]!) / 6)} ${f(ys[i]! + (ys[i + 1]! - ys[before]!) / 6)}`;
+    d += ` ${f(xs[i + 1]! - (xs[after]! - xs[i]!) / 6)} ${f(ys[i + 1]! - (ys[after]! - ys[i]!) / 6)}`;
+    d += ` ${f(xs[i + 1]!)} ${f(ys[i + 1]!)}`;
+  }
+  return d;
 }
 
 /** Fatias da rosca como traço de círculo: comprimento (com `gap` a menos) e deslocamento (negativo, sentido horário). */
