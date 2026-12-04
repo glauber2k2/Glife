@@ -1,130 +1,126 @@
-// Início da Bíblia (protótipo Bíblia v2): busca no topo, Antigo/Novo Testamento logo abaixo (visíveis ao abrir),
-// leitura de hoje (planos lado a lado), continuar de onde parou, últimos registros com filtro e o crédito da tradução.
-import { getBook } from '@glife/domain/bible';
+import { formatRef, getBook, verseOfDay } from '@glife/domain/bible';
+import { localNow } from '@glife/domain/time';
 import { router, type Href } from 'expo-router';
-import { Bookmark, BookOpen, Search } from 'lucide-react-native';
+import { BookOpen, Languages, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BackHeader, Card, EmptyState, Icon, ListGroup, ModuleIcon, NavRow, Pill, Screen, Section, SectionHeader, Text, makeStyles, moduleHue } from '@/shared/ui';
+import { Card, EmptyState, IconButton, ListGroup, NavRow, Reveal, Screen, SectionHeader, Text, makeStyles, moduleHue, useTheme } from '@/shared/ui';
+
+import { ContinueTile } from '../components/ContinueTile';
 
 import { chapterHref } from '../components/navigation';
-import { RecordFilter } from '../components/RecordFilter';
 import { RecordRow } from '../components/RecordRow';
 import { openRecord } from '../components/openRecord';
 import { TodayPlans } from '../components/TodayPlans';
 import { TranslationSheet } from '../components/TranslationSheet';
 import { useBibleText } from '../hooks/BibleData';
-import { useBibleRecords, type RecordFilter as Filter } from '../hooks/useBibleRecords';
+import { useBibleRecords } from '../hooks/useBibleRecords';
 import { useChapter } from '../hooks/useChapter';
 
-const RECENT = 4;
-const TODAY_LABEL = () => {
-  const s = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const RECENT = 3;
 
+/**
+ * Raiz da aba Bíblia (layout padrão): Continuar lendo em arte, Versículo do dia, a leitura dos planos e as marcações
+ * recentes. Busca e Livros e capítulos ficam no cabeçalho; a tradução, no fim.
+ */
 export function BibleHomeScreen() {
   const s = useStyles();
+  const t = useTheme();
   const { translation, last } = useBibleText();
   const [sheet, setSheet] = useState<'translation' | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
-  const { records, counts, loading } = useBibleRecords(filter, RECENT);
+  const { records, loading } = useBibleRecords('all', RECENT);
   const resume = last ?? { book: 'GEN', chapter: 1, verse: 1 };
   const resumeBook = getBook(resume.book)!;
   const chapter = useChapter(translation.id, resume.book, resume.chapter);
-  const excerpt = chapter.status === 'ready' ? chapter.verses[(resume.verse ?? 1) - 1] ?? '' : '';
+  const today = localNow().date;
+  const daily = verseOfDay(today);
+  const dailyChapter = useChapter(translation.id, daily.book, daily.chapter);
+  const dailyText = dailyChapter.status === 'ready' ? (dailyChapter.verses[daily.verse - 1] ?? '') : '';
+  const openChapter = (book: string, ch: number, verse?: number | null) => router.push(`${chapterHref(book, ch)}${verse ? `?v=${verse}` : ''}` as Href);
 
   return (
     <Screen
-      eyebrow={TODAY_LABEL()}
+      eyebrow={translation.name}
       title="Bíblia"
-      header={
-        <BackHeader
-          fallback="/"
-          right={
-            <View style={s.right}>
-              <Pill label={translation.abbr} onPress={() => setSheet('translation')} />
-            </View>
-          }
-        />
+      tabBar
+      action={
+        <View style={s.right}>
+          <IconButton icon={Search} label="Buscar na Bíblia" onPress={() => router.push('/biblia/busca' as Href)} />
+          <IconButton icon={BookOpen} label="Livros e capítulos" onPress={() => router.push('/biblia/livros' as Href)} />
+        </View>
       }
     >
-      <Pressable style={s.search} onPress={() => router.push('/biblia/busca' as Href)} accessibilityRole="search" accessibilityLabel="Buscar na Bíblia">
-        <Icon icon={Search} color="textTertiary" />
-        <Text variant="body" tone="tertiary" numberOfLines={1} style={s.grow}>
-          Buscar versículo ou palavra
-        </Text>
-      </Pressable>
+      <Reveal duration={t.motion.expand}>
+        <ContinueTile
+          key="continue"
+          caption={last ? 'Continuar lendo' : 'Começar a leitura'}
+          title={`${resumeBook.name} ${resume.chapter}`}
+          verse={resume.verse ?? 1}
+          started={!!last}
+          total={chapter.status === 'ready' ? chapter.verses.length : null}
+          onPress={() => openChapter(resume.book, resume.chapter, resume.verse)}
+        />
 
-      <ListGroup>
-        <NavRow icon={BookOpen} hue={moduleHue.bible} iconSize="sm" label="Abrir Bíblia" meta="Livros e capítulos" onPress={() => router.push('/biblia/livros' as Href)} />
-      </ListGroup>
-
-      <TodayPlans />
-
-      <Section title={last ? 'Continuar lendo' : 'Começar a leitura'}>
-        <Pressable
-          onPress={() => router.push(`${chapterHref(resume.book, resume.chapter)}${resume.verse ? `?v=${resume.verse}` : ''}` as Href)}
-          accessibilityRole="button"
-          accessibilityLabel={`Abrir ${resumeBook.name} ${resume.chapter}`}
-        >
+        <View key="daily" style={s.block}>
+          <SectionHeader title="Versículo do dia" meta={shortDay(today)} />
           <Card>
-            <View style={s.resume}>
-              <ModuleIcon icon={Bookmark} module="bible" />
-              <View style={s.grow}>
-                <Text variant="caption" tone="tertiary">
-                  {resumeBook.name} {resume.chapter}
-                  {resume.verse ? ` · versículo ${resume.verse}` : ''}
+            <View style={s.daily}>
+              <Text variant="verse">{dailyText ? `“${dailyText.trim()}”` : ' '}</Text>
+              <View style={s.dailyFoot}>
+                <Text variant="small" tone="tertiary">
+                  {formatRef(daily, 'name')}
                 </Text>
-                {!!excerpt && (
-                  <Text variant="reading" numberOfLines={2}>
-                    {excerpt}
+                <Pressable accessibilityRole="button" hitSlop={t.touch.hitSlop + t.space[1]} onPress={() => openChapter(daily.book, daily.chapter, daily.verse)}>
+                  <Text variant="small" tone="accent" style={s.link}>
+                    Ler capítulo
                   </Text>
-                )}
+                </Pressable>
               </View>
             </View>
           </Card>
-        </Pressable>
-      </Section>
+        </View>
 
-      <View style={s.block}>
-        <SectionHeader title="Últimos registros" actionLabel="Ver todos" onAction={() => router.push('/biblia/registros' as Href)} />
-        <RecordFilter value={filter} onChange={setFilter} counts={counts} />
-        {records.length ? (
+        <TodayPlans key="plans" />
+
+        <View key="records" style={s.block}>
+          <SectionHeader title="Marcações recentes" actionLabel="Ver todas" onAction={() => router.push('/biblia/registros' as Href)} />
+          {records.length ? (
+            <ListGroup>
+              {records.map((r) => (
+                <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
+              ))}
+            </ListGroup>
+          ) : (
+            !loading && <EmptyState compact message="Nada aqui ainda. No leitor, toque num versículo para grifar, sublinhar ou anotar." />
+          )}
+        </View>
+
+        <View key="translation" style={s.block}>
           <ListGroup>
-            {records.map((r) => (
-              <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
-            ))}
+            <NavRow icon={Languages} hue={moduleHue.bible} iconSize="sm" label="Tradução" meta={translation.abbr} onPress={() => setSheet('translation')} />
           </ListGroup>
-        ) : (
-          !loading && <EmptyState compact message={filter === 'all' ? 'Nada aqui ainda. No leitor, toque num versículo para grifar, sublinhar ou anotar.' : 'Nenhum registro deste tipo.'} />
-        )}
-      </View>
-
-      {translation.credit && (
-        <Text variant="caption" tone="quaternary">
-          {translation.credit}
-        </Text>
-      )}
+          {translation.credit && (
+            <Text variant="caption" tone="quaternary">
+              {translation.credit}
+            </Text>
+          )}
+        </View>
+      </Reveal>
 
       <TranslationSheet visible={sheet === 'translation'} onClose={() => setSheet(null)} />
     </Screen>
   );
 }
 
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+/** "Sex, 4/12" */
+const shortDay = (iso: string) => `${WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
+
 const useStyles = makeStyles((t) => ({
   right: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[2.5],
-    height: t.size.field,
-    paddingHorizontal: t.space[4],
-    borderRadius: t.radius.full,
-    backgroundColor: t.colors.card,
-  },
-  grow: { flex: 1, minWidth: t.space[0], gap: t.space[1] },
-  resume: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] },
   block: { gap: t.space[3] },
+  daily: { gap: t.space[3] },
+  dailyFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
+  link: { fontFamily: t.type.tag.font },
 }));

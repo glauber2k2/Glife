@@ -22,7 +22,7 @@ export function allowsBackGesture(name: string): boolean {
     'financas/contas', 'financas/conta/[id]', 'financas/investimentos',
     'financas/graficos', 'financas/grafico/[categoria]',
     'biblia', 'biblia/registros', 'biblia/planos/index', 'biblia/planos/[id]/index',
-    'agenda/mes', 'dieta/historico',
+    'agenda/mes', 'dieta/historico', 'financas/index',
   ].includes(name);
 }
 

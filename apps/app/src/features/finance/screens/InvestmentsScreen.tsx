@@ -117,11 +117,7 @@ export function InvestmentsScreen() {
 
   const header = <BackHeader title="Investimentos" subtitle="Finanças" fallback="/financas" right={<MoneyEyeButton />} />;
   if (!p || !snap)
-    return (
-      <Screen>
-        <Reveal duration={t.motion.expand}>{header}</Reveal>
-      </Screen>
-    );
+    return <Screen header={header}>{null}</Screen>;
 
   const openMarket = (m: MarketItem) => {
     setRanking(false);
@@ -166,9 +162,8 @@ export function InvestmentsScreen() {
       : { text: `Você aplicou ${money(p.invested)} e o resultado é ${signed(p.result)}. Quer ver o que mais rendeu?`, action: 'Ver análise', q: 'melhor' };
 
   return (
-    <Screen>
+    <Screen header={header}>
       <Reveal duration={t.motion.expand}>
-        {header}
         <View style={s.top}>
           <View style={s.hero}>
             <Text variant="small" tone="tertiary">

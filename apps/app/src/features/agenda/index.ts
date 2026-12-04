@@ -9,3 +9,5 @@ export { AgendaMonthScreen } from './screens/AgendaMonthScreen';
 export { useAgendaNotifications, useCompleteReminder, usePendingReminder } from './hooks/useAgendaNotifications';
 export { useAgendaTargetSources } from './hooks/useAgendaTargetSources';
 export { useAgendaAiTools } from './ai/useAgendaAiTools';
+export { TodayAgendaSummary } from './components/TodayAgendaSummary';
+export type { TodayAgenda, UpcomingAgendaItem } from './components/todaySummary';

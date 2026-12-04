@@ -30,6 +30,9 @@ export interface ModuleColors {
   strong: string;
   /** barras e linhas de gráfico */
   chart: string;
+  /** artes dos atalhos do Início: tom intermediário e quase branco */
+  mid: string;
+  wash: string;
 }
 
 const cache = new Map<string, ModuleColors>();
@@ -44,6 +47,8 @@ export function moduleColors(hue: number, scheme: ColorScheme): ModuleColors {
       soft: oklchToHex(tone.soft.l, tone.soft.c, hue),
       strong: oklchToHex(tone.strong.l, tone.strong.c, hue),
       chart: oklchToHex(tone.chart.l, tone.chart.c, hue),
+      mid: oklchToHex(tone.mid.l, tone.mid.c, hue),
+      wash: oklchToHex(tone.wash.l, tone.wash.c, hue),
     };
     cache.set(key, found);
   }

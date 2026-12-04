@@ -12,7 +12,7 @@ import {
   type CardOverview,
   type PlannedItem,
 } from '@glife/domain/finance';
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import {
   ChartColumn,
   ChartNoAxesColumn,
@@ -21,6 +21,10 @@ import {
   CircleAlert,
   CreditCard,
   Ellipsis,
+  Eye,
+  EyeOff,
+  Search,
+  SlidersHorizontal,
   HandCoins,
   Landmark,
   Menu,
@@ -38,13 +42,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { Easing, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { MoneyFade } from '@/shared/lib/MoneyVisibility';
-import { Button, EmptyState, Icon, IconButton, Reveal, Screen, Tag, Text, makeStyles, moduleHue, useReduceMotion, useTheme } from '@/shared/ui';
+import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
+import { BackHeader, Button, EmptyState, Icon, IconButton, OverflowMenu, Reveal, Screen, Tag, Text, ToolbarStepper, makeStyles, moduleHue, useReduceMotion, useTheme, type OverflowMenuItem } from '@/shared/ui';
 
 import { BankReviewBlock } from '../components/BankReviewBlock';
 import { ACCOUNT_KIND_LABEL, accountIcon, categoryIcon, TRANSFER_ICON } from '../components/categories';
-import { dm, lateText, longDay, monthName, monthShort, todayIso } from '../components/format';
-import { MoneyEyeButton } from '../components/MoneyEyeButton';
+import { dm, lateText, monthName, monthShort, todayIso } from '../components/format';
 import { PlanningMenu } from '../components/PlanningMenu';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { NewEntrySheet } from '../components/NewEntrySheet';
@@ -52,13 +55,14 @@ import { useTransactionSheet } from '../components/deleteSheets';
 import { INVOICE_STATUS } from '../components/status';
 import { ConfirmSheet } from '../components/sheets';
 import { ChartsSummaryBlock } from '../components/charts/SummaryBlocks';
-import { Block, BlockHeader, BudgetBar, Disc, MoneyRow, MonthSlide, MonthStepper, useCountUp } from '../components/ui';
+import { Block, BlockHeader, BudgetBar, Disc, MoneyRow, MonthSlide, useCountUp } from '../components/ui';
 import { useFinance } from '../hooks/FinanceData';
 import { useInvestments, useRefreshQuotes } from '../hooks/useInvestments';
 import { useShopping } from '../hooks/useShopping';
 import { invoiceTitle, useAvailableFor, useOccurrences, usePayInvoice, usePlannedActions } from '../hooks/useFlows';
 
 const MAX_AHEAD = 12;
+const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const FREQ_LABEL = {
   weekly: 'semanal',
   monthly: 'mensal',
@@ -84,7 +88,19 @@ export function FinanceHomeScreen() {
   const occurrences = useOccurrences(lastDayOf(addMonths(month, 1)));
   const overview = useMemo(() => (data ? monthOverview(data, occurrences, today, month) : null), [data, occurrences, today, month]);
 
+  // `?novo=1` (folha Criar → Gasto) abre o Novo lançamento direto.
+  const params = useLocalSearchParams<{ novo?: string }>();
   const [entryOpen, setEntryOpen] = useState(false);
+  const [seenNovo, setSeenNovo] = useState<string | undefined>(undefined);
+  if (params.novo !== seenNovo) {
+    setSeenNovo(params.novo);
+    if (params.novo === '1') setEntryOpen(true);
+  }
+  // Tira o pedido do endereço: voltar a Finanças depois não reabre a folha.
+  useEffect(() => {
+    if (params.novo === '1') router.setParams({ novo: undefined });
+  }, [params.novo]);
+  const { hidden, toggle: toggleHidden } = useMoneyVisibility();
   const [planningOpen, setPlanningOpen] = useState(false);
   useFocusEffect(useCallback(() => () => setPlanningOpen(false), []));
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -96,12 +112,12 @@ export function FinanceHomeScreen() {
   const planned = usePlannedActions(today);
   const availableFor = useAvailableFor();
   const pay = usePayInvoice(today, true);
-  const txSheet = useTransactionSheet({ aboveTabBar: true });
+  const txSheet = useTransactionSheet({});
 
   const saldo = useCountUp(overview?.balanceToday ?? 0);
   const esperado = useCountUp(overview?.expected ?? 0);
 
-  if (!data || !overview) return <Screen title="Finanças">{null}</Screen>;
+  if (!data || !overview) return <Screen header={<BackHeader title="Finanças" backLabel="Início" fallback="/" />}>{null}</Screen>;
 
   const accountsById = new Map(data.accounts.map((a) => [a.id, a]));
   const categoriesById = new Map(data.categories.map((c) => [c.id, c]));
@@ -186,23 +202,36 @@ export function FinanceHomeScreen() {
   const investMeta = investedTotal === null ? 'Nenhum ativo' : money(investedTotal);
   const shoppingMeta = !shopping || shopping.lists.length === 0 ? 'Listas' : pendingItems === 0 ? 'Nada faltando' : `${pendingItems} ${pendingItems === 1 ? 'item falta' : 'itens faltam'}`;
 
+  const menuItems: OverflowMenuItem[] = [
+    { label: 'Contas e cartões', icon: Landmark, onPress: () => router.push('/financas/contas') },
+    { label: 'Categorias', icon: Shapes, onPress: () => router.push('/financas/categorias') },
+    { label: 'Planejamento', icon: Menu, onPress: () => { setMenuFor(null); setPlanningOpen(true); } },
+    ...(hasAccounts ? [{ label: hidden ? 'Mostrar valores' : 'Ocultar valores', icon: hidden ? Eye : EyeOff, onPress: toggleHidden, separated: true }] : []),
+    { label: 'Ajustes de Finanças', icon: SlidersHorizontal, onPress: () => router.push('/ajustes/open-finance'), separated: !hasAccounts },
+  ];
+
   return (
     <Screen
-      eyebrow={longDay(today)}
-      title="Finanças"
-      tabBar
-      action={
-        <View style={s.topActions}>
-          {hasAccounts && <MoneyEyeButton />}
-          <IconButton icon={Menu} label="Planejamento" onPress={() => { setMenuFor(null); setPlanningOpen(true); }} />
-        </View>
+      header={
+        <BackHeader
+          title="Finanças"
+          backLabel="Início"
+          fallback="/"
+          right={
+            <>
+              <IconButton icon={Search} label="Buscar em Finanças" onPress={() => router.push('/busca')} />
+              <OverflowMenu label="Mais opções de Finanças" items={menuItems} />
+            </>
+          }
+        />
       }
+      toolbar={
+        hasAccounts ? (
+          <ToolbarStepper label={capitalize(name)} onPrev={() => goMonth(-1)} onNext={() => goMonth(1)} canPrev={offset > 0} canNext={offset < MAX_AHEAD} />
+        ) : undefined
+      }
+      footer={hasAccounts ? <Button label="Novo lançamento" icon={Plus} haptic fullWidth onPress={() => setEntryOpen(true)} /> : undefined}
     >
-      {hasAccounts && (
-        <View style={s.monthControls}>
-          <MonthStepper compact label={name} onPrev={() => goMonth(-1)} onNext={() => goMonth(1)} canPrev={offset > 0} canNext={offset < MAX_AHEAD} />
-        </View>
-      )}
       {!hasAccounts ? (
         <>
           <EmptyState
@@ -227,9 +256,6 @@ export function FinanceHomeScreen() {
                 {balance(saldo)}
               </Text>
               <Tag large tone={toneOf(esperado < 0 ? 'danger' : 'success', 'neutral')} icon={TrendingUp} label={`Esperado em ${dm(overview.endDate)}: ${balance(esperado)}`} />
-              <View style={s.heroAction}>
-                <Button label="Novo lançamento" icon={Plus} haptic onPress={() => setEntryOpen(true)} />
-              </View>
             </View>
             {reservesEntry}
 
@@ -558,7 +584,7 @@ export function FinanceHomeScreen() {
         <PlanRow icon={Shapes} label="Categorias" meta="Cores, ícones e ordem" onPress={() => goPlan('/financas/categorias')} />
       </PlanningMenu>
 
-      <NewEntrySheet visible={entryOpen} onClose={() => setEntryOpen(false)} today={today} aboveTabBar />
+      <NewEntrySheet visible={entryOpen} onClose={() => setEntryOpen(false)} today={today} />
       <ConfirmSheet
         item={fixing}
         accountName={fixing ? accountName(fixing.account_id) : ''}
@@ -704,10 +730,7 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   medium: { fontFamily: t.type.chip.font },
   semibold: { fontFamily: t.type.label.font },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 1, minWidth: 0 },
-  monthControls: { alignSelf: 'flex-start' },
   hero: { gap: t.space[1.5] },
-  heroAction: { marginTop: t.space[3], flexDirection: 'row' },
   divider: { borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },
   confirmRow: {
     flexDirection: 'row',

@@ -1,5 +1,5 @@
 import { Children, useEffect, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, Keyframe, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from './theme';
@@ -9,8 +9,10 @@ export interface RevealProps {
   children: ReactNode;
   /** atraso antes do primeiro item (ms), ex.: esperar a saída da etapa anterior */
   delay?: number;
-  /** duração de cada item (padrão 240 ms) */
+  /** duração de cada entrada (padrão 240; o Início usa 500) */
   duration?: number;
+  /** estilo da caixa de cada item (ex.: célula de grade) */
+  itemStyle?: StyleProp<ViewStyle>;
 }
 
 /**
@@ -28,7 +30,7 @@ export function riseIn(offset: number, duration: number, delay = 0) {
 }
 
 /** Sobe e aparece com a curva de entrada. Valor compartilhado em vez de `entering`: funciona igual no Android e na web. */
-function Rise({ children, duration, delay }: { children: ReactNode; duration: number; delay: number }) {
+function Rise({ children, duration, delay, itemStyle }: { children: ReactNode; duration: number; delay: number; itemStyle?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const shown = useSharedValue(reduceMotion ? 1 : 0);
@@ -40,14 +42,14 @@ function Rise({ children, duration, delay }: { children: ReactNode; duration: nu
   }, [shown, duration, wait, reduceMotion, t]);
   const offset = t.motion.enterOffset;
   const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: offset * (1 - shown.get()) }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+  return <Animated.View style={[itemStyle, style]}>{children}</Animated.View>;
 }
 
 /**
  * Entrada em cascata: cada filho sobe 18 px e aparece, 70 ms depois do anterior (até o 6º), na duração padrão.
  * Com "reduzir movimento" os filhos aparecem sem animação.
  */
-export function Reveal({ children, delay = 0, duration }: RevealProps) {
+export function Reveal({ children, delay = 0, duration, itemStyle }: RevealProps) {
   const t = useTheme();
   return (
     <>
@@ -55,7 +57,7 @@ export function Reveal({ children, delay = 0, duration }: RevealProps) {
         .filter(Boolean)
         .map((child, index) => (
           // Filhos de Children.toArray já têm chave estável.
-          <Rise key={(child as { key?: string }).key ?? index} duration={duration ?? t.motion.standard} delay={delay + Math.min(index, t.motion.staggerMax - 1) * t.motion.stagger}>
+          <Rise key={(child as { key?: string }).key ?? index} itemStyle={itemStyle} duration={duration ?? t.motion.standard} delay={delay + Math.min(index, t.motion.staggerMax - 1) * t.motion.stagger}>
             {child}
           </Rise>
         ))}

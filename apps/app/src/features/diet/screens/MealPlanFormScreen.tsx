@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
 import { useEntityForm } from '@/shared/hooks/useEntityForm';
-import { BackHeader, Button, EmptyState, Input, Screen, Switch, Text, TimeInput, WeekdayPicker, makeStyles } from '@/shared/ui';
+import { BackHeader, CreateHeader, Button, EmptyState, Input, Screen, Switch, Text, TimeInput, WeekdayPicker, makeStyles } from '@/shared/ui';
 
 import { emptyPlanForm, planToForm, readPlanForm } from '../components/forms';
 import { FieldPair, NutritionFields, NutritionInput } from '../components/NutritionFields';
@@ -42,7 +42,7 @@ export function MealPlanFormScreen() {
 
   return (
     <Screen>
-      <BackHeader title={f.isNew ? 'Nova refeição' : 'Refeição do plano'} backLabel="Dieta" fallback="/dieta" />
+      <CreateHeader title={f.isNew ? 'Nova refeição' : 'Refeição do plano'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/dieta" />
       <Input label="Nome (ex.: Almoço)" value={form.name} onChangeText={(name) => setForm({ name })} maxLength={80} />
       <FieldPair>
         {[
@@ -64,7 +64,6 @@ export function MealPlanFormScreen() {
         <Text style={s.grow}>Avisar no horário</Text>
         <Switch label="Avisar no horário" value={form.remind} onChange={(remind) => setForm({ remind })} />
       </View>
-      <Button label="Salvar" onPress={() => void f.save()} loading={f.saving} haptic fullWidth />
       {!f.isNew && <Button label="Tirar do plano" variant="danger" onPress={() => void f.remove()} fullWidth />}
     </Screen>
   );

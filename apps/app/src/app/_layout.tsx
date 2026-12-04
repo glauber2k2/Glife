@@ -238,7 +238,6 @@ function RootStack() {
                   <Stack.Screen name="financas/caixinhas/formulario" />
                   <Stack.Screen name="financas/graficos" />
                   <Stack.Screen name="financas/grafico/[categoria]" />
-                  <Stack.Screen name="biblia" />
                   <Stack.Screen name="biblia/[livro]/[cap]" />
                   <Stack.Screen name="biblia/traducoes" />
                   <Stack.Screen name="biblia/livros" />

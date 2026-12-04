@@ -8,7 +8,7 @@ import { View } from 'react-native';
 import { LinkedNotesField, useLinkedNotes } from '@/features/links';
 import { useEntityForm } from '@/shared/hooks/useEntityForm';
 import { parseDateInput } from '@/shared/lib/calendarInput';
-import { BackHeader, Button, EmptyState, Chip, DateInput, Input, Screen, Text, TimeInput, makeStyles } from '@/shared/ui';
+import { BackHeader, CreateHeader, Button, EmptyState, Chip, DateInput, Input, Screen, Text, TimeInput, makeStyles } from '@/shared/ui';
 
 import { emptyLogForm, fillFromPlan, linkLogToPlan, logToForm, readLogForm } from '../components/forms';
 import { NutritionFields } from '../components/NutritionFields';
@@ -69,7 +69,7 @@ export function MealLogFormScreen() {
 
   return (
     <Screen>
-      <BackHeader title={f.isNew ? 'Registrar refeição' : 'Registro'} backLabel="Dieta" fallback="/dieta" />
+      <CreateHeader title={f.isNew ? 'Registrar refeição' : 'Registro'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/dieta" />
       <View style={s.pair}>
         <View style={s.grow}>
           <DateInput label="Data" value={form.date} onChange={(d) => setForm({ date: d })} />
@@ -95,7 +95,6 @@ export function MealLogFormScreen() {
 
       <LinkedNotesField state={linked} />
       <NutritionFields form={form} onChange={setForm} withKcal />
-      <Button label="Salvar" onPress={() => void f.save()} loading={f.saving} haptic fullWidth />
       {!f.isNew && <Button label="Excluir registro" variant="danger" onPress={() => void f.remove()} fullWidth />}
     </Screen>
   );

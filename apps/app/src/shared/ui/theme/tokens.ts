@@ -227,6 +227,8 @@ export const moduleHue = {
   annotations: 305,
   shopping: 55,
   gallery: 240,
+  inbox: 305,
+  ai: 268,
   neutral: 260,
 } as const;
 export type ModuleKey = keyof typeof moduleHue;
@@ -243,9 +245,10 @@ export const assetHue = { treasury: 205, fixed_income: 205, stocks: 25, reits: 3
 /** Matiz do bloco de ícone de cada tipo de conta (assistente "Nova conta ou cartão"; mesma fórmula oklch dos módulos). */
 export const accountHue = { checking: 290, savings: 205, cash: 130, credit_card: 260 } as const;
 
+/** mid e wash: tons intermediário e quase branco das artes dos atalhos do Início (layout padrão). */
 export const moduleTone = {
-  light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 } },
-  dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 } },
+  light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 }, mid: { l: 0.85, c: 0.08 }, wash: { l: 0.995, c: 0.008 } },
+  dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 }, mid: { l: 0.48, c: 0.09 }, wash: { l: 0.42, c: 0.05 } },
 } as const;
 
 /** Grade de 4 px (0.5 = meio passo, só para respiros mínimos entre linhas de texto) */
@@ -263,9 +266,13 @@ export const radius = {
   heroIcon: 12,
   icon: 13,
   segmentTrack: 14,
+  /** linha de dia na faixa da Agenda (layout padrão) */
+  day: 16,
   field: 16,
   fieldLarge: 18,
   tile: 20,
+  /** atalho em arte do Início */
+  artTile: 22,
   card: 24,
   dialog: 26,
   sheet: 28,
@@ -326,6 +333,21 @@ export const typeScale = {
   caption: { fontSize: 13, lineHeight: 18, font: fonts.sans.regular, letterSpacing: 0 },
   /** texto acima do título (data de hoje) */
   eyebrow: { fontSize: 14, lineHeight: 20, font: fonts.sans.regular, letterSpacing: 0 },
+  /** layout padrão: título da tela raiz (26/600) e o contexto acima dele (13/500) */
+  screenTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
+  overline: { fontSize: 13, lineHeight: 16, font: fonts.sans.medium, letterSpacing: 0 },
+  /** origem sob o título do cabeçalho de detalhe e números pequenos dos resumos */
+  headerCaption: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
+  /** valor dos resumos do Início (Seu dia) */
+  dayStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
+  /** atalhos em arte do Início: nome (grande e pequeno) e valor do atalho grande */
+  tileTitle: { fontSize: 14, lineHeight: 18, font: fonts.sans.semibold, letterSpacing: 0 },
+  tileTitleSmall: { fontSize: 13, lineHeight: 17, font: fonts.sans.semibold, letterSpacing: 0 },
+  tileValue: { fontSize: 18, lineHeight: 22, font: fonts.sans.bold, letterSpacing: -0.4 },
+  /** linha de lista do layout padrão (título 15,5/500) */
+  rowTitle: { fontSize: 15.5, lineHeight: 21, font: fonts.sans.medium, letterSpacing: 0 },
+  /** Versículo do dia (layout padrão) */
+  verse: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** rótulo de grupo em caixa alta */
   label: { fontSize: 12, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0.5, textTransform: 'uppercase' },
   micro: { fontSize: 12, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
@@ -377,6 +399,8 @@ export const layout = {
   /** barra flutuante: distância das laterais e do rodapé */
   tabBarInset: 14,
   tabBarBottom: 20,
+  /** abaixo disto a tela é estreita (360 dp): rótulos curtos */
+  narrowScreen: 380,
   /** largura máxima da frase de estado vazio */
   emptyTextMax: 280,
   /** coluna de botões do estado vazio e das telas de sistema (item não encontrado, abertura) */
@@ -385,13 +409,30 @@ export const layout = {
   chapterGridColumns: 6,
   /** deslocamento das folhas no web largo (7% do topo) */
   sheetTopWeb: 56,
+  /** Layout padrão: cabeçalho 16 abaixo da borda; raiz 64, detalhe e criação 56; laterais de 92 (2 × 42 + 8) */
+  headerTop: 16,
+  headerRoot: 64,
+  headerDetail: 56,
+  headerSide: 92,
+  /** o conteúdo começa 16 abaixo da moldura; termina 120 acima (raiz) ou 104 (com CTA no rodapé) */
+  contentTop: 16,
+  contentEndCta: 104,
+  /** esmaecido que protege o fim do conteúdo atrás da barra de abas e do CTA */
+  fadeTabBar: 120,
+  fadeCta: 112,
+  /** onde o esmaecido chega à cor cheia */
+  fadeSolidAt: 0.55,
+  /** menu (…): 2 px abaixo do cabeçalho */
+  menuGap: 2,
+  /** grade dos atalhos do Início: 4 colunas de 84 de altura */
+  artTileColumns: 4,
 } as const;
 
 /** Estados sem mudar cor: pressionado (sem movimento) e desabilitado. */
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07 } as const;
+export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -466,6 +507,21 @@ export const size = {
   /** menu flutuante de ações de uma linha */
   menuWidth: 232,
   menuItem: 48,
+  /** menu de opções (…) do cabeçalho */
+  overflowMenu: 248,
+  /** atalho em arte do Início: altura de cada linha da grade */
+  artTileRow: 84,
+  /** cartão de nota da grade (altura mínima) */
+  noteCard: 168,
+  /** progresso do Seu dia */
+  dayProgress: 8,
+  /** barra do Continuar lendo da Bíblia */
+  readProgress: 6,
+  /** Continuar lendo da Bíblia: altura e largura da arte */
+  continueTile: 156,
+  continueArt: 118,
+  /** botão de mês da faixa do cabeçalho */
+  stepButton: 36,
   /** marca do limite na barra do orçamento */
   limitTick: 12,
   /** rádio 22 com ponto de 10 */

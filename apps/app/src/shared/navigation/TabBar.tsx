@@ -1,13 +1,14 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Plus, type LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, Text, makeStyles, usePress, useReduceMotion, useTheme } from '@/shared/ui';
 
+import { CreateSheet, PlusButton } from './CreateSheet';
 import { getTabIndicatorX, isTabBarHidden } from './navigationMotion';
 
 /**
@@ -23,9 +24,9 @@ export function tabIcon(icon: LucideIcon) {
 }
 
 /**
- * Barra de abas flutuante do Cobalto: cartão r26 a 14 px das laterais e 20 px do rodapé, sombra de navegação,
- * cinco casas (duas abas, o botão central, duas abas). A pílula tonal da aba ativa desliza em 340 ms.
- * O botão central vem de fora (`center`, a rota monta o da Glife IA); sem ele, o + da captura.
+ * Barra de abas do layout padrão: cartão r26 a 14 px das laterais e 20 px do rodapé, sombra nível 2, cinco vagas
+ * fixas (Início · Agenda · + · Notas · Bíblia). A pílula tonal da aba ativa desliza até a nova aba em 400 ms; o +
+ * abre a folha Criar. Some nas telas de detalhe e de criação (ficam fora do grupo de abas).
  */
 export function TabBar({ state, descriptors, navigateToTab, center }: BottomTabBarProps & { center?: ReactNode }) {
   const s = useStyles();
@@ -59,43 +60,23 @@ export function TabBar({ state, descriptors, navigateToTab, center }: BottomTabB
       <View style={s.bar} onLayout={(event) => setBarWidth(event.nativeEvent.layout.width - 2 * t.space[1])}>
         <Indicator index={state.index} tabCount={state.routes.length} barWidth={barWidth} />
         {tabs.slice(0, middle)}
-        <View style={s.slot}>{center ?? <CaptureButton />}</View>
+        <View style={s.slot}>{center ?? <CreateButton />}</View>
         {tabs.slice(middle)}
       </View>
     </View>
   );
 }
 
-/** O + cobalto (r18): gira 45° ao abrir a captura e volta quando a barra reaparece. */
-function CaptureButton() {
-  const s = useStyles();
-  const t = useTheme();
-  const reduceMotion = useReduceMotion();
-  const press = usePress();
-  const turn = useSharedValue(0);
-  useFocusEffect(
-    useCallback(() => {
-      turn.set(reduceMotion ? 0 : withSpring(0, t.spring.tap));
-    }, [turn, reduceMotion, t]),
-  );
-  const iconStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 45}deg` }] }));
+/** O + abre a folha Criar (nunca navega) e gira 45° enquanto ela está aberta. */
+function CreateButton() {
+  const [open, setOpen] = useState(false);
+  // Trocou de tela pela folha: ela já fechou; ao voltar, o + está de pé.
+  useFocusEffect(useCallback(() => () => setOpen(false), []));
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Capturar"
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-      onPress={() => {
-        if (!reduceMotion) turn.set(withSpring(1, t.spring.tap));
-        router.push('/caixa-de-entrada');
-      }}
-    >
-      <Animated.View style={[s.fab, press.style]}>
-        <Animated.View style={iconStyle}>
-          <Icon icon={Plus} size={t.icon.large} color="onAccent" />
-        </Animated.View>
-      </Animated.View>
-    </Pressable>
+    <>
+      <PlusButton open={open} onPress={() => setOpen((v) => !v)} />
+      <CreateSheet visible={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
@@ -116,7 +97,7 @@ function Indicator({ index, tabCount, barWidth }: { index: number; tabCount: num
       return;
     }
     const [a, b, c, d] = t.easing.standard;
-    x.set(withTiming(target, { duration: t.motion.indicator, easing: Easing.bezier(a, b, c, d) }));
+    x.set(withTiming(target, { duration: t.motion.emphasis, easing: Easing.bezier(a, b, c, d) }));
   }, [index, barWidth, target, reduceMotion, x, t]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
@@ -173,14 +154,5 @@ const useStyles = makeStyles((t) => ({
     height: t.size.tabIndicatorHeight,
     borderRadius: t.radius.full,
     backgroundColor: t.colors.tonal,
-  },
-  fab: {
-    width: t.size.fab,
-    height: t.size.fab,
-    borderRadius: t.radius.fieldLarge,
-    backgroundColor: t.colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: t.colors.shadow.fab,
   },
 }));
