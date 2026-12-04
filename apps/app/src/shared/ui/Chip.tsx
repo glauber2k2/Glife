@@ -16,6 +16,8 @@ export interface ChipProps {
   onPress?: () => void;
   /** md 36 px com espaço do check reservado; sm 32 px sem check */
   size?: 'md' | 'sm';
+  /** marcado em tinta escura (filtro dentro de cartão); só em sm */
+  inverse?: boolean;
   /** ícone antes do texto (categoria, conta); acompanha a cor do texto */
   icon?: LucideIcon;
   /** algarismos tabulares (ex.: "10×") */
@@ -28,7 +30,7 @@ export interface ChipProps {
  * Chip em pílula: branco no fundo, cinza dentro de cartões. Marcado = tonal cobalto com check que surge com mola;
  * o espaço do check é sempre reservado, então marcar nunca muda a largura.
  */
-export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mixed }: ChipProps) {
+export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mixed, inverse }: ChipProps) {
   const s = useStyles();
   const t = useTheme();
   const surface = useSurface();
@@ -58,7 +60,7 @@ export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mix
       style={s.wrapper}
     >
       <Animated.View
-        style={[s.chip, surface === 'card' && s.onCard, size === 'sm' && s.small, selected && s.selected, press.style]}
+        style={[s.chip, surface === 'card' && s.onCard, size === 'sm' && s.small, selected && s.selected, inverse && s.inverse, inverse && selected && s.inverseOn, press.style]}
       >
         {showCheck &&
           (mixed && !selected ? (
@@ -71,7 +73,7 @@ export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mix
             </Animated.View>
           ))}
         {icon && <Icon icon={icon} size={t.icon.small} color={selected ? 'tonalInk' : 'text'} />}
-        <Text variant="chip" tone={selected ? 'tonal' : 'primary'} numeric={numeric}>
+        <Text variant="chip" tone={!selected ? 'primary' : inverse ? 'inverse' : 'tonal'} numeric={numeric} style={inverse && [s.inverseText, selected && s.inverseTextOn]}>
           {label}
         </Text>
       </Animated.View>
@@ -94,5 +96,9 @@ const useStyles = makeStyles((t) => ({
   onCard: { backgroundColor: t.colors.bg },
   small: { minHeight: t.size.chipSmall, paddingHorizontal: t.space[3] },
   selected: { backgroundColor: t.colors.tonal },
+  inverse: { minHeight: t.size.chipInverse },
+  inverseOn: { backgroundColor: t.colors.inverse },
+  inverseText: { fontSize: t.type.caption.fontSize },
+  inverseTextOn: { fontFamily: t.type.tag.font },
   check: { width: t.icon.small, marginLeft: -t.space[1] },
 }));

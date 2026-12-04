@@ -20,6 +20,8 @@ export interface SegmentedControlProps<T extends string> {
   label: string;
   /** pill — trilho em pílula de 32 px (Ajustes, filtros); padrão — trilho r14 de 34 px que ocupa a largura */
   shape?: 'pill' | 'block';
+  /** block com opções de 32 px (cartão de gráfico) */
+  compact?: boolean;
   /** ocupa a largura toda (padrão no formato block) */
   fullWidth?: boolean;
 }
@@ -28,7 +30,7 @@ export interface SegmentedControlProps<T extends string> {
  * Controle segmentado do Cobalto: trilho cinza e um indicador branco com sombra leve que desliza (340 ms) até a
  * opção escolhida. Casas de largura igual. `pill` (32 px) ou `block` (34 px, r14, ocupa a largura).
  */
-export function SegmentedControl<T extends string>({ options, value, onChange, label, shape = 'pill', fullWidth }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, label, shape = 'pill', fullWidth, compact }: SegmentedControlProps<T>) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -79,7 +81,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
       {ready && (
         <Animated.View
           pointerEvents="none"
-          style={[s.indicator, pill ? s.indicatorPill : s.indicatorBlock, { width: cell }, indicator]}
+          style={[s.indicator, pill ? s.indicatorPill : s.indicatorBlock, compact && s.compact, { width: cell }, indicator]}
         />
       )}
       {options.map((o, i) => {
@@ -93,7 +95,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             hitSlop={{ top: slop, bottom: slop }}
             onPress={() => onChange(o.value)}
             onLayout={measure(i)}
-            style={[s.option, pill ? s.optionPill : s.optionBlock, stretch ? s.flex : measured && { minWidth: cell }]}
+            style={[s.option, pill ? s.optionPill : s.optionBlock, compact && s.compact, stretch ? s.flex : measured && { minWidth: cell }]}
           >
             <Text variant="chip" tone={on ? 'primary' : 'secondary'} numberOfLines={1} style={[pill && s.textPill, on && s.textOn]}>
               {o.label}
@@ -120,6 +122,7 @@ const useStyles = makeStyles((t) => ({
   option: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space[3] },
   optionPill: { height: t.size.segmentPill },
   optionBlock: { height: t.size.segment, paddingHorizontal: t.space[2] },
+  compact: { height: t.size.segmentPill },
   flex: { flex: 1 },
   textPill: { fontSize: t.type.caption.fontSize },
   // o escolhido em 600; o indicador tem a largura fixa da casa, então o peso não move nada

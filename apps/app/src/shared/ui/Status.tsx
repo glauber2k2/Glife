@@ -19,6 +19,8 @@ export interface TagProps {
   tone?: TagTone;
   icon?: LucideIcon;
   large?: boolean;
+  /** 26 px (cabeçalho de gráfico) */
+  medium?: boolean;
 }
 
 const tagFg: Record<TagTone, { text: TextTone; icon: IconColor }> = {
@@ -32,13 +34,13 @@ const tagFg: Record<TagTone, { text: TextTone; icon: IconColor }> = {
 };
 
 /** Etiqueta de estado (24 px, pílula): "Paga", "Atrasado", "Ativo". */
-export function Tag({ label, tone = 'neutral', icon, large }: TagProps) {
+export function Tag({ label, tone = 'neutral', icon, large, medium }: TagProps) {
   const s = useStyles();
   const t = useTheme();
   return (
-    <View style={[s.tag, large && s.tagLarge, s[`tag_${tone}`]]}>
+    <View style={[s.tag, large && s.tagLarge, medium && s.tagMedium, s[`tag_${tone}`]]}>
       {icon && <Icon icon={icon} size={t.icon.tiny - t.hairline} color={tagFg[tone].icon} />}
-      <Text variant="tag" tone={tagFg[tone].text} numberOfLines={1} style={large && s.tagLargeText}>
+      <Text variant="tag" tone={tagFg[tone].text} numberOfLines={1} style={[large && s.tagLargeText, medium && s.tagMediumText]}>
         {label}
       </Text>
     </View>
@@ -288,19 +290,26 @@ export function StatValue({ label, value, size = 'big', tone = 'primary', sub, a
 /* ---------------- AIInsight ---------------- */
 
 export interface AIInsightProps {
+  /** assinatura acima da frase ("Glife IA") */
+  label?: string;
   text: string;
   actionLabel?: string;
   onAction?: () => void;
 }
 
 /** Bloco tonal da IA com o mascote: uma frase e, se houver, uma ação. */
-export function AIInsight({ text, actionLabel, onAction }: AIInsightProps) {
+export function AIInsight({ label, text, actionLabel, onAction }: AIInsightProps) {
   const s = useStyles();
   const t = useTheme();
   return (
     <View style={s.ai}>
       <Mascot size={t.size.mascotSmall} eyes={t.colors.tonal} mood="feliz" />
       <View style={s.aiTexts}>
+        {label && (
+          <Text variant="tag" tone="tonal">
+            {label}
+          </Text>
+        )}
         <Text variant="small">{text}</Text>
         {actionLabel && onAction && (
           <Pressable accessibilityRole="button" onPress={onAction} hitSlop={t.touch.hitSlop}>
@@ -328,6 +337,8 @@ const useStyles = makeStyles((t) => ({
     flexShrink: 0,
   },
   tagLarge: { height: t.size.tagLarge, paddingHorizontal: t.space[2.5] },
+  tagMedium: { height: t.size.tagMedium, paddingHorizontal: t.space[2.5] },
+  tagMediumText: { fontSize: t.type.note.fontSize },
   tagLargeText: { fontSize: t.type.caption.fontSize },
   tag_neutral: { backgroundColor: t.colors.bg },
   tag_success: { backgroundColor: t.colors.successSoft },

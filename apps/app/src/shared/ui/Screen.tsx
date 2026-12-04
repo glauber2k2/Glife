@@ -26,6 +26,8 @@ export interface ScreenProps {
   gap?: number;
   /** conteúdo preso no rodapé (CTA), fora da rolagem */
   footer?: ReactNode;
+  /** o conteúdo some aos poucos atrás do rodapé */
+  footerFade?: boolean;
   /** Rodapé com campo de mensagem: acompanha o teclado nas plataformas nativas. */
   keyboardFooter?: boolean;
   /** ao mudar, a rolagem volta ao topo (ex.: etapa de um assistente) */
@@ -33,7 +35,7 @@ export interface ScreenProps {
 }
 
 /** Contêiner padrão do Cobalto: fundo cinza, margem de 20 px (24 no web), coluna de 720 px no web, 24 px entre blocos. */
-export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, tabBar, gap, footer, keyboardFooter = false, scrollKey }: ScreenProps) {
+export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, tabBar, gap, footer, footerFade, keyboardFooter = false, scrollKey }: ScreenProps) {
   const s = useStyles();
   const t = useTheme();
   const scroller = useRef<KeyboardAwareScrollViewRef>(null);
@@ -90,7 +92,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
       ) : (
         <View style={[...pad, s.fill]}>{content}</View>
       )}
-      {footer && <Footer onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => current === height ? current : height)} style={[s.footer, web && s.footerWeb]}>{footer}</Footer>}
+      {footer && <Footer onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => current === height ? current : height)} style={[s.footer, footerFade && s.footerFade, web && s.footerWeb]}>{footer}</Footer>}
     </SafeAreaView>
   );
 }
@@ -113,6 +115,11 @@ const useStyles = makeStyles((t) => ({
     paddingTop: t.space[4],
     paddingBottom: t.space[6],
     backgroundColor: t.colors.bg,
+  },
+  footerFade: {
+    paddingTop: t.space[7],
+    backgroundColor: 'transparent',
+    backgroundImage: `linear-gradient(to bottom, ${t.colors.bg}00, ${t.colors.bg} 36%)`,
   },
   footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth, paddingHorizontal: t.layout.gutterWeb },
 }));
