@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { AlarmClock, Bell, CalendarCheck, Salad, Search, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react-native';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { TodayAgendaSummary, type TodayAgenda } from '@/features/agenda';
 import { TodayDietSummary, type TodayMeal } from '@/features/diet';
@@ -63,9 +63,12 @@ const DASH = '—';
 /** Seu dia: progresso do dia e três números (compromissos, lembretes, gasto de hoje). */
 function DayCard({ agenda, finance }: { agenda: TodayAgenda | null; finance: TodayFinance | null }) {
   const s = useStyles();
+  const t = useTheme();
+  // Telas estreitas (360) não cabem "Compromissos" na terça parte do cartão.
+  const narrow = useWindowDimensions().width < t.layout.narrowScreen;
   const progress = agenda && agenda.total > 0 ? agenda.done / agenda.total : 0;
   const stats = [
-    { label: 'Compromissos', value: agenda ? String(agenda.events) : DASH },
+    { label: narrow ? 'Eventos' : 'Compromissos', value: agenda ? String(agenda.events) : DASH },
     { label: 'Lembretes', value: agenda ? String(agenda.reminders) : DASH },
     { label: 'Gasto hoje', value: finance?.hasAccounts ? finance.spentToday : DASH },
   ];

@@ -1,7 +1,7 @@
-# Status: 2026-12-03
-- Tarefa atual: avisos de lembrete e refeição com a descrição completa, em texto limpo (sem markdown) e expansível
-- Branch: telas-guiadas; sem push
-- Feito: `noticeText` em `@glife/domain/notifications` (listas •, tarefas ☐/☑, links pelo nome, corte em 1.000 com "…"); usado em `agendaNotices` e `dietNotices`; lint/tipos e 2196 testes aprovados
-- Falta: gerar APK novo e conferir no Android físico (aviso do topo expandido, demais expansíveis); itens de PENDENCIAS.md
-- Atenção (riscos/decisões): negrito/itálico de verdade no aviso exigiria patch nativo do expo-notifications (descartado por ora); spec em docs/superpowers/specs/2026-12-03-avisos-descricao-completa-design.md
+# Status: 2026-12-04
+- Tarefa atual: redesign "layout padrão" (protótipo do artifact Main/Anatomia): cabeçalhos, abas, Criar, Início, Agenda, Notas, Bíblia
+- Branch: claude/asset-investment-ui-prototype-lzitmp; sem push (GitHub recusou o acesso nesta sessão)
+- Feito: Screen com cabeçalho fixo (raiz/detalhe/criação), faixa de ferramentas, esmaecido no fim; abas Início·Agenda·+·Notas·Bíblia; folha Criar; menu (…); Início novo; Agenda com dias na faixa; Notas em grade com Recentes/Fixadas/Pastas; Bíblia com Continuar lendo e versículo do dia; Finanças como detalhe; formulários com CreateHeader
+- Falta: conferir no Android físico; levar o mesmo cabeçalho às telas internas restantes (Dieta, Caixa de entrada, IA, Ajustes); "Ordenar" das notas (hoje é o menu …); dica da IA na Agenda
+- Atenção (riscos/decisões): esmaecido em gradiente (o protótipo pede, apesar do "sem gradientes"); Galeria fora (módulo não existe); Lixeira/Ajustes no bloco Sistema do Início; troca de semana da Agenda por arrasto na faixa; blocos antigos do Today e GlifeAiButton seguem exportados sem uso
 - Último commit: ver git log -1

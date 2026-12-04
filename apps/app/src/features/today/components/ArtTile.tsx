@@ -39,7 +39,7 @@ export function ArtTile({ title, caption, value, hue, art, large, height, onPres
       onPressOut={press.onPressOut}
       style={[s.cell, { height }]}
     >
-      <Animated.View style={[s.tile, { backgroundColor: c.soft }, press.style]}>
+      <Animated.View style={[s.tile, small && s.tileSmall, { backgroundColor: c.soft }, press.style]}>
         <Text variant={small ? 'tileTitleSmall' : 'tileTitle'} style={{ color: c.strong }} numberOfLines={1}>
           {title}
         </Text>
@@ -145,6 +145,7 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.space[3.5],
     alignItems: 'flex-start',
   },
+  tileSmall: { paddingHorizontal: t.space[2.5] },
   caption: { opacity: t.opacity.caption },
   captionLarge: { marginTop: t.space[0.5] },
   art: { position: 'absolute' },

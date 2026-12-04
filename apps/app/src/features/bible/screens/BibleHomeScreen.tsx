@@ -57,6 +57,7 @@ export function BibleHomeScreen() {
           caption={last ? 'Continuar lendo' : 'Começar a leitura'}
           title={`${resumeBook.name} ${resume.chapter}`}
           verse={resume.verse ?? 1}
+          started={!!last}
           total={chapter.status === 'ready' ? chapter.verses.length : null}
           onPress={() => openChapter(resume.book, resume.chapter, resume.verse)}
         />

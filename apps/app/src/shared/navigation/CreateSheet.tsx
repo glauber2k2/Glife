@@ -3,7 +3,7 @@
 import { router, type Href } from 'expo-router';
 import { AlarmClock, ArrowUp, CalendarCheck, Mic, Plus, Salad, ShoppingBasket, Sparkles, StickyNote, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -58,7 +58,7 @@ export function CreateSheet({ visible, onClose: close }: { visible: boolean; onC
       onClose={onClose}
       title="Criar"
       aside="O que você quer guardar?"
-      bottomSpace={Platform.OS === 'web' ? t.space[0] : barTop}
+      bottomSpace={barTop}
       overlay={
         <View pointerEvents="box-none" style={[s.closeHost, { bottom: t.layout.tabBarBottom + insets.bottom }]}>
           <PlusButton open onPress={onClose} label="Fechar" />

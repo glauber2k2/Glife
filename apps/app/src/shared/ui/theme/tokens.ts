@@ -386,6 +386,8 @@ export const layout = {
   /** barra flutuante: distância das laterais e do rodapé */
   tabBarInset: 14,
   tabBarBottom: 20,
+  /** abaixo disto a tela é estreita (360 dp): rótulos curtos */
+  narrowScreen: 380,
   /** largura máxima da frase de estado vazio */
   emptyTextMax: 280,
   /** coluna de botões do estado vazio e das telas de sistema (item não encontrado, abertura) */
