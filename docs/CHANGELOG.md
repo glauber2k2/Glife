@@ -9,6 +9,10 @@
 - Carregamento instantâneo com cache síncrono de capítulos, LRU multi-livro, pré-carregamento de vizinhos e aquecimento ocioso do índice de busca.
 - Inclui também o layout padrão do PR #10 (cabeçalho fixo, abas Início · Agenda · + · Notas · Bíblia, folha Criar, Início/Agenda/Notas redesenhados) e as animações do protótipo de Investimentos.
 
+Validação: lint, tipos, 2.300 testes (domain 925, app 1.072, supabase 303) e `build:web` aprovados; `assembleRelease` concluído a partir de `f6118ed`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 32, assinatura igual à da 0.15.0 (`fac61745...`) e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `dc46e4fc1f503df6da88a68138fb1c1570c2728faf6f77cb71fcea6b0674b785`.
+
 ## 0.15.0 — 2026-12-04
 
 - Investimentos e detalhe do ativo refeitos: rentabilidade comparada ao CDI, distribuição, próximos vencimentos, posição e proventos por mês.
