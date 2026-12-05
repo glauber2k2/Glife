@@ -7,23 +7,31 @@ import { Alert, Button, Input, Sheet, Text, makeStyles } from '@/shared/ui';
 
 import type { BibleAiContext } from './bibleAiContext';
 
+export interface BibleAiSheetProps {
+  context?: BibleAiContext | null;
+  initialQuestion?: string;
+  onClose(): void;
+}
+
 /** Montada por abertura: cancelar descarta a pergunta sem enfileirar uma mensagem. */
-export function BibleAiSheet({ context, onClose }: { context: BibleAiContext; onClose(): void }) {
+export function BibleAiSheet({ context = null, initialQuestion = '', onClose }: BibleAiSheetProps) {
   const s = useStyles();
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(initialQuestion);
   const submitted = useRef(false);
   const submit = () => {
-    if (submitted.current || !question.trim() || !context.attachments.length) return;
+    if (submitted.current || !question.trim()) return;
     submitted.current = true;
     onClose();
-    askGlifeAi(question, context.attachments);
+    askGlifeAi(question, context?.attachments ?? []);
   };
   return (
-    <Sheet visible onClose={onClose} title="Perguntar ao Glife IA" subtitle={`${context.label} · ${context.translation}`}>
+    <Sheet visible onClose={onClose} title="Perguntar ao Glife" subtitle={context ? `${context.label} · ${context.translation}` : 'Bíblia toda'}>
       <ScrollView keyboardShouldPersistTaps="handled" style={s.scroll}>
         <View style={s.body}>
-          <Text variant="small" tone="secondary">O trecho será enviado junto com sua pergunta.</Text>
-          {context.notices.map((notice) => <Alert key={notice} tone="info">{notice}</Alert>)}
+          <Text variant="small" tone="secondary">
+            {context ? 'O trecho será enviado junto com sua pergunta.' : 'Pergunte qualquer coisa sobre a Bíblia.'}
+          </Text>
+          {(context?.notices ?? []).map((notice) => <Alert key={notice} tone="info">{notice}</Alert>)}
           <Input label="Sua pergunta" value={question} onChangeText={setQuestion} maxLength={AI_MESSAGE_MAX} multiline />
           <Button label="Enviar pergunta" icon={Send} disabled={!question.trim()} onPress={submit} />
         </View>

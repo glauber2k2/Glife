@@ -14,19 +14,23 @@ export interface ContinueTileProps {
   verse: number;
   /** versículos do capítulo (null enquanto o texto carrega) */
   total: number | null;
+  /** minutos estimados de leitura do capítulo */
+  minutes?: number | null;
   /** já leu algo (sem leitura, a barra começa vazia) */
   started: boolean;
   onPress: () => void;
 }
 
-export function ContinueTile({ caption, title, verse, total, started, onPress }: ContinueTileProps) {
+export function ContinueTile({ caption, title, verse, total, minutes, started, onPress }: ContinueTileProps) {
   const s = useStyles();
   const t = useTheme();
   const press = usePress();
   const c = moduleColors(moduleHue.bible, t.scheme);
   const progress = total && started ? Math.min(1, verse / total) : 0;
   const pct = `${Math.round(progress * 100)}%`;
-  const detail = total ? `Versículo ${verse} de ${total}` : `Versículo ${verse}`;
+  const detail = total
+    ? `Versículo ${verse} de ${total}${minutes ? ` · ${minutes} min` : ''}`
+    : `Versículo ${verse}`;
   return (
     <Pressable
       accessibilityRole="button"
