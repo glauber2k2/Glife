@@ -59,11 +59,17 @@ describe('opções entregues ao motor de transições', () => {
     expect(afterTheme({ route: { name: 'biblia/[livro]/[cap]', key: 'seguinte' } }).experimental_animateOnInitialMount).toBe(true);
   });
 
-  it('detalhe do ativo volta no mesmo tempo em que entra, sem arredondar a tela de trás', () => {
-    const options = createScreenTransitions(theme, false)({ route: { name: 'financas/investimento/[id]' } });
+  it('detalhe do ativo e rotas da Bíblia empurram em 420 ms; novo plano sobe em 400 ms', () => {
+    const resolve = createScreenTransitions(theme, false);
+    const options = resolve({ route: { name: 'financas/investimento/[id]' } });
     expect(options.transitionSpec?.open).toMatchObject({ duration: 420 });
     expect(options.transitionSpec?.close).toMatchObject({ duration: 420 });
     expect(options.screenStyleInterpolator!(input(options.meta!, 2))?.content).toMatchObject({ style: { borderRadius: 0 } });
+    const reader = resolve({ route: { name: 'biblia/[livro]/[cap]' } });
+    expect(reader.transitionSpec?.open).toMatchObject({ duration: 420 });
+    const plan = resolve({ route: { name: 'biblia/planos/novo' } });
+    expect(plan.transitionSpec?.open).toMatchObject({ duration: 400 });
+    expect(plan.transitionSpec?.close).toMatchObject({ duration: 240 });
   });
 
   it('zoom solicita a origem antes de consultar o link para não esperar por uma medição que nunca iniciou', () => {

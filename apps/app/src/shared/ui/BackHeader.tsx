@@ -1,15 +1,18 @@
 import type { Href } from 'expo-router';
-import { ChevronLeft, X } from 'lucide-react-native';
+import { ChevronDown, ChevronLeft, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { goBackOr } from '../navigation/backNavigation';
 
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
-import { makeStyles } from './theme';
+import { makeStyles, useTheme } from './theme';
+import { usePress } from './usePress';
 
 export interface BackHeaderProps {
   /** título central (16/600); vazio deixa só o voltar */
@@ -25,30 +28,69 @@ export interface BackHeaderProps {
   /** substitui o voltar (ex.: fechar) */
   left?: ReactNode;
   onBack?: () => void;
+  /** torna o título clicável (ex.: "Romanos 8 ⌄" abre a folha de capítulos) */
+  onTitlePress?: () => void;
+  titleAccessibilityLabel?: string;
+  titleChevron?: boolean;
 }
 
 /**
  * Cabeçalho de detalhe do layout padrão (56): voltar à esquerda, título 16 centrado com a origem embaixo e até 2
  * ações à direita. As laterais têm a mesma largura (92) para o título ficar no centro.
  */
-export function BackHeader({ title, subtitle, backLabel = 'Voltar', fallback = '/', right, left, onBack }: BackHeaderProps) {
+export function BackHeader({
+  title,
+  subtitle,
+  backLabel = 'Voltar',
+  fallback = '/',
+  right,
+  left,
+  onBack,
+  onTitlePress,
+  titleAccessibilityLabel,
+  titleChevron = false,
+}: BackHeaderProps) {
   const s = useStyles();
+  const t = useTheme();
+  const press = usePress(!onTitlePress);
   const origin = subtitle ?? (backLabel !== 'Voltar' ? backLabel : undefined);
+  const titleInner = (
+    <>
+      {!!title && (
+        <View style={s.titleRow}>
+          <Text variant="emphasis" align="center" numberOfLines={1} accessibilityRole="header">
+            {title}
+          </Text>
+          {titleChevron && <Icon icon={ChevronDown} size={t.icon.tiny} color="textTertiary" />}
+        </View>
+      )}
+      {!!origin && (
+        <Text variant="headerCaption" tone="tertiary" align="center" numberOfLines={1}>
+          {origin}
+        </Text>
+      )}
+    </>
+  );
   return (
     <View style={s.bar}>
       <View style={s.side}>
         {left ?? <IconButton icon={ChevronLeft} label={backLabel} onPress={onBack ?? (() => goBackOr(fallback))} />}
       </View>
       <View style={s.center}>
-        {!!title && (
-          <Text variant="emphasis" align="center" numberOfLines={1} accessibilityRole="header">
-            {title}
-          </Text>
-        )}
-        {!!origin && (
-          <Text variant="headerCaption" tone="tertiary" align="center" numberOfLines={1}>
-            {origin}
-          </Text>
+        {onTitlePress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={titleAccessibilityLabel ?? title}
+            hitSlop={t.touch.hitSlop}
+            onPress={onTitlePress}
+            onPressIn={press.onPressIn}
+            onPressOut={press.onPressOut}
+            style={s.titleButton}
+          >
+            <Animated.View style={[s.titleButtonInner, press.style]}>{titleInner}</Animated.View>
+          </Pressable>
+        ) : (
+          titleInner
         )}
       </View>
       <View style={[s.side, s.right]}>{right}</View>
@@ -122,4 +164,7 @@ const useStyles = makeStyles((t) => ({
   side: { minWidth: t.layout.headerSide, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
   right: { justifyContent: 'flex-end' },
   center: { flex: 1, minWidth: 0, alignItems: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[1], maxWidth: '100%' },
+  titleButton: { maxWidth: '100%' },
+  titleButtonInner: { alignItems: 'center', maxWidth: '100%' },
 }));

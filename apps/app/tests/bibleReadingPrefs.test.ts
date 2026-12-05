@@ -11,8 +11,8 @@ const memory = (data: Record<string, string> = {}): KeyValueStorage => ({
 const DEFAULTS = { translationId: 'blivre', last: null, ...READING_DEFAULTS };
 
 describe('preferências de leitura da Bíblia', () => {
-  it('padrões da leitura: 19 px, entrelinhas 1,9, letras 0 e números ligados', () => {
-    expect(READING_DEFAULTS).toEqual({ fontSize: 19, lineHeight: 1.9, letterSpacing: 0, verseNumbers: true });
+  it('padrões da leitura: 18 px, entrelinhas 1,75, letras 0 e números ligados', () => {
+    expect(READING_DEFAULTS).toEqual({ fontSize: 18, lineHeight: 1.75, letterSpacing: 0, verseNumbers: true });
   });
 
   it('sem nada guardado ou com lixo: Bíblia Livre, sem último capítulo e ajustes padrão', () => {
@@ -33,14 +33,14 @@ describe('preferências de leitura da Bíblia', () => {
   });
 
   it('ajustes válidos passam; entrelinhas arredonda ao passo de 0,05', () => {
-    expect(parseReadingPrefs('{"fontSize":22,"lineHeight":2.05,"letterSpacing":-2,"verseNumbers":false}')).toMatchObject({
+    expect(parseReadingPrefs('{"fontSize":22,"lineHeight":2,"letterSpacing":-2,"verseNumbers":false}')).toMatchObject({
       fontSize: 22,
-      lineHeight: 2.05,
+      lineHeight: 2,
       letterSpacing: -2,
       verseNumbers: false,
     });
     expect(parseReadingPrefs('{"lineHeight":1.93}').lineHeight).toBe(1.95);
-    expect(parseReadingPrefs('{"fontSize":22.5}').fontSize).toBe(19);
+    expect(parseReadingPrefs('{"fontSize":22.5}').fontSize).toBe(18);
   });
 
   it('o que foi lido no arranque não desfaz o que a pessoa já mudou nesta sessão', () => {

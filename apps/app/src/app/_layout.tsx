@@ -16,7 +16,7 @@ import { AiToolsProvider, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
 import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth, useConsentInProgress } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
-import { BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
+import { BibleDownloadNotice, BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
 import {
   FinanceProvider,
@@ -197,6 +197,7 @@ function RootStack() {
           <ToastProvider>
             {/* Dentro do aviso (toast): um "Feito" do aviso que falhar diz o motivo. */}
             <NoticesSync scheduler={noticeScheduler} signedOut={stage === 'signed_out'} />
+            <BibleDownloadNotice />
             {/* Depois do login e do MFA, volta para a autorização do conector que estava esperando. */}
             <ConsentResume />
             <NavigationThemeProvider value={navigationTheme}>

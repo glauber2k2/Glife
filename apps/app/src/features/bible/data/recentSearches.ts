@@ -8,6 +8,7 @@ const MAX_LEN = 80;
 export interface RecentSearches {
   list(): Promise<string[]>;
   add(query: string): Promise<void>;
+  clear(): Promise<void>;
 }
 
 const parse = (raw: string | null): string[] => {
@@ -38,6 +39,13 @@ export function createRecentSearches(storage: KeyValueStorage): RecentSearches {
         await storage.setItem(KEY, JSON.stringify(next));
       } catch {
         // sem lembrar desta vez
+      }
+    },
+    async clear() {
+      try {
+        await storage.setItem(KEY, '[]');
+      } catch {
+        // sem apagar desta vez
       }
     },
   };

@@ -28,6 +28,7 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     conversation: theme.motion.gentle,
     zoom: theme.motion.push,
     push: theme.motion.push,
+    rise: theme.motion.sheetIn,
   };
 
   const screenStyleInterpolator: ScreenStyleInterpolator = (props) => {
@@ -55,7 +56,7 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     const { opacity, translateX, translateY, scale } = navigationFrame(
       profile, props.progress, props.layouts.screen.width, props.layouts.screen.height, direction, reduceMotion,
     );
-    const depth = reduceMotion || profile === 'push' ? 0 : Math.max(0, Math.min(1, props.progress - 1));
+    const depth = reduceMotion || profile === 'push' || profile === 'rise' ? 0 : Math.max(0, Math.min(1, props.progress - 1));
     return {
       content: {
         style: {

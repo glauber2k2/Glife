@@ -7,7 +7,7 @@ export { PlanEditScreen } from './screens/PlanEditScreen';
 export { PlanDetailScreen } from './screens/PlanDetailScreen';
 export { bibleLocalTables, bibleTableLabels, bibleTables } from './data/schema';
 export { TranslationsScreen } from './screens/TranslationsScreen';
-export { BibleProvider } from './hooks/BibleData';
+export { BibleDownloadNotice, BibleProvider } from './hooks/BibleData';
 export { createBibleDownloadController } from './data/downloadController';
 export { ReaderScreen } from './screens/ReaderScreen';
 export { bibleHref } from './components/navigation';

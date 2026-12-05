@@ -1,6 +1,6 @@
 import { screenMotion } from '../ui/theme/tokens';
 
-export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom' | 'push';
+export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom' | 'push' | 'rise';
 
 /** ':' é separador de grupo na biblioteca; o identificador visual precisa ser inequívoco. */
 export function noteTransitionSource(id: string): string {
@@ -21,7 +21,8 @@ export function allowsBackGesture(name: string): boolean {
     'ajustes', 'ajustes/sincronizacao', 'notificacoes',
     'financas/contas', 'financas/conta/[id]', 'financas/investimentos',
     'financas/graficos', 'financas/grafico/[categoria]',
-    'biblia', 'biblia/registros', 'biblia/planos/index', 'biblia/planos/[id]/index',
+    'biblia', 'biblia/livros', 'biblia/busca', 'biblia/registros', 'biblia/traducoes',
+    'biblia/planos/index', 'biblia/planos/[id]/index',
     'agenda/mes', 'dieta/historico', 'financas/index',
   ].includes(name);
 }
@@ -29,10 +30,11 @@ export function allowsBackGesture(name: string): boolean {
 /** Política única, também usada pelas rotas que o Expo Router descobre automaticamente. */
 export function getRouteMotion(name: string, params?: object): RouteMotion {
   if (['(tabs)', 'entrar', 'verificacao', 'nao-encontrado', 'financas/investimentos'].includes(name)) return 'fade';
+  if (name === 'biblia/planos/novo' || name === 'biblia/planos/[id]/editar') return 'rise';
+  if (name.startsWith('biblia/')) return 'push';
   if (name === 'financas/investimento/[id]') return 'push';
   if (name === 'busca' || name === 'caixa-de-entrada') return 'overlay';
   if (name === 'ia') return 'conversation';
-  if (name === 'biblia/[livro]/[cap]' || name === 'biblia/busca') return 'reader';
   if (name === 'nota/[id]') {
     if (getNavigationSource(params)) return 'zoom';
     return (params as { nova?: unknown } | undefined)?.nova === '1' ? 'form' : 'detail';
@@ -76,6 +78,10 @@ export function navigationFrame(
     if (profile !== 'conversation') {
       frame.scale = 1 - (1 - screenMotion.enterScale) * entering - (1 - screenMotion.backgroundScale) * covered;
     }
+    return frame;
+  }
+  if (profile === 'rise') {
+    frame.translateY = height * entering;
     return frame;
   }
   if (profile === 'push') {

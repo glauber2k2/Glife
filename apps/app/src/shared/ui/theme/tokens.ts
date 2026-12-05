@@ -273,6 +273,11 @@ export const radius = {
   tile: 20,
   /** atalho em arte do Início */
   artTile: 22,
+  /** células da grade de planos, chips de capítulo, avatar do Glife e rabo de balão */
+  planCell: 8,
+  chapterCell: 14,
+  glifeAvatar: 18,
+  bubbleTail: 6,
   card: 24,
   dialog: 26,
   sheet: 28,
@@ -466,10 +471,10 @@ export const size = {
   editorBar: 56,
   formatBar: 48,
   swatch: 32,
-  /** bolinha de cor do marca-texto na barra de seleção do leitor */
-  colorDot: 30,
-  /** traço do sublinhado no leitor (firme, mas fino o bastante para não pesar no texto) */
-  underline: 2.75,
+  /** bolinha de cor do marca-texto na barra de seleção do leitor (protótipo: 36) */
+  colorDot: 36,
+  /** traço do sublinhado no leitor (protótipo: 2 px) */
+  underline: 2,
   grabberWidth: 38,
   grabberHeight: 5,
   captureFieldMinHeight: 160,
@@ -517,9 +522,32 @@ export const size = {
   dayProgress: 8,
   /** barra do Continuar lendo da Bíblia */
   readProgress: 6,
-  /** Continuar lendo da Bíblia: altura e largura da arte */
-  continueTile: 156,
-  continueArt: 118,
+  /** Continuar lendo da Bíblia: altura (148) e largura da arte (112) */
+  continueTile: 148,
+  continueArt: 112,
+  /** Módulo Bíblia: cartões, botões do leitor, anel dos planos e folha Glife */
+  glifeAvatar: 52,
+  glifeAvatarSm: 38,
+  glifeMascotCard: 40,
+  glifeMascotInline: 32,
+  glifeMascotMini: 28,
+  glifeInput: 48,
+  glifeSend: 48,
+  glifeSuggestionMin: 92,
+  glifeContextChip: 32,
+  bookCard: 56,
+  chapterCell: 48,
+  shortcutIcon: 36,
+  planRing: 44,
+  planRingStroke: 4,
+  readerAction: 60,
+  readerNavBtn: 52,
+  underlineToggle: 44,
+  statusDot: 6,
+  chapterDot: 4,
+  readingStepBtn: 40,
+  planChip: 32,
+  searchField: 48,
   /** botão de mês da faixa do cabeçalho */
   stepButton: 36,
   /** marca do limite na barra do orçamento */
@@ -705,6 +733,14 @@ export const motion = {
   push: 420,
   /** aviso sobe com mola */
   toastIn: 480,
+  /** Bíblia: troca de marcação no verso, entrada de mensagem do Glife, esqueleto atrasado e dicas */
+  verseMark: 200,
+  msgIn: 360,
+  skeletonDelay: 300,
+  tipRotate: 6500,
+  pokeHappy: 1400,
+  glifeHappy: 2200,
+  caret: 800,
   /** barras e anéis crescem */
   grow: 800,
   /** listas: +70 ms por item, no máximo 6 */
@@ -841,9 +877,15 @@ export const glife = {
   pulse: 1600,
   wave: 500,
   peek: 7000,
-  bob: 620,
-  think: 1400,
-  dots: 1100,
+  breathe: 3200,
+  breatheScale: 1.04,
+  bob: 700,
+  think: 1100,
+  read: 1400,
+  hop: 600,
+  hopLift: 4,
+  hopScale: 1.06,
+  dots: 1000,
   climb: 1200,
   halo: 900,
   fly: 640,
@@ -860,9 +902,13 @@ export const hairlineWidth = 1;
  * vizinha: sobra max(0,42 em, 4 px) entre uma faixa e a seguinte.
  */
 export const reading = {
-  fontSize: { min: 15, max: 26, step: 1, default: 19 },
-  lineHeight: { min: 1.6, max: 2.4, step: 0.05, default: 1.9 },
-  /** em % do tamanho da letra */
+  fontSize: { min: 14, max: 26, step: 1, default: 18 },
+  lineHeight: { min: 1.55, max: 2.0, step: 0.05, default: 1.75 },
+  /** 3 níveis da folha Leitura: Compacto, Normal, Amplo */
+  lineHeightPresets: [1.55, 1.75, 2] as const,
+  /** espaço entre versículos (px) para Compacto, Normal, Amplo */
+  verseGaps: [2, 4, 8] as const,
+  /** em % do tamanho da letra (mantido só para leitura de preferências antigas) */
   letterSpacing: { min: -2, max: 10, step: 1, default: 0 },
   highlightGapEm: 0.42,
   highlightGapMin: 4,

@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Platform, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -40,6 +40,10 @@ export interface ScreenProps {
   keyboardFooter?: boolean;
   /** ao mudar, a rolagem volta ao topo (ex.: etapa de um assistente) */
   scrollKey?: string | number;
+  /** acompanha a rolagem (ex.: progresso de leitura do capítulo) */
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** referência externa para rolar até um ponto (ex.: versículo alvo no leitor) */
+  scrollRef?: RefObject<KeyboardAwareScrollViewRef | null>;
 }
 
 const isFrameHeader = (node: ReactNode) => isValidElement(node) && (node.type === BackHeader || node.type === CreateHeader);
@@ -49,17 +53,18 @@ const isFrameHeader = (node: ReactNode) => isValidElement(node) && (node.type ==
  * fundo, com linha de 1 px só quando o conteúdo rola por baixo) → faixa opcional → conteúdo (margem 20, 24 no web;
  * começa 16 abaixo da moldura) → barra de abas ou CTA do rodapé com esmaecido.
  */
-export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, toolbar, tabBar, gap, footer, keyboardFooter = false, scrollKey }: ScreenProps) {
+export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, toolbar, tabBar, gap, footer, keyboardFooter = false, scrollKey, onScroll: onScrollProp, scrollRef }: ScreenProps) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
-  const scroller = useRef<KeyboardAwareScrollViewRef>(null);
+  const internalScroller = useRef<KeyboardAwareScrollViewRef>(null);
+  const scroller = scrollRef ?? internalScroller;
   const [footerHeight, setFooterHeight] = useState(0);
   const scrolled = useRef(false);
   const line = useSharedValue(0);
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
-  }, [scrollKey]);
+  }, [scrollKey, scroller]);
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
   const Footer = keyboardFooter && Platform.OS !== 'web' ? KeyboardStickyView : View;
@@ -79,6 +84,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
 
   const lineStyle = useAnimatedStyle(() => ({ opacity: line.get() }));
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScrollProp?.(e);
     const on = e.nativeEvent.contentOffset.y > t.space[1];
     if (on === scrolled.current) return;
     scrolled.current = on;

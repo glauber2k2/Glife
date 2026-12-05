@@ -19,11 +19,11 @@ import { useReduceMotion } from './theme/ThemeProvider';
 export type MascotMood = 'normal' | 'feliz' | 'pensando' | 'dormindo';
 
 /**
- * O que o mascote está fazendo (a Glife IA): `rest` parado; `peek` olha para os lados de vez em quando (repouso
- * do botão); `listening` arregala os olhos e olha para cima (ouvindo; `lookUp` 0..1 sobe mais o olhar);
- * `typing` mexe os olhos de um lado para o outro e balança (digitando a resposta).
+ * O que o mascote está fazendo (a Glife IA): `rest` parado; `peek` respira, pisca e olha para os lados (repouso);
+ * `listening` arregala os olhos e olha para cima (`lookUp` 0..1 sobe mais); `thinking` olha para cima e balança;
+ * `typing` lê da esquerda para a direita e balança; `happy` sorri com um pulinho.
  */
-export type MascotActivity = 'rest' | 'peek' | 'listening' | 'typing';
+export type MascotActivity = 'rest' | 'peek' | 'listening' | 'thinking' | 'typing' | 'happy';
 
 export interface MascotProps {
   size?: number;
@@ -45,7 +45,9 @@ const RY = 3.6;
 const PEEK_X = 1.8;
 const THINK_X = 1.5;
 const THINK_Y = -1.8;
-const LISTEN_Y = -1.4;
+const READ_X = 1.2;
+const READ_Y = 0.8;
+const LISTEN_Y = -1.6;
 const LOOK_UP_Y = -2.2;
 const LISTEN_SCALE = 1.18;
 const BOB = 2;
@@ -85,6 +87,9 @@ export function Mascot({ size, color, eyes, mood = 'normal', float, activity = '
   const eyeY = useSharedValue(0);
   const eyeScale = useSharedValue(1);
   const bob = useSharedValue(0);
+  const bodyScale = useSharedValue(1);
+  const hop = useSharedValue(0);
+  const effectiveMood: MascotMood = activity === 'happy' ? 'feliz' : mood;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -92,34 +97,58 @@ export function Mascot({ size, color, eyes, mood = 'normal', float, activity = '
       lift.set(0);
       return;
     }
-    if (mood === 'normal') {
+    if (effectiveMood === 'normal') {
       blink.set(
         withRepeat(
           withSequence(withDelay(t.motion.blink, withTiming(0.1, { duration: t.motion.press })), withTiming(1, { duration: t.motion.press })),
           -1,
         ),
       );
+    } else {
+      cancelAnimation(blink);
+      blink.set(1);
     }
     if (float) {
       const [a, b, c, d] = t.easing.loop;
       lift.set(withRepeat(withTiming(1, { duration: t.motion.float, easing: Easing.bezier(a, b, c, d) }), -1, true));
     }
-  }, [reduceMotion, mood, float, blink, lift, t]);
+  }, [reduceMotion, effectiveMood, float, blink, lift, t]);
 
   useEffect(() => {
-    [eyeX, eyeY, eyeScale, bob].forEach(cancelAnimation);
+    [eyeX, eyeY, eyeScale, bob, bodyScale, hop].forEach(cancelAnimation);
     const [a, b, c, d] = t.easing.loop;
     const loop = Easing.bezier(a, b, c, d);
     const move = { duration: t.motion.standard, easing: loop };
     eyeScale.set(activity === 'listening' ? withSpring(LISTEN_SCALE, t.spring.tap) : withTiming(1, move));
-    eyeY.set(withTiming(activity === 'listening' ? LISTEN_Y : activity === 'typing' ? THINK_Y : 0, move));
+    eyeY.set(
+      withTiming(
+        activity === 'listening' ? LISTEN_Y : activity === 'thinking' ? THINK_Y : activity === 'typing' ? READ_Y : 0,
+        move,
+      ),
+    );
+    hop.set(0);
     if (reduceMotion || activity === 'rest' || activity === 'listening') {
       eyeX.set(withTiming(0, move));
       bob.set(withTiming(0, move));
+      bodyScale.set(withTiming(1, move));
+      return;
+    }
+    if (activity === 'happy') {
+      eyeX.set(withTiming(0, move));
+      bob.set(withTiming(0, move));
+      const [sa, sb, sc, sd] = t.easing.spring;
+      const ease = Easing.bezier(sa, sb, sc, sd);
+      hop.set(withSequence(withTiming(1, { duration: t.glife.hop * 0.4, easing: ease }), withTiming(0, { duration: t.glife.hop * 0.6, easing: ease })));
+      bodyScale.set(
+        withSequence(
+          withTiming(t.glife.hopScale, { duration: t.glife.hop * 0.4, easing: ease }),
+          withTiming(1, { duration: t.glife.hop * 0.6, easing: ease }),
+        ),
+      );
       return;
     }
     if (activity === 'peek') {
-      // olha para a esquerda e para a direita uma vez a cada 7 s
+      // respira devagar e olha para os lados uma vez a cada 7 s
       const wait = t.glife.peek - 3 * t.motion.standard - 2 * t.motion.expand;
       eyeX.set(
         withRepeat(
@@ -132,13 +161,21 @@ export function Mascot({ size, color, eyes, mood = 'normal', float, activity = '
         ),
       );
       bob.set(0);
+      bodyScale.set(withRepeat(withTiming(t.glife.breatheScale, { duration: t.glife.breathe / 2, easing: loop }), -1, true));
       return;
     }
-    // digitando: olhos vão e voltam, corpo balança
-    eyeX.set(THINK_X);
-    eyeX.set(withRepeat(withTiming(-THINK_X, { duration: t.glife.think / 2, easing: loop }), -1, true));
+    bodyScale.set(withTiming(1, move));
+    if (activity === 'thinking') {
+      eyeX.set(THINK_X);
+      eyeX.set(withRepeat(withTiming(-THINK_X, { duration: t.glife.think, easing: loop }), -1, true));
+      bob.set(withRepeat(withTiming(1, { duration: t.glife.bob, easing: loop }), -1, true));
+      return;
+    }
+    // escrevendo: lê da esquerda para a direita e balança
+    eyeX.set(-READ_X);
+    eyeX.set(withRepeat(withTiming(READ_X, { duration: t.glife.read, easing: loop }), -1, true));
     bob.set(withRepeat(withTiming(1, { duration: t.glife.bob, easing: loop }), -1, true));
-  }, [activity, reduceMotion, eyeX, eyeY, eyeScale, bob, t]);
+  }, [activity, reduceMotion, eyeX, eyeY, eyeScale, bob, bodyScale, hop, t]);
 
   const lookY = activity === 'listening' ? LOOK_UP_Y * Math.min(1, Math.max(0, lookUp)) : 0;
   const eyesStyle = useAnimatedStyle(() => ({
@@ -149,7 +186,12 @@ export function Mascot({ size, color, eyes, mood = 'normal', float, activity = '
       { scaleY: blink.get() * eyeScale.get() },
     ],
   }));
-  const floatStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -t.space[1] * lift.get() - BOB * unit * bob.get() }] }));
+  const floatStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: -t.space[1] * lift.get() - BOB * unit * bob.get() - t.glife.hopLift * unit * hop.get() },
+      { scale: bodyScale.get() },
+    ],
+  }));
 
   return (
     <Animated.View style={[{ width: dim, height: dim }, floatStyle]} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -160,8 +202,8 @@ export function Mascot({ size, color, eyes, mood = 'normal', float, activity = '
       <View style={s.layer} pointerEvents="none">
         <Animated.View style={[{ width: dim, height: dim }, eyesStyle]}>
           <Svg width={dim} height={dim} viewBox="0 0 48 48">
-            <Eye x={16.5} y={28} mood={mood} fill={eyeFill} />
-            <Eye x={26.5} y={28} mood={mood} fill={eyeFill} />
+            <Eye x={16.5} y={28} mood={effectiveMood} fill={eyeFill} />
+            <Eye x={26.5} y={28} mood={effectiveMood} fill={eyeFill} />
           </Svg>
         </Animated.View>
       </View>
