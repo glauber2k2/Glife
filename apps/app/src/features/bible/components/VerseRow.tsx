@@ -1,16 +1,17 @@
-// Um versículo no leitor, um por linha: número discreto na margem (some se desligado) e o texto em Outfit com os
-// ajustes de leitura. Grifo e seleção são faixas por linha com respiro entre elas (nunca encostam na linha vizinha);
-// a seleção é um sobretom translúcido por cima (também sobre o grifo), sem borda. Notas ligadas: marcador no fim.
+// Um versículo no cartão do leitor (protótipo Main.dc.html): número em DM Mono 11 discreto (accent se selecionado),
+// texto em Outfit no tamanho/entrelinhas escolhidos, grifo/seleção com transição suave de 200 ms e sublinhado 2 px.
+// Mantém referências clicáveis no texto e o marcador de notas ligadas.
 import type { BibleHighlight } from '@glife/domain/bible';
 import { NotebookPen } from 'lucide-react-native';
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View, type TextLayoutEvent, type TextStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Icon, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Icon, Text, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
 
 import type { ReadingAdjust } from '../data/readingPrefs';
 import { highlightBands, underlineStrokes, type Rect } from './highlightBands';
-import { letterSpacingPx } from './readerChrome';
+import { verseGapForLineHeight } from './readerLogic';
 import { verseSegments } from './verseSegments';
 
 const WEB = Platform.OS === 'web';
@@ -32,18 +33,45 @@ export interface VerseRowProps {
   onLayoutY(verse: number, y: number): void;
 }
 
-export const VerseRow = memo(function VerseRow({ verse, text, highlight, selected, flash, linked, reading, onPress, onLinkedPress, onRefPress, onLayoutY }: VerseRowProps) {
+export const VerseRow = memo(function VerseRow({
+  verse,
+  text,
+  highlight,
+  selected,
+  flash,
+  linked,
+  reading,
+  onPress,
+  onLinkedPress,
+  onRefPress,
+  onLayoutY,
+}: VerseRowProps) {
   const s = useStyles();
   const t = useTheme();
+  const reduceMotion = useReduceMotion();
   const [lines, setLines] = useState<Rect[]>([]);
   const fontSize = reading.fontSize;
-  const lineHeight = Math.round(fontSize * reading.lineHeight * 10) / 10;
-  const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: letterSpacingPx(fontSize, reading.letterSpacing), color: t.colors.ink };
+  const lineHeight = Math.round(fontSize * reading.lineHeight);
+  const vGap = verseGapForLineHeight(reading.lineHeight);
+  const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: -0.1, color: t.colors.text };
 
-  const fill = highlight?.style === 'highlight' ? t.colors.highlight[highlight.color] : null;
-  const tone = selected ? t.colors.selectionTone : flash ? t.colors.accentSoft : null;
+  const fill = selected
+    ? t.colors.tonal
+    : flash
+      ? t.colors.accentSoft
+      : highlight?.style === 'highlight'
+        ? t.colors.highlight[highlight.color]
+        : null;
   const lineColor = highlight?.style === 'underline' ? t.colors.highlightLine[highlight.color] : null;
-  // Web: sublinhado do CSS com espessura; Android: traços desenhados por baixo de cada linha.
+
+  // Transição suave de 200 ms ao marcar/selecionar o versículo.
+  const markAlpha = useSharedValue(fill ? 1 : 0);
+  useEffect(() => {
+    const to = fill ? 1 : 0;
+    markAlpha.set(reduceMotion ? to : withTiming(to, { duration: t.motion.verseMark }));
+  }, [fill, markAlpha, reduceMotion, t.motion.verseMark]);
+  const bandStyle = useAnimatedStyle(() => ({ opacity: markAlpha.get() }));
+
   const underline: TextStyle | null =
     WEB && highlight?.style === 'underline'
       ? ({
@@ -54,7 +82,6 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
         } as TextStyle)
       : null;
 
-  // Referências no texto viram links (cor de ação); o resto do versículo continua selecionando ao toque.
   const content: ReactNode = useMemo(() => {
     const parts = verseSegments(text);
     if (parts.length === 1 && !parts[0]!.href) return text;
@@ -70,19 +97,29 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   }, [text, s.ref, onRefPress]);
 
   const onTextLayout = useCallback((e: TextLayoutEvent) => setLines(e.nativeEvent.lines.map(({ x, y, width, height }) => ({ x, y, width, height }))), []);
-  const bands = !WEB && (fill || tone) ? highlightBands(lines, fontSize, lineHeight) : [];
+  const bands = !WEB && fill ? highlightBands(lines, fontSize, lineHeight) : [];
   const strokes = !WEB && lineColor ? underlineStrokes(lines, fontSize, t.size.underline) : [];
 
-  // Web: o fundo do texto cobre só a caixa da letra; o padding vertical a estende até deixar o mesmo respiro.
-  const gap = Math.max(t.reading.highlightGapEm * fontSize, t.reading.highlightGapMin);
-  const webPad = Math.max(0, (lineHeight - gap - t.reading.contentBoxEm * fontSize) / 2);
-  const webBand = (color: string): TextStyle =>
-    ({ backgroundColor: color, paddingTop: webPad, paddingBottom: webPad, borderRadius: t.radius.bandWeb, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }) as TextStyle;
+  const webSpanStyle: TextStyle | null =
+    WEB && fill
+      ? ({
+          backgroundColor: fill,
+          paddingVertical: t.hairline,
+          paddingHorizontal: t.space[1] - t.hairline,
+          borderRadius: t.radius.bandWeb,
+          boxDecorationBreak: 'clone',
+          WebkitBoxDecorationBreak: 'clone',
+          transition: reduceMotion ? undefined : `background-color ${t.motion.verseMark}ms linear`,
+        } as TextStyle)
+      : WEB
+        ? ({
+            transition: reduceMotion ? undefined : `background-color ${t.motion.verseMark}ms linear`,
+          } as TextStyle)
+        : null;
 
-  // web: o fundo vai em spans aninhados (o Text externo é bloco dentro da View e cresceria com o padding)
   const body = WEB ? (
     <Text variant="scripture" style={[textStyle, underline]}>
-      <Text style={fill ? webBand(fill) : null}>{tone ? <Text style={webBand(tone)}>{content}</Text> : content}</Text>
+      <Text style={webSpanStyle}>{content}</Text>
     </Text>
   ) : (
     <Text variant="scripture" style={[textStyle, underline]} onTextLayout={onTextLayout}>
@@ -97,19 +134,24 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={`Versículo ${verse}${highlight ? (highlight.style === 'underline' ? ', sublinhado' : ', grifado') : ''}${linked ? `, ${linked} ${linked === 1 ? 'nota' : 'notas'}` : ''}`}
-      style={[s.row, { marginBottom: lineHeight * t.reading.verseGapLines }]}
+      style={[s.row, { paddingVertical: t.space[1], marginBottom: vGap }]}
     >
       {reading.verseNumbers && (
-        <Text variant="micro" tone="quaternary" style={[s.number, { width: fontSize * t.reading.numberColumnEm, lineHeight }]}>
+        <Text
+          variant="micro"
+          tone={selected ? 'accent' : 'tertiary'}
+          style={[s.number, { minWidth: fontSize * t.reading.numberColumnEm, lineHeight }]}
+        >
           {verse}
         </Text>
       )}
       <View style={s.text}>
         {bands.map((b, i) => (
-          <View key={i} pointerEvents="none" style={[s.band, { left: b.x, top: b.y, width: b.width, height: b.height }]}>
-            {fill && <View style={[s.layer, { backgroundColor: fill }]} />}
-            {tone && <View style={[s.layer, { backgroundColor: tone }]} />}
-          </View>
+          <Animated.View
+            key={i}
+            pointerEvents="none"
+            style={[s.band, { left: b.x, top: b.y, width: b.width, height: b.height, backgroundColor: fill ?? undefined }, bandStyle]}
+          />
         ))}
         {strokes.map((b, i) => (
           <View
@@ -123,7 +165,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
           <Pressable
             onPress={() => onLinkedPress(verse)}
             accessibilityRole="button"
-            accessibilityLabel={`Ver ${linked === 1 ? 'a nota ligada' : `as ${linked} notas ligadas`} ao versículo ${verse}`}
+            accessibilityLabel={`Ver ${linked === 1 ? 'o item ligado' : `os ${linked} itens ligados`} ao versículo ${verse}`}
             hitSlop={t.space[2]}
             style={s.marker}
           >
@@ -145,9 +187,8 @@ const useStyles = makeStyles((t) => ({
   number: { textAlign: 'right', paddingRight: t.space[2] },
   ref: { color: t.colors.accentInk, fontFamily: t.type.chip.font },
   text: { flex: 1, minWidth: t.space[0] },
-  band: { position: 'absolute', borderRadius: t.radius.bandWeb, overflow: 'hidden' },
+  band: { position: 'absolute', borderRadius: t.radius.bandWeb },
   stroke: { position: 'absolute', borderRadius: t.radius.full },
-  layer: { position: 'absolute', top: t.space[0], left: t.space[0], right: t.space[0], bottom: t.space[0] },
   marker: { alignSelf: 'flex-start', marginTop: t.space[1] },
   markerInner: {
     flexDirection: 'row',
