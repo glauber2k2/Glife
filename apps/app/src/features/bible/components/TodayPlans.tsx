@@ -145,7 +145,7 @@ function ActivePlanHomeCard({ view, today }: { view: PlanView; today: string }) 
               onPress={() => void toggleToday()}
               style={s.checkHit}
             >
-              <Checkbox checked={done} />
+              <Checkbox checked={done} square />
             </Pressable>
             <View style={s.grow}>
               <Text variant="item" numberOfLines={1} style={done ? s.strike : undefined}>
