@@ -1,6 +1,6 @@
 # Bíblia fiel ao protótipo "Glife — Bíblia"
 
-Situação: **em implementação**. Protótipo: `docs/prototipos/biblia/` (`Main.dc.html` é o módulo inteiro; `Padroes.dc.html`, as regras).
+Situação: **implementada (branch `biblia-prototipo`), aguardando conferência visual/Android**. Protótipo: `docs/prototipos/biblia/` (`Main.dc.html` é o módulo inteiro; `Padroes.dc.html`, as regras).
 
 ## Intenção
 
