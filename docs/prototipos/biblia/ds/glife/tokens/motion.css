@@ -1,0 +1,6 @@
+:root{
+--dur-instant:90ms;/* @kind other */--dur-fast:160ms;/* @kind other */--dur-base:240ms;/* @kind other */--dur-slow:400ms;/* @kind other */--dur-emphasis:500ms;/* @kind other */
+--ease-standard:cubic-bezier(.2,0,0,1);/* @kind other */--ease-enter:cubic-bezier(.05,.7,.1,1);/* @kind other */--ease-exit:cubic-bezier(.3,0,.8,.15);/* @kind other */--ease-spring:cubic-bezier(.34,1.56,.64,1);/* @kind other */--ease-loop:cubic-bezier(.45,0,.55,1);/* @kind other */
+--press-scale:0.96;/* @kind other */
+}
+@keyframes gdot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
