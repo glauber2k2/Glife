@@ -9,6 +9,10 @@
 - Conversa com o Glife: chip do assunto com X, "Experimente pedir" conforme o contexto e Salvar nota · Copiar · Gerar outra em cada resposta.
 - Barra de abas com o Glife no centro: Início · Agenda · Glife · Notas · Bíblia.
 
+Validação: lint, tipos e testes aprovados; `assembleRelease` concluído a partir de `f3bfdc4`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 33, assinatura igual à da 0.16.0 (`fac61745...`) e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes; migração do grifo laranja ainda não aplicada no hospedado.
+
+APK SHA-256: `d47a4fad8399bfecd08468f04118c704e8391dd71204c7c42b9140f58061bfe0`.
+
 ## 0.16.0 — 2026-12-04
 
 - Bíblia refeita fiel ao protótipo "Glife — Bíblia": raiz com Continuar lendo em arte, cartão vivo do Glife, Plano de hoje, Versículo do dia, Marcações recentes e Mais na Bíblia.
