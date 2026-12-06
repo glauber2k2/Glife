@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 — 2026-12-06
+
+- Bíblia no protótipo de 06/12: leitor com cabeçalho e menu "…", fim do capítulo (marcar lido, anotar, a seguir), barra do trecho com cores, sublinhar e Anotar · Copiar · Ligar a… · Glife.
+- Rodapé do leitor: ‹ · Perguntar ao Glife · ›, com o mesmo botão do Glife da barra (toque abre, segure fala, arraste trava) levando o capítulo como contexto.
+- Busca, Marcações, Traduções, Planos, detalhe e edição de plano no padrão novo; folha Leitura (Aa) com tamanho, entrelinhas, números e tradução.
+- Grifo laranja (quinta cor).
+- Conversa com o Glife: chip do assunto com X, "Experimente pedir" conforme o contexto e Salvar nota · Copiar · Gerar outra em cada resposta.
+- Barra de abas com o Glife no centro: Início · Agenda · Glife · Notas · Bíblia.
+
 ## 0.16.0 — 2026-12-04
 
 - Bíblia refeita fiel ao protótipo "Glife — Bíblia": raiz com Continuar lendo em arte, cartão vivo do Glife, Plano de hoje, Versículo do dia, Marcações recentes e Mais na Bíblia.
