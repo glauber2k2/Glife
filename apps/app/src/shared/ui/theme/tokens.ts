@@ -864,8 +864,14 @@ export const hairlineWidth = 1;
  * vizinha: sobra max(0,42 em, 4 px) entre uma faixa e a seguinte.
  */
 export const reading = {
-  fontSize: { min: 15, max: 26, step: 1, default: 19 },
+  fontSize: { min: 14, max: 26, step: 1, default: 19 },
   lineHeight: { min: 1.6, max: 2.4, step: 0.05, default: 1.9 },
+  /** "Espaço entre as linhas" na folha Aa (protótipo, 06/12/2026) */
+  lineHeightPresets: [
+    { label: 'Compacto', value: 1.65 },
+    { label: 'Normal', value: 1.9 },
+    { label: 'Amplo', value: 2.2 },
+  ],
   /** em % do tamanho da letra */
   letterSpacing: { min: -2, max: 10, step: 1, default: 0 },
   highlightGapEm: 0.42,

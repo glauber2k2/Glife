@@ -21,7 +21,8 @@ describe('tokens da leitura bíblica (Bíblia v2)', () => {
   it('faixas e limites dos ajustes de leitura', () => {
     expect(reading.highlightGapEm).toBe(0.42);
     expect(reading.highlightGapMin).toBe(4);
-    expect(reading.fontSize).toEqual({ min: 15, max: 26, step: 1, default: 19 });
+    expect(reading.fontSize).toEqual({ min: 14, max: 26, step: 1, default: 19 });
+    expect(reading.lineHeightPresets.map((p) => p.label)).toEqual(['Compacto', 'Normal', 'Amplo']);
     expect(reading.lineHeight).toEqual({ min: 1.6, max: 2.4, step: 0.05, default: 1.9 });
     expect(reading.letterSpacing).toEqual({ min: -2, max: 10, step: 1, default: 0 });
     expect(planHues).toEqual([350, 25, 130, 205, 260, 305]);

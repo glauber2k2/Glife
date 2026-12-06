@@ -449,7 +449,18 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
           router.push({ pathname: '/biblia/livros', params: { selecionado: book } } as Href);
         }}
       />
-      <ReadingSheet visible={picker === 'reading'} onClose={() => setPicker(null)} reading={reading} onChange={setReading} onReset={resetReading} />
+      <ReadingSheet
+        visible={picker === 'reading'}
+        onClose={() => setPicker(null)}
+        reading={reading}
+        onChange={setReading}
+        onReset={resetReading}
+        translation={translation.name}
+        onTranslation={() => {
+          setPicker(null);
+          router.push('/biblia/traducoes' as Href);
+        }}
+      />
       <LinkedItemsSheet
         visible={sheet !== null}
         title={sheetTitle}

@@ -60,7 +60,7 @@ describe('ações do trecho', () => {
   });
 });
 
-import { letterSpacingPx, readMinutes } from '../src/features/bible/components/readerChrome';
+import { letterSpacingPx, lineHeightPreset, readMinutes } from '../src/features/bible/components/readerChrome';
 
 describe('leitor: medidas do texto', () => {
   it('espaço entre letras em % do tamanho vira px', () => {
@@ -82,5 +82,14 @@ describe('barra de seleção: referência dos versículos escolhidos', () => {
     expect(rangeLabel('PSA', 23, [2, 3, 4, 6])).toBe('Salmos 23:2–4, 6');
     expect(rangeLabel('PSA', 23, [5])).toBe('Salmos 23:5');
     expect(rangeLabel('JHN', 3, [17, 16])).toBe('João 3:16–17');
+  });
+});
+
+describe('leitor: espaço entre as linhas', () => {
+  it('mostra o mais perto do valor guardado', () => {
+    const presets = [{ label: 'Compacto', value: 1.65 }, { label: 'Normal', value: 1.9 }, { label: 'Amplo', value: 2.2 }];
+    expect(lineHeightPreset(1.9, presets)).toBe('Normal');
+    expect(lineHeightPreset(1.6, presets)).toBe('Compacto');
+    expect(lineHeightPreset(2.4, presets)).toBe('Amplo');
   });
 });
