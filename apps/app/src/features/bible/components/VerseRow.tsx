@@ -1,6 +1,6 @@
-// Um versículo no leitor, um por linha: número discreto na margem (some se desligado) e o texto em Outfit com os
-// ajustes de leitura. Grifo e seleção são faixas por linha com respiro entre elas (nunca encostam na linha vizinha);
-// a seleção é um sobretom translúcido por cima (também sobre o grifo), sem borda. Notas ligadas: marcador no fim.
+// Um versículo no leitor (protótipo Bíblia, 06/12/2026): número em DM Mono 11 no começo da linha (cobalto quando
+// selecionado; some se desligado) e o texto em Outfit com os ajustes de leitura. Grifo e seleção são faixas por linha
+// com respiro entre elas; a seleção é tonal por cima (também sobre o grifo), sem borda. Notas ligadas: marcador no fim.
 import type { BibleHighlight } from '@glife/domain/bible';
 import { NotebookPen } from 'lucide-react-native';
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
@@ -41,7 +41,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: letterSpacingPx(fontSize, reading.letterSpacing), color: t.colors.ink };
 
   const fill = highlight?.style === 'highlight' ? t.colors.highlight[highlight.color] : null;
-  const tone = selected ? t.colors.selectionTone : flash ? t.colors.accentSoft : null;
+  const tone = selected ? t.colors.tonal : flash ? t.colors.accentSoft : null;
   const lineColor = highlight?.style === 'underline' ? t.colors.highlightLine[highlight.color] : null;
   // Web: sublinhado do CSS com espessura; Android: traços desenhados por baixo de cada linha.
   const underline: TextStyle | null =
@@ -79,13 +79,20 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const webBand = (color: string): TextStyle =>
     ({ backgroundColor: color, paddingTop: webPad, paddingBottom: webPad, borderRadius: t.radius.bandWeb, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }) as TextStyle;
 
+  const number = reading.verseNumbers ? (
+    <Text variant="verseNumber" style={[s.number, { color: selected ? t.colors.accentInk : t.colors.textTertiary }]}>
+      {`${verse} `}
+    </Text>
+  ) : null;
   // web: o fundo vai em spans aninhados (o Text externo é bloco dentro da View e cresceria com o padding)
   const body = WEB ? (
-    <Text variant="scripture" style={[textStyle, underline]}>
-      <Text style={fill ? webBand(fill) : null}>{tone ? <Text style={webBand(tone)}>{content}</Text> : content}</Text>
+    <Text variant="scripture" style={textStyle}>
+      {number}
+      <Text style={[underline, fill ? webBand(fill) : null]}>{tone ? <Text style={webBand(tone)}>{content}</Text> : content}</Text>
     </Text>
   ) : (
     <Text variant="scripture" style={[textStyle, underline]} onTextLayout={onTextLayout}>
+      {number}
       {content}
     </Text>
   );
@@ -99,11 +106,6 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
       accessibilityLabel={`Versículo ${verse}${highlight ? (highlight.style === 'underline' ? ', sublinhado' : ', grifado') : ''}${linked ? `, ${linked} ${linked === 1 ? 'nota' : 'notas'}` : ''}`}
       style={[s.row, { marginBottom: lineHeight * t.reading.verseGapLines }]}
     >
-      {reading.verseNumbers && (
-        <Text variant="micro" tone="quaternary" style={[s.number, { width: fontSize * t.reading.numberColumnEm, lineHeight }]}>
-          {verse}
-        </Text>
-      )}
       <View style={s.text}>
         {bands.map((b, i) => (
           <View key={i} pointerEvents="none" style={[s.band, { left: b.x, top: b.y, width: b.width, height: b.height }]}>
@@ -142,7 +144,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
 
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
-  number: { textAlign: 'right', paddingRight: t.space[2] },
+  number: { textDecorationLine: 'none' },
   ref: { color: t.colors.accentInk, fontFamily: t.type.chip.font },
   text: { flex: 1, minWidth: t.space[0] },
   band: { position: 'absolute', borderRadius: t.radius.bandWeb, overflow: 'hidden' },

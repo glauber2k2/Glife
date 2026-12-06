@@ -82,6 +82,10 @@ export interface Palette {
   scrimLight: string;
   /** véu claro sobre cartão inverso (botão circular) */
   onInverseSoft: string;
+  /** véu claro sobre o cobalto (círculo do mascote no botão do Glife) */
+  onAccentSoft: string;
+  /** botão sobre cartão inverso (ações da barra do trecho) */
+  onInverseFaint: string;
   /** valor previsto nas barras: listrado com esta cor */
   planned: string;
   /** fundo do QR code: claro nos dois temas, para qualquer leitor conseguir ler */
@@ -136,6 +140,8 @@ const light: Palette = {
   scrim: 'rgba(14,17,22,0.36)',
   scrimLight: 'rgba(14,17,22,0.08)',
   onInverseSoft: 'rgba(255,255,255,0.12)',
+  onAccentSoft: 'rgba(255,255,255,0.16)',
+  onInverseFaint: 'rgba(255,255,255,0.08)',
   planned: '#C9CED8',
   qrPaper: '#FFFFFF',
   qrInk: '#0E1116',
@@ -193,6 +199,8 @@ const dark: Palette = {
   scrim: 'rgba(0,0,0,0.58)',
   scrimLight: 'rgba(0,0,0,0.2)',
   onInverseSoft: 'rgba(255,255,255,0.12)',
+  onAccentSoft: 'rgba(255,255,255,0.16)',
+  onInverseFaint: 'rgba(255,255,255,0.08)',
   planned: '#3A4252',
   qrPaper: '#FFFFFF',
   qrInk: '#0E1116',
@@ -401,6 +409,8 @@ export const layout = {
   footerSpace: 104,
   /** Bíblia: balão do Glife a 96 do rodapé no leitor */
   readerBubbleBottom: 96,
+  /** saudação do Glife no leitor */
+  helloMaxWidth: 270,
   /** deslocamento das folhas no web largo (7% do topo) */
   sheetTopWeb: 56,
 } as const;
@@ -635,6 +645,8 @@ export const size = {
   markLine: 18,
   markLineHeight: 3,
   passageAction: 60,
+  /** menu do "…": 248 de largura (itens em menuItem) */
+  popMenu: 248,
 } as const;
 
 /** Campo com rótulo flutuante (52 px, cantos de 16). Foco: anel de 2 px cobalto + halo tonal de 6 px. */

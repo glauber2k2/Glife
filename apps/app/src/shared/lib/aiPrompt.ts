@@ -44,3 +44,37 @@ export function createPromptBus(): PromptBus {
 
 /** O canal do app. */
 export const aiPrompts = createPromptBus();
+
+/** Sobre o que a conversa está (ex.: o capítulo aberto no leitor): vira um chip na conversa e vai junto no pedido. */
+export interface AiContext {
+  /** "Romanos 8" ou "Romanos 8:28–30" */
+  label: string;
+  /** muda as sugestões da conversa */
+  topic: 'bible';
+  attachments: readonly PromptAttachment[];
+}
+
+export interface ContextStore {
+  get(): AiContext | null;
+  set(context: AiContext | null): void;
+  subscribe(listener: () => void): () => void;
+}
+
+export function createContextStore(): ContextStore {
+  let current: AiContext | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set(context) {
+      current = context;
+      for (const l of listeners) l();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+/** O contexto da conversa do app. */
+export const aiContext = createContextStore();

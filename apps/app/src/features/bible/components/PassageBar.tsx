@@ -1,110 +1,109 @@
-// Barra flutuante dos versículos selecionados (protótipo Bíblia v2), em três linhas que cabem em 360 dp:
-// 1) referência dos versículos e fechar · 2) modo (marca-texto ou sublinhado) e as 4 cores · 3) Apagar (só com
-// marcação) e as ações registradas (Anotar, Copiar…), cada uma com ícone e rótulo numa linha.
-import { HIGHLIGHT_COLORS, type HighlightColor, type HighlightMark, type HighlightStyle } from '@glife/domain/bible';
-import { Check, Eraser, Highlighter, Underline, X, type LucideIcon } from 'lucide-react-native';
+// Barra do trecho selecionado (protótipo Bíblia, 06/12/2026): cartão inverso que sobe do rodapé, em três linhas:
+// 1) "Romanos 8:28–30 · 3 versículos" e limpar · 2) as cores (bolinhas de 36; a marcada ganha um anel) e, à direita,
+// sublinhar em vez de grifar · 3) Anotar, Copiar, Ligar a… e Glife (cobalto, com o mascote). Tocar na cor que já
+// está marcada apaga a marcação.
+import { HIGHLIGHT_COLORS, type HighlightColor, type HighlightMark } from '@glife/domain/bible';
+import { Underline, X, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, IconButton, Text, makeStyles, usePress, useReduceMotion, useTheme } from '@/shared/ui';
+import { Icon, IconButton, Mascot, Text, makeStyles, usePress, useReduceMotion, useTheme } from '@/shared/ui';
 
-import type { PassageAction } from './actions';
+export const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 'verde', blue: 'azul', pink: 'rosa' };
 
-const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 'verde', blue: 'azul', pink: 'rosa' };
+export interface PassageBarAction {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  run(): void;
+}
 
 export interface PassageBarProps {
-  /** "Salmos 23:2–4" */
+  /** "Romanos 8:28–30 · 3 versículos" */
   refLabel: string;
-  mode: HighlightStyle;
-  onModeChange(mode: HighlightStyle): void;
+  underline: boolean;
+  onUnderlineChange(on: boolean): void;
   /** marcação comum a todos os selecionados (null = nenhuma ou misturadas) */
   current: HighlightMark | null;
-  anyMarked: boolean;
   busy: boolean;
-  actions: readonly PassageAction[];
+  actions: readonly PassageBarAction[];
   onMark(mark: HighlightMark): void;
   onClear(): void;
-  onAction(action: PassageAction): void;
+  onGlife(): void;
   onClose(): void;
 }
 
-export function PassageBar({ refLabel, mode, onModeChange, current, anyMarked, busy, actions, onMark, onClear, onAction, onClose }: PassageBarProps) {
+export function PassageBar({ refLabel, underline, onUnderlineChange, current, busy, actions, onMark, onClear, onGlife, onClose }: PassageBarProps) {
   const s = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  const style = underline ? 'underline' : 'highlight';
   return (
     <Animated.View
       pointerEvents="box-none"
-      entering={reduceMotion ? undefined : FadeIn.duration(t.motion.standard)}
+      entering={reduceMotion ? undefined : FadeInDown.duration(t.motion.standard)}
       exiting={reduceMotion ? undefined : FadeOut.duration(t.motion.tap)}
-      style={[s.host, { bottom: t.layout.tabBarBottom + insets.bottom }]}
+      style={[s.host, { bottom: t.space[4] + insets.bottom }]}
     >
-      <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel="Ações nos versículos">
-        <View style={s.row}>
+      <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel={`Ações do trecho ${refLabel}`}>
+        <View style={s.head}>
           <Text variant="emphasis" tone="inverse" style={s.ref} numberOfLines={1}>
             {refLabel}
           </Text>
           <IconButton icon={X} label="Limpar seleção" variant="onInverse" size={t.size.iconButtonSmall} onPress={onClose} />
         </View>
-        <View style={[s.row, s.between]}>
-          <View style={s.mode} accessibilityRole="radiogroup" accessibilityLabel="Tipo de marcação">
-            <ModeButton icon={Highlighter} label="Marca-texto" on={mode === 'highlight'} onPress={() => onModeChange('highlight')} />
-            <ModeButton icon={Underline} label="Sublinhado" on={mode === 'underline'} onPress={() => onModeChange('underline')} />
-          </View>
-          <View style={s.dots}>
-            {HIGHLIGHT_COLORS.map((c) => {
-              const on = current?.color === c && current.style === mode;
-              return (
-                <Pressable
-                  key={c}
-                  disabled={busy}
-                  onPress={() => onMark({ color: c, style: mode })}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${mode === 'underline' ? 'Sublinhar' : 'Grifar'} em ${COLOR_NAMES[c]}`}
-                  accessibilityState={{ selected: on, disabled: busy }}
-                  style={[s.dot, mode === 'underline' ? s.dotLine : { backgroundColor: t.colors.highlight[c] }]}
-                >
-                  {mode === 'underline' && <View style={[s.dotStroke, { backgroundColor: t.colors.highlightLine[c] }]} />}
-                  {/* check sempre reservado: marcar não muda o tamanho da bolinha */}
-                  <View style={[s.check, { opacity: on ? t.opacity.full : t.opacity.hidden }]}>
-                    <Icon icon={Check} size={t.icon.small} color={mode === 'underline' ? 'inverseInk' : 'text'} />
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+        <View style={s.colors} accessibilityRole="radiogroup" accessibilityLabel="Cor da marcação">
+          {HIGHLIGHT_COLORS.map((c) => {
+            const on = current?.color === c && current.style === style;
+            return (
+              <Pressable
+                key={c}
+                disabled={busy}
+                onPress={() => (on ? onClear() : onMark({ color: c, style }))}
+                accessibilityRole="radio"
+                accessibilityLabel={on ? `Apagar ${underline ? 'sublinhado' : 'grifo'} ${COLOR_NAMES[c]}` : `${underline ? 'Sublinhar' : 'Grifar'} em ${COLOR_NAMES[c]}`}
+                accessibilityState={{ checked: on, disabled: busy }}
+                style={[s.swatch, { backgroundColor: underline ? t.colors.onInverseSoft : t.colors.highlight[c] }, on && s.ring]}
+              >
+                <View style={[s.swatchLine, { backgroundColor: t.colors.highlightLine[c], opacity: underline ? t.opacity.full : t.opacity.hidden }]} />
+              </Pressable>
+            );
+          })}
+          <View style={s.grow} />
+          <Pressable
+            onPress={() => onUnderlineChange(!underline)}
+            accessibilityRole="switch"
+            accessibilityLabel="Sublinhar em vez de grifar"
+            accessibilityState={{ checked: underline }}
+            style={[s.toggle, { backgroundColor: underline ? t.colors.accent : t.colors.onInverseFaint }]}
+          >
+            <Icon icon={Underline} size={t.icon.blockSmall + t.hairline} color="inverseInk" />
+          </Pressable>
         </View>
-        <View style={[s.row, s.actions]}>
+        <View style={s.actions}>
           {actions.map((a) => (
-            <BarButton key={a.id} label={a.label} icon={a.icon} disabled={busy} onPress={() => onAction(a)} />
+            <BarButton key={a.id} label={a.label} disabled={busy} onPress={a.run}>
+              <Icon icon={a.icon} size={t.icon.size} color="inverseInk" />
+            </BarButton>
           ))}
-          {anyMarked && <BarButton label="Apagar" icon={Eraser} disabled={busy} onPress={onClear} />}
+          <BarButton label="Glife" a11y={`Perguntar ao Glife sobre ${refLabel}`} glife disabled={busy} onPress={onGlife}>
+            <Mascot size={t.icon.large} color={t.colors.onAccent} eyes={t.colors.accent} />
+          </BarButton>
         </View>
       </View>
     </Animated.View>
   );
 }
 
-function ModeButton({ icon, label, on, onPress }: { icon: LucideIcon; label: string; on: boolean; onPress(): void }) {
+function BarButton({ label, a11y, glife, disabled, onPress, children }: { label: string; a11y?: string; glife?: boolean; disabled: boolean; onPress(): void; children: React.ReactNode }) {
   const s = useStyles();
-  const t = useTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} style={[s.modeButton, on && s.modeOn]}>
-      <Icon icon={icon} size={t.icon.blockSmall} color={on ? 'text' : 'inverseInk'} />
-    </Pressable>
-  );
-}
-
-function BarButton({ label, icon, disabled, onPress }: { label: string; icon: LucideIcon; disabled: boolean; onPress: () => void }) {
-  const s = useStyles();
-  const t = useTheme();
   const press = usePress(disabled);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={a11y ?? label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -112,9 +111,9 @@ function BarButton({ label, icon, disabled, onPress }: { label: string; icon: Lu
       onPressOut={press.onPressOut}
       style={s.slot}
     >
-      <Animated.View style={[s.button, disabled && s.disabled, press.style]}>
-        <Icon icon={icon} size={t.icon.blockSmall} color="inverseInk" />
-        <Text variant="chip" tone="inverse" numberOfLines={1}>
+      <Animated.View style={[s.button, glife && s.glife, disabled && s.disabled, press.style]}>
+        {children}
+        <Text variant="note" tone={glife ? 'onAccent' : 'inverse'} numberOfLines={1} style={s.label}>
           {label}
         </Text>
       </Animated.View>
@@ -123,38 +122,35 @@ function BarButton({ label, icon, disabled, onPress }: { label: string; icon: Lu
 }
 
 const useStyles = makeStyles((t) => ({
-  host: { position: 'absolute', left: t.space[3], right: t.space[3], alignItems: 'center' },
+  host: { position: 'absolute', left: t.space[3], right: t.space[3], alignItems: 'center', zIndex: t.layer.float },
   bar: {
     width: '100%',
     maxWidth: t.layout.sheetMaxWidth,
-    padding: t.space[2.5],
-    gap: t.space[1.5],
+    padding: t.space[3],
+    gap: t.space[3],
     borderRadius: t.radius.card,
     backgroundColor: t.colors.inverse,
     boxShadow: t.colors.shadow.level2,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
-  between: { justifyContent: 'space-between', paddingHorizontal: t.space[0.5] },
-  ref: { flex: 1, paddingLeft: t.space[1.5] },
-  mode: { flexDirection: 'row', padding: t.space[0.5] + t.hairline, borderRadius: t.radius.full, backgroundColor: t.colors.onInverseSoft },
-  modeButton: { width: t.size.iconButtonSmall, height: t.size.pillSmall + t.space[1], borderRadius: t.radius.full, alignItems: 'center', justifyContent: 'center' },
-  modeOn: { backgroundColor: t.colors.inverseInk },
-  dots: { flexDirection: 'row', gap: t.space[2.5] },
-  dot: { width: t.size.colorDot, height: t.size.colorDot, borderRadius: t.radius.full, alignItems: 'center', justifyContent: 'center' },
-  dotLine: { borderWidth: t.size.radioBorder, borderColor: t.colors.onInverseSoft },
-  dotStroke: { position: 'absolute', left: t.space[2], right: t.space[2], bottom: t.space[2], height: t.size.underline + t.hairline, borderRadius: t.radius.full },
-  check: { alignItems: 'center', justifyContent: 'center' },
-  actions: { flexWrap: 'wrap' },
-  slot: { flexGrow: 1, flexBasis: '46%', minWidth: t.space[0] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5], paddingLeft: t.space[1.5] },
+  ref: { flex: 1 },
+  colors: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[1.5] },
+  swatch: { width: t.size.markSwatch, height: t.size.markSwatch, borderRadius: t.radius.full, alignItems: 'center', justifyContent: 'flex-end' },
+  ring: { boxShadow: `0px 0px 0px 2px ${t.colors.inverse}, 0px 0px 0px 4px ${t.colors.inverseInk}` },
+  swatchLine: { width: t.size.markLine, height: t.size.markLineHeight, marginBottom: t.space[2] + t.hairline, borderRadius: t.radius.full },
+  grow: { flex: 1 },
+  toggle: { width: t.touch.minTarget, height: t.size.markSwatch, borderRadius: t.radius.heroIcon, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', gap: t.space[1.5] },
+  slot: { flex: 1, minWidth: t.space[0] },
   button: {
-    height: t.size.buttonMedium - t.space[0.5],
-    borderRadius: t.radius.fieldLarge,
-    backgroundColor: t.colors.onInverseSoft,
-    flexDirection: 'row',
+    height: t.size.passageAction,
+    borderRadius: t.radius.field,
+    backgroundColor: t.colors.onInverseFaint,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: t.space[1.5],
-    paddingHorizontal: t.space[2],
+    gap: t.space[1],
   },
+  glife: { backgroundColor: t.colors.accent, boxShadow: t.colors.shadow.fab },
+  label: { fontFamily: t.type.amount.font },
   disabled: { opacity: t.opacity.disabled },
 }));

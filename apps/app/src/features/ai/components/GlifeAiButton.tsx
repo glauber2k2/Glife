@@ -11,8 +11,9 @@ import { Modal, Platform, Pressable, View, useWindowDimensions, type GestureResp
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { aiPrompts } from '@/shared/lib/aiPrompt';
+import { aiContext, aiPrompts, type AiContext } from '@/shared/lib/aiPrompt';
 import { AI_MESSAGE_MAX } from '@/shared/navigation/askGlifeAi';
+import { GlifeAskText, type GlifeAskProps } from '@/shared/navigation/GlifeAsk';
 import { Icon, Mascot, makeStyles, useReduceMotion, useTheme, useToast, type MascotActivity } from '@/shared/ui';
 
 import { useAiChat } from '../AiChatProvider';
@@ -56,8 +57,19 @@ function PulseRing({ pulse, offset }: { pulse: SharedValue<number>; offset: numb
   return <Animated.View style={[s.ring, style]} pointerEvents="none" />;
 }
 
-/** `top`: no topo do web largo (trilho e balão abrem para baixo e o arraste para travar é para baixo). */
-export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' | 'top' }) {
+/** "Perguntar ao Glife" largo do leitor da Bíblia: o mesmo gesto, com o contexto da tela indo junto. */
+export function GlifePillButton(props: GlifeAskProps) {
+  return <GlifeAiButton shape="pill" {...props} />;
+}
+
+interface GlifeAiButtonProps extends Partial<GlifeAskProps> {
+  /** `top`: no topo do web largo (trilho e balão abrem para baixo e o arraste para travar é para baixo). */
+  placement?: 'bottom' | 'top';
+  /** `pill`: botão largo com "Perguntar ao Glife" e o subtítulo (rodapé do leitor) */
+  shape?: 'fab' | 'pill';
+}
+
+export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, context = null, onEngage }: GlifeAiButtonProps) {
   const s = useStyles();
   const t = useTheme();
   const g = t.glife;
@@ -67,6 +79,20 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
   const insets = useSafeAreaInsets();
   const { width: winW, height: winH } = useWindowDimensions();
   const top = placement === 'top';
+  const pill = shape === 'pill';
+  // contexto mais recente (o gesto termina depois de renders)
+  const contextRef = useRef<AiContext | null>(context);
+  useEffect(() => {
+    contextRef.current = context;
+  });
+  const engageRef = useRef(onEngage);
+  useEffect(() => {
+    engageRef.current = onEngage;
+  });
+  const openChat = useCallback(() => {
+    aiContext.set(contextRef.current);
+    router.navigate('/ia');
+  }, []);
 
   const [state, setState] = useState<HoldState>(IDLE);
   const current = useRef<HoldState>(IDLE);
@@ -129,9 +155,10 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
     (effect: HoldEffect) => {
       switch (effect) {
         case 'openChat':
-          router.navigate('/ia');
+          openChat();
           return;
         case 'startVoice':
+          engageRef.current?.();
           haptic(Haptics.ImpactFeedbackStyle.Light);
           measure();
           setQuick(null);
@@ -143,7 +170,7 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
             current.current = IDLE;
             setState(IDLE);
             toast({ message: r.status === 'denied' ? 'Sem acesso ao microfone. Digite o pedido.' : 'Pedido por voz indisponível aqui. Digite o pedido.', aboveTabBar: true });
-            router.navigate('/ia');
+            openChat();
             return null;
           });
           return;
@@ -170,7 +197,7 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
             }
             haptic(Haptics.ImpactFeedbackStyle.Light);
             setQuick({ kind: 'asked', from: chatRef.current.messages.length, asked: text });
-            aiPrompts.ask({ text: text.slice(0, AI_MESSAGE_MAX) });
+            aiPrompts.ask({ text: text.slice(0, AI_MESSAGE_MAX), attachments: contextRef.current?.attachments });
           });
           return;
         }
@@ -182,7 +209,7 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
         }
       }
     },
-    [toast, measure, top, g],
+    [toast, measure, top, g, openChat],
   );
 
   const dispatch = useCallback(
@@ -235,11 +262,15 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
   }, [badge, badgeIn, t]);
 
   const dir = top ? 1 : -1;
+  // largura e altura do botão (o largo mede a própria largura)
+  const bw = pill ? (frame?.w ?? g.button) : g.button;
+  const bh = pill ? t.size.readerPill : g.button;
   const knobStyle = useAnimatedStyle(() => {
     const h = hold.get();
-    const grow = 1 + (g.holdScale - 1) * h;
+    // o largo não cresce (já é grande): só a gelatina do arraste
+    const grow = pill ? 1 : 1 + (g.holdScale - 1) * h;
     return {
-      borderRadius: g.buttonRadius + (g.button / 2 - g.buttonRadius) * h,
+      borderRadius: pill ? bh / 2 : g.buttonRadius + (g.button / 2 - g.buttonRadius) * h,
       transform: [{ translateY: dir * progress * g.travel }, { scaleX: (grow - progress * g.stretchX) * press.get() }, { scaleY: (grow + progress * g.stretchY) * press.get() }],
     };
   });
@@ -281,8 +312,8 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
   const close = useCallback(() => setQuick(null), []);
   const expand = useCallback(() => {
     setQuick(null);
-    router.navigate('/ia');
-  }, []);
+    openChat();
+  }, [openChat]);
   const undo = useCallback(
     (entry: AiActionEntry) => {
       void chatRef.current.undo(entry).then((r) => {
@@ -311,39 +342,53 @@ export function GlifeAiButton({ placement = 'bottom' }: { placement?: 'bottom' |
   };
 
   const activity: MascotActivity = listening ? 'listening' : view?.kind === 'waiting' ? 'typing' : 'peek';
-  const trackPos = top ? { top: g.button + g.trackGap } : { bottom: g.button + g.trackGap };
-  const liveBubblePos = top ? { top: g.button + g.trackGap + g.trackHeight + g.bubbleGap } : { bottom: g.button + g.trackGap + g.trackHeight + g.bubbleGap };
+  const trackPos = top ? { top: bh + g.trackGap } : { bottom: bh + g.trackGap };
+  const liveBubblePos = top ? { top: bh + g.trackGap + g.trackHeight + g.bubbleGap } : { bottom: bh + g.trackGap + g.trackHeight + g.bubbleGap };
 
   return (
-    <View style={s.slot}>
-      <View ref={setWrap} style={[s.wrap, !top && s.lifted]} onLayout={measure}>
+    <View style={[s.slot, pill && s.slotPill]}>
+      <View ref={setWrap} style={pill ? s.wrapPill : [s.wrap, !top && s.lifted]} onLayout={measure}>
         {recording && (
           // enquanto o dedo segura: só mostra (os toques continuam no botão)
           <>
-            <View pointerEvents="none" style={[s.float, { left: (g.button - g.trackWidth) / 2 }, trackPos]}>
+            <View pointerEvents="none" style={[s.float, { left: (bw - g.trackWidth) / 2 }, trackPos]}>
               <LockTrack progress={progress} direction={top ? 'down' : 'up'} />
             </View>
-            <View pointerEvents="none" style={[s.float, { width: bubbleW, left: (g.button - bubbleW) / 2 }, liveBubblePos]}>
+            <View pointerEvents="none" style={[s.float, { width: bubbleW, left: (bw - bubbleW) / 2 }, liveBubblePos]}>
               <BubbleShell tailX={bubbleW / 2} placement={placement} contentKey="listening">
                 <ListeningContent text={heard} since={since} locked={false} />
               </BubbleShell>
             </View>
           </>
         )}
-        <PulseRing pulse={pulse} offset={0} />
-        <PulseRing pulse={pulse} offset={0.5} />
-        <Animated.View style={[s.ping, pingStyle]} pointerEvents="none" />
+        {!pill && (
+          <>
+            <PulseRing pulse={pulse} offset={0} />
+            <PulseRing pulse={pulse} offset={0.5} />
+            <Animated.View style={[s.ping, pingStyle]} pointerEvents="none" />
+          </>
+        )}
         <View
           {...touch}
+          style={pill ? s.fill : undefined}
           accessible
           accessibilityRole="button"
-          accessibilityLabel="Glife IA"
+          accessibilityLabel={pill ? `Perguntar ao Glife. ${subtitle ?? ''}` : 'Glife IA'}
           accessibilityHint="Toque para abrir a conversa; segure para pedir por voz"
-          onAccessibilityTap={() => router.navigate('/ia')}
+          onAccessibilityTap={openChat}
         >
-          <Animated.View style={[s.knob, knobStyle]}>
-            <Mascot size={g.mascot} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={smiling ? 'feliz' : 'normal'} />
-          </Animated.View>
+          {pill ? (
+            <Animated.View style={[s.pill, knobStyle]}>
+              <View style={s.pillFace}>
+                <Mascot size={t.size.readerPillMascot - t.space[2.5]} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={smiling ? 'feliz' : 'normal'} />
+              </View>
+              <GlifeAskText subtitle={listening ? 'Ouvindo você…' : (subtitle ?? '')} />
+            </Animated.View>
+          ) : (
+            <Animated.View style={[s.knob, knobStyle]}>
+              <Mascot size={g.mascot} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={smiling ? 'feliz' : 'normal'} />
+            </Animated.View>
+          )}
         </View>
         <Animated.View style={[s.badge, badgeStyle]} pointerEvents="none">
           <Icon icon={Lock} size={t.icon.tiny} color="inverseInk" />
@@ -407,6 +452,20 @@ const useStyles = makeStyles((t) => ({
   // no web largo o conteúdo da tela vem depois no DOM: o balão precisa ficar por cima
   slot: { alignItems: 'center', justifyContent: 'center', zIndex: t.layer.float },
   wrap: { width: t.glife.button, height: t.glife.button },
+  slotPill: { flex: 1, minWidth: t.space[0] },
+  wrapPill: { width: '100%', height: t.size.readerPill },
+  fill: { flex: 1 },
+  pill: {
+    flex: 1,
+    backgroundColor: t.colors.accent,
+    boxShadow: t.colors.shadow.fab,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.space[2.5],
+    paddingLeft: t.space[2],
+    paddingRight: t.space[5],
+  },
+  pillFace: { width: t.size.readerPillMascot, height: t.size.readerPillMascot, borderRadius: t.radius.full, backgroundColor: t.colors.onAccentSoft, alignItems: 'center', justifyContent: 'center' },
   lifted: { transform: [{ translateY: -t.glife.lift }] },
   knob: {
     width: t.glife.button,

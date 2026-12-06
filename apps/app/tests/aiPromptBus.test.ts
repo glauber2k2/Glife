@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createPromptBus } from '../src/shared/lib/aiPrompt';
+import { createContextStore, createPromptBus } from '../src/shared/lib/aiPrompt';
 
 describe('pedido para a Glife IA', () => {
   it('guarda o pedido até alguém pegar, e só entrega uma vez', () => {
@@ -27,5 +27,20 @@ describe('pedido para a Glife IA', () => {
     bus.ask({ text: 'segundo' });
     bus.ask({ text: '   ' });
     expect(bus.take()).toEqual({ text: 'segundo' });
+  });
+});
+
+describe('contexto da conversa', () => {
+  it('guarda o contexto, avisa quem escuta e some ao limpar', () => {
+    const store = createContextStore();
+    const fn = vi.fn();
+    const off = store.subscribe(fn);
+    expect(store.get()).toBeNull();
+    store.set({ label: 'Romanos 8', topic: 'bible', attachments: [{ name: 'a.txt', text: 'x' }] });
+    expect(store.get()?.label).toBe('Romanos 8');
+    store.set(null);
+    expect(store.get()).toBeNull();
+    expect(fn).toHaveBeenCalledTimes(2);
+    off();
   });
 });

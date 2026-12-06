@@ -60,17 +60,7 @@ describe('ações do trecho', () => {
   });
 });
 
-import { chromeVisibility, letterSpacingPx, readMinutes } from '../src/features/bible/components/readerChrome';
-
-describe('leitor: barras que somem ao rolar', () => {
-  it('descer mais de 4 px depois de 80 px esconde; subir ou voltar ao topo mostra', () => {
-    expect(chromeVisibility({ prevY: 100, y: 110, visible: true })).toBe(false);
-    expect(chromeVisibility({ prevY: 50, y: 70, visible: true })).toBe(true);
-    expect(chromeVisibility({ prevY: 300, y: 290, visible: false })).toBe(true);
-    expect(chromeVisibility({ prevY: 300, y: 298, visible: false })).toBe(false);
-    expect(chromeVisibility({ prevY: 60, y: 30, visible: false })).toBe(true);
-  });
-});
+import { letterSpacingPx, readMinutes } from '../src/features/bible/components/readerChrome';
 
 describe('leitor: medidas do texto', () => {
   it('espaço entre letras em % do tamanho vira px', () => {

@@ -12,7 +12,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BlankStack as Stack } from 'react-native-screen-transitions/expo-router';
 
-import { AiToolsProvider, aiLocalTables } from '@/features/ai';
+import { AiToolsProvider, GlifePillButton, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
 import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth, useConsentInProgress } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
@@ -59,6 +59,7 @@ import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
 import { createScreenTransitions, type ScreenTransitionLifecycle } from '@/shared/navigation/screenTransitions';
 import { navigationSceneLayout } from '@/shared/navigation/NavigationScene';
 import { SEARCH_ACTIONS } from '@/shared/navigation/searchActions';
+import { GlifeAskProvider, type GlifeAskProps } from '@/shared/navigation/GlifeAsk';
 import { ThemeProvider, ToastProvider, createThemePreferenceStore, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
 
 installIdGenerator();
@@ -98,6 +99,9 @@ void SplashScreen.preventAutoHideAsync();
 installCrashReport(AsyncStorage, (globalThis as { ErrorUtils?: GlobalErrorUtils }).ErrorUtils);
 
 /** Busca universal: cada feature entrega as suas fontes; Ctrl+K só com acesso completo e app desbloqueado. */
+/** "Perguntar ao Glife" largo das telas (leitor da Bíblia): o botão da IA com o gesto de voz. */
+const renderGlifePill = (props: GlifeAskProps) => <GlifePillButton {...props} />;
+
 /** Glife IA: cada feature entrega seu kit de ferramentas; o registro de ações fica no banco local. */
 function AiComposition({ db, userId, children }: { db: LocalDb | null; userId: string | null; children: ReactNode }) {
   const notes = useNotesAiTools();
@@ -105,7 +109,7 @@ function AiComposition({ db, userId, children }: { db: LocalDb | null; userId: s
   const kits = useMemo(() => [notes, agenda], [notes, agenda]);
   return (
     <AiToolsProvider db={db} kits={kits} sessionKey={userId}>
-      {children}
+      <GlifeAskProvider render={renderGlifePill}>{children}</GlifeAskProvider>
     </AiToolsProvider>
   );
 }

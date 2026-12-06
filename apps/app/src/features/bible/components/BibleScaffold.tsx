@@ -46,6 +46,35 @@ export function BibleScaffold({ title, origin, modal, fallback = '/biblia', onBa
     const y = e.nativeEvent.contentOffset.y > 0;
     if (y !== scrolled) setScrolled(y);
   };
+  return (
+    <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
+      <BibleHeader title={title} origin={origin} modal={modal} fallback={fallback} onBack={onBack} onTitlePress={onTitlePress} titleLabel={titleLabel} actions={actions} strip={strip} scrolled={scrolled} />
+      <KeyboardAwareScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[s.content, web && s.contentWeb, strip ? s.underStrip : null, footer ? s.withFooter : null]}
+      >
+        <View style={s.column}>{still ? children : <Reveal>{children}</Reveal>}</View>
+      </KeyboardAwareScrollView>
+      {footer && <View style={[s.footer, web && s.footerWeb]}>{footer}</View>}
+      {overlay}
+    </SafeAreaView>
+  );
+}
+
+export type BibleHeaderProps = Pick<BibleScaffoldProps, 'title' | 'origin' | 'modal' | 'fallback' | 'onBack' | 'onTitlePress' | 'titleLabel' | 'actions' | 'strip'> & {
+  /** rolou: ganha a linha de 1 px */
+  scrolled: boolean;
+};
+
+/** Cabeçalho fixo das telas de detalhe (também usado pelo leitor). */
+export function BibleHeader({ title, origin, modal, fallback = '/biblia', onBack, onTitlePress, titleLabel, actions, strip, scrolled }: BibleHeaderProps) {
+  const s = useStyles();
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
   const back = onBack ?? (() => goBackOr(fallback));
   const heading = (
     <>
@@ -63,35 +92,22 @@ export function BibleScaffold({ title, origin, modal, fallback = '/biblia', onBa
     </>
   );
   return (
-    <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
-      <View style={[s.header, scrolled && s.headerLine]}>
-        <View style={[s.bar, web && s.web]}>
-          <View style={s.side}>
-            <IconButton icon={modal ? X : ChevronLeft} label={modal ? 'Fechar sem salvar' : origin ? `Voltar para ${origin}` : 'Voltar'} onPress={back} />
-          </View>
-          {onTitlePress ? (
-            <Pressable style={s.center} onPress={onTitlePress} accessibilityRole="button" accessibilityLabel={titleLabel ?? title}>
-              {heading}
-            </Pressable>
-          ) : (
-            <View style={s.center}>{heading}</View>
-          )}
-          <View style={[s.side, s.right]}>{actions}</View>
+    <View style={[s.header, scrolled && s.headerLine]}>
+      <View style={[s.bar, web && s.web]}>
+        <View style={s.side}>
+          <IconButton icon={modal ? X : ChevronLeft} label={modal ? 'Fechar sem salvar' : origin ? `Voltar para ${origin}` : 'Voltar'} onPress={back} />
         </View>
-        {strip && <View style={[s.strip, web && s.web]}>{strip}</View>}
+        {onTitlePress ? (
+          <Pressable style={s.center} onPress={onTitlePress} accessibilityRole="button" accessibilityLabel={titleLabel ?? title}>
+            {heading}
+          </Pressable>
+        ) : (
+          <View style={s.center}>{heading}</View>
+        )}
+        <View style={[s.side, s.right]}>{actions}</View>
       </View>
-      <KeyboardAwareScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.content, web && s.contentWeb, strip ? s.underStrip : null, footer ? s.withFooter : null]}
-      >
-        <View style={s.column}>{still ? children : <Reveal>{children}</Reveal>}</View>
-      </KeyboardAwareScrollView>
-      {footer && <View style={[s.footer, web && s.footerWeb]}>{footer}</View>}
-      {overlay}
-    </SafeAreaView>
+      {strip && <View style={[s.strip, web && s.web]}>{strip}</View>}
+    </View>
   );
 }
 

@@ -1,16 +1,4 @@
-// Contas puras do leitor: quando as barras somem/voltam ao rolar e as medidas do texto.
-
-const MOVE = 4;
-const HIDE_AFTER = 80;
-const SHOW_BEFORE = 40;
-
-/** Barras visíveis depois deste passo de rolagem? Descer esconde (passado o topo); subir ou chegar ao topo mostra. */
-export function chromeVisibility({ prevY, y, visible }: { prevY: number; y: number; visible: boolean }): boolean {
-  if (y < SHOW_BEFORE) return true;
-  if (y > prevY + MOVE && y > HIDE_AFTER) return false;
-  if (y < prevY - MOVE) return true;
-  return visible;
-}
+// Contas puras do leitor: as medidas do texto.
 
 /** Espaço entre letras guardado em % do tamanho da letra, em px. */
 export function letterSpacingPx(fontSize: number, percent: number): number {
