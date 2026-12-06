@@ -48,6 +48,20 @@ export function shortDate(d: IsoDate): string {
   return `${Number(d.slice(8, 10))} de ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 }
 
+const MONTHS_LONG = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+/** "19 de dezembro" */
+export function longDate(d: IsoDate): string {
+  return `${Number(d.slice(8, 10))} de ${MONTHS_LONG[Number(d.slice(5, 7)) - 1]}`;
+}
+
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+/** "Hoje", "Amanhã" ou "Seg, 7/12" (próximos dias do plano). */
+export function dayWhen(d: IsoDate, today: IsoDate): string {
+  if (d === today) return 'Hoje';
+  if (d === addDays(today, 1)) return 'Amanhã';
+  return `${WEEKDAYS[weekdayOf(d)]}, ${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`;
+}
+
 /** Primeira cor da paleta de planos que nenhum plano ativo usa; todas usadas, volta à primeira. */
 export function nextHue(used: readonly number[]): number {
   return planHues.find((h) => !used.includes(h)) ?? planHues[0];

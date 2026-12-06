@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { initialPlanContent, maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask } from '../src/features/bible/components/planMath';
+import { dayWhen, initialPlanContent, longDate, maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask } from '../src/features/bible/components/planMath';
 
 describe('contas dos planos na interface', () => {
   it('novo plano e Personalizado abrem os livros e capítulos com o primeiro trecho pronto para preencher', () => {
@@ -49,5 +49,14 @@ describe('próximo capítulo do dia', () => {
     expect(nextUnread(day, new Set(['PSA.23']), 'PSA.24')).toBe('PSA.25');
     expect(nextUnread(day, new Set(), 'PSA.23')).toBe('PSA.24');
     expect(nextUnread(day, new Set(['PSA.23', 'PSA.25']), 'PSA.24')).toBeNull();
+  });
+});
+
+describe('data por extenso e dia relativo', () => {
+  it('"19 de dezembro"; amanhã vira "Amanhã" e o resto, "Seg, 7/12"', () => {
+    expect(longDate('2026-12-19')).toBe('19 de dezembro');
+    expect(dayWhen('2026-12-07', '2026-12-06')).toBe('Amanhã');
+    expect(dayWhen('2026-12-06', '2026-12-06')).toBe('Hoje');
+    expect(dayWhen('2026-12-07', '2026-12-05')).toBe('Seg, 7/12');
   });
 });

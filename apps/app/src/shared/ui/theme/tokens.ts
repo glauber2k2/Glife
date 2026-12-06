@@ -321,6 +321,10 @@ export const typeScale = {
   /** número do cabeçalho dos gráficos de Investimentos */
   chartValue: { fontSize: 24, lineHeight: 30, font: fonts.sans.bold, letterSpacing: -0.6 },
   stat: { fontSize: 17, lineHeight: 22, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** "Dia 8 de 16" no detalhe do plano da Bíblia */
+  planDay: { fontSize: 36, lineHeight: 40, font: fonts.sans.bold, letterSpacing: -1.6 },
+  /** números do resumo do plano (Lidos, Sequência, Faltam) */
+  planStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
   title: { fontSize: 32, lineHeight: 36, font: fonts.sans.semibold, letterSpacing: -1.2 },
   title2: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: -0.6 },
   /** título de seção */

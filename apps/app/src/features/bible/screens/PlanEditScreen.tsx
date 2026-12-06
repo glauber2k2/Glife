@@ -1,15 +1,20 @@
-// Criar ou editar um plano de leitura: modelo, nome, grupos ou sequência de trechos, duração em dias de leitura,
-// dias da semana, início e lembrete, com o resumo recalculado no rodapé. Na edição, a origem e o início
-// ficam fixos (para mudar, cria-se outro plano) e o resumo avisa se dias passados vão ficar perdidos.
+// Criar ou editar um plano (protótipo Bíblia, 06/12/2026): cabeçalho de criação (X fecha sem salvar · título ·
+// Salvar), nome, o que ler (modelo, grupos de livros ou sequência de trechos), Duração e Começa lado a lado, dias de
+// leitura, o resumo (capítulos por dia e o término) e o lembrete. Na edição, a origem e o início ficam fixos e o
+// resumo avisa se dias passados vão ficar perdidos.
 import { PLAN_GROUPS, PLAN_TEMPLATES, chapterCount, dayLabel, expandPlanSource, planStatus, schedule, type PlanGroup, type PlanRule } from '@glife/domain/bible';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Bell, CalendarRange, Check } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { formatDateInput, parseDateInput } from '@/shared/lib/calendarInput';
 import { errorText } from '@/shared/lib/errorText';
-import { BackHeader, Button, Card, Chip, EmptyState, Input, ListGroup, Screen, SegmentedControl, Slider, Switch, Text, TimeInput, WeekdayPicker, makeStyles, useToast } from '@/shared/ui';
+import { BackHeader, Button, Card, Chip, DateInput, EmptyState, Icon, Input, ListGroup, Screen, Slider, Switch, Text, TimeInput, WeekdayPicker, makeStyles, moduleColors, moduleHue, useTheme, useToast } from '@/shared/ui';
 
-import { initialPlanContent, maskToWeekdays, nextHue, paceLabel, shortDate, startDate, weekdaysToMask, type StartOption } from '../components/planMath';
+import { BibleScaffold } from '../components/BibleScaffold';
+
+import { initialPlanContent, longDate, maskToWeekdays, nextHue, shortDate, weekdaysToMask } from '../components/planMath';
 import { PlanRangesEditor, type DraftPlanRange } from '../components/PlanRangesEditor';
 import { usePlansMaybe } from '../hooks/BibleData';
 import { usePlanViews, type PlanView } from '../hooks/usePlanStatuses';
@@ -17,6 +22,8 @@ import { usePlanViews, type PlanView } from '../hooks/usePlanStatuses';
 const PLANS_HREF = '/biblia/planos' as Href;
 const ALL_DAYS = 0b1111111;
 const DEFAULT_TIME = '06:30';
+/** matiz do bloco do lembrete (como no protótipo) */
+const REMINDER_HUE = 25;
 type TemplateId = 'custom' | (typeof PLAN_TEMPLATES)[number]['id'];
 
 export function PlanEditScreen() {
@@ -38,16 +45,17 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
   const s = useStyles();
   const toast = useToast();
   const repo = usePlansMaybe()?.repo;
-  const start = initialPlanContent(template);
+  const t = useTheme();
+  const first = initialPlanContent(template);
 
-  const [tpl, setTpl] = useState<TemplateId>(start.template);
-  const [sourceType, setSourceType] = useState<'groups' | 'ranges'>(start.sourceType);
-  const [name, setName] = useState(editing?.plan.name ?? start.name);
-  const [groups, setGroups] = useState<PlanGroup[]>(start.groups);
-  const [draftRanges, setDraftRanges] = useState<DraftPlanRange[]>(start.ranges);
-  const [rawDays, setDays] = useState<number | null>(editing?.plan.days ?? start.days);
+  const [tpl, setTpl] = useState<TemplateId>(first.template);
+  const [sourceType, setSourceType] = useState<'groups' | 'ranges'>(first.sourceType);
+  const [name, setName] = useState(editing?.plan.name ?? first.name);
+  const [groups, setGroups] = useState<PlanGroup[]>(first.groups);
+  const [draftRanges, setDraftRanges] = useState<DraftPlanRange[]>(first.ranges);
+  const [rawDays, setDays] = useState<number | null>(editing?.plan.days ?? first.days);
   const [mask, setMask] = useState(editing ? weekdaysToMask(editing.plan.weekdays) : ALL_DAYS);
-  const [when, setWhen] = useState<StartOption>('today');
+  const [start, setStart] = useState(today);
   const [reminder, setReminder] = useState<string | null>(editing ? editing.plan.reminder_time : DEFAULT_TIME);
   const [busy, setBusy] = useState(false);
 
@@ -62,8 +70,8 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
   const maxDays = Math.max(1, chapters);
   const days = Math.min(rawDays ?? 1, maxDays);
   const rule: PlanRule = useMemo(
-    () => ({ ...source, days, weekdays: maskToWeekdays(mask), start_date: editing?.plan.start_date ?? startDate(when, today), pauses: editing?.plan.pauses ?? [] }),
-    [source, days, mask, when, today, editing],
+    () => ({ ...source, days, weekdays: maskToWeekdays(mask), start_date: editing?.plan.start_date ?? start, pauses: editing?.plan.pauses ?? [] }),
+    [source, days, mask, start, editing],
   );
   const valid = name.trim().length > 0 && !error && rawDays !== null && mask !== 0;
   const end = valid ? schedule(rule, today).at(-1)?.date : undefined;
@@ -113,30 +121,15 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
     }
   };
 
+  const pink = moduleColors(moduleHue.bible, t.scheme);
+  const reminderColors = moduleColors(REMINDER_HUE, t.scheme);
+  const save = <Button label="Salvar" size="sm" selfAlign="center" haptic loading={busy} disabled={!valid || busy || !repo} onPress={() => void submit()} />;
+
   return (
-    <Screen
-      header={<BackHeader title={editing ? 'Editar plano' : 'Novo plano'} fallback={PLANS_HREF} />}
-      footer={
-        <View style={s.footer}>
-          <Card>
-            <View style={s.summary}>
-              <Fact label="Capítulos" value={String(chapters)} />
-              <Fact label="Ritmo" value={valid ? paceLabel(chapters, days) : '—'} />
-              <Fact label="Termina em" value={end ? shortDate(end) : '—'} />
-            </View>
-            {newlyMissed > 0 && (
-              <Text variant="caption" tone="warning">
-                {newlyMissed} {newlyMissed === 1 ? 'dia passado vai ficar perdido' : 'dias passados vão ficar perdidos'} com essa mudança.
-              </Text>
-            )}
-          </Card>
-          <Button label={editing ? 'Salvar' : 'Criar plano'} fullWidth haptic loading={busy} disabled={!valid || busy || !repo} onPress={() => void submit()} />
-        </View>
-      }
-    >
+    <BibleScaffold title={editing ? 'Editar plano' : 'Novo plano'} origin={editing ? editing.plan.name : 'Planos'} modal fallback={PLANS_HREF} actions={save}>
       {!editing && (
         <View style={s.block}>
-          <Text variant="label" tone="tertiary">
+          <Text variant="caption" tone="secondary" style={s.label}>
             Começar de um modelo
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
@@ -150,12 +143,12 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
       <Input label="Nome do plano" value={name} onChangeText={setName} maxLength={60} />
       {!editing && (
         <View style={s.block}>
-          <Text variant="caption" tone="tertiary">
-            O que ler
+          <Text variant="caption" tone="secondary" style={s.label}>
+            O que ler · {chapters} {chapters === 1 ? 'capítulo' : 'capítulos'}
           </Text>
           <View style={s.wrap}>
-            <Chip label="Grupos de livros" selected={sourceType === 'groups'} onPress={() => setSourceType('groups')} />
-            <Chip label="Livros e capítulos" selected={sourceType === 'ranges'} onPress={pickCustom} />
+            <Chip label="Grupos de livros" size="sm" selected={sourceType === 'groups'} onPress={() => setSourceType('groups')} />
+            <Chip label="Livros e capítulos" size="sm" selected={sourceType === 'ranges'} onPress={pickCustom} />
           </View>
           {sourceType === 'ranges' ? (
             <>
@@ -168,7 +161,7 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
           ) : (
             <View style={s.wrap}>
               {PLAN_GROUPS.map((g) => (
-                <Chip key={g.code} label={`${g.name} · ${chapterCount([g.code])}`} selected={groups.includes(g.code)} onPress={() => toggleGroup(g.code)} />
+                <Chip key={g.code} icon={groups.includes(g.code) ? Check : undefined} label={`${g.name} · ${chapterCount([g.code])}`} selected={groups.includes(g.code)} onPress={() => toggleGroup(g.code)} />
               ))}
             </View>
           )}
@@ -176,7 +169,7 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
       )}
       {editing?.plan.ranges && (
         <View style={s.block}>
-          <Text variant="caption" tone="tertiary">Sequência de trechos</Text>
+          <Text variant="caption" tone="secondary" style={s.label}>Sequência de trechos</Text>
           <ListGroup>
             {editing.plan.ranges.map(({ from, to }, i) => (
               <View key={from} style={s.range}>
@@ -187,88 +180,107 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
         </View>
       )}
       <View style={s.block}>
-        <Input
-          label="Duração em dias de leitura"
-          value={rawDays === null ? '' : String(days)}
-          onChangeText={(value) => {
-            const digits = value.replace(/\D/g, '');
-            setDays(digits ? Math.max(1, Number(digits)) : null);
-          }}
-          keyboardType="number-pad"
-          maxLength={4}
-          editable={chapters > 0}
-        />
-        {maxDays > 1 && (
-          <>
-            <Slider label="Ajustar duração" valueText={`${days} dias`} value={days} min={1} max={maxDays} step={1} onChange={setDays} />
-            <View style={s.between}>
-              <Text variant="micro" tone="quaternary">1 dia</Text>
-              <Text variant="micro" tone="quaternary">{maxDays} dias</Text>
-            </View>
-          </>
-        )}
+        <View style={s.pair}>
+          <View style={s.half}>
+            <Input
+              label="Duração (dias)"
+              value={rawDays === null ? '' : String(days)}
+              onChangeText={(value) => {
+                const digits = value.replace(/\D/g, '');
+                setDays(digits ? Math.max(1, Number(digits)) : null);
+              }}
+              keyboardType="number-pad"
+              maxLength={4}
+              editable={chapters > 0}
+            />
+          </View>
+          <View style={s.half}>
+            {editing ? (
+              <Input label="Começou" value={shortDate(editing.plan.start_date)} readOnly />
+            ) : (
+              <DateInput
+                label="Começa"
+                value={formatDateInput(start)}
+                onChange={(v) => {
+                  const iso = parseDateInput(v);
+                  if (iso) setStart(iso < today ? today : iso);
+                }}
+                hint={start === today ? 'Hoje' : undefined}
+              />
+            )}
+          </View>
+        </View>
+        {maxDays > 1 && <Slider label="Ajustar duração" valueText={`${days} dias`} value={days} min={1} max={maxDays} step={1} onChange={setDays} />}
       </View>
       <View style={s.block}>
-        <Text variant="caption" tone="tertiary">
+        <Text variant="caption" tone="secondary" style={s.label}>
           Dias de leitura
         </Text>
         <WeekdayPicker value={mask} onChange={setMask} />
       </View>
-      {!editing && (
-        <View style={s.block}>
-          <Text variant="caption" tone="tertiary">
-            Começar
-          </Text>
-          <SegmentedControl
-            label="Quando começar"
-            value={when}
-            onChange={setWhen}
-            options={[
-              { value: 'today', label: 'Hoje' },
-              { value: 'tomorrow', label: 'Amanhã' },
-              { value: 'monday', label: 'Segunda' },
-            ]}
-          />
+
+      <Card style={s.summary}>
+        <View style={[s.block40, { backgroundColor: pink.soft }]}>
+          <Icon icon={CalendarRange} size={t.icon.block} rawColor={pink.strong} />
         </View>
-      )}
-      <Card>
-        <View style={s.between}>
+        <View style={s.grow} accessibilityLiveRegion="polite">
+          <Text variant="emphasis" numeric>
+            {valid ? perDay(chapters, days) : 'Escolha o que ler'}
+          </Text>
+          <Text variant="caption" tone="tertiary" numeric>
+            {end ? `${chapters} capítulos · termina em ${longDate(end)}` : '—'}
+          </Text>
+          {newlyMissed > 0 && (
+            <Text variant="caption" tone="warning">
+              {newlyMissed} {newlyMissed === 1 ? 'dia passado vai ficar perdido' : 'dias passados vão ficar perdidos'} com essa mudança.
+            </Text>
+          )}
+        </View>
+      </Card>
+
+      <ListGroup>
+        <View style={s.reminder}>
+          <View style={[s.block40, { backgroundColor: reminderColors.soft }]}>
+            <Icon icon={Bell} size={t.icon.block} rawColor={reminderColors.strong} />
+          </View>
           <View style={s.grow}>
             <Text variant="item">Lembrete diário</Text>
             <Text variant="caption" tone="tertiary">
-              Notificação no aparelho nos dias de leitura
+              {reminder ? `Às ${reminder}, com o trecho do dia` : 'Desligado'}
             </Text>
           </View>
           <Switch label="Lembrete diário" value={reminder !== null} onChange={(on) => setReminder(on ? DEFAULT_TIME : null)} />
         </View>
-        {reminder !== null && <TimeInput label="Horário" value={reminder} onChange={setReminder} />}
-      </Card>
-    </Screen>
+        {reminder !== null && (
+          <View style={s.time}>
+            <TimeInput label="Horário" value={reminder} onChange={setReminder} />
+          </View>
+        )}
+      </ListGroup>
+    </BibleScaffold>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  const s = useStyles();
-  return (
-    <View style={s.fact}>
-      <Text variant="caption" tone="tertiary">
-        {label}
-      </Text>
-      <Text variant="amount" numeric numberOfLines={1}>
-        {value}
-      </Text>
-    </View>
-  );
+/** "≈ 3 capítulos por dia" (resumo do novo plano). */
+function perDay(chapters: number, days: number): string {
+  const per = chapters / Math.max(1, days);
+  if (per < 1) return `1 capítulo a cada ${Math.round(1 / per)} dias`;
+  if (per === 1) return '1 capítulo por dia';
+  const half = Math.round(per * 2) / 2;
+  return `${Number.isInteger(per) ? '' : '≈ '}${String(half).replace('.', ',')} capítulos por dia`;
 }
 
 const useStyles = makeStyles((t) => ({
-  footer: { gap: t.space[2.5] },
-  summary: { flexDirection: 'row', gap: t.space[3] },
-  fact: { flex: 1, minWidth: t.space[0], gap: t.space[0.5] },
   block: { gap: t.space[2.5] },
+  label: { paddingHorizontal: t.space[1], fontFamily: t.type.item.font },
   row: { gap: t.space[2] },
   range: { minHeight: t.size.listRowSmall, justifyContent: 'center', paddingVertical: t.space[2] },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
+  pair: { flexDirection: 'row', gap: t.space[3] },
+  half: { flex: 1, minWidth: t.space[0] },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: t.space[3.5] },
+  block40: { width: t.size.moduleIcon, height: t.size.moduleIcon, borderRadius: t.radius.icon, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: t.space[0], gap: t.space[0.5] },
+  reminder: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[3] },
+  time: { paddingBottom: t.space[3] },
 }));

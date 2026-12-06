@@ -1,44 +1,33 @@
-// Detalhe do plano de leitura (protótipo Bíblia v2): progresso, sequência e término; a leitura de hoje como checklist
-// (marcar aqui ou ler pelo leitor); próximos dias; histórico pelo calendário (lido, perdido, a ler) com "Recuperar
-// dia"; lembrete, pausar/retomar e excluir.
+// Detalhe do plano (protótipo Bíblia, 06/12/2026): cartão "Você está no Dia N de D" com o término, a grade numerada
+// do bloco de 16 dias e Lidos · Sequência · Faltam; a leitura de hoje (marcar aqui ou abrir no leitor); a sugestão do
+// Glife (resumo antes de ler); os próximos dias e o lembrete diário. CTA fixo "Ler …". No "…": editar, lembrete,
+// pausar ou retomar, recomeçar do dia 1 e excluir (por último, em vermelho).
 import { dayLabel, schedule } from '@glife/domain/bible';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { Bell, CalendarSync, Flame, Pause, Pencil, Play, Trash2 } from 'lucide-react-native';
+import { BookOpen, Bell, BellOff, CalendarSync, ChevronRight, Ellipsis, Pause, Pencil, Play, RotateCcw, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { aiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
-import {
-  BackHeader,
-  Button,
-  Card,
-  Checkbox,
-  Dialog,
-  EmptyState,
-  Icon,
-  IconButton,
-  ListGroup,
-  NavRow,
-  ProgressRing,
-  Screen,
-  Section,
-  Switch,
-  Text,
-  makeStyles,
-  moduleColors,
-  useTheme,
-  useToast,
-} from '@/shared/ui';
+import { askGlifeAi } from '@/shared/navigation/askGlifeAi';
+import { BackHeader, Button, Card, Dialog, EmptyState, IconButton, ListGroup, Screen, SectionHeader, Switch, Text, makeStyles, moduleColors, useTheme, useToast } from '@/shared/ui';
 
+import { BibleRow } from '../components/BibleRow';
+import { BibleScaffold } from '../components/BibleScaffold';
+import { GlifeTip } from '../components/GlifeTip';
+import { PlanGrid, planCells, TodayReadingRow } from '../components/home/TodayPlanCard';
 import { planChapterHref } from '../components/navigation';
-import { shortDate } from '../components/planMath';
+import { dayWhen, longDate } from '../components/planMath';
+import { PopMenu, type PopMenuItem } from '../components/PopMenu';
 import { usePlansMaybe } from '../hooks/BibleData';
 import { usePlanViews } from '../hooks/usePlanStatuses';
 
-const HISTORY_MAX = 35;
 const PLANS_HREF = '/biblia/planos' as Href;
 const NEXT_DAYS = 3;
 const DEFAULT_TIME = '06:30';
+/** matiz do bloco do lembrete (laranja da Agenda, como no protótipo) */
+const REMINDER_HUE = 25;
 
 export function PlanDetailScreen() {
   const s = useStyles();
@@ -47,7 +36,8 @@ export function PlanDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const repo = usePlansMaybe()?.repo;
   const { views, today, loading } = usePlanViews();
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<'remove' | 'restart' | null>(null);
+  const [menu, setMenu] = useState(false);
   const view = views.find((v) => v.plan.id === id);
 
   if (!view)
@@ -58,27 +48,24 @@ export function PlanDetailScreen() {
     );
 
   const { plan, status } = view;
-  const colors = moduleColors(plan.color_hue, t.scheme);
   const days = schedule(plan, today);
+  const total = days.length;
   const cur = status.current;
   const read = new Set(view.reads.map((r) => r.ref));
   const upcoming = cur ? days.filter((d) => d.n > cur.n).slice(0, NEXT_DAYS) : [];
-  const shown = days.filter((d) => d.date <= today || d.n === cur?.n).slice(-HISTORY_MAX);
   const oldestMissed = status.missedDays[0];
+  const nextRef = cur?.refs.find((r) => !read.has(r)) ?? cur?.refs[0] ?? null;
+  const reminderColors = moduleColors(REMINDER_HUE, t.scheme);
   const fail = (what: string) => (e: unknown) => toast({ message: `Não deu para ${what}: ${errorText(e)}` });
 
-  const toggle = (ref: string) => {
-    if (!repo) return;
-    const op = read.has(ref) ? repo.unmarkRead(plan.id, ref) : repo.markRead(plan.id, [ref], today);
-    void op.catch(fail('marcar a leitura'));
-  };
+  const setReminder = (on: boolean) => void repo?.update(plan.id, { reminder_time: on ? DEFAULT_TIME : null }).catch(fail('mudar o lembrete'));
   const recover = () => {
     const day = days.find((d) => d.n === oldestMissed);
     const ref = day?.refs.find((r) => !read.has(r));
     if (ref) router.push(planChapterHref(plan.id, ref) as Href);
   };
   const remove = () => {
-    setConfirm(false);
+    setConfirm(null);
     void repo
       ?.remove(plan.id)
       .then(() => {
@@ -87,166 +74,158 @@ export function PlanDetailScreen() {
       })
       .catch(fail('excluir o plano'));
   };
+  const restart = () => {
+    setConfirm(null);
+    void repo
+      ?.restart(plan.id, today)
+      .then((p) => {
+        toast({ message: `“${p.name}” recomeçou do dia 1` });
+        router.replace(`/biblia/planos/${p.id}` as Href);
+      })
+      .catch(fail('recomeçar o plano'));
+  };
+  const askSummary = () => {
+    if (!cur) return;
+    aiContext.set({ label: cur.label, topic: 'bible', attachments: [] });
+    askGlifeAi(`Faça um resumo de 1 minuto de ${cur.label} antes de eu ler`);
+  };
+  const menuItems: PopMenuItem[] = [
+    { label: 'Editar plano', icon: Pencil, onPress: () => router.push(`/biblia/planos/${plan.id}/editar` as Href) },
+    { label: plan.reminder_time ? 'Desligar lembrete' : 'Lembrete diário', icon: plan.reminder_time ? BellOff : Bell, onPress: () => setReminder(!plan.reminder_time) },
+    ...(view.done
+      ? []
+      : [
+          {
+            label: status.paused ? 'Retomar plano' : 'Pausar plano',
+            icon: status.paused ? Play : Pause,
+            onPress: () =>
+              void (status.paused ? repo?.resume(plan.id, today) : repo?.pause(plan.id, today))
+                ?.then(() => toast({ message: status.paused ? 'Plano retomado' : 'Plano pausado · a sequência fica guardada' }))
+                .catch(fail('mudar o plano')),
+          },
+        ]),
+    { label: 'Recomeçar do dia 1', icon: RotateCcw, onPress: () => setConfirm('restart') },
+    { label: 'Excluir plano', icon: Trash2, danger: true, onPress: () => setConfirm('remove') },
+  ];
+  const streakText = status.streak > 1 ? `${status.streak} dias seguidos, que constância! ` : '';
 
   return (
-    <Screen
-      header={
-        <BackHeader
-          title={plan.name}
-          fallback={PLANS_HREF}
-          right={<IconButton icon={Pencil} label="Editar plano" onPress={() => router.push(`/biblia/planos/${plan.id}/editar` as Href)} />}
-        />
+    <BibleScaffold
+      title={plan.name}
+      origin="Planos"
+      fallback={PLANS_HREF}
+      actions={<IconButton icon={Ellipsis} label="Mais opções" onPress={() => setMenu(true)} />}
+      footer={nextRef && !view.done ? <Button label={`Ler ${cur && cur.refs.length > 1 && !read.has(cur.refs[0]!) ? cur.label : dayLabel([nextRef])}`} icon={BookOpen} fullWidth haptic onPress={() => router.push(planChapterHref(plan.id, nextRef) as Href)} /> : undefined}
+      overlay={
+        <>
+          <PopMenu visible={menu} items={menuItems} onClose={() => setMenu(false)} />
+          <Dialog
+            visible={confirm !== null}
+            onClose={() => setConfirm(null)}
+            title={confirm === 'remove' ? 'Excluir plano?' : 'Recomeçar do dia 1?'}
+            message={confirm === 'remove' ? `“${plan.name}” e as leituras marcadas nele vão para a lixeira.` : 'O plano começa de novo hoje e as leituras marcadas nele saem da contagem.'}
+            actions={
+              <>
+                <Button label="Cancelar" variant="neutral" grow onPress={() => setConfirm(null)} />
+                {confirm === 'remove' ? <Button label="Excluir" variant="danger" grow onPress={remove} /> : <Button label="Recomeçar" grow onPress={restart} />}
+              </>
+            }
+          />
+        </>
       }
     >
-      <View style={[s.hero, { backgroundColor: colors.soft }]}>
-        <ProgressRing value={status.progress}>
-          <Text variant="heading" numeric>
-            {Math.round(status.progress * 100)}%
-          </Text>
-        </ProgressRing>
-        <View style={s.grow}>
-          <Text variant="caption" style={{ color: colors.strong }}>
-            {view.done ? 'Concluído' : status.paused ? 'Pausado' : cur ? `Dia ${cur.n} de ${plan.days}` : `${plan.days} dias`}
-          </Text>
-          <Text variant="emphasis">Termina em {shortDate(status.endDate)}</Text>
-          <View style={s.inline}>
-            <Icon icon={Flame} size={t.icon.small} color="warning" />
-            <Text variant="small" tone="secondary">
-              {status.streak} {status.streak === 1 ? 'dia seguido' : 'dias seguidos'}
+      <Card style={s.hero} accessibilityLabel="Progresso do plano">
+        <View style={s.heroTop}>
+          <View style={s.heroDay}>
+            <Text variant="small" tone="tertiary">
+              {view.done ? 'Plano' : status.paused ? 'Pausado no' : 'Você está no'}
+            </Text>
+            <Text variant="planDay" numeric>
+              {view.done ? 'Concluído' : cur ? `Dia ${cur.n} de ${total}` : `${total} dias`}
             </Text>
           </View>
-        </View>
-      </View>
-
-      {cur && !view.done && (
-        <Section title={cur.date === today ? `Hoje · dia ${cur.n}` : `Próxima leitura · ${shortDate(cur.date)}`}>
-          <ListGroup>
-            {cur.refs.map((ref) => {
-              const done = read.has(ref);
-              return (
-                <View key={ref} style={s.check}>
-                  <Pressable onPress={() => toggle(ref)} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={`${dayLabel([ref])}, lido`} hitSlop={t.touch.hitSlop} style={s.checkHit}>
-                    <Checkbox checked={done} />
-                  </Pressable>
-                  <Text variant="item" tone={done ? 'tertiary' : 'primary'} style={s.grow}>
-                    {dayLabel([ref])}
-                  </Text>
-                  <Button label={done ? 'Reler' : 'Ler'} size="sm" variant={done ? 'neutral' : 'secondary'} selfAlign="center" onPress={() => router.push(planChapterHref(plan.id, ref) as Href)} />
-                </View>
-              );
-            })}
-          </ListGroup>
-        </Section>
-      )}
-
-      {upcoming.length > 0 && (
-        <Section title="Próximos dias">
-          <ListGroup>
-            {upcoming.map((d) => (
-              <View key={d.n} style={s.next}>
-                <Text variant="caption" tone="tertiary" numeric style={s.dayCol}>
-                  Dia {d.n}
-                </Text>
-                <Text variant="item" style={s.grow}>
-                  {d.label}
-                </Text>
-                <Text variant="caption" tone="quaternary">
-                  {shortDate(d.date)}
-                </Text>
-              </View>
-            ))}
-          </ListGroup>
-        </Section>
-      )}
-
-      <Card>
-        <View style={s.between}>
-          <Text variant="emphasis">Histórico</Text>
-          <Text variant="caption" tone="tertiary">
-            {status.missedDays.length ? `${status.missedDays.length} ${status.missedDays.length === 1 ? 'dia perdido' : 'dias perdidos'}` : 'Tudo em dia'}
+          <Text variant="caption" tone="tertiary" align="right">
+            {view.done ? 'Terminou em' : 'Termina em'}
+            {'\n'}
+            {longDate(status.endDate)}
           </Text>
         </View>
-        <View style={s.grid}>
-          {shown.map((d) => {
-            const done = status.doneDays.includes(d.n);
-            const missed = status.missedDays.includes(d.n);
-            return (
-              <View
-                key={d.n}
-                accessibilityLabel={`Dia ${d.n}: ${done ? 'lido' : missed ? 'perdido' : 'a ler'}`}
-                style={[s.cell, done ? { backgroundColor: colors.strong } : missed ? s.cellMissed : s.cellTodo, d.n === cur?.n && s.cellToday]}
-              />
-            );
-          })}
-        </View>
-        <View style={s.legend}>
-          <Legend color={colors.strong} label="Lido" />
-          <Legend outline label="Perdido" />
-          <Legend color={t.colors.track} label="A ler" />
+        <PlanGrid cells={planCells(total, cur?.n ?? total, status.doneDays, status.todayDone)} hue={plan.color_hue} numbers />
+        <View style={s.stats}>
+          <Stat label="Lidos" value={status.doneDays.length} />
+          <Stat label="Sequência" value={status.streak} line />
+          <Stat label="Faltam" value={Math.max(0, total - status.doneDays.length)} line />
         </View>
         {oldestMissed !== undefined && <Button label={`Recuperar dia ${oldestMissed}`} icon={CalendarSync} size="sm" variant="secondary" onPress={recover} />}
       </Card>
 
-      <ListGroup>
-        <NavRow
-          icon={Bell}
-          label="Lembrete diário"
-          meta={plan.reminder_time ? `Nos dias de leitura, às ${plan.reminder_time}` : 'Desligado'}
-          trailing={<Switch label="Lembrete diário" value={plan.reminder_time !== null} onChange={(on) => void repo?.update(plan.id, { reminder_time: on ? DEFAULT_TIME : null }).catch(fail('mudar o lembrete'))} />}
-        />
-        {!view.done && (
-          <NavRow
-            icon={status.paused ? Play : Pause}
-            label={status.paused ? 'Retomar plano' : 'Pausar plano'}
-            meta={status.paused ? 'Os próximos dias voltam a contar a partir de hoje' : 'A sequência fica guardada'}
-            onPress={() => void (status.paused ? repo?.resume(plan.id, today) : repo?.pause(plan.id, today))?.catch(fail('mudar o plano'))}
-          />
-        )}
-        <NavRow icon={Trash2} label="Excluir plano" onPress={() => setConfirm(true)} />
-      </ListGroup>
+      {cur && !view.done && (
+        <View style={s.section}>
+          <SectionHeader title={cur.date === today ? 'Leitura de hoje' : `Próxima leitura · ${dayWhen(cur.date, today)}`} meta={`${cur.refs.length} ${cur.refs.length === 1 ? 'capítulo' : 'capítulos'}`} />
+          <ListGroup>
+            <TodayReadingRow
+              view={view}
+              today={today}
+              day={cur}
+              action={<IconButton icon={ChevronRight} label={`Ler ${cur.label}`} variant="ghost" color="textTertiary" onPress={() => nextRef && router.push(planChapterHref(plan.id, nextRef) as Href)} />}
+            />
+          </ListGroup>
+        </View>
+      )}
 
-      <Dialog
-        visible={confirm}
-        onClose={() => setConfirm(false)}
-        title="Excluir plano?"
-        message={`“${plan.name}” e as leituras marcadas nele vão para a lixeira.`}
-        actions={
-          <>
-            <Button label="Cancelar" variant="neutral" grow onPress={() => setConfirm(false)} />
-            <Button label="Excluir" variant="danger" grow onPress={remove} />
-          </>
-        }
-      />
-    </Screen>
+      {cur && !view.done && <GlifeTip text={`${streakText}Quer um resumo de 1 minuto de ${cur.label} antes de ler?`} action="Pedir resumo" onAction={askSummary} />}
+
+      <View style={s.section}>
+        {upcoming.length > 0 && <SectionHeader title="Próximos dias" />}
+        <ListGroup>
+          {upcoming.map((d) => (
+            <View key={d.n} style={s.next}>
+              <Text variant="caption" tone="tertiary" numeric style={s.dayCol}>
+                Dia {d.n}
+              </Text>
+              <Text variant="item" style={s.grow} numberOfLines={1}>
+                {d.label}
+              </Text>
+              <Text variant="caption" tone="tertiary">
+                {dayWhen(d.date, today)}
+              </Text>
+            </View>
+          ))}
+          <BibleRow
+            leading={{ icon: Bell, bg: reminderColors.soft, fg: reminderColors.strong }}
+            title="Lembrete diário"
+            meta={plan.reminder_time ? `Nos dias de leitura, às ${plan.reminder_time}` : 'Desligado'}
+            trailing={<Switch label="Lembrete diário" value={plan.reminder_time !== null} onChange={setReminder} />}
+          />
+        </ListGroup>
+      </View>
+    </BibleScaffold>
   );
 }
 
-function Legend({ color, outline, label }: { color?: string; outline?: boolean; label: string }) {
+function Stat({ label, value, line }: { label: string; value: number; line?: boolean }) {
   const s = useStyles();
   return (
-    <View style={s.inline}>
-      <View style={[s.swatch, outline ? s.cellMissed : { backgroundColor: color }]} />
-      <Text variant="micro" tone="tertiary">
+    <View style={[s.stat, line && s.statLine]}>
+      <Text variant="note" tone="tertiary">
         {label}
+      </Text>
+      <Text variant="planStat" numeric>
+        {value}
       </Text>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: t.space[4], padding: t.space[4.5], borderRadius: t.radius.card },
-  grow: { flex: 1, minWidth: t.space[0], gap: t.space[1] },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
-  check: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.navRow, paddingVertical: t.space[2] },
-  checkHit: { minWidth: t.touch.minTarget, minHeight: t.touch.minTarget, alignItems: 'flex-start', justifyContent: 'center' },
+  hero: { gap: t.space[4], padding: t.space[4.5] },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: t.space[3] },
+  heroDay: { gap: t.space[1], flexShrink: 1 },
+  stats: { flexDirection: 'row', paddingTop: t.space[3.5], boxShadow: `0px -1px 0px ${t.colors.hairline}` },
+  stat: { flex: 1, gap: t.space[0.5], paddingRight: t.space[3] },
+  statLine: { paddingLeft: t.space[3], boxShadow: `-1px 0px 0px ${t.colors.hairline}` },
+  section: { gap: t.space[3] },
   next: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRowSmall, paddingVertical: t.space[2] },
-  dayCol: { width: t.size.budgetInputWidth / 2 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1], marginVertical: t.space[3] },
-  cell: { width: t.space[6], height: t.space[6], borderRadius: t.radius.checkbox - t.space[0.5] },
-  cellTodo: { backgroundColor: t.colors.track },
-  cellMissed: { borderWidth: t.size.radioBorder, borderColor: t.colors.border },
-  cellToday: { borderWidth: t.size.radioBorder + t.hairline / 2, borderColor: t.colors.text },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4], marginBottom: t.space[3] },
-  swatch: { width: t.size.legendSwatch, height: t.size.legendSwatch, borderRadius: t.radius.checkbox / 2 },
+  dayCol: { width: t.size.moduleIcon },
+  grow: { flex: 1, minWidth: t.space[0] },
 }));
