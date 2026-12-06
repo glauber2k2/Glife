@@ -1,130 +1,119 @@
-// Início da Bíblia (protótipo Bíblia v2): busca no topo, Antigo/Novo Testamento logo abaixo (visíveis ao abrir),
-// leitura de hoje (planos lado a lado), continuar de onde parou, últimos registros com filtro e o crédito da tradução.
+// Início da Bíblia (protótipo Bíblia, 06/12/2026): cabeçalho raiz (tradução em cima, "Bíblia", buscar e livros),
+// Continuar lendo, o Glife lendo com você, Plano de hoje, Versículo do dia, Marcações recentes e Mais na Bíblia.
+// A barra de abas do app continua a mesma (decisão de 06/12): a Bíblia abre do Início, por isso há o voltar.
 import { getBook } from '@glife/domain/bible';
+import { localNow } from '@glife/domain/time';
 import { router, type Href } from 'expo-router';
-import { Bookmark, BookOpen, Search } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { BookOpen, ChevronLeft, Highlighter, Languages, Search, Target } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { BackHeader, Card, EmptyState, Icon, ListGroup, ModuleIcon, NavRow, Pill, Screen, Section, SectionHeader, Text, makeStyles, moduleHue } from '@/shared/ui';
+import { goBackOr } from '@/shared/navigation/backNavigation';
+import { IconButton, ListGroup, Reveal, Screen, SectionHeader, Text, bibleHue, makeStyles } from '@/shared/ui';
 
+import { ContinueTile } from '../components/home/ContinueTile';
+import { DailyVerse } from '../components/home/DailyVerse';
+import { GlifeHomeCard } from '../components/home/GlifeHomeCard';
+import { MoreShortcuts } from '../components/home/MoreShortcuts';
+import { TodayPlanCard } from '../components/home/TodayPlanCard';
 import { chapterHref } from '../components/navigation';
-import { RecordFilter } from '../components/RecordFilter';
-import { RecordRow } from '../components/RecordRow';
 import { openRecord } from '../components/openRecord';
-import { TodayPlans } from '../components/TodayPlans';
-import { TranslationSheet } from '../components/TranslationSheet';
+import { readMinutes } from '../components/readerChrome';
+import { RecordRow } from '../components/RecordRow';
 import { useBibleText } from '../hooks/BibleData';
-import { useBibleRecords, type RecordFilter as Filter } from '../hooks/useBibleRecords';
+import { useBibleRecords } from '../hooks/useBibleRecords';
 import { useChapter } from '../hooks/useChapter';
+import { usePlanViews } from '../hooks/usePlanStatuses';
 
-const RECENT = 4;
-const TODAY_LABEL = () => {
-  const s = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const RECENT = 3;
+const LAST_TIP = 'Grife um versículo e toque em mim: eu explico em palavras simples.';
 
 export function BibleHomeScreen() {
   const s = useStyles();
-  const { translation, last } = useBibleText();
-  const [sheet, setSheet] = useState<'translation' | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
-  const { records, counts, loading } = useBibleRecords(filter, RECENT);
-  const resume = last ?? { book: 'GEN', chapter: 1, verse: 1 };
+  const { translation, translations, last } = useBibleText();
+  const { records, counts } = useBibleRecords('all', RECENT);
+  const { views, today, loading } = usePlanViews();
+  const resume = last ?? { book: 'GEN', chapter: 1, verse: null };
   const resumeBook = getBook(resume.book)!;
   const chapter = useChapter(translation.id, resume.book, resume.chapter);
-  const excerpt = chapter.status === 'ready' ? chapter.verses[(resume.verse ?? 1) - 1] ?? '' : '';
+  const verses = chapter.status === 'ready' ? chapter.verses : null;
+  const active = views.filter((v) => !v.done && !v.status.paused);
+  const plan = active[0];
+  const offline = translations.filter((x) => x.source !== 'online').length;
+
+  const tips = [
+    last ? `Você parou em ${resumeBook.name} ${resume.chapter}${resume.verse ? `:${resume.verse}` : ''}. Quer um resumo do que vem a seguir?` : null,
+    plan && plan.status.current
+      ? `Faltam ${plan.plan.days - plan.status.current.n + (plan.status.todayDone ? 0 : 1)} dias para terminar ${plan.plan.name}.${plan.status.streak > 1 ? ` Você está em ${plan.status.streak} dias seguidos!` : ''}`
+      : null,
+    LAST_TIP,
+  ].filter((x): x is string => !!x);
+
+  const openResume = () => router.push(`${chapterHref(resume.book, resume.chapter)}${resume.verse ? `?v=${resume.verse}` : ''}` as Href);
 
   return (
     <Screen
-      eyebrow={TODAY_LABEL()}
-      title="Bíblia"
       header={
-        <BackHeader
-          fallback="/"
-          right={
-            <View style={s.right}>
-              <Pill label={translation.abbr} onPress={() => setSheet('translation')} />
-            </View>
-          }
-        />
+        <View style={s.header}>
+          <IconButton icon={ChevronLeft} label="Voltar" onPress={() => goBackOr('/')} />
+          <View style={s.titles}>
+            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+              {translation.abbr} · {translation.name}
+            </Text>
+            <Text variant="rootTitle" accessibilityRole="header">
+              Bíblia
+            </Text>
+          </View>
+          <IconButton icon={Search} label="Buscar na Bíblia" onPress={() => router.push('/biblia/busca' as Href)} />
+          <IconButton icon={BookOpen} label="Livros e capítulos" onPress={() => router.push('/biblia/livros' as Href)} />
+        </View>
       }
     >
-      <Pressable style={s.search} onPress={() => router.push('/biblia/busca' as Href)} accessibilityRole="search" accessibilityLabel="Buscar na Bíblia">
-        <Icon icon={Search} color="textTertiary" />
-        <Text variant="body" tone="tertiary" numberOfLines={1} style={s.grow}>
-          Buscar versículo ou palavra
-        </Text>
-      </Pressable>
+      <Reveal>
+        <ContinueTile
+          eyebrow={last ? 'Continuar lendo' : 'Começar a leitura'}
+          title={`${resumeBook.name} ${resume.chapter}`}
+          verse={resume.verse ?? null}
+          total={verses?.length ?? null}
+          minutes={verses ? readMinutes(verses) : null}
+          onPress={openResume}
+        />
 
-      <ListGroup>
-        <NavRow icon={BookOpen} hue={moduleHue.bible} iconSize="sm" label="Abrir Bíblia" meta="Livros e capítulos" onPress={() => router.push('/biblia/livros' as Href)} />
-      </ListGroup>
+        <GlifeHomeCard tips={tips} onAsk={() => router.navigate('/ia' as Href)} />
 
-      <TodayPlans />
-
-      <Section title={last ? 'Continuar lendo' : 'Começar a leitura'}>
-        <Pressable
-          onPress={() => router.push(`${chapterHref(resume.book, resume.chapter)}${resume.verse ? `?v=${resume.verse}` : ''}` as Href)}
-          accessibilityRole="button"
-          accessibilityLabel={`Abrir ${resumeBook.name} ${resume.chapter}`}
-        >
-          <Card>
-            <View style={s.resume}>
-              <ModuleIcon icon={Bookmark} module="bible" />
-              <View style={s.grow}>
-                <Text variant="caption" tone="tertiary">
-                  {resumeBook.name} {resume.chapter}
-                  {resume.verse ? ` · versículo ${resume.verse}` : ''}
-                </Text>
-                {!!excerpt && (
-                  <Text variant="reading" numberOfLines={2}>
-                    {excerpt}
-                  </Text>
-                )}
-              </View>
-            </View>
-          </Card>
-        </Pressable>
-      </Section>
-
-      <View style={s.block}>
-        <SectionHeader title="Últimos registros" actionLabel="Ver todos" onAction={() => router.push('/biblia/registros' as Href)} />
-        <RecordFilter value={filter} onChange={setFilter} counts={counts} />
-        {records.length ? (
-          <ListGroup>
-            {records.map((r) => (
-              <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
-            ))}
-          </ListGroup>
-        ) : (
-          !loading && <EmptyState compact message={filter === 'all' ? 'Nada aqui ainda. No leitor, toque num versículo para grifar, sublinhar ou anotar.' : 'Nenhum registro deste tipo.'} />
+        {!loading && plan && (
+          <View style={s.section}>
+            <SectionHeader title="Plano de hoje" actionLabel="Ver planos" onAction={() => router.push('/biblia/planos' as Href)} />
+            <TodayPlanCard view={plan} today={today} />
+          </View>
         )}
-      </View>
 
-      {translation.credit && (
-        <Text variant="caption" tone="quaternary">
-          {translation.credit}
-        </Text>
-      )}
+        <DailyVerse today={localNow().date} />
 
-      <TranslationSheet visible={sheet === 'translation'} onClose={() => setSheet(null)} />
+        {records.length > 0 && (
+          <View style={s.section}>
+            <SectionHeader title="Marcações recentes" actionLabel="Ver todas" onAction={() => router.push('/biblia/registros' as Href)} />
+            <ListGroup>
+              {records.map((r) => (
+                <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
+              ))}
+            </ListGroup>
+          </View>
+        )}
+
+        <MoreShortcuts
+          items={[
+            { title: 'Planos', meta: active.length ? `${active.length} em andamento` : 'Comece um plano', icon: Target, hue: bibleHue.plans, onPress: () => router.push('/biblia/planos' as Href) },
+            { title: 'Marcações', meta: `${counts.all} ${counts.all === 1 ? 'registro' : 'registros'}`, icon: Highlighter, hue: bibleHue.marks, onPress: () => router.push('/biblia/registros' as Href) },
+            { title: 'Traduções', meta: `${offline} no aparelho`, icon: Languages, hue: bibleHue.translations, onPress: () => router.push('/biblia/traducoes' as Href) },
+          ]}
+        />
+      </Reveal>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  right: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[2.5],
-    height: t.size.field,
-    paddingHorizontal: t.space[4],
-    borderRadius: t.radius.full,
-    backgroundColor: t.colors.card,
-  },
-  grow: { flex: 1, minWidth: t.space[0], gap: t.space[1] },
-  resume: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] },
-  block: { gap: t.space[3] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: t.size.tabBar - t.space[1] },
+  titles: { flex: 1, minWidth: t.space[0], gap: t.hairline },
+  section: { gap: t.space[3] },
 }));

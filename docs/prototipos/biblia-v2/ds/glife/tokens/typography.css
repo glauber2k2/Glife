@@ -1,0 +1,13 @@
+:root{
+--font-sans:'Outfit',system-ui,sans-serif;--font-mono:'DM Mono',ui-monospace,monospace;--font-seal:'Hanken Grotesk',sans-serif;
+--fw-regular:400;/* @kind font */--fw-medium:500;/* @kind font */--fw-semibold:600;/* @kind font */--fw-bold:700;/* @kind font */
+--type-number-size:44px;/* @kind font */--type-number-lh:46px;/* @kind font */--type-number-ls:-2px;/* @kind font */
+--type-title1-size:32px;/* @kind font */--type-title1-lh:36px;/* @kind font */--type-title1-ls:-1.2px;/* @kind font */
+--type-title2-size:24px;/* @kind font */--type-title2-lh:30px;/* @kind font */--type-title2-ls:-0.6px;/* @kind font */
+--type-title3-size:20px;/* @kind font */--type-title3-lh:26px;/* @kind font */--type-title3-ls:-0.4px;/* @kind font */
+--type-emphasis-size:16px;/* @kind font */--type-emphasis-lh:22px;/* @kind font */
+--type-body-size:16px;/* @kind font */--type-body-lh:24px;/* @kind font */
+--type-support-size:14px;/* @kind font */--type-support-lh:20px;/* @kind font */
+--type-caption-size:12px;/* @kind font */--type-caption-lh:16px;/* @kind font */
+--type-mono-size:13px;/* @kind font */--type-mono-lh:18px;/* @kind font */
+}

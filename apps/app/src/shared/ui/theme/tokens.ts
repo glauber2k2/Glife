@@ -236,6 +236,8 @@ export const planHues = [350, 25, 130, 205, 260, 305] as const;
 
 /** Matiz dos blocos de ícone de estado do sistema (sincronização): em dia (verde) e atenção (âmbar). */
 export const statusHue = { ok: 150, attention: 45 } as const;
+/** Bíblia: atalhos de "Mais na Bíblia" (planos no rosa da Bíblia, marcações no amarelo do grifo, traduções no azul). */
+export const bibleHue = { plans: 350, marks: 95, translations: 205 } as const;
 
 /** Matiz do bloco de ícone de cada tipo de investimento (assistente "Novo ativo"; mesma fórmula oklch dos módulos). */
 export const assetHue = { treasury: 205, fixed_income: 205, stocks: 25, reits: 305, crypto: 80, funds: 160, savings: 205, other: 240 } as const;
@@ -244,8 +246,8 @@ export const assetHue = { treasury: 205, fixed_income: 205, stocks: 25, reits: 3
 export const accountHue = { checking: 290, savings: 205, cash: 130, credit_card: 260 } as const;
 
 export const moduleTone = {
-  light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 } },
-  dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 } },
+  light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 }, mid: { l: 0.85, c: 0.08 }, paper: { l: 0.995, c: 0.008 } },
+  dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 }, mid: { l: 0.48, c: 0.09 }, paper: { l: 0.42, c: 0.05 } },
 } as const;
 
 /** Grade de 4 px (0.5 = meio passo, só para respiros mínimos entre linhas de texto) */
@@ -259,6 +261,8 @@ export const radius = {
   bandWeb: 5,
   segment: 10,
   iconSmall: 10,
+  /** dia na grade do plano */
+  cell: 8,
   bar: 6,
   heroIcon: 12,
   icon: 13,
@@ -337,9 +341,17 @@ export const typeScale = {
   /** texto bíblico no padrão (o leitor aplica tamanho, entrelinhas e letras das preferências) */
   scripture: { fontSize: 19, lineHeight: 36, font: fonts.sans.regular, letterSpacing: 0 },
   /** número grande do capítulo no leitor */
-  chapterNumber: { fontSize: 76, lineHeight: 76, font: fonts.sans.extraLight, letterSpacing: -3 },
-  /** nome do livro acima do número do capítulo */
-  chapterBook: { fontSize: 12, lineHeight: 16, font: fonts.sans.medium, letterSpacing: 2.6, textTransform: 'uppercase' },
+  chapterNumber: { fontSize: 104, lineHeight: 104, font: fonts.sans.extraLight, letterSpacing: -5 },
+  /** "Romanos · Capítulo" acima do número do capítulo (DM Mono) */
+  chapterBook: { fontSize: 11.5, lineHeight: 16, font: fonts.mono.regular, letterSpacing: 2.4, textTransform: 'uppercase' },
+  /** título da raiz de um módulo com cabeçalho próprio (Bíblia) */
+  rootTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
+  /** título do cartão Continuar lendo */
+  tileTitle: { fontSize: 28, lineHeight: 34, font: fonts.sans.bold, letterSpacing: -1 },
+  /** versículo do dia */
+  quote: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
+  /** número de versículo no leitor (DM Mono) */
+  verseNumber: { fontSize: 11, lineHeight: 14, font: fonts.mono.regular, letterSpacing: 0 },
   /** citação e leitura longa em notas */
   reading: { fontSize: 17, lineHeight: 28, font: fonts.sans.regular, letterSpacing: 0 },
   /** valor digitado em destaque (MoneyField: novo lançamento, confirmar, pagar) */
@@ -383,6 +395,12 @@ export const layout = {
   emptyActionsMax: 300,
   /** colunas da grade de capítulos da folha de livros da Bíblia */
   chapterGridColumns: 6,
+  /** Bíblia: dias por linha na grade do plano */
+  planGridColumns: 8,
+  /** Bíblia: espaço no fim da rolagem acima do rodapé fixo (CTA ou navegação do leitor) */
+  footerSpace: 104,
+  /** Bíblia: balão do Glife a 96 do rodapé no leitor */
+  readerBubbleBottom: 96,
   /** deslocamento das folhas no web largo (7% do topo) */
   sheetTopWeb: 56,
 } as const;
@@ -391,7 +409,7 @@ export const layout = {
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07 } as const;
+export const opacity = { hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -591,6 +609,32 @@ export const size = {
   investOrb: 132,
   investOrbStroke: 9,
   investStepConnector: 2,
+  /** Bíblia: cartão Continuar lendo e o desenho do livro aberto dentro dele */
+  continueTile: 148,
+  continueArtWidth: 112,
+  continueArtHeight: 80,
+  continueTrack: 6,
+  /** Bíblia: bloco do mascote no cartão do Glife e o mascote dentro dele */
+  glifeBlock: 52,
+  glifeBlockMascot: 40,
+  /** Bíblia: botões redondos e pílula do Glife no rodapé do leitor */
+  readerNav: 52,
+  readerPill: 56,
+  readerPillMascot: 40,
+  /** Bíblia: capítulo na folha de capítulos e livro na grade de livros */
+  chapterCell: 48,
+  bookCell: 56,
+  /** Bíblia: enfeite sob o título do capítulo (traços e ponto) */
+  ornamentLine: 40,
+  ornamentDot: 5,
+  /** Bíblia: anel de progresso da lista de planos */
+  planRing: 44,
+  planRingStroke: 4,
+  /** Bíblia: botão de cor e de sublinhar na barra de trecho, ações dela */
+  markSwatch: 36,
+  markLine: 18,
+  markLineHeight: 3,
+  passageAction: 60,
 } as const;
 
 /** Campo com rótulo flutuante (52 px, cantos de 16). Foco: anel de 2 px cobalto + halo tonal de 6 px. */

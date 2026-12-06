@@ -24,13 +24,15 @@ export interface SegmentedControlProps<T extends string> {
   compact?: boolean;
   /** ocupa a largura toda (padrão no formato block) */
   fullWidth?: boolean;
+  /** faixa de ferramentas da Bíblia: trilho branco, indicador tonal sem sombra e rótulos 600 (escolhido em tinta tonal) */
+  tonal?: boolean;
 }
 
 /**
  * Controle segmentado do Cobalto: trilho cinza e um indicador branco com sombra leve que desliza (340 ms) até a
  * opção escolhida. Casas de largura igual. `pill` (32 px) ou `block` (34 px, r14, ocupa a largura).
  */
-export function SegmentedControl<T extends string>({ options, value, onChange, label, shape = 'pill', fullWidth, compact }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, label, shape = 'pill', fullWidth, compact, tonal }: SegmentedControlProps<T>) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -75,13 +77,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
     <View
       role="radiogroup"
       aria-label={label}
-      style={[s.root, pill ? s.rootPill : s.rootBlock, stretch && s.stretch]}
+      style={[s.root, pill ? s.rootPill : s.rootBlock, stretch && s.stretch, tonal && s.rootTonal]}
       onLayout={stretch ? (e) => setRootWidth(e.nativeEvent.layout.width) : undefined}
     >
       {ready && (
         <Animated.View
           pointerEvents="none"
-          style={[s.indicator, pill ? s.indicatorPill : s.indicatorBlock, compact && s.compact, { width: cell }, indicator]}
+          style={[s.indicator, pill ? s.indicatorPill : s.indicatorBlock, compact && s.compact, tonal && s.indicatorTonal, { width: cell }, indicator]}
         />
       )}
       {options.map((o, i) => {
@@ -97,7 +99,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             onLayout={measure(i)}
             style={[s.option, pill ? s.optionPill : s.optionBlock, compact && s.compact, stretch ? s.flex : measured && { minWidth: cell }]}
           >
-            <Text variant="chip" tone={on ? 'primary' : 'secondary'} numberOfLines={1} style={[pill && s.textPill, on && s.textOn]}>
+            <Text variant="chip" tone={tonal ? (on ? 'tonal' : 'tertiary') : on ? 'primary' : 'secondary'} numberOfLines={1} style={[pill && s.textPill, (on || tonal) && s.textOn]}>
               {o.label}
             </Text>
           </Pressable>
@@ -112,6 +114,8 @@ const useStyles = makeStyles((t) => ({
   rootPill: { padding: t.space[0.5] + t.hairline, borderRadius: t.radius.full },
   rootBlock: { padding: t.space[1], borderRadius: t.radius.segmentTrack },
   stretch: { alignSelf: 'stretch' },
+  rootTonal: { backgroundColor: t.colors.card },
+  indicatorTonal: { backgroundColor: t.colors.tonal, boxShadow: 'none' },
   indicator: {
     position: 'absolute',
     backgroundColor: t.scheme === 'dark' ? t.colors.card2 : t.colors.card,

@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Glife — Bíblia</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/glife/styles.css">
+<link rel="stylesheet" href="ds/glife/tokens/fonts.css">
+<link rel="stylesheet" href="ds/glife/tokens/colors.css">
+<link rel="stylesheet" href="ds/glife/tokens/typography.css">
+<link rel="stylesheet" href="ds/glife/tokens/spacing.css">
+<link rel="stylesheet" href="ds/glife/tokens/motion.css">
+<link rel="stylesheet" href="ds/glife/tokens/base.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.g-l{--g-bg:#F1F3F6;--g-card:#FFFFFF;--g-fg:#0E1116;--g-fg2:#4B5260;--g-fg3:#636A77;--g-line:#ECEEF2;--g-track:#E6E9EE;--g-acc:#2D5BFF;--g-acct:#2D5BFF;--g-ton:#E2E8FF;--g-tonf:#1F3FB8;--g-ok:#15803D;--g-dg:#A3322A;--g-inv:#0E1116;--g-invt:#9DB2FF;--g-sh1:0 2px 8px rgba(14,17,22,.08);--g-sh2:0 10px 28px rgba(14,17,22,.10),0 2px 6px rgba(14,17,22,.05);--g-sh3:0 20px 52px rgba(14,17,22,.20);--g-shc:0 10px 22px rgba(45,91,255,.30);--g-scrim:rgba(14,17,22,.36);--g-veil:rgba(14,17,22,.12);--mbl:.95;--mbc:.035;--mfl:.47;--mfc:.13;--mml:.85;--mmc:.08;--mwl:.995;--mwc:.008;--hl:.92;--hc:.07}
+.g-d{--g-bg:#0C0F15;--g-card:#161B24;--g-fg:#EEF1F6;--g-fg2:#C3C9D4;--g-fg3:#98A1B0;--g-line:#232A37;--g-track:#262D3A;--g-acc:#3F68FF;--g-acct:#8FA7FF;--g-ton:#1B2650;--g-tonf:#B7C5FF;--g-ok:#62D394;--g-dg:#F0857C;--g-inv:#131F57;--g-invt:#9DB2FF;--g-sh1:0 2px 8px rgba(0,0,0,.4);--g-sh2:0 10px 28px rgba(0,0,0,.5);--g-sh3:0 20px 52px rgba(0,0,0,.6);--g-shc:0 10px 22px rgba(63,104,255,.35);--g-scrim:rgba(0,0,0,.58);--g-veil:rgba(0,0,0,.3);--mbl:.31;--mbc:.05;--mfl:.85;--mfc:.10;--mml:.48;--mmc:.09;--mwl:.42;--mwc:.05;--hl:.40;--hc:.08}
+.scr{scrollbar-width:none}.scr::-webkit-scrollbar{display:none}button,input{font-family:inherit;color:inherit}
+.tap{transition:transform 380ms cubic-bezier(.34,1.56,.64,1),background-color 160ms linear}.tap:active{transform:scale(.96);transition-duration:90ms}.hdr{transition:box-shadow 160ms linear}.hdr.on{box-shadow:0 1px 0 var(--g-line)}
+.i{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}.i path{vector-effect:non-scaling-stroke}
+.ib{width:42px;height:42px;flex:none;border:none;border-radius:999px;padding:0;background:var(--g-card);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.card{background:var(--g-card);border-radius:24px}.sec{display:flex;flex-direction:column;gap:12px}.sh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px;min-height:36px}.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.4px}.lnk{border:none;background:transparent;padding:8px 0;font-size:14px;font-weight:600;color:var(--g-acct);cursor:pointer;white-space:nowrap}
+.row{position:relative;width:100%;min-height:64px;padding:12px 16px;box-sizing:border-box;border:none;background:transparent;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}.dv::before{content:"";position:absolute;top:0;left:68px;right:0;height:1px;background:var(--g-line)}
+.ico{width:40px;height:40px;flex:none;border-radius:13px;display:flex;align-items:center;justify-content:center}.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tt{font-size:15.5px;line-height:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt{font-size:13px;line-height:17px;color:var(--g-fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chev{color:var(--g-fg3)}
+.seg{position:relative;height:40px;padding:4px;box-sizing:border-box;border-radius:14px;background:var(--g-card);display:grid}.seg-i{position:absolute;top:4px;bottom:4px;left:4px;border-radius:10px;background:var(--g-ton);transition:transform 400ms cubic-bezier(.2,0,0,1)}.seg button{position:relative;border:none;background:transparent;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:color 240ms linear;white-space:nowrap;padding:0}
+.chip{height:36px;padding:0 12px;border:none;border-radius:10px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none;box-sizing:border-box}.fld:focus,.fldw:focus-within{outline:none;box-shadow:0 0 0 2px var(--g-acc),0 0 0 6px var(--g-ton)}
+.tile{position:relative;overflow:hidden;border:none;border-radius:22px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;background:oklch(var(--mbl) var(--mbc) var(--h));color:oklch(var(--mfl) var(--mfc) var(--h))}.tile .art{position:absolute;pointer-events:none}.tile .m{fill:oklch(var(--mml) var(--mmc) var(--h))}.tile .w{fill:oklch(var(--mwl) var(--mwc) var(--h))}
+.tab-in{animation:tabIn 240ms cubic-bezier(.05,.7,.1,1) both}.push{animation:push 420ms cubic-bezier(.05,.7,.1,1) both}.back{animation:back 420ms cubic-bezier(.05,.7,.1,1) both}.rise{animation:rise 400ms cubic-bezier(.05,.7,.1,1) both}.fade{animation:fade 240ms linear both}.sheet{animation:rise 400ms cubic-bezier(.05,.7,.1,1) both}.pop{animation:pop 240ms cubic-bezier(.05,.7,.1,1) both;transform-origin:top right}.toast{animation:toast 480ms cubic-bezier(.34,1.56,.64,1) both}.msg{animation:msg 360ms cubic-bezier(.05,.7,.1,1) both}
+.rv>*{animation:rv 500ms cubic-bezier(.05,.7,.1,1) both}.rv>*:nth-child(2){animation-delay:70ms}.rv>*:nth-child(3){animation-delay:140ms}.rv>*:nth-child(4){animation-delay:210ms}.rv>*:nth-child(5){animation-delay:280ms}.rv>*:nth-child(n+6){animation-delay:350ms}
+@keyframes tabIn{from{opacity:0;transform:scale(.97)}}@keyframes push{from{transform:translateX(100%)}}@keyframes back{from{transform:translateX(-30%);opacity:.4}}@keyframes rise{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}@keyframes rv{from{opacity:0;transform:translateY(18px)}}@keyframes pop{from{opacity:0;transform:scale(.92)}}@keyframes toast{from{opacity:0;transform:translateY(24px)}}@keyframes msg{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.gl{display:block;flex:none}.gl svg{display:block;overflow:visible}.gl-o{transform-box:view-box;transform-origin:21.5px 28px;animation:blink 4.2s infinite}.gl-eyes{transform-box:view-box;transform-origin:21.5px 28px;transition:transform 300ms cubic-bezier(.2,0,0,1)}.gl-body{transform-box:view-box;transform-origin:24px 40px}.gl-h{opacity:0;transition:opacity 160ms linear}
+.gl-idle .gl-eyes{animation:peek 7s infinite}.gl-idle .gl-body{animation:breathe 3.2s ease-in-out infinite}.gl-listen .gl-eyes{transform:translateY(-1.6px) scale(1.18)}.gl-think .gl-eyes{animation:think 1.1s ease-in-out infinite alternate}.gl-think .gl-body,.gl-type .gl-body{animation:bob .7s ease-in-out infinite alternate}.gl-type .gl-eyes{animation:read 1.4s ease-in-out infinite alternate}.gl-happy .gl-o{opacity:0}.gl-happy .gl-h{opacity:1}.gl-happy .gl-body{animation:hop 600ms cubic-bezier(.34,1.56,.64,1)}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}@keyframes peek{0%,76%,100%{transform:none}80%,85%{transform:translateX(-1.8px)}89%,94%{transform:translateX(1.8px)}}@keyframes breathe{50%{transform:scale(1.04)}}@keyframes think{from{transform:translate(1.5px,-1.8px)}to{transform:translate(-1.5px,-1.8px)}}@keyframes read{from{transform:translate(-1.2px,.8px)}to{transform:translate(1.2px,.8px)}}@keyframes bob{to{transform:translateY(-2px)}}@keyframes hop{40%{transform:translateY(-4px) scale(1.06)}}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:999px;background:currentColor;animation:dot 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}.caret{display:inline-block;width:2px;height:16px;background:currentColor;margin-left:2px;vertical-align:-2px;animation:cr .8s steps(2) infinite}@keyframes cr{50%{opacity:0}}
+.vs{display:block;width:100%;border:none;text-align:left;padding:4px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:10px;cursor:pointer;transition:background-color 200ms linear}
+.masc{overflow:visible;display:block;flex:none;transform-origin:50% 90%}
+.masc .bod{transform-box:fill-box;transform-origin:50% 100%;transition:transform 160ms cubic-bezier(.2,0,0,1)}
+.masc .eyes{transform-box:fill-box;transform-origin:center;transition:transform 240ms cubic-bezier(.2,0,0,1)}
+.masc .blk{transform-box:fill-box;transform-origin:center;animation:mBlink 4000ms infinite}
+.masc .en ellipse{fill:var(--eye)}.masc .eh path{fill:none;stroke:var(--eye);stroke-width:2.2;stroke-linecap:round}
+.masc .en,.masc .eh{transition:opacity 160ms linear}.masc .eh{opacity:0}
+.masc.happy{animation:mSpinHop 700ms cubic-bezier(.34,1.56,.64,1)}.masc.happy .en{opacity:0}.masc.happy .eh{opacity:1}.masc.happy .blk{animation:none}.masc.happy .bod{animation:mHop 600ms cubic-bezier(.34,1.56,.64,1)}
+.masc.peek{animation:mWiggle 9000ms cubic-bezier(.45,0,.55,1) infinite}.masc.peek .bod{animation:mBreathe 3200ms cubic-bezier(.45,0,.55,1) infinite}.masc.peek .eyes{animation:mPeek 7000ms cubic-bezier(.45,0,.55,1) infinite}
+.masc.squish .bod{transform:scale(1.08,.88)}
+.masc.attend .eyes{transform:translate(-1.2px,1.6px)}
+.masc.listen .blk{animation:mHear 380ms cubic-bezier(.45,0,.55,1) infinite alternate}.masc.listen .bod{animation:mBob 700ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.masc.typing{animation:mTilt 1100ms cubic-bezier(.45,0,.55,1) infinite alternate}.masc.typing .eyes{animation:mThink 600ms cubic-bezier(.45,0,.55,1) infinite alternate}.masc.typing .bod{animation:mBob 450ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.masc.wink .en ellipse:last-child{transform-box:fill-box;transform-origin:center;animation:mWink 520ms cubic-bezier(.2,0,0,1)}
+.mfloat{animation:mFloat 1400ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.bub-in{transform-origin:50% 100%;animation:mPop 380ms cubic-bezier(.34,1.56,.64,1) both}.bub-out{transform-origin:50% 100%;animation:mPopOut 200ms cubic-bezier(.3,0,.8,.15) both}
+.scrim-in{animation:fade 240ms linear both}.scrim-out{animation:mFadeOut 200ms linear both}
+.chat-in{animation:mChatIn 500ms cubic-bezier(.2,0,0,1) both}.chat-out{animation:mChatOut 260ms cubic-bezier(.3,0,.8,.15) both}
+.swap{animation:mFadeUp 240ms cubic-bezier(.05,.7,.1,1) both}
+.mring{position:absolute;inset:0;border-radius:999px;background:var(--g-acc);pointer-events:none;animation:mRing 1600ms cubic-bezier(.2,0,0,1) infinite}.mring.r2{animation-delay:800ms}.mring.wide{border-radius:999px;animation-name:mRingW}@keyframes mRingW{from{transform:scale(1);opacity:.3}to{transform:scale(1.08,1.4);opacity:0}}
+.mchev{animation:mChev 1100ms cubic-bezier(.45,0,.55,1) infinite}
+.wv{width:3px;height:24px;border-radius:2px;background:var(--g-acc);flex:none;transform-origin:center;animation:mWave 900ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.tdot{width:7px;height:7px;border-radius:99px;background:var(--g-fg3);animation:mDot 1200ms infinite}.tdot:nth-child(2){animation-delay:120ms}.tdot:nth-child(3){animation-delay:240ms}
+.live-dot{width:8px;height:8px;border-radius:99px;background:var(--g-acc);flex:none;animation:mBlinkDot 1000ms steps(1) infinite}
+.mspark{position:absolute;pointer-events:none;color:var(--g-acc);animation:mSpark 900ms cubic-bezier(.05,.7,.1,1) both}
+.btn-in{animation:mBtnIn 640ms 200ms cubic-bezier(.34,1.56,.64,1) both}
+.mbadge{animation:mBadge 380ms cubic-bezier(.34,1.56,.64,1) both}
+.clamp6{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+@keyframes mBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes mPeek{0%,70%,100%{transform:translate(0,0)}74%,80%{transform:translate(-1.8px,0)}85%,91%{transform:translate(1.8px,0)}95%{transform:translate(0,0)}}
+@keyframes mThink{from{transform:translate(1.5px,-1.8px)}to{transform:translate(-1.5px,-1.8px)}}
+@keyframes mBob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@keyframes mHop{0%{transform:none}40%{transform:translateY(-4px) scale(1.06)}100%{transform:none}}
+@keyframes mFloat{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes mWiggle{0%,84%,100%{transform:rotate(0)}87%{transform:rotate(-10deg)}90%{transform:rotate(8deg)}93%{transform:rotate(-5deg)}96%{transform:rotate(2deg)}}
+@keyframes mBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035,.975)}}
+@keyframes mHear{from{transform:scale(1)}to{transform:scale(1.1,1.16)}}
+@keyframes mTilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes mWink{0%,100%{transform:scaleY(1)}35%,65%{transform:scaleY(.1)}}
+@keyframes mSpinHop{0%{transform:none}35%{transform:translateY(-5px) rotate(-8deg) scale(1.08)}70%{transform:rotate(4deg)}100%{transform:none}}
+@keyframes mPop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes mPopOut{to{opacity:0;transform:translateY(6px) scale(.94)}}
+@keyframes mFadeOut{to{opacity:0}}
+@keyframes mFadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes mChatIn{from{clip-path:circle(30px at var(--co))}to{clip-path:circle(140% at var(--co))}}
+@keyframes mChatOut{from{clip-path:circle(140% at var(--co))}to{clip-path:circle(30px at var(--co))}}
+@keyframes mRing{from{transform:scale(1);opacity:.3}to{transform:scale(1.42);opacity:0}}
+@keyframes mChev{0%,100%{transform:translateY(3px);opacity:.45}50%{transform:translateY(-3px);opacity:1}}
+@keyframes mWave{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+@keyframes mDot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+@keyframes mBlinkDot{50%{opacity:0}}
+@keyframes mSpark{0%{opacity:0;transform:translate(0,0) scale(0) rotate(0)}30%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1) rotate(45deg)}100%{opacity:0;transform:translate(calc(var(--dx) * 1.7),calc(var(--dy) * 1.7)) scale(.4) rotate(120deg)}}
+@keyframes mBtnIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes mBadge{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:160ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:160ms!important}}
+</style>
+</helmet>
+<div class="{{themeCls}}" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--g-bg); color: var(--g-fg); font-family: 'Outfit', var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- CABEÇALHO PADRÃO (raiz · detalhe · criação) + faixa de ferramentas opcional -->
+<header class="hdr {{hdrOn}}" style="position: absolute; top: 0; left: 0; right: 0; z-index: 10; padding-top: 16px; background: var(--g-bg)">
+  <sc-if value="{{isRoot}}" hint-placeholder-val="{{true}}">
+  <div style="height: 64px; padding: 0 20px; box-sizing: border-box; display: flex; align-items: center; gap: 8px">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+      <span style="font-size: 13px; line-height: 16px; font-weight: 500; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{trLabel}}</span>
+      <h1 style="margin: 0; font-size: 26px; line-height: 31px; font-weight: 600; letter-spacing: -0.8px">Bíblia</h1>
+    </div>
+    <button type="button" class="tap ib" aria-label="Buscar na Bíblia" onClick="{{toBusca}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search}}"></path></svg></button>
+    <button type="button" class="tap ib" aria-label="Livros e capítulos" onClick="{{toLivros}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.book}}"></path></svg></button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isDetail}}" hint-placeholder-val="{{false}}">
+  <div class="fade" style="height: 56px; padding: 0 20px; box-sizing: border-box; display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; align-items: center">
+    <button type="button" class="tap ib" aria-label="Voltar para {{d.origin}}" onClick="{{goBack}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.back}}"></path></svg></button>
+    <sc-if value="{{d.titleBtn}}" hint-placeholder-val="{{false}}">
+      <button type="button" class="tap" aria-label="Escolher capítulo" onClick="{{openCaps}}" style="min-width: 0; border: none; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer"><span style="display: flex; align-items: center; gap: 4px; max-width: 100%"><h1 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap">{{d.title}}</h1><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--g-fg3)"><path d="{{I.down}}"></path></svg></span><span style="font-size: 12.5px; line-height: 16px; color: var(--g-fg3); white-space: nowrap">{{d.origin}}</span></button>
+    </sc-if>
+    <sc-if value="{{d.plainTitle}}" hint-placeholder-val="{{true}}">
+      <div style="min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center"><h1 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{{d.title}}</h1><span style="font-size: 12.5px; line-height: 16px; color: var(--g-fg3); white-space: nowrap">{{d.origin}}</span></div>
+    </sc-if>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <sc-for list="{{d.acts}}" as="a" hint-placeholder-count="2">
+        <button type="button" class="tap ib" aria-label="{{a.label}}" aria-expanded="{{a.exp}}" onClick="{{a.fn}}" style="background: {{a.bg}}; color: {{a.fg}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{a.d}}"></path></svg></button>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isModal}}" hint-placeholder-val="{{false}}">
+  <div class="fade" style="height: 56px; padding: 0 20px; box-sizing: border-box; display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; align-items: center">
+    <button type="button" class="tap ib" aria-label="Fechar sem salvar" onClick="{{goBack}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg></button>
+    <h1 style="margin: 0; text-align: center; font-size: 16px; line-height: 22px; font-weight: 600">Novo plano</h1>
+    <div style="display: flex; justify-content: flex-end"><button type="button" class="tap" onClick="{{savePlan}}" style="height: 36px; padding: 0 16px; border: none; border-radius: 999px; background: var(--g-acc); color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer">Salvar</button></div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{segStrip}}" hint-placeholder-val="{{false}}">
+  <div style="padding: 0 20px 16px">
+    <div class="seg" role="tablist" aria-label="{{strip.label}}" style="grid-template-columns: repeat({{strip.n}}, minmax(0, 1fr))">
+      <span class="seg-i" style="width: calc((100% - 8px) / {{strip.n}}); transform: translateX({{strip.x}})"></span>
+      <sc-for list="{{strip.items}}" as="s" hint-placeholder-count="2">
+        <button type="button" role="tab" aria-selected="{{s.sel}}" onClick="{{s.pick}}" style="color: {{s.fg}}; font-size: {{strip.fs}}px">{{s.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{scBusca}}" hint-placeholder-val="{{false}}">
+  <div style="padding: 0 20px 16px">
+    <label class="fldw" style="height: 48px; border-radius: 16px; background: var(--g-card); padding: 0 6px 0 14px; display: flex; align-items: center; gap: 10px; color: var(--g-fg3)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search}}"></path></svg><input aria-label="Palavra, frase ou referência" placeholder="Palavra, frase ou referência" value="{{q}}" onChange="{{onQ}}" style="flex: 1; min-width: 0; border: none; background: transparent; color: var(--g-fg); font-size: 16px; outline: none"><sc-if value="{{hasQ}}" hint-placeholder-val="{{false}}"><button type="button" class="tap" aria-label="Limpar busca" onClick="{{clearQ}}" style="width: 36px; height: 36px; flex: none; border: none; border-radius: 999px; background: var(--g-track); color: var(--g-fg2); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg></button></sc-if></label>
+  </div>
+  </sc-if>
+</header>
+
+<!-- CONTEÚDO: 16 abaixo do cabeçalho · margem 20 · 24 entre blocos -->
+<div style="position: absolute; left: 0; right: 0; bottom: 0; top: {{top}}px">
+
+<!-- ===================== BÍBLIA (RAIZ) ===================== -->
+<sc-if value="{{scHome}}" hint-placeholder-val="{{true}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 16px 20px 120px; display: flex; flex-direction: column; gap: 24px">
+
+  <button type="button" class="tap tile" onClick="{{toLeitor}}" aria-label="Continuar lendo Romanos 8, versículo 18 de 39" style="--h: 350; width: 100%; height: 148px; padding: 16px 18px; justify-content: space-between">
+    <span style="display: flex; flex-direction: column; gap: 2px; max-width: calc(100% - 120px)"><span style="font-size: 13px; line-height: 17px; font-weight: 500; opacity: .8">Continuar lendo</span><span style="font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -1px">Romanos 8</span><span style="font-size: 13px; line-height: 17px; opacity: .8; font-variant-numeric: tabular-nums">Versículo 18 de 39 · 6 min</span></span>
+    <span style="width: 100%; display: flex; align-items: center; gap: 10px"><span style="flex: 1; height: 6px; border-radius: 999px; background: oklch(var(--mml) var(--mmc) 350); overflow: hidden"><span style="display: block; width: 46%; height: 100%; border-radius: 999px; background: currentColor"></span></span><span style="font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums">46%</span></span>
+    <svg class="art" width="112" height="80" viewBox="0 0 56 40" aria-hidden="true" style="right: 16px; top: 16px"><path class="w" d="M28 9 C20 3 9 3 2 6 V35 C9 32 20 32 28 38Z"></path><path class="m" d="M28 9 C36 3 47 3 54 6 V35 C47 32 36 32 28 38Z"></path><path d="M28 9 V38" stroke="currentColor" stroke-width="1.5"></path><path d="M39 2 h6 v20 l-3 -3 l-3 3z" fill="currentColor"></path><path d="M8 14 h12 M8 19 h12 M8 24 h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".35"></path></svg>
+  </button>
+
+  <!-- GLIFE: assistente vivo -->
+  <section aria-label="Pergunte ao Glife" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; gap: 12px; align-items: flex-start">
+      <button type="button" class="tap" aria-label="Cumprimentar o Glife" onClick="{{poke}}" style="width: 52px; height: 52px; flex: none; border: none; border-radius: 18px; background: var(--g-ton); padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <span class="gl {{homeGl}}" style="width: 40px; height: 40px"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><g class="gl-body"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" style="fill: var(--g-acc); stroke: var(--g-acc)" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" style="fill: var(--g-acc)"></rect><g class="gl-eyes"><g class="gl-o"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-card)"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-card)"></ellipse></g><g class="gl-h"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2 M23.3 29.2 Q26.5 22.8 29.7 29.2" style="fill: none; stroke: var(--g-card)" stroke-width="2.2" stroke-linecap="round"></path></g></g></g></svg></span>
+      </button>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 16px; font-weight: 600"><span>Glife</span><span style="width: 6px; height: 6px; border-radius: 999px; background: var(--g-ok)"></span><span style="font-weight: 500; color: var(--g-fg3)">lendo com você</span></span>
+        <sc-if value="{{tipA}}" hint-placeholder-val="{{true}}"><p class="fade" aria-live="polite" style="margin: 0; font-size: 15px; line-height: 21px">{{tipText}}</p></sc-if>
+        <sc-if value="{{tipB}}" hint-placeholder-val="{{false}}"><p class="fade" aria-live="polite" style="margin: 0; font-size: 15px; line-height: 21px">{{tipText}}</p></sc-if>
+      </div>
+    </div>
+    <button type="button" class="tap" onClick="{{openGlife}}" style="height: 48px; border: none; border-radius: 999px; background: var(--g-bg); color: var(--g-fg3); padding: 0 6px 0 18px; display: flex; align-items: center; gap: 10px; font-size: 15px; text-align: left; cursor: pointer"><span style="flex: 1">Pergunte sobre a Bíblia…</span><span style="width: 36px; height: 36px; border-radius: 999px; background: var(--g-acc); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.mic}}"></path></svg></span></button>
+  </section>
+
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Plano de hoje</h2><button type="button" class="lnk" onClick="{{toPlanos}}">Ver planos</button></div>
+    <div class="card" style="overflow: hidden">
+      <button type="button" class="tap" onClick="{{toPlano}}" style="width: 100%; border: none; background: transparent; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 12px; text-align: left; cursor: pointer">
+        <span style="width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Romanos em 16 dias</span><span style="font-size: 13px; color: var(--g-fg3); font-variant-numeric: tabular-nums; white-space: nowrap">{{planDay}}</span></span>
+        <span aria-label="{{planAria}}" style="width: 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{cells}}" as="c" hint-placeholder-count="16"><span style="aspect-ratio: 1; border-radius: 8px; background: {{c.bg}}; transition: background-color 300ms linear"></span></sc-for></span>
+      </button>
+      <div class="row dv" style="cursor: default">
+        <button type="button" role="checkbox" aria-checked="{{todayStr}}" aria-label="Marcar Romanos 8 como lido" onClick="{{toggleToday}}" style="width: 40px; height: 40px; flex: none; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 7px; border: 1.5px solid {{todayBox}}; background: {{todayFill}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; transition: background-color 160ms linear, border-color 160ms linear"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="opacity: {{todayChk}}; stroke-width: 2"><path d="{{I.check}}"></path></svg></span></button>
+        <span class="col"><span class="tt" style="text-decoration: {{todayDeco}}">Romanos 8</span><span class="mt">39 versículos · cerca de 6 min</span></span>
+        <button type="button" class="tap" onClick="{{toLeitor}}" style="height: 36px; padding: 0 16px; flex: none; align-self: center; border: none; border-radius: 999px; background: var(--g-ton); color: var(--g-tonf); font-size: 14px; font-weight: 600; cursor: pointer">Ler</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Versículo do dia</h2><span style="font-size: 13px; color: var(--g-fg3)">Sex, 4/12</span></div>
+    <figure class="card" style="margin: 0; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+      <blockquote style="margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; letter-spacing: -0.2px">“Pois, para mim, o viver é Cristo, e o morrer é lucro.”</blockquote>
+      <figcaption style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 14px; color: var(--g-fg3)">Filipenses 1:21 · {{tr}}</span><button type="button" class="lnk" onClick="{{toLeitor}}">Ler capítulo</button></figcaption>
+    </figure>
+  </section>
+
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Marcações recentes</h2><button type="button" class="lnk" onClick="{{toRegistros}}">Ver todas</button></div>
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{recent}}" as="r" hint-placeholder-count="3">
+        <button type="button" class="tap row {{r.dv}}" onClick="{{r.go}}"><span class="ico" style="background: {{r.bg}}; color: {{r.fg}}"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg></span><span class="col"><span class="tt">{{r.ref}}</span><span class="mt">{{r.text}}</span></span><svg class="i chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg></button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Mais na Bíblia</h2></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{shortcuts}}" as="s" hint-placeholder-count="3">
+        <button type="button" class="tap" onClick="{{s.go}}" style="border: none; border-radius: 20px; background: var(--g-card); padding: 14px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; cursor: pointer; min-width: 0"><span class="ico" style="width: 36px; height: 36px; border-radius: 12px; background: {{s.bg}}; color: {{s.fg}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: 100%"><span style="font-size: 14.5px; line-height: 19px; font-weight: 600">{{s.title}}</span><span style="font-size: 12.5px; line-height: 16px; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.meta}}</span></span></button>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</div>
+</sc-if>
+
+<!-- ===================== LIVROS ===================== -->
+<sc-if value="{{scLivros}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 24px">
+  <sc-for list="{{bookGroups}}" as="g" hint-placeholder-count="3">
+  <section class="sec">
+    <div class="sh"><h2 class="h2">{{g.title}}</h2><span style="font-size: 13px; color: var(--g-fg3)">{{g.count}}</span></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{g.books}}" as="b" hint-placeholder-count="4">
+        <button type="button" class="tap" onClick="{{b.go}}" style="height: 56px; border: none; border-radius: 16px; background: {{b.bg}}; color: {{b.fg}}; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; min-width: 0"><span style="font-size: 15px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.name}}</span><span style="font-size: 12.5px; line-height: 16px; font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; flex: none">{{b.meta}}</span></button>
+      </sc-for>
+    </div>
+  </section>
+  </sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- ===================== LEITOR ===================== -->
+<sc-if value="{{scLeitor}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div style="padding: 8px 20px 112px; display: flex; flex-direction: column; gap: 24px">
+  <header class="rv" aria-label="Romanos, capítulo 8" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 4px">
+    <span style="font-family: 'DM Mono', var(--font-mono), monospace; font-size: 11.5px; line-height: 16px; font-weight: 500; letter-spacing: 2.4px; text-transform: uppercase; color: var(--g-fg3)">Romanos · Capítulo</span>
+    <span aria-hidden="true" style="font-size: 104px; line-height: 104px; font-weight: 200; letter-spacing: -5px; margin: 4px 0 2px; color: var(--g-fg); font-variant-numeric: lining-nums">8</span>
+    <h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.5px">A vida no Espírito</h2>
+    <span style="margin-top: 4px; font-size: 13.5px; line-height: 18px; color: var(--g-fg3)">39 versículos · cerca de 6 min</span>
+    <span aria-hidden="true" style="display: flex; align-items: center; gap: 8px; margin: 20px 0 16px; color: var(--g-fg3)"><span style="width: 40px; height: 1px; background: currentColor; opacity: .35"></span><span style="width: 5px; height: 5px; border-radius: 999px; background: oklch(var(--mfl) var(--mfc) 350)"></span><span style="width: 40px; height: 1px; background: currentColor; opacity: .35"></span></span>
+  <button type="button" class="tap" onClick="{{toPlano}}" style="align-self: center; height: 32px; padding: 0 12px 0 10px; border: none; border-radius: 999px; background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.target}}"></path></svg>Plano Romanos · leitura do dia 8</button>
+  </header>
+  <article aria-label="Romanos capítulo 8, texto" style="display: flex; flex-direction: column; gap: {{vGap}}px">
+    <sc-for list="{{verses}}" as="v" hint-placeholder-count="12">
+      <button type="button" class="vs" aria-pressed="{{v.pressed}}" onClick="{{v.tap}}" style="background: transparent; font-size: {{fs}}px; line-height: {{lh}}px; letter-spacing: -0.1px"><sc-if value="{{nums}}" hint-placeholder-val="{{true}}"><span style="font-family: 'DM Mono', var(--font-mono), monospace; font-size: 11px; line-height: 1; font-weight: 500; color: {{v.nc}}; vertical-align: 5px; margin-right: 6px">{{v.n}}</span></sc-if><span style="background: {{v.bg}}; padding: 1px 3px; margin: 0 -3px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color 200ms linear; text-decoration: {{v.deco}}; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: {{v.uc}}">{{v.text}}</span></button>
+    </sc-for>
+  </article>
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Fim de Romanos 8</h2><span style="font-size: 13px; color: var(--g-fg3)">{{trName}}</span></div>
+    <div class="card" style="overflow: hidden">
+      <div class="row" style="cursor: default">
+        <span class="ico" style="background: {{todayIcoBg}}; color: {{todayIcoFg}}; transition: background-color 200ms linear"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.check}}"></path></svg></span>
+        <span class="col"><span class="tt">{{todayTitle}}</span><span class="mt">{{todayMeta}}</span></span>
+        <button type="button" class="tap" onClick="{{toggleToday}}" style="height: 36px; padding: 0 14px; flex: none; align-self: center; border: none; border-radius: 999px; background: {{todayBtnBg}}; color: {{todayBtnFg}}; font-size: 14px; font-weight: 600; cursor: pointer">{{todayBtn}}</button>
+      </div>
+      <sc-for list="{{linked}}" as="r" hint-placeholder-count="2">
+        <button type="button" class="tap row dv" onClick="{{r.go}}"><span class="ico" style="background: {{r.bg}}; color: {{r.fg}}"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg></span><span class="col"><span class="tt">{{r.title}}</span><span class="mt">{{r.meta}}</span></span><svg class="i chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg></button>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: linear-gradient(to bottom, transparent, var(--g-bg) 50%); pointer-events: none"></div>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{true}}">
+<div class="fade" style="position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 32; display: flex; align-items: center; justify-content: space-between">
+  <button type="button" class="tap ib" aria-label="Capítulo anterior, Romanos 7" onClick="{{prevCh}}" style="width: 52px; height: 52px; box-shadow: var(--g-sh2)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.back}}"></path></svg></button>
+  <div style="position: relative; flex: 1; min-width: 0; height: 56px; margin: 0 10px">
+    <div style="position: absolute; inset: 0; transform: {{btn.tf}}; transition: transform {{btn.dur}} cubic-bezier(.34,1.56,.64,1)">
+      <sc-if value="{{btn.rings}}" hint-placeholder-val="{{false}}"><span class="mring wide"></span><span class="mring wide r2"></span></sc-if>
+      <button type="button" class="btn-in" aria-label="Perguntar ao Glife sobre o capítulo. Toque para conversar, segure para falar" onPointerDown="{{hBar.down}}" onPointerMove="{{hBar.move}}" onPointerUp="{{hBar.up}}" onPointerCancel="{{hBar.cancel}}" onContextMenu="{{hBar.menu}}" style="position: absolute; inset: 0; border: none; background: var(--g-acc); color: #FFFFFF; border-radius: {{btn.r}}px; box-shadow: var(--g-shc); display: flex; align-items: center; gap: 10px; padding: 0 20px 0 8px; text-align: left; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: border-radius 240ms cubic-bezier(.2,0,0,1)"><span style="width: 40px; height: 40px; flex: none; border-radius: 999px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; pointer-events: none"><svg width="30" height="30" viewBox="0 0 48 48" class="{{btn.mCls}}" style="color: #FFFFFF; --eye: var(--g-acc); pointer-events: none" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: {{btn.eyeTf}}"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; pointer-events: none"><span style="font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Perguntar ao Glife</span><span style="font-size: 12.5px; line-height: 16px; font-weight: 500; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{btn.sub}}</span></span></button>
+      <sc-if value="{{btn.sparks}}" hint-placeholder-val="{{false}}"><span class="mspark" style="left: -6px; top: 10px; --dx: -12px; --dy: -10px; animation-delay: 0ms"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="mspark" style="left: 20px; top: -14px; --dx: 0px; --dy: -14px; animation-delay: 90ms"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="mspark" style="left: 46px; top: 10px; --dx: 12px; --dy: -10px; animation-delay: 180ms"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span></sc-if>
+      <sc-if value="{{btn.badge}}" hint-placeholder-val="{{false}}"><span class="mbadge" style="position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 999px; background: var(--g-card); color: var(--g-acct); box-shadow: var(--g-sh2); display: flex; align-items: center; justify-content: center; flex: none; pointer-events: none"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.lock}}"></path></svg></span></sc-if>
+    </div>
+  </div>
+  <button type="button" class="tap ib" aria-label="Próximo capítulo, Romanos 9" onClick="{{nextCh}}" style="width: 52px; height: 52px; box-shadow: var(--g-sh2)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg></button>
+</div>
+</sc-if>
+
+<!-- saudação do Glife -->
+<sc-if value="{{hello}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 33; display: flex; justify-content: center; pointer-events: none">
+  <div class="bub-in" role="status" style="position: relative; max-width: 270px; padding: 10px 16px; border-radius: 18px; background: var(--g-card); box-shadow: var(--g-sh3); font-size: 14px; line-height: 20px; font-weight: 500; text-align: center">Oi! Toque para conversar ou segure para falar comigo.<div style="position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; background: var(--g-card); border-radius: 3px; transform: rotate(45deg)"></div></div>
+</div>
+</sc-if>
+
+<!-- véu e balão do Glife (toque fora fecha) -->
+<sc-if value="{{bub.show}}" hint-placeholder-val="{{false}}">
+<button type="button" aria-label="Fechar o balão do Glife" class="{{bub.scrimCls}}" onClick="{{closeBubble}}" style="position: absolute; inset: 0; z-index: 31; border: none; padding: 0; margin: 0; background: var(--g-veil); cursor: default"></button>
+<div style="position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 33">
+<div class="{{bub.cls}}" role="dialog" aria-label="Glife" style="position: relative; background: var(--g-card); border-radius: 24px; box-shadow: var(--g-sh3); padding: 16px">
+
+  <sc-if value="{{bub.isListen}}" hint-placeholder-val="{{true}}">
+  <div class="swap" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none"><svg width="28" height="28" viewBox="0 0 48 48" class="masc listen" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: {{btn.eyeTf}}"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">{{bub.title}}</span><span style="font-size: 13px; line-height: 18px; color: var(--g-fg3)">{{bub.sub}}</span></div>
+      <div style="flex: none; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--g-bg); display: flex; align-items: center; gap: 6px"><span class="live-dot"></span><span style="font-family: 'DM Mono', var(--font-mono), monospace; font-size: 13px; line-height: 1; color: var(--g-fg2); font-variant-numeric: tabular-nums">{{bub.timer}}</span></div>
+    </div>
+    <p style="margin: 0; min-height: 52px; font-size: 19px; line-height: 26px; font-weight: 500; letter-spacing: -0.2px; color: {{bub.heardColor}}">{{bub.heard}}<span class="caret" style="color: var(--g-acc)"></span></p>
+    <div style="height: 28px; display: flex; align-items: center; justify-content: space-between" aria-hidden="true"><sc-for list="{{waves}}" as="w" hint-placeholder-count="28"><span class="wv" style="animation-delay: {{w.d}}; animation-duration: {{w.u}}"></span></sc-for></div>
+    <sc-if value="{{bub.isRecHint}}" hint-placeholder-val="{{true}}">
+    <div style="position: relative; height: 36px; border-radius: 999px; background: var(--g-bg); overflow: hidden; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 14px">
+      <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{trk.fill}}; background: var(--g-ton); transition: width 90ms linear"></div>
+      <span style="position: relative; flex: 1; min-width: 0; font-size: 13px; line-height: 18px; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.hint}}</span>
+      <span class="mchev" style="position: relative; display: flex; color: var(--g-fg3)"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.chevUp}}"></path></svg></span>
+      <span style="position: relative; width: 26px; height: 26px; border-radius: 999px; background: {{trk.knobBg}}; color: {{trk.knobFg}}; display: flex; align-items: center; justify-content: center; flex: none; transform: scale({{trk.knobScale}}); transition: background-color 160ms linear, color 160ms linear, transform 240ms cubic-bezier(.34,1.56,.64,1)"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.lock}}"></path></svg></span>
+    </div>
+    </sc-if>
+    <sc-if value="{{bub.isLocked}}" hint-placeholder-val="{{false}}">
+    <div class="swap" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button type="button" class="tap" onClick="{{cancelVoice}}" style="height: 44px; border: none; border-radius: 999px; background: var(--g-bg); color: var(--g-fg); font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg>Cancelar</button>
+      <button type="button" class="tap" onClick="{{sendVoice}}" style="height: 44px; border: none; border-radius: 999px; background: var(--g-acc); color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: var(--g-shc)"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.up}}"></path></svg>Enviar</button>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{bub.isThinking}}" hint-placeholder-val="{{false}}">
+  <div class="swap" style="display: flex; flex-direction: column; gap: 12px">
+    <div style="align-self: flex-end; max-width: 86%; background: var(--g-acc); color: #FFFFFF; border-radius: 20px 20px 6px 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+      <span style="display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; opacity: .8"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{bub.askIcon}}"></path></svg>{{bub.askLabel}}</span>
+      <span style="font-size: 15px; line-height: 21px">{{bub.asked}}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none"><svg width="28" height="28" viewBox="0 0 48 48" class="masc typing" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: none"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></div>
+      <div style="height: 40px; padding: 0 16px; border-radius: 20px 20px 20px 6px; background: var(--g-bg); display: flex; align-items: center; gap: 5px" aria-label="O Glife está pensando"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>
+      <span style="min-width: 0; font-size: 13px; line-height: 18px; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.thinkText}}</span>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{bub.isReply}}" hint-placeholder-val="{{false}}">
+  <div class="swap" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none"><svg width="28" height="28" viewBox="0 0 48 48" class="{{btn.mCls}}" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: none"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Glife</span><span style="font-size: 13px; line-height: 18px; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.replySub}}</span></div>
+      <button type="button" class="tap" aria-label="Continuar na conversa" onClick="{{continueBubble}}" style="width: 36px; height: 36px; border: none; border-radius: 999px; padding: 0; background: var(--g-bg); color: var(--g-fg2); display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.expand}}"></path></svg></button>
+      <button type="button" class="tap" aria-label="Fechar" onClick="{{closeBubble}}" style="width: 36px; height: 36px; border: none; border-radius: 999px; padding: 0; background: var(--g-bg); color: var(--g-fg2); display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg></button>
+    </div>
+    <p class="clamp6" style="margin: 0; font-size: 15.5px; line-height: 23px; font-weight: 500">{{bub.reply}}</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+      <sc-for list="{{bub.refs}}" as="r" hint-placeholder-count="3"><button type="button" class="tap chip" onClick="{{r.go}}" style="height: 32px; background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350); font-size: 13px; font-weight: 600"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.book}}"></path></svg>{{r.label}}</button></sc-for>
+    </div>
+    <div style="background: var(--g-bg); border-radius: 18px; padding: 12px; display: flex; align-items: center; gap: 12px">
+      <div style="width: 40px; height: 40px; border-radius: 13px; background: oklch(var(--mbl) var(--mbc) 80); color: oklch(var(--mfl) var(--mfc) 80); display: flex; align-items: center; justify-content: center; flex: none; opacity: {{bub.cardOp}}; transition: opacity 240ms linear"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.note}}"></path></svg></div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; line-height: 21px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.cardTitle}}</span><span style="font-size: 13px; line-height: 18px; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.cardMeta}}</span></div>
+      <button type="button" class="tap" onClick="{{bub.save}}" style="flex: none; align-self: center; height: 36px; padding: 0 14px; border: none; border-radius: 999px; background: var(--g-ton); color: var(--g-tonf); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="{{bub.saveIcon}}"></path></svg>{{bub.saveLabel}}</button>
+    </div>
+  </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 50%; bottom: -7px; width: 16px; height: 16px; margin-left: -8px; background: var(--g-card); border-radius: 3px; transform: rotate(45deg)"></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{false}}">
+<div class="rise" role="toolbar" aria-label="Ações do trecho {{selLabel}}" style="position: absolute; left: 12px; right: 12px; bottom: 16px; z-index: 5; border-radius: 24px; background: var(--g-inv); color: #FFFFFF; box-shadow: var(--g-sh3); padding: 12px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; align-items: center; gap: 10px; padding-left: 6px"><span style="flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{selLabel}}</span><button type="button" class="tap" aria-label="Limpar seleção" onClick="{{clearSel}}" style="width: 36px; height: 36px; flex: none; border: none; border-radius: 999px; background: rgba(255,255,255,.12); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg></button></div>
+  <div role="radiogroup" aria-label="Cor da marcação" style="display: flex; align-items: center; gap: 8px; padding: 0 6px">
+    <sc-for list="{{colors}}" as="c" hint-placeholder-count="5">
+      <button type="button" class="tap" role="radio" aria-checked="{{c.on}}" aria-label="{{c.label}}" onClick="{{c.pick}}" style="width: 36px; height: 36px; flex: none; border: none; border-radius: 999px; background: {{c.bg}}; box-shadow: {{c.ring}}; padding: 0; cursor: pointer; display: flex; align-items: flex-end; justify-content: center"><span style="width: 18px; height: 3px; margin-bottom: 9px; border-radius: 2px; background: {{c.line}}; opacity: {{c.lineOp}}"></span></button>
+    </sc-for>
+    <span style="flex: 1"></span>
+    <button type="button" class="tap" role="switch" aria-checked="{{ulStr}}" aria-label="Sublinhar em vez de grifar" onClick="{{toggleUl}}" style="width: 44px; height: 36px; flex: none; border: none; border-radius: 12px; background: {{ulBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.underline}}"></path></svg></button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+    <sc-for list="{{passActs}}" as="a" hint-placeholder-count="4">
+      <button type="button" class="tap" aria-label="{{a.aria}}" onClick="{{a.go}}" style="height: 60px; border: none; border-radius: 16px; background: {{a.bg}}; color: {{a.fg}}; box-shadow: {{a.sh}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12.5px; font-weight: 600; cursor: pointer"><sc-if value="{{a.isGl}}" hint-placeholder-val="{{false}}"><svg width="24" height="24" viewBox="0 0 48 48" class="masc peek" style="color: #FFFFFF; --eye: var(--g-acc)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: none"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></sc-if><sc-if value="{{a.isIco}}" hint-placeholder-val="{{true}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{a.d}}"></path></svg></sc-if>{{a.label}}</button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- ===================== BUSCAR ===================== -->
+<sc-if value="{{scBusca}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 0 20px 40px; display: flex; flex-direction: column; gap: 24px">
+  <sc-if value="{{noQ}}" hint-placeholder-val="{{true}}">
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Buscas recentes</h2><button type="button" class="lnk" onClick="{{noop}}">Limpar</button></div>
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{recents}}" as="r" hint-placeholder-count="4">
+        <button type="button" class="tap row {{r.dv}}" onClick="{{r.go}}" style="min-height: 56px"><span class="ico" style="background: var(--g-bg); color: var(--g-fg2)"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.history}}"></path></svg></span><span class="col"><span class="tt">{{r.q}}</span></span><span class="mt" style="flex: none">{{r.n}}</span></button>
+      </sc-for>
+    </div>
+  </section>
+  <button type="button" class="tap" onClick="{{openGlife}}" style="border: none; border-radius: 24px; background: var(--g-ton); color: var(--g-tonf); padding: 16px; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer">
+    <span class="gl gl-idle" style="width: 40px; height: 40px"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><g class="gl-body"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" style="fill: var(--g-acc); stroke: var(--g-acc)" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" style="fill: var(--g-acc)"></rect><g class="gl-eyes"><g class="gl-o"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse></g></g></g></svg></span>
+    <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15.5px; line-height: 21px; font-weight: 600">Não lembra a palavra exata?</span><span style="font-size: 13.5px; line-height: 19px">Descreva a ideia e o Glife acha o versículo.</span></span>
+    <svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg>
+  </button>
+  </sc-if>
+  <sc-if value="{{hasQ}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <sc-for list="{{scopes}}" as="s" hint-placeholder-count="3">
+        <button type="button" class="tap chip" aria-pressed="{{s.sel}}" onClick="{{s.pick}}" style="background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button>
+      </sc-for>
+      <span style="flex: 1; text-align: right; font-size: 13px; color: var(--g-fg3); white-space: nowrap; font-variant-numeric: tabular-nums">{{resCount}}</span>
+    </div>
+    <button type="button" class="tap" onClick="{{askAboutQ}}" style="border: none; border-radius: 20px; background: var(--g-ton); color: var(--g-tonf); min-height: 56px; padding: 8px 14px 8px 10px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer"><span class="gl gl-idle" style="width: 32px; height: 32px"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><g class="gl-body"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" style="fill: var(--g-acc); stroke: var(--g-acc)" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" style="fill: var(--g-acc)"></rect><g class="gl-eyes"><g class="gl-o"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse></g></g></g></svg></span><span style="flex: 1; min-width: 0; font-size: 14.5px; line-height: 20px; font-weight: 500">{{askQLabel}}</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg></button>
+    <sc-if value="{{hasRes}}" hint-placeholder-val="{{true}}">
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+        <button type="button" class="tap row" onClick="{{toLeitor}}" style="align-items: flex-start; flex-direction: column; gap: 4px; padding: 14px 16px; box-shadow: {{r.line}}"><span style="font-size: 14px; line-height: 18px; font-weight: 600; color: var(--g-acct)">{{r.ref}}</span><span style="font-size: 15px; line-height: 22px">{{r.pre}}<mark style="background: oklch(var(--hl) var(--hc) 95); color: inherit; border-radius: 4px; padding: 0 2px">{{r.hit}}</mark>{{r.post}}</span></button>
+      </sc-for>
+    </div>
+    </sc-if>
+    <sc-if value="{{noRes}}" hint-placeholder-val="{{false}}">
+    <div class="card" style="padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+      <span class="gl gl-think" style="width: 56px; height: 56px"><svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><g class="gl-body"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" style="fill: var(--g-acc); stroke: var(--g-acc)" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" style="fill: var(--g-acc)"></rect><g class="gl-eyes"><g class="gl-o"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-card)"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-card)"></ellipse></g></g></g></svg></span>
+      <span style="font-size: 16px; line-height: 22px; font-weight: 600">Nada com essas palavras</span>
+      <span style="font-size: 14px; line-height: 20px; color: var(--g-fg3)">Tente outra tradução ou peça ao Glife para procurar pelo sentido.</span>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- ===================== PLANOS ===================== -->
+<sc-if value="{{scPlanos}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 0 20px 104px; display: flex; flex-direction: column; gap: 24px">
+  <div class="card" style="overflow: hidden">
+    <sc-for list="{{plans}}" as="p" hint-placeholder-count="2">
+      <button type="button" class="tap row {{p.dv}}" onClick="{{p.go}}" style="min-height: 72px"><span style="position: relative; width: 44px; height: 44px; flex: none"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" style="display: block; transform: rotate(-90deg)"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--g-track)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" fill="none" stroke="{{p.c}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{p.dash}}"></circle></svg><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums">{{p.pct}}</span></span><span class="col"><span class="tt">{{p.title}}</span><span class="mt">{{p.meta}}</span></span><span style="height: 26px; padding: 0 10px; flex: none; border-radius: 999px; background: {{p.tagBg}}; color: {{p.tagFg}}; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; font-variant-numeric: tabular-nums">{{p.tag}}</span></button>
+    </sc-for>
+  </div>
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Modelos</h2><span style="font-size: 13px; color: var(--g-fg3)">Comece em 1 toque</span></div>
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{templates}}" as="m" hint-placeholder-count="4">
+        <div class="row {{m.dv}}" style="cursor: default"><span class="ico" style="background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350)"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.d}}"></path></svg></span><span class="col"><span class="tt">{{m.title}}</span><span class="mt">{{m.meta}}</span></span><button type="button" class="tap" onClick="{{m.go}}" style="height: 36px; padding: 0 14px; flex: none; align-self: center; border: none; border-radius: 999px; background: var(--g-ton); color: var(--g-tonf); font-size: 14px; font-weight: 600; cursor: pointer">Começar</button></div>
+      </sc-for>
+    </div>
+  </section>
+  <section aria-label="Sugestão do Glife" style="background: var(--g-ton); color: var(--g-tonf); border-radius: 20px; padding: 16px; display: flex; gap: 12px; align-items: flex-start">
+    <span class="gl gl-idle" style="width: 32px; height: 32px"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><g class="gl-body"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" style="fill: var(--g-acc); stroke: var(--g-acc)" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" style="fill: var(--g-acc)"></rect><g class="gl-eyes"><g class="gl-o"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse></g></g></g></svg></span>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; line-height: 20px">Diga quanto tempo você tem por dia e o que quer ler. Eu monto o plano e cuido dos lembretes.</span><button type="button" onClick="{{askPlan}}" style="align-self: flex-start; border: none; background: transparent; padding: 0; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Montar com o Glife</button></div>
+  </section>
+</div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: linear-gradient(to bottom, transparent, var(--g-bg) 45%); pointer-events: none"></div>
+<button type="button" class="tap" onClick="{{toNovo}}" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: 52px; border: none; border-radius: 999px; background: var(--g-acc); color: #FFFFFF; box-shadow: var(--g-shc); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.plus}}"></path></svg>Criar plano</button>
+</sc-if>
+
+<!-- ===================== PLANO (DETALHE) ===================== -->
+<sc-if value="{{scPlano}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 16px 20px 104px; display: flex; flex-direction: column; gap: 24px">
+  <section aria-label="Progresso do plano" class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; line-height: 20px; color: var(--g-fg3)">Você está no</span><span style="font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -1.6px; font-variant-numeric: tabular-nums">{{planDayBig}}</span></div><span style="font-size: 13px; line-height: 18px; color: var(--g-fg3); text-align: right">Termina em<br>19 de dezembro</span></div>
+    <div aria-label="{{planAria}}" style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{cells}}" as="c" hint-placeholder-count="16"><span style="aspect-ratio: 1; border-radius: 8px; background: {{c.bg}}; transition: background-color 300ms linear; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: {{c.fg}}; font-variant-numeric: tabular-nums">{{c.n}}</span></sc-for></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 14px; box-shadow: 0 -1px 0 var(--g-line)">
+      <div style="display: flex; flex-direction: column; gap: 2px; padding-right: 12px"><span style="font-size: 12.5px; line-height: 16px; color: var(--g-fg3)">Lidos</span><span style="font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">{{readN}}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 12px; box-shadow: -1px 0 0 var(--g-line)"><span style="font-size: 12.5px; line-height: 16px; color: var(--g-fg3)">Sequência</span><span style="font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">{{streak}}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px; padding-left: 12px; box-shadow: -1px 0 0 var(--g-line)"><span style="font-size: 12.5px; line-height: 16px; color: var(--g-fg3)">Faltam</span><span style="font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">{{leftN}}</span></div>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Leitura de hoje</h2><span style="font-size: 13px; color: var(--g-fg3); font-variant-numeric: tabular-nums">{{todayCount}}</span></div>
+    <div class="card" style="overflow: hidden">
+      <div class="row" style="cursor: default">
+        <button type="button" role="checkbox" aria-checked="{{todayStr}}" aria-label="Marcar Romanos 8 como lido" onClick="{{toggleToday}}" style="width: 40px; height: 40px; flex: none; border: none; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 7px; border: 1.5px solid {{todayBox}}; background: {{todayFill}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; transition: background-color 160ms linear, border-color 160ms linear"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="opacity: {{todayChk}}; stroke-width: 2"><path d="{{I.check}}"></path></svg></span></button>
+        <span class="col"><span class="tt" style="text-decoration: {{todayDeco}}">Romanos 8</span><span class="mt">39 versículos · cerca de 6 min</span></span>
+        <svg class="i chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Sugestão do Glife" style="background: var(--g-ton); color: var(--g-tonf); border-radius: 20px; padding: 16px; display: flex; gap: 12px; align-items: flex-start">
+    <span class="gl gl-idle" style="width: 32px; height: 32px"><svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><g class="gl-body"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" style="fill: var(--g-acc); stroke: var(--g-acc)" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" style="fill: var(--g-acc)"></rect><g class="gl-eyes"><g class="gl-o"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6" style="fill: var(--g-ton)"></ellipse></g></g></g></svg></span>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; line-height: 20px">Sete dias seguidos, que constância! Romanos 8 é um dos capítulos mais amados. Quer um resumo de 1 minuto antes de ler?</span><button type="button" onClick="{{askResumo}}" style="align-self: flex-start; border: none; background: transparent; padding: 0; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Pedir resumo</button></div>
+  </section>
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Próximos dias</h2></div>
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{nextDays}}" as="n" hint-placeholder-count="3">
+        <div class="row {{n.dv}}" style="cursor: default; min-height: 56px"><span style="width: 40px; flex: none; font-size: 13px; font-weight: 600; color: var(--g-fg3); font-variant-numeric: tabular-nums">{{n.day}}</span><span class="col"><span class="tt">{{n.ref}}</span></span><span class="mt" style="flex: none">{{n.date}}</span></div>
+      </sc-for>
+      <div class="row dv" style="cursor: default; min-height: 56px"><span class="ico" style="background: oklch(var(--mbl) var(--mbc) 25); color: oklch(var(--mfl) var(--mfc) 25)"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.bell}}"></path></svg></span><span class="col"><span class="tt">Lembrete diário</span><span class="mt">Todos os dias às 07:00</span></span><button type="button" role="switch" aria-checked="{{remindStr}}" aria-label="Lembrete diário" onClick="{{toggleRemind}}" style="width: 52px; height: 32px; flex: none; border: none; border-radius: 999px; background: {{remindBg}}; padding: 0; position: relative; cursor: pointer; transition: background-color 200ms linear"><span style="position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(14,17,22,.2); transform: translateX({{remindX}}px); transition: transform 300ms cubic-bezier(.34,1.56,.64,1)"></span></button></div>
+    </div>
+  </section>
+</div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: linear-gradient(to bottom, transparent, var(--g-bg) 45%); pointer-events: none"></div>
+<button type="button" class="tap" onClick="{{toLeitor}}" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: 52px; border: none; border-radius: 999px; background: var(--g-acc); color: #FFFFFF; box-shadow: var(--g-shc); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.open}}"></path></svg>Ler Romanos 8</button>
+</sc-if>
+
+<!-- ===================== NOVO PLANO (CRIAÇÃO) ===================== -->
+<sc-if value="{{scNovo}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" style="position: absolute; inset: 0; overflow-y: auto">
+<form onSubmit="{{savePlan}}" style="padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: flex; flex-direction: column; gap: 6px"><label for="pn" style="font-size: 13px; line-height: 16px; font-weight: 500; color: var(--g-fg2); padding: 0 4px">Nome do plano</label><input id="pn" class="fld" value="Cartas de Paulo" style="height: 52px; box-sizing: border-box; border: none; border-radius: 16px; background: var(--g-card); color: var(--g-fg); padding: 0 16px; font-size: 16px; text-align: center"></div>
+  <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+    <legend style="font-size: 13px; line-height: 16px; font-weight: 500; color: var(--g-fg2); padding: 0 4px 10px">O que ler · {{bookSum}}</legend>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{pickBooks}}" as="b" hint-placeholder-count="6">
+        <button type="button" class="tap chip" aria-pressed="{{b.sel}}" onClick="{{b.pick}}" style="background: {{b.bg}}; color: {{b.fg}}"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="opacity: {{b.chk}}; stroke-width: 2"><path d="{{I.check}}"></path></svg>{{b.name}}</button>
+      </sc-for>
+      <button type="button" class="tap chip" onClick="{{toLivros}}" style="background: transparent; color: var(--g-acct); box-shadow: inset 0 0 0 1.5px var(--g-ton)"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.plus}}"></path></svg>Outro livro</button>
+    </div>
+  </fieldset>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="pd" style="font-size: 13px; line-height: 16px; font-weight: 500; color: var(--g-fg2); padding: 0 4px">Duração (dias)</label><input id="pd" class="fld" inputmode="numeric" value="{{newDays}}" onChange="{{onDays}}" style="height: 52px; min-width: 0; box-sizing: border-box; border: none; border-radius: 16px; background: var(--g-card); color: var(--g-fg); padding: 0 16px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums"></div>
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="pi" style="font-size: 13px; line-height: 16px; font-weight: 500; color: var(--g-fg2); padding: 0 4px">Começa</label><input id="pi" class="fld" value="Seg, 7/12" style="height: 52px; min-width: 0; box-sizing: border-box; border: none; border-radius: 16px; background: var(--g-card); color: var(--g-fg); padding: 0 16px; font-size: 16px; text-align: center"></div>
+  </div>
+  <div aria-live="polite" class="card" style="padding: 16px 18px; display: flex; align-items: center; gap: 14px"><span class="ico" style="background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350)"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.target}}"></path></svg></span><span class="col"><span style="font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums">{{perDay}}</span><span style="font-size: 13px; line-height: 17px; color: var(--g-fg3); font-variant-numeric: tabular-nums">{{endsOn}}</span></span></div>
+  <div class="card" style="overflow: hidden">
+    <div class="row" style="cursor: default"><span class="ico" style="background: oklch(var(--mbl) var(--mbc) 25); color: oklch(var(--mfl) var(--mfc) 25)"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.bell}}"></path></svg></span><span class="col"><span class="tt">Lembrete diário</span><span class="mt">Às 07:00, com o trecho do dia</span></span><button type="button" role="switch" aria-checked="{{remindStr}}" aria-label="Lembrete diário" onClick="{{toggleRemind}}" style="width: 52px; height: 32px; flex: none; border: none; border-radius: 999px; background: {{remindBg}}; padding: 0; position: relative; cursor: pointer; transition: background-color 200ms linear"><span style="position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(14,17,22,.2); transform: translateX({{remindX}}px); transition: transform 300ms cubic-bezier(.34,1.56,.64,1)"></span></button></div>
+    <div class="row dv" style="cursor: default"><span class="ico" style="background: var(--g-ton); color: var(--g-tonf)"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.spark}}"></path></svg></span><span class="col"><span class="tt">Dividir por tempo</span><span class="mt">O Glife equilibra ≈ 10 min por dia</span></span><button type="button" role="switch" aria-checked="{{balStr}}" aria-label="Dividir por tempo de leitura" onClick="{{toggleBal}}" style="width: 52px; height: 32px; flex: none; border: none; border-radius: 999px; background: {{balBg}}; padding: 0; position: relative; cursor: pointer; transition: background-color 200ms linear"><span style="position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(14,17,22,.2); transform: translateX({{balX}}px); transition: transform 300ms cubic-bezier(.34,1.56,.64,1)"></span></button></div>
+  </div>
+</form>
+</div>
+</sc-if>
+
+<!-- ===================== MARCAÇÕES E ANOTAÇÕES ===================== -->
+<sc-if value="{{scRegistros}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 0 20px 40px; display: flex; flex-direction: column; gap: 24px">
+  <sc-for list="{{regGroups}}" as="g" hint-placeholder-count="3">
+  <section class="sec">
+    <div class="sh"><h2 class="h2">{{g.title}}</h2><span style="font-size: 13px; color: var(--g-fg3); font-variant-numeric: tabular-nums">{{g.count}}</span></div>
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+        <button type="button" class="tap row {{r.dv}}" onClick="{{r.go}}"><span class="ico" style="background: {{r.bg}}; color: {{r.fg}}"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg></span><span class="col"><span class="tt">{{r.title}}</span><span class="mt">{{r.meta}}</span></span><svg class="i chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg></button>
+      </sc-for>
+    </div>
+  </section>
+  </sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- ===================== TRADUÇÕES ===================== -->
+<sc-if value="{{scTrad}}" hint-placeholder-val="{{false}}">
+<div class="scr {{navCls}}" onScroll="{{onScroll}}" style="position: absolute; inset: 0; overflow-y: auto">
+<div class="rv" style="padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 24px">
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Neste aparelho</h2><span style="font-size: 13px; color: var(--g-fg3)">Funcionam sem internet</span></div>
+    <div class="card" style="overflow: hidden" role="radiogroup" aria-label="Tradução em uso">
+      <sc-for list="{{trOn}}" as="t" hint-placeholder-count="2">
+        <button type="button" class="tap row {{t.dv}}" role="radio" aria-checked="{{t.sel}}" onClick="{{t.pick}}"><span class="ico" style="background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350); font-family: 'DM Mono', var(--font-mono), monospace; font-size: 10.5px; font-weight: 500; letter-spacing: -.2px">{{t.ab}}</span><span class="col"><span class="tt">{{t.name}}</span><span class="mt">{{t.meta}}</span></span><span style="width: 22px; height: 22px; flex: none; box-sizing: border-box; border-radius: 999px; border: 1.5px solid {{t.ring}}; display: flex; align-items: center; justify-content: center; transition: border-color 160ms linear"><span style="width: 12px; height: 12px; border-radius: 999px; background: var(--g-acc); transform: scale({{t.dot}}); transition: transform 240ms cubic-bezier(.34,1.56,.64,1)"></span></span></button>
+      </sc-for>
+    </div>
+  </section>
+  <sc-if value="{{hasDl}}" hint-placeholder-val="{{true}}">
+  <section class="sec">
+    <div class="sh"><h2 class="h2">Baixar</h2><span style="font-size: 13px; color: var(--g-fg3)">Precisa de internet</span></div>
+    <div class="card" style="overflow: hidden">
+      <sc-for list="{{trDl}}" as="t" hint-placeholder-count="2">
+        <div class="row {{t.dv}}" style="cursor: default"><span class="ico" style="background: var(--g-bg); color: var(--g-fg2); font-family: 'DM Mono', var(--font-mono), monospace; font-size: 10.5px; font-weight: 500">{{t.ab}}</span><span class="col"><span class="tt">{{t.name}}</span><sc-if value="{{t.busy}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 8px; margin-top: 4px"><span style="flex: 1; height: 4px; border-radius: 999px; background: var(--g-track); overflow: hidden"><span style="display: block; height: 100%; width: {{t.pct}}; border-radius: 999px; background: var(--g-acc); transition: width 200ms linear"></span></span><span style="font-size: 12px; color: var(--g-fg3); font-variant-numeric: tabular-nums">{{t.pct}}</span></span></sc-if><sc-if value="{{t.idle}}" hint-placeholder-val="{{true}}"><span class="mt">{{t.meta}}</span></sc-if></span><button type="button" class="tap ib" aria-label="{{t.btnLabel}}" onClick="{{t.go}}" style="width: 44px; height: 44px; background: var(--g-ton); color: var(--g-tonf)"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg></button></div>
+      </sc-for>
+    </div>
+  </section>
+  </sc-if>
+  <p style="margin: 0; padding: 0 4px; font-size: 12.5px; line-height: 18px; color: var(--g-fg3)">Bíblia Livre © 2018 Diego Santos, Mario Sérgio e Marco Teles, CC BY 4.0. Créditos de cada tradução ficam no rodapé do leitor.</p>
+</div>
+</div>
+</sc-if>
+</div>
+
+<!-- BARRA DE ABAS: só na raiz -->
+<sc-if value="{{isRoot}}" hint-placeholder-val="{{true}}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to bottom, transparent, var(--g-bg) 55%); pointer-events: none; z-index: 15"></div>
+<nav aria-label="Navegação principal" style="position: absolute; left: 14px; right: 14px; bottom: 20px; height: 68px; box-sizing: border-box; border-radius: 26px; background: var(--g-card); box-shadow: var(--g-sh2); padding: 0 8px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 20">
+  <span style="position: absolute; top: 8px; left: 0; width: 56px; height: 32px; border-radius: 999px; background: var(--g-ton); transform: translateX(291px)"></span>
+  <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+    <sc-if value="{{t.isTab}}" hint-placeholder-val="{{true}}">
+    <button type="button" aria-label="{{t.label}}" aria-current="{{t.cur}}" onClick="{{t.pick}}" style="position: relative; height: 68px; border: none; background: transparent; padding: 8px 0 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.color}}; cursor: pointer"><span style="height: 32px; display: flex; align-items: center"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg></span><span style="font-size: 11.5px; line-height: 14px; font-weight: {{t.w}}">{{t.label}}</span></button>
+    </sc-if>
+    <sc-if value="{{t.isPlus}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; justify-content: center"><button type="button" class="tap" aria-label="Criar" onClick="{{openCriar}}" style="width: 52px; height: 52px; border: none; border-radius: 18px; background: var(--g-acc); color: #FFFFFF; box-shadow: var(--g-shc); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate({{plusRot}}deg); transition: transform 240ms cubic-bezier(.2,0,0,1)"><path d="{{I.plus}}"></path></svg></button></div>
+    </sc-if>
+  </sc-for>
+</nav>
+</sc-if>
+
+<!-- MENU (…) -->
+<sc-if value="{{menu}}" hint-placeholder-val="{{false}}">
+<button type="button" aria-label="Fechar menu" onClick="{{closeMenu}}" style="position: absolute; inset: 0; border: none; background: transparent; z-index: 30; cursor: default"></button>
+<div class="pop" role="menu" aria-label="Opções" style="position: absolute; top: 74px; right: 20px; width: 248px; z-index: 31; background: var(--g-card); border-radius: 20px; box-shadow: var(--g-sh3); padding: 6px; box-sizing: border-box">
+  <sc-for list="{{menuItems}}" as="m" hint-placeholder-count="5">
+    <sc-if value="{{m.sep}}" hint-placeholder-val="{{false}}"><div style="height: 1px; background: var(--g-line); margin: 6px 10px"></div></sc-if>
+    <button type="button" role="menuitem" class="tap" onClick="{{m.go}}" style="width: 100%; height: 48px; border: none; border-radius: 14px; background: transparent; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 15px; text-align: left; color: {{m.fg}}; cursor: pointer"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color: {{m.ic}}"><path d="{{m.d}}"></path></svg><span style="flex: 1">{{m.label}}</span></button>
+  </sc-for>
+</div>
+</sc-if>
+
+<!-- FOLHA: CAPÍTULOS -->
+<sc-if value="{{shCaps}}" hint-placeholder-val="{{false}}">
+<button type="button" class="fade" aria-label="Fechar" onClick="{{closeSheet}}" style="position: absolute; inset: 0; border: none; background: var(--g-scrim); z-index: 40; cursor: default"></button>
+<div class="sheet" role="dialog" aria-label="Capítulos de {{capBook}}" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 640px; z-index: 41; background: var(--g-card); border-radius: 28px 28px 0 0; box-shadow: var(--g-sh3); padding: 8px 20px 28px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+  <span style="align-self: center; width: 36px; height: 4px; border-radius: 999px; background: var(--g-track); flex: none"></span>
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><div style="display: flex; flex-direction: column; gap: 2px"><h2 class="h2">{{capBook}}</h2><span style="font-size: 13px; color: var(--g-fg3)">{{capMeta}}</span></div><button type="button" class="tap" onClick="{{toLivrosFromSheet}}" style="height: 36px; padding: 0 14px; border: none; border-radius: 999px; background: var(--g-ton); color: var(--g-tonf); font-size: 14px; font-weight: 600; cursor: pointer">Trocar livro</button></div>
+  <div class="scr" style="overflow-y: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{caps}}" as="c" hint-placeholder-count="16">
+      <button type="button" class="tap" aria-label="{{c.aria}}" onClick="{{c.go}}" style="height: 48px; border: none; border-radius: 14px; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; position: relative">{{c.n}}<span style="position: absolute; bottom: 7px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: currentColor; opacity: {{c.dot}}"></span></button>
+    </sc-for>
+  </div>
+  <div style="display: flex; gap: 16px; font-size: 12.5px; color: var(--g-fg3)"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--g-acc)"></span>Onde parou</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--g-ton)"></span>Lido</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: var(--g-bg)"></span>Não lido</span></div>
+</div>
+</sc-if>
+
+<!-- FOLHA: LEITURA (Aa) — véu leve para ver o texto mudar -->
+<sc-if value="{{shLeitura}}" hint-placeholder-val="{{false}}">
+<button type="button" class="fade" aria-label="Fechar" onClick="{{closeSheet}}" style="position: absolute; inset: 0; border: none; background: var(--g-veil); z-index: 40; cursor: default"></button>
+<div class="sheet" role="dialog" aria-label="Leitura" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--g-card); border-radius: 28px 28px 0 0; box-shadow: var(--g-sh3); padding: 8px 20px 28px; display: flex; flex-direction: column; gap: 16px">
+  <span style="align-self: center; width: 36px; height: 4px; border-radius: 999px; background: var(--g-track)"></span>
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 class="h2">Leitura</h2><span style="font-size: 13px; color: var(--g-fg3)">Muda na hora, atrás da folha</span></div>
+  <div style="border-radius: 20px; background: var(--g-bg); overflow: hidden">
+    <div class="row" style="cursor: default; min-height: 60px"><span class="col"><span class="tt">Tamanho do texto</span></span><button type="button" class="tap ib" aria-label="Diminuir texto" onClick="{{fsDown}}" style="width: 40px; height: 40px"><span style="font-size: 13px; font-weight: 600">A</span></button><span style="width: 48px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{fs}} px</span><button type="button" class="tap ib" aria-label="Aumentar texto" onClick="{{fsUp}}" style="width: 40px; height: 40px"><span style="font-size: 19px; font-weight: 600">A</span></button></div>
+    <div class="row dv" style="cursor: default; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; min-height: 0"><span class="tt">Espaço entre as linhas</span>
+      <div class="seg" role="tablist" aria-label="Espaço entre as linhas" style="grid-template-columns: repeat(3, minmax(0, 1fr))"><span class="seg-i" style="width: calc((100% - 8px) / 3); transform: translateX({{spX}})"></span><sc-for list="{{spItems}}" as="s" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{s.sel}}" onClick="{{s.pick}}" style="color: {{s.fg}}">{{s.label}}</button></sc-for></div>
+    </div>
+    <div class="row dv" style="cursor: default; min-height: 60px"><span class="col"><span class="tt">Números dos versículos</span></span><button type="button" role="switch" aria-checked="{{numsStr}}" aria-label="Números dos versículos" onClick="{{toggleNums}}" style="width: 52px; height: 32px; flex: none; border: none; border-radius: 999px; background: {{numsBg}}; padding: 0; position: relative; cursor: pointer; transition: background-color 200ms linear"><span style="position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(14,17,22,.2); transform: translateX({{numsX}}px); transition: transform 300ms cubic-bezier(.34,1.56,.64,1)"></span></button></div>
+    <button type="button" class="tap row dv" onClick="{{toTrad}}" style="min-height: 60px"><span class="col"><span class="tt">Tradução</span></span><span class="mt" style="flex: none">{{trName}}</span><svg class="i chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.next}}"></path></svg></button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><button type="button" class="tap" onClick="{{resetRead}}" style="height: 52px; border: none; border-radius: 999px; background: var(--g-ton); color: var(--g-tonf); font-size: 16px; font-weight: 600; cursor: pointer">Restaurar padrão</button><button type="button" class="tap" onClick="{{closeSheet}}" style="height: 52px; border: none; border-radius: 999px; background: var(--g-acc); color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">Pronto</button></div>
+</div>
+</sc-if>
+
+<!-- CONVERSA COM O GLIFE (tela cheia, nasce do botão) -->
+<sc-if value="{{shGlife}}" hint-placeholder-val="{{false}}">
+<div class="{{chat.cls}}" role="dialog" aria-label="Conversa com o Glife" style="position: absolute; inset: 0; z-index: 45; background: var(--g-bg); --co: {{chat.origin}}">
+  <header style="position: absolute; left: 0; right: 0; top: 0; z-index: 2; padding: 16px 20px 12px; display: flex; align-items: center; gap: 12px; background: var(--g-bg)">
+    <button type="button" class="tap ib" aria-label="Voltar" onClick="{{closeChat}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.back}}"></path></svg></button>
+    <div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 10px">
+      <div style="position: relative; width: 40px; height: 40px; border-radius: 14px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none">
+        <sc-if value="{{chat.sparks}}" hint-placeholder-val="{{false}}"><span class="mspark" style="left: -8px; top: 4px; --dx: -8px; --dy: -8px; animation-delay: 0ms"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="mspark" style="left: 14px; top: -12px; --dx: 0px; --dy: -10px; animation-delay: 90ms"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="mspark" style="left: 36px; top: 4px; --dx: 8px; --dy: -8px; animation-delay: 180ms"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span></sc-if>
+        <svg width="28" height="28" viewBox="0 0 48 48" class="{{chat.mCls}}" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: {{chat.eyeTf}}"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; min-width: 0">
+        <span style="font-size: 16px; line-height: 22px; font-weight: 600">Glife</span>
+        <span aria-live="polite" style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 16px; color: var(--g-fg3); white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 99px; background: {{chat.dot}}; flex: none; transition: background-color 200ms linear"></span>{{chat.sub}}</span>
+      </div>
+    </div>
+    <button type="button" class="tap ib" aria-label="Nova conversa" onClick="{{newChat}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.edit}}"></path></svg></button>
+  </header>
+
+  <div class="scr" data-chat="1" style="position: absolute; left: 0; right: 0; top: 70px; bottom: 0; overflow-y: auto">
+  <div style="min-height: 100%; box-sizing: border-box; padding: 8px 20px 112px; display: flex; flex-direction: column; gap: 14px; justify-content: {{chat.justify}}">
+    <div style="align-self: center; height: 32px; padding: 0 6px 0 10px; border-radius: 10px; background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; max-width: 100%; box-sizing: border-box"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.book}}"></path></svg><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ctxLabel}}</span><sc-if value="{{hasCtx}}" hint-placeholder-val="{{true}}"><button type="button" aria-label="Perguntar sem trecho" onClick="{{clearCtx}}" style="width: 24px; height: 24px; border: none; border-radius: 999px; background: transparent; color: inherit; padding: 0; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg></button></sc-if></div>
+
+    <sc-if value="{{chat.empty}}" hint-placeholder-val="{{true}}">
+    <div class="rv" style="display: flex; flex-direction: column; gap: 24px; padding-top: 8px">
+      <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px">
+        <div class="mfloat" style="width: 96px; height: 96px; border-radius: 32px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none"><svg width="68" height="68" viewBox="0 0 48 48" class="{{chat.bigCls}}" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: none"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></div>
+        <h2 style="margin: 4px 0 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.6px">Oi! Eu sou o Glife.</h2>
+        <p style="margin: 0; max-width: 300px; font-size: 16px; line-height: 24px; color: var(--g-fg2)">{{greet}}</p>
+      </div>
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; padding: 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--g-fg3)">Experimente pedir</h3>
+        <div class="card" style="overflow: hidden">
+          <sc-for list="{{sugs}}" as="g" hint-placeholder-count="4">
+            <button type="button" class="tap row {{g.dv}}" onClick="{{g.go}}" style="min-height: 60px"><span class="ico" style="background: var(--g-ton); color: var(--g-tonf)"><svg class="i" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{g.d}}"></path></svg></span><span class="col"><span class="tt">{{g.label}}</span></span><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--g-fg3); transform: rotate(45deg)"><path d="{{I.up}}"></path></svg></button>
+          </sc-for>
+        </div>
+      </section>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; background: var(--g-ton); color: var(--g-tonf)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="{{I.mic}}"></path></svg><span style="font-size: 14px; line-height: 20px; font-weight: 500">Segure o microfone para falar. Arraste para cima e ele trava.</span></div>
+    </div>
+    </sc-if>
+
+    <sc-for list="{{msgs}}" as="m" hint-placeholder-count="0">
+      <sc-if value="{{m.me}}" hint-placeholder-val="{{true}}">
+        <div class="msg" style="align-self: flex-end; max-width: 80%; background: var(--g-acc); color: #FFFFFF; border-radius: 22px 22px 8px 22px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+          <sc-if value="{{m.voice}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; opacity: .8"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.mic}}"></path></svg>Por voz</span></sc-if>
+          <span style="font-size: 16px; line-height: 22px">{{m.text}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{m.thinking}}" hint-placeholder-val="{{false}}">
+        <div class="msg" style="display: flex; align-items: flex-end; gap: 8px">
+          <div style="width: 32px; height: 32px; border-radius: 11px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 48 48" class="masc typing" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: none"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></div>
+          <div style="height: 42px; padding: 0 16px; border-radius: 22px 22px 22px 8px; background: var(--g-card); display: flex; align-items: center; gap: 5px" aria-label="O Glife está pensando"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>
+          <span style="align-self: center; min-width: 0; font-size: 13px; line-height: 18px; color: var(--g-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.thinkText}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{m.gl}}" hint-placeholder-val="{{false}}">
+      <div class="msg" style="display: flex; align-items: flex-end; gap: 8px; max-width: 94%">
+        <div style="width: 32px; height: 32px; border-radius: 11px; background: var(--g-ton); display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 48 48" class="masc" style="color: var(--g-acc); --eye: var(--g-ton)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: none"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg></div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="align-self: flex-start; background: var(--g-card); border-radius: 22px 22px 22px 8px; padding: 10px 14px; font-size: 16px; line-height: 23px">{{m.text}}<sc-if value="{{m.typing}}" hint-placeholder-val="{{false}}"><span class="caret" style="color: var(--g-acc)"></span></sc-if></div>
+        <sc-if value="{{m.done}}" hint-placeholder-val="{{true}}">
+        <div class="fade" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{m.refs}}" as="r" hint-placeholder-count="3"><button type="button" class="tap chip" onClick="{{r.go}}" style="height: 32px; background: oklch(var(--mbl) var(--mbc) 350); color: oklch(var(--mfl) var(--mfc) 350); font-size: 13px; font-weight: 600"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.book}}"></path></svg>{{r.label}}</button></sc-for>
+        </div>
+        <div class="fade" style="display: flex; align-items: center; gap: 6px">
+          <sc-if value="{{m.hasAct}}" hint-placeholder-val="{{false}}"><button type="button" class="tap chip" onClick="{{m.act}}" style="height: 36px; background: var(--g-acc); color: #FFFFFF; font-weight: 600">{{m.actLabel}}</button></sc-if>
+          <button type="button" class="tap chip" onClick="{{m.save}}" style="height: 36px; background: var(--g-ton); color: var(--g-tonf); font-weight: 600"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.note}}"></path></svg>Salvar nota</button>
+          <button type="button" class="tap" aria-label="Copiar resposta" onClick="{{m.copy}}" style="width: 36px; height: 36px; border: none; border-radius: 10px; background: transparent; color: var(--g-fg3); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.copy}}"></path></svg></button>
+          <button type="button" class="tap" aria-label="Gerar outra resposta" onClick="{{m.retry}}" style="width: 36px; height: 36px; border: none; border-radius: 10px; background: transparent; color: var(--g-fg3); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.redo}}"></path></svg></button>
+        </div>
+        </sc-if>
+        </div>
+      </div>
+      </sc-if>
+    </sc-for>
+
+    <sc-if value="{{chat.live}}" hint-placeholder-val="{{false}}">
+      <div class="msg" style="align-self: flex-end; max-width: 80%; background: var(--g-ton); color: var(--g-tonf); border-radius: 22px 22px 8px 22px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500"><span class="live-dot"></span>{{chat.liveHint}}</span>
+        <span style="font-size: 16px; line-height: 22px">{{chat.liveText}}<span class="caret" style="color: var(--g-acc)"></span></span>
+      </div>
+    </sc-if>
+    <sc-if value="{{showFollow}}" hint-placeholder-val="{{false}}">
+    <div class="fade" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end">
+      <sc-for list="{{follow}}" as="f" hint-placeholder-count="2"><button type="button" class="tap chip" onClick="{{f.go}}" style="background: transparent; color: var(--g-acct); box-shadow: inset 0 0 0 1.5px var(--g-ton)">{{f.label}}</button></sc-for>
+    </div>
+    </sc-if>
+  </div>
+  </div>
+
+  <!-- compositor -->
+  <form onSubmit="{{send}}" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; margin: 0; padding: 28px 20px 20px; background: linear-gradient(to bottom, transparent, var(--g-bg) 38%)">
+    <div style="height: 56px; background: var(--g-card); border-radius: 999px; box-shadow: var(--g-sh2); display: flex; align-items: center; gap: 8px; padding: 6px; box-sizing: border-box">
+      <sc-if value="{{chat.idle}}" hint-placeholder-val="{{true}}">
+        <button type="button" class="tap" aria-label="Anexar foto de um trecho" onClick="{{attach}}" style="width: 44px; height: 44px; border: none; border-radius: 999px; padding: 0; background: var(--g-bg); color: var(--g-fg2); display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.plus}}"></path></svg></button>
+        <input type="text" aria-label="Sua pergunta para o Glife" placeholder="{{inputPh}}" value="{{draft}}" onChange="{{onDraft}}" onFocus="{{onFocusIn}}" onBlur="{{onFocusOut}}" style="flex: 1; min-width: 0; height: 44px; border: none; outline: none; background: transparent; color: var(--g-fg); font-family: inherit; font-size: 16px; padding: 0 4px">
+      </sc-if>
+      <sc-if value="{{chat.isRec}}" hint-placeholder-val="{{false}}">
+        <div class="swap" style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; padding-left: 12px">
+          <span class="live-dot"></span><span style="font-family: 'DM Mono', var(--font-mono), monospace; font-size: 14px; color: var(--g-fg2); flex: none; font-variant-numeric: tabular-nums">{{bub.timer}}</span>
+          <div style="flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 3px; overflow: hidden" aria-hidden="true"><sc-for list="{{wavesS}}" as="w" hint-placeholder-count="14"><span class="wv" style="height: 20px; animation-delay: {{w.d}}; animation-duration: {{w.u}}"></span></sc-for></div>
+          <span style="position: relative; flex: none; width: 58px; height: 30px; border-radius: 999px; background: var(--g-bg); overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--g-fg3)" aria-hidden="true"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{trk.fill}}; background: var(--g-ton); transition: width 90ms linear"></span><span class="mchev" style="position: relative; display: flex"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.chevUp}}"></path></svg></span><span style="position: relative; display: flex; color: {{trk.lockInk}}"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.lock}}"></path></svg></span></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{chat.isLock}}" hint-placeholder-val="{{false}}">
+        <button type="button" class="tap" aria-label="Cancelar gravação" onClick="{{cancelVoice}}" style="width: 44px; height: 44px; border: none; border-radius: 999px; padding: 0; background: var(--g-bg); color: var(--g-fg2); display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}"></path></svg></button>
+        <div class="swap" style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px">
+          <span class="live-dot"></span><span style="font-family: 'DM Mono', var(--font-mono), monospace; font-size: 14px; color: var(--g-fg2); flex: none; font-variant-numeric: tabular-nums">{{bub.timer}}</span>
+          <div style="flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 3px; overflow: hidden" aria-hidden="true"><sc-for list="{{wavesS}}" as="w" hint-placeholder-count="14"><span class="wv" style="height: 20px; animation-delay: {{w.d}}; animation-duration: {{w.u}}"></span></sc-for></div>
+          <svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--g-acct)"><path d="{{I.lock}}"></path></svg>
+        </div>
+      </sc-if>
+      <button type="button" aria-label="{{chat.actLabel}}" onPointerDown="{{hChat.down}}" onPointerMove="{{hChat.move}}" onPointerUp="{{hChat.up}}" onPointerCancel="{{hChat.cancel}}" onContextMenu="{{hChat.menu}}" style="width: 44px; height: 44px; border: none; border-radius: 999px; padding: 0; background: var(--g-acc); color: #FFFFFF; box-shadow: var(--g-shc); display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transform: {{chat.actTf}}; transition: transform {{chat.actDur}} cubic-bezier(.34,1.56,.64,1)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events: none"><path d="{{chat.actIcon}}"></path></svg></button>
+    </div>
+  </form>
+</div>
+</sc-if>
+
+<!-- FOLHA: CRIAR (+) -->
+<sc-if value="{{shCriar}}" hint-placeholder-val="{{false}}">
+<button type="button" class="fade" aria-label="Fechar" onClick="{{closeSheet}}" style="position: absolute; inset: 0; border: none; background: var(--g-scrim); z-index: 16; cursor: default"></button>
+<div class="sheet" role="dialog" aria-label="Criar" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 18; background: var(--g-card); border-radius: 28px 28px 0 0; box-shadow: var(--g-sh3); padding: 8px 20px 108px; display: flex; flex-direction: column; gap: 16px">
+  <span style="align-self: center; width: 36px; height: 4px; border-radius: 999px; background: var(--g-track)"></span>
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 class="h2">Criar</h2><span style="font-size: 13px; color: var(--g-fg3)">O que você quer guardar?</span></div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{creates}}" as="c" hint-placeholder-count="6">
+      <button type="button" class="tap" onClick="{{c.go}}" style="border: none; border-radius: 20px; background: var(--g-bg); padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer"><span class="ico" style="background: {{c.bg}}; color: {{c.fg}}"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"></path></svg></span><span style="font-size: 13.5px; line-height: 18px; font-weight: 500">{{c.label}}</span></button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- AVISO -->
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+<div class="toast" role="status" style="position: absolute; left: 20px; right: 20px; bottom: {{toastBottom}}px; z-index: 50; min-height: 52px; border-radius: 18px; background: var(--g-inv); color: #FFFFFF; box-shadow: var(--g-sh2); padding: 8px 8px 8px 18px; box-sizing: border-box; display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 14.5px; line-height: 20px">{{toast}}</span><sc-if value="{{hasUndo}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{undo}}" style="height: 36px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--g-invt); font-size: 14px; font-weight: 600; cursor: pointer">Desfazer</button></sc-if></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startScreen":{"editor":"enum","options":["home","leitor","livros","busca","planos","plano","novoplano","registros","traducoes"],"default":"home"},"overlay":{"editor":"enum","options":["nenhum","glife","leitura","caps","criar","menu"],"default":"nenhum"},"preset":{"editor":"enum","options":["nenhum","selecao","resposta","busca","ouvindo","balao"],"default":"nenhum"},"tema":{"editor":"enum","options":["claro","escuro"],"default":"claro"},"$preview":{"width":390,"height":844}}'>
+const TR_BAR = 'O que quer dizer “nenhuma condenação” no versículo 1?';
+const TR_CHAT = 'O que Romanos 8 diz sobre o sofrimento?';
+const mkWaves = (n) => Array.from({ length: n }, (_, i) => ({ d: '-' + ((i * 137) % 900) + 'ms', u: (620 + (i * 89) % 420) + 'ms' }));
+const WAVES = mkWaves(28);
+const WAVES_S = mkWaves(14);
+const fmtT = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const s = props.startScreen || 'home';
+    const p = props.preset || 'nenhum';
+    const stacks = { home: [], plano: ['home', 'planos'], novoplano: ['home', 'planos'] };
+    const ov = props.overlay && props.overlay !== 'nenhum' ? props.overlay : null;
+    this.state = {
+      screen: s, stack: stacks[s] || ['home'], nav: 'fade', scrolled: false,
+      sheet: ov === 'menu' ? null : ov, menu: ov === 'menu',
+      test: 'nt', capBook: 'Romanos', capN: 16,
+      sel: p === 'selecao' ? [28] : [], marks: { 1: { h: 150, u: false }, 18: { h: 250, u: true }, 28: { h: 95, u: false } }, ul: false,
+      fs: 18, sp: 1, nums: true,
+      q: p === 'busca' ? 'graça' : '', scope: 0,
+      planSeg: 0, regSeg: 0, tr: 'BLIVRE', got: ['BLIVRE', 'BPM'], dl: {},
+      today: false, remind: true, bal: true, newDays: '30', picked: { 'Romanos': 1, '1 Coríntios': 1, '2 Coríntios': 1, 'Gálatas': 1 },
+      ctx: 'Romanos 8', msgs: [], phase: 'idle', draft: '', shown: 0, tip: 0, poke: false, toast: null, undoFn: null,
+      vph: 'idle', vsrc: null, prog: 0, heardN: 0, secs: 0, bubble: null, bubbleOut: false, bAsk: '', bVoice: false, bRef: 'Romanos 8', bKey: 'condenacao', bSaved: false,
+      hello: false, wink: false, happy: false, chatOut: false, chatO: '50% 94%'
+    };
+    this.tr = TR_BAR;
+    if (p === 'ouvindo') Object.assign(this.state, { vph: 'recording', vsrc: 'bar', prog: 0.45, heardN: 27, secs: 3, bubble: 'listen' });
+    if (p === 'balao') Object.assign(this.state, { bubble: 'reply', bAsk: 'Explique em palavras simples', bRef: 'Romanos 8:28', bKey: 'explicar', marks: { 1: { h: 150, u: false }, 18: { h: 250, u: true }, 28: { h: 95, u: false } } });
+    this.g = { phase: this.state.vph, src: this.state.vsrc };
+    this.hBar = this.mk('bar');
+    this.hChat = this.mk('chat');
+    this.quiet = p !== 'nenhum' || !!ov;
+    if (p === 'resposta') {
+      this.state.ctx = 'Romanos 8:28';
+      const a = this.answer('explicar');
+      this.state.msgs = [{ who: 'me', text: 'Explique em palavras simples' }, { who: 'gl', key: 'explicar', words: a.text.split(' '), refs: a.refs, act: a.act }];
+      this.state.shown = 9999;
+    }
+  }
+  componentDidMount() { this.maybeHello(); this.ti = setInterval(() => { if (this.state.screen === 'home' && !this.state.sheet) this.setState({ tip: (this.state.tip + 1) % 3 }); }, 6500); }
+  componentWillUnmount() { clearInterval(this.ti); clearInterval(this.gi); clearInterval(this.di); clearTimeout(this.gt); clearTimeout(this.tt); clearTimeout(this.pt); this.stopRec(); [this.holdT, this.tb, this.ts, this.tc, this.tbo, this.tw, this.h1, this.h2].forEach((x) => clearTimeout(x)); }
+  componentDidUpdate() { this.maybeHello(); if (this.state.sheet === 'glife' && typeof document !== 'undefined') document.querySelectorAll('[data-chat]').forEach((el) => { el.scrollTop = el.scrollHeight; }); }
+
+  answer(key) {
+    const A = {
+      condenacao: { text: 'Quer dizer que, para quem está em Cristo, a sentença já foi paga: Deus não guarda mais a culpa contra você. Não é licença para viver de qualquer jeito, e sim liberdade para viver guiado pelo Espírito, como Paulo explica logo depois (v. 2–4).', refs: ['Romanos 8:2', 'Romanos 5:1', 'João 3:17'] },
+      sofrimento: { text: 'Romanos 8 não esconde a dor: a criação inteira geme, e nós também (v. 22–23). Mas Paulo compara: o que sofremos agora não se compara com a glória que vem (v. 18), e o Espírito ora por nós quando faltam palavras (v. 26).', refs: ['Romanos 8:18', 'Romanos 8:26', '2 Coríntios 4:17'] },
+      explicar: { text: 'Paulo está dizendo que nada na vida de quem ama a Deus fica fora do cuidado dele. Não quer dizer que tudo o que acontece é bom, e sim que Deus consegue usar até o que dói para produzir algo bom. E o versículo seguinte diz qual é esse bem: sermos parecidos com Jesus.', refs: ['Romanos 8:29', 'Gênesis 50:20', 'Filipenses 1:6'] },
+      contexto: { text: 'Paulo escreveu Romanos por volta do ano 57, antes de visitar Roma. O capítulo 8 fecha um argumento que começa no 5: quem está em Cristo não está mais condenado (v. 1) e vive guiado pelo Espírito. O versículo 28 vem logo depois de falar dos gemidos da criação e da oração do Espírito por nós (v. 26).', refs: ['Romanos 8:1', 'Romanos 8:26', 'Romanos 5:1'] },
+      aplicar: { text: 'Uma ideia prática: pense numa situação difícil desta semana e, em vez de perguntar “por que isso?”, pergunte “o que Deus pode formar em mim com isso?”. Escreva em uma frase e releia no domingo. Posso criar um lembrete para você.', refs: ['Romanos 12:2', 'Provérbios 3:5'], act: { label: 'Criar lembrete', toast: 'Lembrete criado para domingo, 09:00' } },
+      ligados: { text: 'Três passagens conversam bem com esse versículo: José dizendo aos irmãos que Deus encaminhou o mal para o bem, a certeza de que Deus completa a boa obra que começou, e o convite para confiar no Senhor de todo o coração.', refs: ['Gênesis 50:20', 'Filipenses 1:6', 'Provérbios 3:5'] },
+      graca: { text: 'Na Bíblia, graça é receber de Deus o que a gente não mereceria: perdão, salvação e força para viver. Paulo resume assim: somos salvos pela graça, por meio da fé, e isso é presente de Deus, não conquista nossa.', refs: ['Efésios 2:8', 'Romanos 3:24', '2 Coríntios 12:9'] },
+      resumo: { text: 'Romanos 8 em três partes: vida no Espírito, sem condenação (v. 1–17); esperança no meio do sofrimento, com a criação e o Espírito gemendo junto (v. 18–30); e a certeza de que nada nos separa do amor de Deus (v. 31–39).', refs: ['Romanos 8:1', 'Romanos 8:18', 'Romanos 8:39'] },
+      ansiedade: { text: 'Separei alguns versículos para dias pesados: Mateus 11:28, Isaías 41:10, Salmos 46:1 e Provérbios 3:5. Quer que eu monte um plano de 7 dias com eles, um por dia, com lembrete às 7h?', refs: ['Mateus 11:28', 'Isaías 41:10', 'Salmos 46:1'], act: { label: 'Montar plano', go: 'novoplano' } },
+      plano: { text: 'Pelo seu ritmo (cerca de 6 minutos por dia), sugiro “Cartas de Paulo em 30 dias”: uns 3 capítulos por dia, começando segunda. Você termina Romanos antes e emenda em 1 Coríntios.', refs: ['Romanos 9', '1 Coríntios 1'], act: { label: 'Criar este plano', go: 'novoplano' } },
+      livre: { text: 'Boa pergunta! Olhando para Romanos 8, a resposta passa por três ideias: não há condenação para quem está em Cristo (v. 1), o Espírito nos ajuda quando não sabemos orar (v. 26) e nada pode nos separar do amor de Deus (v. 39). Quer que eu aprofunde alguma delas?', refs: ['Romanos 8:1', 'Romanos 8:26', 'Romanos 8:39'] }
+    };
+    return A[key] || A.livre;
+  }
+  go(screen, nav, extra) {
+    const st = this.state;
+    this.setState(Object.assign({ screen, nav: nav || 'push', stack: st.stack.concat([st.screen]), scrolled: false, sheet: null, menu: false }, extra || {}));
+  }
+  back() {
+    const st = this.state; const stack = st.stack.slice(); const prev = stack.pop() || 'home';
+    this.setState({ screen: prev, stack, nav: st.screen === 'novoplano' ? 'fade' : 'back', scrolled: false, sheet: null, menu: false });
+  }
+  say(msg, undoFn) {
+    clearTimeout(this.tt);
+    this.setState({ toast: msg, undoFn: undoFn || null });
+    this.tt = setTimeout(() => this.setState({ toast: null, undoFn: null }), 4000);
+  }
+  ask(key, text, ctx, voice) {
+    clearTimeout(this.gt); clearInterval(this.gi);
+    const a = this.answer(key);
+    const base = this.state.sheet === 'glife' ? this.state.msgs : [];
+    const msgs = base.concat([{ who: 'me', text, voice: !!voice }, { who: 'gl', key, words: a.text.split(' '), refs: a.refs, act: a.act }]);
+    const patch = { msgs, phase: 'think', shown: 0, draft: '', sheet: 'glife', menu: false, chatOut: false, bubble: null, hello: false };
+    if (this.state.sheet !== 'glife') patch.chatO = '50% 50%';
+    if (ctx) patch.ctx = ctx;
+    this.setState(patch);
+    this.gt = setTimeout(() => {
+      this.setState({ phase: 'type' });
+      this.gi = setInterval(() => {
+        const m = this.state.msgs; const last = m[m.length - 1];
+        const n = this.state.shown + 2;
+        if (!last || n >= last.words.length) {
+          clearInterval(this.gi);
+          this.setState({ shown: 9999, phase: 'happy' }); this.smile();
+          this.gt = setTimeout(() => this.setState({ phase: 'idle' }), 2200);
+        } else this.setState({ shown: n });
+      }, 75);
+    }, 1500);
+  }
+
+  openGlife(ctx, fromBar) { clearTimeout(this.gt); clearInterval(this.gi); clearTimeout(this.tc); this.setState({ sheet: 'glife', chatOut: false, chatO: fromBar ? '50% 94%' : '50% 50%', bubble: null, bubbleOut: false, hello: false, menu: false, ctx: ctx || this.state.ctx, msgs: [], phase: 'idle', shown: 0 }); }
+  closeChat() {
+    if (this.g.phase !== 'idle') { this.stopRec(); this.setPhase('idle', null, { prog: 0 }); }
+    clearTimeout(this.gt); clearInterval(this.gi);
+    this.setState({ chatOut: true });
+    clearTimeout(this.tc);
+    this.tc = setTimeout(() => this.setState({ sheet: null, chatOut: false, phase: 'idle' }), 260);
+  }
+  maybeHello() {
+    const st = this.state;
+    if (this.helloDone || this.quiet || st.screen !== 'leitor' || st.sheet || st.bubble || st.vph !== 'idle') return;
+    this.helloDone = true;
+    this.h1 = setTimeout(() => { const t = this.state; if (t.vph === 'idle' && !t.bubble && !t.sheet && t.screen === 'leitor' && !t.sel.length) { this.setState({ hello: true }); this.smile(); } }, 900);
+    this.h2 = setTimeout(() => this.setState({ hello: false }), 5400);
+  }
+  setPhase(phase, src, extra) { this.g = { phase, src }; this.setState(Object.assign({ vph: phase, vsrc: src }, extra || {})); }
+  hasDraft() { return !!(this.state.draft || '').trim(); }
+  mk(src) {
+    return {
+      down: (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const el = e.currentTarget;
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
+        const r = el.getBoundingClientRect();
+        this.k = el.offsetHeight ? r.height / el.offsetHeight : 1;
+        if (!this.k) this.k = 1;
+        this.y0 = e.clientY;
+        this.active = src;
+        if (this.state.hello) this.setState({ hello: false });
+        const g = this.g;
+        if (g.phase === 'locked') { this.lockTap = g.src === src; return; }
+        if (g.phase !== 'idle') return;
+        this.setPhase('pressing', src);
+        clearTimeout(this.holdT);
+        if (src === 'chat' && this.hasDraft()) return;
+        this.holdT = setTimeout(() => { if (this.g.phase === 'pressing' && this.g.src === src) this.startRec(src); }, 250);
+      },
+      move: (e) => {
+        if (this.active !== src) return;
+        const dy = (e.clientY - this.y0) / this.k;
+        const g = this.g;
+        if (g.phase === 'pressing' && g.src === src && -dy >= 14 && !(src === 'chat' && this.hasDraft())) { clearTimeout(this.holdT); this.startRec(src); return; }
+        if (g.phase === 'recording' && g.src === src) {
+          const p = Math.max(0, Math.min(1, -dy / 52));
+          if (p >= 1) this.lock();
+          else if (Math.abs(p - this.state.prog) > 0.01) this.setState({ prog: p });
+        }
+      },
+      up: () => {
+        if (this.active !== src) return;
+        this.active = null;
+        clearTimeout(this.holdT);
+        const g = this.g;
+        if (g.phase === 'pressing' && g.src === src) { this.setPhase('idle', null); this.tapVoice(src); }
+        else if (g.phase === 'recording' && g.src === src) this.sendVoice();
+        else if (g.phase === 'locked' && g.src === src && this.lockTap && src === 'chat') this.sendVoice();
+        this.lockTap = false;
+      },
+      cancel: () => {
+        if (this.active !== src) return;
+        this.active = null;
+        clearTimeout(this.holdT);
+        const g = this.g;
+        if (g.phase === 'pressing') this.setPhase('idle', null);
+        else if (g.phase === 'recording') this.cancelRec();
+      },
+      menu: (e) => e.preventDefault()
+    };
+  }
+  tapVoice(src) {
+    if (src === 'bar') { this.openGlife('Romanos 8', true); return; }
+    if (this.hasDraft()) { const t = this.state.draft.trim(); this.ask('livre', t); }
+    else this.say('Segure para falar. Solte para enviar.');
+  }
+  startRec(src) {
+    this.stopRec();
+    this.tr = src === 'bar' ? TR_BAR : TR_CHAT;
+    const extra = { prog: 0, heardN: 0, secs: 0, happy: false };
+    if (src === 'bar') Object.assign(extra, { bubble: 'listen', bubbleOut: false, hello: false });
+    this.setPhase('recording', src, extra);
+    this.vi = setInterval(() => { if (this.state.heardN < this.tr.length) this.setState({ heardN: this.state.heardN + 1 }); }, 55);
+    this.vs = setInterval(() => this.setState({ secs: this.state.secs + 1 }), 1000);
+  }
+  stopRec() { clearInterval(this.vi); clearInterval(this.vs); }
+  lock() {
+    this.setPhase('locked', this.g.src, { prog: 1, wink: true });
+    clearTimeout(this.tw);
+    this.tw = setTimeout(() => this.setState({ wink: false }), 600);
+  }
+  cancelRec() {
+    const src = this.g.src;
+    this.stopRec();
+    this.setPhase('idle', null, { prog: 0, heardN: 0 });
+    if (src === 'bar') this.closeBubble();
+  }
+  sendVoice() {
+    const src = this.g.src;
+    const text = this.tr;
+    this.stopRec();
+    this.setPhase('idle', null, { prog: 0, heardN: src === 'bar' ? text.length : 0 });
+    if (src === 'bar') this.askBubble('condenacao', text, 'Romanos 8', true);
+    else this.ask('sofrimento', text, null, true);
+  }
+  askBubble(key, text, ref, voice) {
+    clearTimeout(this.tb); clearTimeout(this.tbo);
+    this.setState({ bubble: 'thinking', bubbleOut: false, bAsk: text, bVoice: !!voice, bRef: ref, bKey: key, bSaved: false, hello: false, happy: false });
+    this.tb = setTimeout(() => { if (this.state.bubble === 'thinking' && !this.state.bubbleOut) { this.setState({ bubble: 'reply' }); this.smile(); } }, 1500);
+  }
+  continueBubble() {
+    const st = this.state; const a = this.answer(st.bKey);
+    clearTimeout(this.gt); clearInterval(this.gi); clearTimeout(this.tc);
+    this.setState({ sheet: 'glife', chatOut: false, chatO: '50% 94%', bubble: null, bubbleOut: false, ctx: st.bRef, phase: 'idle', shown: 9999,
+      msgs: [{ who: 'me', text: st.bAsk, voice: st.bVoice }, { who: 'gl', key: st.bKey, words: a.text.split(' '), refs: a.refs, act: a.act }] });
+  }
+  smile() {
+    this.setState({ happy: true });
+    clearTimeout(this.ts);
+    this.ts = setTimeout(() => this.setState({ happy: false }), 1400);
+  }
+  closeBubble() {
+    if (!this.state.bubble || this.state.bubbleOut) return;
+    if (this.g.phase !== 'idle') return;
+    this.setState({ bubbleOut: true });
+    clearTimeout(this.tbo);
+    this.tbo = setTimeout(() => this.setState({ bubble: null, bubbleOut: false }), 200);
+  }
+
+  renderVals() {
+    const I = {
+      search: 'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z M21 21l-4.3-4.3',
+      lock: 'M7 11V7a5 5 0 0 1 10 0v4 M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z', up: 'M5 12l7-7 7 7 M12 19V5', chevUp: 'M18 15l-6-6-6 6',
+      expand: 'M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7',
+      book: 'M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
+      open: 'M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
+      back: 'M15 18l-6-6 6-6', next: 'M9 18l6-6-6-6', down: 'M6 9l6 6 6-6', plus: 'M5 12h14 M12 5v14', x: 'M18 6 6 18 M6 6l12 12', check: 'M20 6 9 17l-5-5',
+      more: 'M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z M20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z',
+      type: 'M4 7V4h16v3 M9 20h6 M12 4v16',
+      spark: 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z',
+      mic: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3',
+      send: 'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z M21.854 2.147l-10.94 10.939',
+      note: 'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z M15 3v4a2 2 0 0 0 2 2h4',
+      pen: 'M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4 M2 6h4 M2 10h4 M2 14h4 M2 18h4 M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z',
+      copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
+      link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+      hl: 'M9 11l-6 6v3h9l3-3 M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4',
+      underline: 'M6 4v6a6 6 0 0 0 12 0V4 M4 20h16',
+      history: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2',
+      bulb: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5 M9 18h6 M10 22h4',
+      compass: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z',
+      heart: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+      target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      bell: 'M10.268 21a2 2 0 0 0 3.464 0 M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326',
+      dl: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',
+      pause: 'M8 5v14 M16 5v14',
+      share: 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13',
+      lang: 'M5 8l6 6 M4 14l6-6 2-3 M2 5h12 M7 2h1 M22 22l-5-10-5 10 M14 18h6',
+      trash: 'M3 6h18 M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6 M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2',
+      redo: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16 M8 16H3v5',
+      edit: 'M12 20h9 M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z',
+      home: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      cal: 'M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M9 16l2 2 4-4',
+      alarm: 'M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0z M12 9v4l2 2 M5 3 2 6 M22 6l-3-3',
+      wallet: 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
+      basket: 'M15 11l-1 9 M19 11l-4-7 M2 11h20 M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4 M4.5 15.5h15 M5 11l4-7 M9 11l1 9',
+      salad: 'M7 21h10 M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1 M13 12l4-4 M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2',
+      sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41',
+      scroll: 'M19 17V5a2 2 0 0 0-2-2H4 M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3',
+      layers: 'M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12 M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17'
+    };
+    const st = this.state, sc = st.screen;
+    const mod = (h) => ({ bg: 'oklch(var(--mbl) var(--mbc) ' + h + ')', fg: 'oklch(var(--mfl) var(--mfc) ' + h + ')' });
+    const hlc = (h) => 'oklch(var(--hl) var(--hc) ' + h + ')';
+    const dv = (arr) => arr.map((r, i) => Object.assign({ dv: i > 0 ? 'dv' : '' }, r));
+    const TR = { BLIVRE: 'Bíblia Livre', BPM: 'Bíblia Portuguesa Mundial', BKJ: 'Bíblia King James Fiel 1611', NVI: 'Nova Versão Internacional' };
+    const trName = TR[st.tr];
+    const go = (s, nav, extra) => () => this.go(s, nav, extra);
+    const toLeitor = () => { if (sc === 'leitor') this.setState({ sheet: null }); else this.go('leitor'); };
+
+    /* cabeçalho */
+    const more = { label: 'Mais opções', d: I.more, isMore: true, fn: () => this.setState({ menu: !st.menu }) };
+    const S = { label: 'Buscar na Bíblia', d: I.search, fn: go('busca') };
+    const acts = (list) => list.map((a) => Object.assign({}, a, { exp: a.isMore ? (st.menu ? 'true' : 'false') : 'false', bg: a.isMore && st.menu ? 'var(--g-ton)' : 'var(--g-card)', fg: a.isMore && st.menu ? 'var(--g-tonf)' : 'var(--g-fg)' }));
+    const D = {
+      livros: { title: 'Livros', origin: 'Bíblia', acts: [S] },
+      leitor: { title: 'Romanos 8', origin: trName, acts: [{ label: 'Leitura: tamanho e espaçamento', d: I.type, fn: () => this.setState({ sheet: 'leitura', sel: [] }) }, more], titleBtn: true },
+      busca: { title: 'Buscar', origin: 'Bíblia', acts: [] },
+      planos: { title: 'Planos de leitura', origin: 'Bíblia', acts: [more] },
+      plano: { title: 'Romanos em 16 dias', origin: 'Planos', acts: [more] },
+      registros: { title: 'Marcações', origin: 'Bíblia', acts: [S] },
+      traducoes: { title: 'Traduções', origin: 'Bíblia', acts: [] }
+    };
+    const d = D[sc] || D.livros;
+    const dd = { title: d.title, origin: d.origin, acts: acts(d.acts), titleBtn: !!d.titleBtn, plainTitle: !d.titleBtn };
+    const TOP = { home: 80, leitor: 72, traducoes: 72, plano: 72, novoplano: 72, livros: 128, planos: 128, registros: 128, busca: 136 };
+
+    const mkStrip = (label, labels, cur, set, fs) => ({ label, n: labels.length, x: (cur * 100) + '%', fs: fs || 14, items: labels.map((l, i) => ({ label: l, sel: cur === i ? 'true' : 'false', fg: cur === i ? 'var(--g-tonf)' : 'var(--g-fg3)', pick: () => set(i) })) });
+    let strip = null;
+    if (sc === 'livros') strip = mkStrip('Testamento', ['Antigo · 39', 'Novo · 27'], st.test === 'at' ? 0 : 1, (i) => this.setState({ test: i ? 'nt' : 'at' }));
+    if (sc === 'planos') strip = mkStrip('Planos', ['Em andamento · 2', 'Concluídos · 1'], st.planSeg, (i) => this.setState({ planSeg: i }));
+    if (sc === 'registros') strip = mkStrip('Tipo de registro', ['Tudo', 'Notas', 'Grifos', 'Sublinhados'], st.regSeg, (i) => this.setState({ regSeg: i }), 13.5);
+
+    /* menus (…) */
+    const M = {
+      leitor: [
+        { label: 'Ir para capítulo', d: I.layers, go: () => this.setState({ menu: false, sheet: 'caps' }) },
+        { label: 'Trocar tradução', d: I.lang, go: go('traducoes') },
+        { label: 'Leitura', d: I.type, go: () => this.setState({ menu: false, sheet: 'leitura' }) },
+        { label: 'Copiar capítulo', d: I.copy, go: () => { this.setState({ menu: false }); this.say('Romanos 8 copiado'); } },
+        { label: 'Compartilhar', d: I.share, go: () => this.setState({ menu: false }) }
+      ],
+      planos: [
+        { label: 'Lembretes de leitura', d: I.bell, go: () => this.setState({ menu: false }) },
+        { label: 'Montar com o Glife', d: I.spark, go: () => this.ask('plano', 'Monte um plano para mim', 'Bíblia toda') }
+      ],
+      plano: [
+        { label: 'Editar plano', d: I.edit, go: go('novoplano', 'rise') },
+        { label: 'Lembrete diário', d: I.bell, go: () => this.setState({ menu: false }) },
+        { label: 'Pausar plano', d: I.pause, go: () => { this.setState({ menu: false }); this.say('Plano pausado', () => {}); } },
+        { label: 'Recomeçar do dia 1', d: I.redo, go: () => this.setState({ menu: false }) },
+        { label: 'Excluir plano', d: I.trash, sep: true, danger: true, go: () => this.setState({ menu: false }) }
+      ]
+    };
+    const menuItems = (M[sc] || []).map((m) => Object.assign({ sep: false }, m, { fg: m.danger ? 'var(--g-dg)' : 'var(--g-fg)', ic: m.danger ? 'var(--g-dg)' : 'var(--g-fg3)' }));
+
+    /* plano */
+    const doneN = 7 + (st.today ? 1 : 0);
+    const cells = Array.from({ length: 16 }, (_, i) => {
+      const done = i < doneN, cur = i === 7 && !st.today;
+      return { n: i + 1, bg: done ? 'oklch(var(--mfl) var(--mfc) 350)' : cur ? 'oklch(var(--mml) var(--mmc) 350)' : 'var(--g-track)', fg: done ? 'var(--g-card)' : cur ? 'oklch(var(--mfl) var(--mfc) 350)' : 'var(--g-fg3)' };
+    });
+    const todayV = {
+      todayStr: st.today ? 'true' : 'false', todayBox: st.today ? 'var(--g-acc)' : 'var(--g-fg3)', todayFill: st.today ? 'var(--g-acc)' : 'transparent', todayChk: st.today ? 1 : 0, todayDeco: st.today ? 'line-through' : 'none',
+      todayIcoBg: st.today ? 'var(--g-acc)' : 'var(--g-track)', todayIcoFg: st.today ? '#FFFFFF' : 'var(--g-fg3)',
+      todayTitle: st.today ? 'Lido hoje' : 'Terminou o capítulo?', todayMeta: st.today ? 'Dia 8 de 16 do plano Romanos' : 'Marque para avançar o plano',
+      todayBtn: st.today ? 'Desfazer' : 'Marcar lido', todayBtnBg: st.today ? 'var(--g-bg)' : 'var(--g-acc)', todayBtnFg: st.today ? 'var(--g-fg2)' : '#FFFFFF',
+      toggleToday: () => { const on = !st.today; this.setState({ today: on }); if (on) this.say('Dia 8 concluído · sequência de 8 dias'); }
+    };
+    const sw = (on) => ({ bg: on ? 'var(--g-acc)' : 'var(--g-track)', x: on ? 20 : 0, str: on ? 'true' : 'false' });
+    const rem = sw(st.remind), bal = sw(st.bal), nm = sw(st.nums);
+
+    /* leitor */
+    const ROM = ["Portanto, agora, nenhuma condenação há para os que estão em Cristo Jesus, que não andam segundo a carne, mas sim segundo o Espírito.", "Porque a Lei do Espírito de vida, em Cristo Jesus, me livrou da lei do pecado e da morte.", "Pois o que era impossível para a lei, porque estava enferma pela carne, Deus, ao enviar o seu próprio Filho em semelhança da carne pecadora, e por causa do pecado, condenou o pecado na carne,", "para que a exigência da lei se cumprisse em nós, que andamos, não segundo a carne, mas sim, segundo o Espírito.", "Pois os que são segundo a carne voltam sua mentalidade para as coisas da carne, mas os que são segundo o Espírito, para as coisas do Espírito.", "Pois a mentalidade da carne é morte, mas a mentalidade do Espírito é vida e paz.", "Pois a mentalidade da carne é inimizade contra Deus, pois não se sujeita à Lei de Deus, porque nem sequer pode.", "Portanto, os que permanecem na carne não podem agradar a Deus.", "Porém vós não permaneceis na carne, mas sim, no Espírito, se é que o Espírito de Deus habita em vós. Porém, se alguém não tem o Espírito de Cristo, esse não lhe pertence.", "E se Cristo está em vós, apesar do corpo estar morto por causa do pecado, o Espírito é vida por causa da justiça.", "E se o Espírito daquele que dos mortos ressuscitou a Jesus habita em vós, aquele que dos mortos ressuscitou a Cristo também dará vida aos vossos corpos mortais por meio do seu Espírito, que habita em vós.", "Por isso, irmãos, somos devedores, não à carne, para vivermos segundo a carne;", "porque, se viverdes segundo a carne, morrereis; mas se, pelo Espírito, fizerdes morrer as ações do corpo, vivereis.", "Pois todos quantos são guiados pelo Espírito de Deus são filhos de Deus.", "Pois não recebestes o espírito de escravidão, para voltardes ao medo; mas recebestes o Espírito de adoção como filhos, pelo qual clamamos: Aba, Pai!", "O próprio Espírito dá testemunho com o nosso espírito de que somos filhos de Deus.", "E, se somos filhos, logo somos também herdeiros; herdeiros de Deus, e coerdeiros de Cristo; se sofremos com ele, é para que também com ele sejamos glorificados.", "Pois considero que as aflições deste tempo presente nem se comparam com a glória que nos será revelada.", "Pois a criação espera ansiosamente a revelação dos filhos de Deus;", "porque a criação ficou sujeita à futilidade (não por vontade própria, mas sim por causa daquele que a sujeitou),", "na esperança de que também a mesma criação seja liberta da escravidão da degradação para a liberdade da glória dos filhos de Deus.", "Pois sabemos que toda a criação geme e sofre dores como as de parto até agora.", "E não somente isso, mas também nós, que temos os primeiros frutos do Espírito, gememos em nós mesmos, esperando a adoção, isto é, a redenção do nosso corpo.", "Pois fomos salvos na esperança. Ora, a esperança que se vê não é esperança; afinal, por que alguém ainda espera o que já vê?", "Mas, se esperamos o que não vemos, com paciência esperamos.", "E da mesma maneira também o Espírito ajuda em nossas fraquezas. Pois não sabemos orar como se deve, mas o próprio Espírito intercede por nós com gemidos inexprimíveis.", "E aquele que examina os corações sabe qual é a intenção do Espírito, pois ele intercede pelos santos, segundo a vontade de Deus.", "E sabemos que todas as coisas juntamente contribuem para o bem daqueles que amam a Deus, dos que são chamados segundo o seu propósito.", "Pois aos que desde antes conheceu, também os predestinou para serem conformes à imagem do seu Filho, para que ele seja o primogênito entre muitos irmãos.", "E aos que predestinou, a esses também chamou; e aos que chamou, a esses também justificou; e aos que justificou, a esses também glorificou.", "Então, que diremos acerca dessas coisas? Se Deus é por nós, quem será contra nós?", "Aquele que nem mesmo ao seu próprio Filho poupou, como não nos dará também com ele todas as coisas?", "Quem fará acusação contra os escolhidos de Deus? Deus é quem justifica.", "Quem os condenará? Cristo é o que morreu; além disto é o que também ressuscitou; o que também está à direita de Deus, e que intercede por nós.", "Quem nos separará do amor de Cristo? A aflição, a angústia, a perseguição, a fome, a nudez, o perigo, ou a espada?", "Como está escrito: “Pois por causa de ti somos entreges à morte o dia todo; somos contados como ovelhas para o matadouro”.", "Mas em todas estas coisas somos mais que vencedores, por meio daquele que nos amou.", "Pois tenho certeza que nem a morte, nem a vida, nem anjos, nem principados, nem poderes, nem o presente, nem o futuro,", "nem altura, nem profundeza, nem qualquer outra criatura poderá nos separar do amor de Deus, que está em Cristo Jesus, nosso Senhor."];
+    const lhs = [1.55, 1.75, 2];
+    const sel = st.sel;
+    const verses = ROM.map((t, i) => {
+      const n = i + 1, mk = st.marks[n], on = sel.includes(n);
+      return {
+        n, text: t, pressed: on ? 'true' : 'false',
+        bg: on ? 'var(--g-ton)' : mk && !mk.u ? hlc(mk.h) : 'transparent',
+        nc: on ? 'var(--g-acct)' : 'var(--g-fg3)',
+        deco: mk && mk.u ? 'underline' : 'none', uc: mk && mk.u ? 'oklch(.62 .15 ' + mk.h + ')' : 'transparent',
+        tap: () => { const s = on ? sel.filter((x) => x !== n) : sel.concat([n]).sort((a, b) => a - b); this.setState({ sel: s }); }
+      };
+    });
+    const groupRef = (arr) => { if (!arr.length) return ''; const parts = []; let a = arr[0], b = arr[0]; for (let i = 1; i <= arr.length; i++) { if (arr[i] === b + 1) b = arr[i]; else { parts.push(a === b ? '' + a : a + '–' + b); a = b = arr[i]; } } return 'Romanos 8:' + parts.join(', '); };
+    const selLabel = groupRef(sel);
+    const HUES = [{ h: 95, l: 'Amarelo' }, { h: 150, l: 'Verde' }, { h: 250, l: 'Azul' }, { h: 350, l: 'Rosa' }, { h: 55, l: 'Laranja' }];
+    const curMark = sel.length ? st.marks[sel[0]] : null;
+    const colors = HUES.map((c) => {
+      const on = !!curMark && curMark.h === c.h && curMark.u === st.ul;
+      return {
+        label: (st.ul ? 'Sublinhar em ' : 'Grifar em ') + c.l.toLowerCase(), on: on ? 'true' : 'false',
+        bg: st.ul ? 'rgba(255,255,255,.1)' : 'oklch(.86 .1 ' + c.h + ')', line: 'oklch(.78 .14 ' + c.h + ')', lineOp: st.ul ? 1 : 0,
+        ring: on ? '0 0 0 2px var(--g-inv), 0 0 0 4px #FFFFFF' : 'none',
+        pick: () => {
+          const prev = st.marks; const marks = Object.assign({}, prev);
+          sel.forEach((n) => { marks[n] = { h: c.h, u: st.ul }; });
+          this.setState({ marks, sel: [] });
+          this.say((st.ul ? 'Sublinhado em ' : 'Grifado em ') + c.l.toLowerCase() + ' · ' + selLabel.replace('Romanos ', 'Rm '), () => this.setState({ marks: prev }));
+        }
+      };
+    });
+    const passActs = [
+      { label: 'Anotar', d: I.pen, go: () => { this.setState({ sel: [] }); this.say('Nota criada e ligada a ' + selLabel); } },
+      { label: 'Copiar', d: I.copy, go: () => { this.setState({ sel: [] }); this.say('Copiado · ' + selLabel); } },
+      { label: 'Ligar a…', d: I.link, go: () => { this.setState({ sel: [] }); this.say('Escolha uma nota, evento ou plano para ligar'); } },
+      { label: 'Glife', d: I.spark, go: () => { this.setState({ sel: [] }); this.askBubble('explicar', 'Explique em palavras simples', selLabel, false); }, hi: true }
+    ].map((a) => Object.assign(a, { bg: a.hi ? 'var(--g-acc)' : 'rgba(255,255,255,.08)', fg: '#FFFFFF', sh: a.hi ? 'var(--g-shc)' : 'none', isGl: !!a.hi, isIco: !a.hi, aria: a.hi ? 'Perguntar ao Glife sobre ' + selLabel : a.label }));
+    const linked = [
+      Object.assign({ title: 'Estudo: Romanos 8', meta: 'Nota · editada há 2 dias', d: I.note, go: () => this.say('Abre a nota em Notas') }, mod(80)),
+      Object.assign({ title: 'Estudo de Romanos', meta: 'Evento · segunda, 18:30', d: I.cal, go: () => this.say('Abre o evento na Agenda') }, mod(25))
+    ];
+
+    /* livros e capítulos */
+    const BK = {
+      at: [['Pentateuco', [['Gênesis', 50], ['Êxodo', 40], ['Levítico', 27], ['Números', 36], ['Deuteronômio', 34]]],
+        ['Históricos', [['Josué', 24], ['Juízes', 21], ['Rute', 4], ['1 Samuel', 31], ['2 Samuel', 24], ['1 Reis', 22], ['2 Reis', 25], ['1 Crônicas', 29], ['2 Crônicas', 36], ['Esdras', 10], ['Neemias', 13], ['Ester', 10]]],
+        ['Poéticos', [['Jó', 42], ['Salmos', 150], ['Provérbios', 31], ['Eclesiastes', 12], ['Cânticos', 8]]],
+        ['Profetas maiores', [['Isaías', 66], ['Jeremias', 52], ['Lamentações', 5], ['Ezequiel', 48], ['Daniel', 12]]],
+        ['Profetas menores', [['Oseias', 14], ['Joel', 3], ['Amós', 9], ['Obadias', 1], ['Jonas', 4], ['Miqueias', 7], ['Naum', 3], ['Habacuque', 3], ['Sofonias', 3], ['Ageu', 2], ['Zacarias', 14], ['Malaquias', 4]]]],
+      nt: [['Evangelhos', [['Mateus', 28], ['Marcos', 16], ['Lucas', 24], ['João', 21]]],
+        ['História', [['Atos', 28]]],
+        ['Cartas de Paulo', [['Romanos', 16], ['1 Coríntios', 16], ['2 Coríntios', 13], ['Gálatas', 6], ['Efésios', 6], ['Filipenses', 4], ['Colossenses', 4], ['1 Tessalonicenses', 5], ['2 Tessalonicenses', 3], ['1 Timóteo', 6], ['2 Timóteo', 4], ['Tito', 3], ['Filemom', 1]]],
+        ['Cartas gerais', [['Hebreus', 13], ['Tiago', 5], ['1 Pedro', 5], ['2 Pedro', 3], ['1 João', 5], ['2 João', 1], ['3 João', 1], ['Judas', 1]]],
+        ['Profecia', [['Apocalipse', 22]]]]
+    };
+    const bookGroups = BK[st.test].map((g) => ({
+      title: g[0], count: g[1].length + (g[1].length === 1 ? ' livro' : ' livros'),
+      books: g[1].map((b) => {
+        const cur = b[0] === 'Romanos';
+        return { name: b[0], meta: cur ? 'cap. 8' : String(b[1]), bg: cur ? 'var(--g-ton)' : 'var(--g-card)', fg: cur ? 'var(--g-tonf)' : 'var(--g-fg)', go: () => this.setState({ sheet: 'caps', capBook: b[0], capN: b[1] }) };
+      })
+    }));
+    const isRom = st.capBook === 'Romanos';
+    const caps = Array.from({ length: st.capN }, (_, i) => {
+      const n = i + 1, cur = isRom && n === 8, read = isRom && n < 8;
+      return {
+        n, aria: st.capBook + ' ' + n + (cur ? ', onde parou' : read ? ', lido' : ''), dot: read ? 0.7 : 0,
+        bg: cur ? 'var(--g-acc)' : read ? 'var(--g-ton)' : 'var(--g-bg)', fg: cur ? '#FFFFFF' : read ? 'var(--g-tonf)' : 'var(--g-fg)',
+        go: () => { if (cur) { if (sc === 'leitor') this.setState({ sheet: null }); else this.go('leitor'); } else this.say('Protótipo: só Romanos 8 tem texto aqui'); }
+      };
+    });
+
+    /* busca */
+    const VS = [["Efésios 2:8", "nt", "Porque pela graça sois salvos, por meio da fé; e isto não vem de vós; é dom de Deus;"], ["2 Coríntios 12:9", "nt", "Mas ele me disse: “Minha graça te basta, porque meu poder se aperfeiçoa na fraqueza”. Por isso, com muito prazer, eu me orgulharei nas minhas fraquezas, para que o poder de Cristo habite em mim."], ["João 1:14", "nt", "E aquela Palavra se fez carne, e habitou entre nós; (e vimos sua glória, como glória do unigênito do Pai) cheio de graça e de verdade."], ["Romanos 3:24", "nt", "e são justificados gratuitamente pela sua graça, por meio da redenção que há em Cristo Jesus."], ["Tito 2:11", "nt", "Porque a graça salvadora de Deus se manifestou a todos os homens."], ["Hebreus 4:16", "nt", "Portanto, acheguemo-nos com confiança ao trono da graça, para que possamos receber misericórdia e encontrar graça para sermos socorridos no tempo adequado."], ["Tiago 4:6", "nt", "Porém ele concede uma graça maior. Por isso diz: Deus resiste aos soberbos, mas concede graça aos humildes."], ["Atos 15:11", "nt", "Mas cremos que, pela graça do Senhor Jesus Cristo, nós somos salvos, assim como também eles."], ["Romanos 5:1", "nt", "Portanto, agora que somos justificados pela fé, temos paz com Deus por meio do nosso Senhor Jesus Cristo."], ["Romanos 5:8", "nt", "Mas Deus prova o seu amor por nós através de Cristo haver morrido por nós, quando ainda éramos pecadores."], ["João 3:16", "nt", "Porque Deus amou ao mundo de tal maneira, que deu o seu Filho unigênito; para que todo aquele que nele crê não pereça, mas tenha a vida eterna."], ["Isaías 41:10", "at", "Não temas, porque eu estou contigo; não te assombres, porque eu sou teu Deus. Eu te fortaleço, te ajudo, e te sustento com a minha mão direita de justiça."], ["Mateus 11:28", "nt", "Vinde a mim todos vós que estais cansados e sobrecarregados, e eu vos farei descansar."], ["Provérbios 3:5", "at", "Confia no SENHOR com todo o teu coração; e não te apoies em teu próprio entendimento."], ["Romanos 12:2", "nt", "E não vos conformeis com a presente era; mas transformai-vos pela renovação da vossa mentalidade, para que experimenteis qual seja a boa, agradável, e perfeita vontade de Deus."], ["Jeremias 29:11", "at", "Porque eu sei os pensamentos que penso quanto a vós, diz o SENHOR, pensamentos de paz, e não de mal, para vos dar um futuro com esperança."], ["1 João 4:8", "nt", "Aquele que não ama não conhece a Deus, porque Deus é amor."], ["Salmos 46:1", "at", "Deus é nosso refúgio e força; socorro oportuno nas angústias."], ["2 Coríntios 5:17", "nt", "Portanto, se alguém está em Cristo, uma nova criatura é; as coisas velhas já passaram, eis que tudo se fez novo."], ["Lamentações 3:22", "at", "É pelas bondades do SENHOR que não somos consumidos, porque suas misericórdias não têm fim."], ["Salmos 23:1", "at", "O SENHOR é meu pastor, nada me faltará."], ["Gênesis 50:20", "at", "Vós pensastes mal sobre mim, mas Deus o encaminhou para o bem, para fazer o que vemos hoje, para manter em vida muito povo."], ["Filipenses 1:6", "nt", "E disto tenho certeza: aquele que começou a boa obra em vós irá completá-la até o dia de Jesus Cristo."], ["Filipenses 1:21", "nt", "Pois, para mim, o viver é Cristo, e o morrer é lucro."], ["João 15:5", "nt", "Eu sou a videira, vós sois os ramos; quem está em mim, e eu nele, esse dá muito fruto; porque sem mim nada podeis fazer."]];
+    const fold = (s) => s.split('').map((c) => c.normalize('NFD').charAt(0).toLowerCase()).join('');
+    const q = st.q.trim();
+    const all = VS.concat(ROM.map((t, i) => ['Romanos 8:' + (i + 1), 'nt', t]));
+    let found = [];
+    if (q.length >= 2) {
+      const fq = fold(q);
+      found = all.filter((v) => (st.scope === 0 || (st.scope === 1 ? v[1] === 'at' : v[1] === 'nt')) && fold(v[2]).includes(fq)).map((v, i) => {
+        const k = fold(v[2]).indexOf(fq);
+        return { ref: v[0] + ' · ' + st.tr, pre: v[2].slice(0, k), hit: v[2].slice(k, k + q.length), post: v[2].slice(k + q.length), line: i > 0 ? 'inset 0 1px 0 var(--g-line)' : 'none' };
+      });
+    }
+    const scopes = ['Tudo', 'Antigo', 'Novo'].map((l, i) => ({ label: l, sel: st.scope === i ? 'true' : 'false', bg: st.scope === i ? 'var(--g-ton)' : 'var(--g-card)', fg: st.scope === i ? 'var(--g-tonf)' : 'var(--g-fg2)', pick: () => this.setState({ scope: i }) }));
+    const recents = dv([['graça', '8 versículos'], ['não temas', '1 versículo'], ['esperança', '6 versículos'], ['amor de Deus', '3 versículos']].map((r) => ({ q: r[0], n: r[1], go: () => this.setState({ q: r[0], scope: 0 }) })));
+
+    /* registros */
+    const REG = [
+      ['Hoje', [{ k: 2, title: 'Romanos 8:28', meta: 'E sabemos que todas as coisas juntamente contribuem…', h: 95 }, { k: 1, title: 'Estudo: Romanos 8', meta: 'Nota · Romanos 8:1–17' }]],
+      ['Esta semana', [{ k: 2, title: 'Salmos 23:1', meta: 'O SENHOR é meu pastor, nada me faltará.', h: 150 }, { k: 3, title: 'João 15:5', meta: 'Eu sou a videira, vós sois os ramos…', h: 250 }, { k: 1, title: 'O que é graça', meta: 'Nota do Glife · Efésios 2:8' }]],
+      ['Novembro', [{ k: 2, title: 'Filipenses 1:21', meta: 'Pois, para mim, o viver é Cristo…', h: 350 }, { k: 3, title: 'Isaías 41:10', meta: 'Não temas, porque eu estou contigo…', h: 55 }, { k: 2, title: 'Mateus 11:28', meta: 'Vinde a mim todos vós que estais cansados…', h: 250 }]]
+    ];
+    const regRow = (r) => r.k === 1 ? Object.assign({ d: I.note }, mod(80)) : r.k === 2 ? { d: I.hl, bg: hlc(r.h), fg: 'oklch(var(--mfl) var(--mfc) ' + r.h + ')' } : { d: I.underline, bg: 'var(--g-bg)', fg: 'oklch(.6 .15 ' + r.h + ')' };
+    const regGroups = REG.map((g) => {
+      const rows = g[1].filter((r) => st.regSeg === 0 || r.k === st.regSeg);
+      return { title: g[0], count: rows.length + (rows.length === 1 ? ' item' : ' itens'), rows: dv(rows.map((r) => Object.assign({ title: r.title, meta: r.meta, go: r.title.startsWith('Romanos') ? go('leitor') : () => this.say(r.k === 1 ? 'Abre a nota em Notas' : 'Abre ' + r.title + ' no leitor') }, regRow(r)))) };
+    }).filter((g) => g.rows.length);
+    const recent = dv([
+      { ref: 'Romanos 8:28', text: 'E sabemos que todas as coisas juntamente contribuem…', d: I.hl, bg: hlc(95), fg: 'oklch(var(--mfl) var(--mfc) 95)', go: go('leitor') },
+      Object.assign({ ref: 'Estudo: Romanos 8', text: 'Nota · Romanos 8:1–17' , d: I.note, go: () => this.say('Abre a nota em Notas') }, mod(80)),
+      { ref: 'Salmos 23:1', text: 'O SENHOR é meu pastor, nada me faltará.', d: I.hl, bg: hlc(150), fg: 'oklch(var(--mfl) var(--mfc) 150)', go: () => this.say('Abre Salmos 23 no leitor') }
+    ]);
+
+    /* planos */
+    const C = 2 * Math.PI * 18;
+    const ring = (p) => (C * p).toFixed(1) + ' ' + C.toFixed(1);
+    const plansOn = [
+      { title: 'Romanos em 16 dias', meta: 'Dia 8 de 16 · Romanos 8', p: doneN / 16, tag: st.today ? 'Feito' : 'Hoje', go: go('plano') },
+      { title: 'Salmos e Provérbios', meta: 'Dia 12 de 31 · Salmos 12, Provérbios 12', p: 11 / 31, tag: '1 de 2', go: () => this.say('Abre o plano Salmos e Provérbios') }
+    ];
+    const plansDone = [{ title: 'Evangelhos em 30 dias', meta: '30 dias · concluído em 2 de novembro', p: 1, tag: 'Refazer', go: () => this.say('Plano reiniciado no dia 1', () => {}) }];
+    const plans = dv((st.planSeg ? plansDone : plansOn).map((p) => ({
+      title: p.title, meta: p.meta, go: p.go, pct: Math.round(p.p * 100) + '%', dash: ring(p.p), c: p.p >= 1 ? 'var(--g-ok)' : 'var(--g-acc)', tag: p.tag,
+      tagBg: p.tag === 'Hoje' ? 'var(--g-ton)' : p.tag === 'Feito' ? 'oklch(var(--mbl) var(--mbc) 150)' : 'var(--g-bg)', tagFg: p.tag === 'Hoje' ? 'var(--g-tonf)' : p.tag === 'Feito' ? 'var(--g-ok)' : 'var(--g-fg2)'
+    })));
+    const templates = dv([
+      { title: 'Bíblia em 1 ano', meta: '365 dias · 3 a 4 capítulos por dia', d: I.book },
+      { title: 'Novo Testamento em 90 dias', meta: '90 dias · cerca de 3 capítulos', d: I.scroll },
+      { title: 'Salmos em 30 dias', meta: '30 dias · 5 salmos por dia', d: I.sun }
+    ].map((m) => Object.assign(m, { go: () => this.say('Plano “' + m.title + '” começa amanhã') })));
+    const nextDays = dv([['Dia 9', 'Romanos 9', 'Amanhã'], ['Dia 10', 'Romanos 10', 'Dom, 6/12'], ['Dia 11', 'Romanos 11', 'Seg, 7/12']].map((n) => ({ day: n[0], ref: n[1], date: n[2] })));
+
+    /* novo plano */
+    const PB = [['Romanos', 16], ['1 Coríntios', 16], ['2 Coríntios', 13], ['Gálatas', 6], ['Efésios', 6], ['Filipenses', 4], ['Colossenses', 4]];
+    const pickBooks = PB.map((b) => { const on = !!st.picked[b[0]]; return { name: b[0], sel: on ? 'true' : 'false', chk: on ? 1 : 0, bg: on ? 'var(--g-ton)' : 'var(--g-card)', fg: on ? 'var(--g-tonf)' : 'var(--g-fg2)', pick: () => { const p = Object.assign({}, st.picked); if (on) delete p[b[0]]; else p[b[0]] = 1; this.setState({ picked: p }); } }; });
+    const chN = PB.filter((b) => st.picked[b[0]]).reduce((a, b) => a + b[1], 0);
+    const days = Math.max(1, parseInt(st.newDays, 10) || 1);
+    const end = new Date(2026, 11, 7 + days - 1);
+    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const perDayN = chN / days;
+
+    /* traduções */
+    const trOn = dv(st.got.map((ab) => ({ ab, name: TR[ab], sel: st.tr === ab ? 'true' : 'false', meta: st.tr === ab ? 'Em uso' : ab === 'BLIVRE' || ab === 'BPM' ? 'Vem no app' : 'Baixada · 4,1 MB', ring: st.tr === ab ? 'var(--g-acc)' : 'var(--g-fg3)', dot: st.tr === ab ? 1 : 0, pick: () => { this.setState({ tr: ab }); this.say('Lendo agora em ' + TR[ab]); } })));
+    const startDl = (ab) => {
+      if (this.di) return;
+      this.setState({ dl: Object.assign({}, this.state.dl, { [ab]: 0 }) });
+      this.di = setInterval(() => {
+        const cur = this.state.dl[ab];
+        if (cur === undefined) { clearInterval(this.di); this.di = null; return; }
+        if (cur >= 100) { clearInterval(this.di); this.di = null; const dl = Object.assign({}, this.state.dl); delete dl[ab]; this.setState({ dl, got: this.state.got.concat([ab]) }); this.say(TR[ab] + ' pronta para ler sem internet'); }
+        else this.setState({ dl: Object.assign({}, this.state.dl, { [ab]: Math.min(100, cur + 7) }) });
+      }, 140);
+    };
+    const trDl = dv(['BKJ', 'NVI'].filter((ab) => !st.got.includes(ab)).map((ab) => {
+      const busy = st.dl[ab] !== undefined;
+      return { ab, name: TR[ab], meta: ab === 'BKJ' ? '4,3 MB · leitura e busca offline' : '4,0 MB · leitura e busca offline', busy, idle: !busy, pct: (busy ? st.dl[ab] : 0) + '%', d: busy ? I.pause : I.dl, btnLabel: (busy ? 'Pausar ' : 'Baixar ') + ab,
+        go: busy ? () => { clearInterval(this.di); this.di = null; const dl = Object.assign({}, st.dl); delete dl[ab]; this.setState({ dl }); this.say('Download pausado · continua de onde parou'); } : () => startDl(ab) };
+    }));
+
+    /* glife */
+    const ph = st.phase;
+    const ctxIsPassage = st.ctx !== 'Bíblia toda';
+    const SUG_P = [
+      { key: 'explicar', label: 'Explique em palavras simples', d: I.bulb },
+      { key: 'contexto', label: 'Qual é o contexto?', d: I.compass },
+      { key: 'aplicar', label: 'Como aplicar hoje?', d: I.heart },
+      { key: 'ligados', label: 'Onde mais a Bíblia fala disso?', d: I.link }
+    ];
+    const SUG_G = [
+      { key: 'graca', label: 'O que é graça?', d: I.bulb },
+      { key: 'resumo', label: 'Resumo de Romanos 8', d: I.scroll },
+      { key: 'ansiedade', label: 'Versículos para ansiedade', d: I.heart },
+      { key: 'plano', label: 'Monte um plano para mim', d: I.target }
+    ];
+    const sugs = (ctxIsPassage ? SUG_P : SUG_G).map((s, i) => Object.assign({}, s, { dv: i ? 'dv' : '', go: () => this.ask(s.key, s.label) }));
+    const lastIdx = st.msgs.length - 1;
+    const msgs = st.msgs.map((m, i) => {
+      if (m.who === 'me') return { me: true, gl: false, thinking: false, text: m.text, voice: !!m.voice };
+      const isLast = i === lastIdx;
+      const thinking = isLast && ph === 'think';
+      const n = isLast ? st.shown : 9999;
+      const done = !isLast || ph === 'happy' || ph === 'idle' || ph === 'listen';
+      return {
+        me: false, voice: false, thinking, gl: !thinking, thinkText: 'Lendo ' + (ctxIsPassage ? st.ctx : 'a Bíblia') + '…',
+        text: m.words.slice(0, n).join(' '), typing: isLast && ph === 'type', done,
+        refs: m.refs.map((r) => ({ label: r, go: () => { if (r.startsWith('Romanos 8')) { this.setState({ sheet: null }); if (sc !== 'leitor') this.go('leitor'); } else this.say('Abre ' + r + ' no leitor'); } })),
+        hasAct: !!m.act, actLabel: m.act ? m.act.label : '', act: () => { if (!m.act) return; if (m.act.go) this.go(m.act.go, 'rise'); else this.say(m.act.toast); },
+        save: () => this.say('Salvo em Notas e ligado a ' + (ctxIsPassage ? st.ctx : 'Bíblia')),
+        copy: () => this.say('Resposta copiada'),
+        retry: () => this.ask(m.key, 'De outro jeito, por favor')
+      };
+    });
+    const FOLLOW = { explicar: ['Dê um exemplo', 'E o versículo 29?'], contexto: ['Quem eram os romanos?', 'Resuma o capítulo'], aplicar: ['Uma oração curta', 'Outro exemplo'], ligados: ['Abra Gênesis 50', 'Compare os três'], graca: ['Graça e fé são o mesmo?', 'Um exemplo na Bíblia'], resumo: ['Explique o versículo 28', 'Monte um estudo'], ansiedade: ['Só um versículo hoje', 'Uma oração curta'], plano: ['Algo mais curto', 'Inclua os Salmos'], livre: ['Aprofunde a primeira', 'Dê um exemplo'] };
+    const lastGl = st.msgs.length ? st.msgs[lastIdx] : null;
+    const follow = lastGl ? (FOLLOW[lastGl.key] || FOLLOW.livre).map((l) => ({ label: l, go: () => this.ask(l === 'Resuma o capítulo' || l === 'Monte um estudo' ? 'resumo' : 'livre', l) })) : [];
+    const glCls = { idle: 'gl-idle', listen: 'gl-listen', think: 'gl-think', type: 'gl-type', happy: 'gl-happy' }[ph] || 'gl-idle';
+    const glStatus = { idle: ctxIsPassage ? 'Lendo ' + st.ctx + ' com você' : 'Pronto para ajudar', listen: 'Ouvindo você…', think: 'Pensando…', type: 'Escrevendo…', happy: 'Prontinho!' }[ph];
+    const greet = ctxIsPassage
+      ? 'Oi! Estou com ' + st.ctx + ' aberto aqui. Quer que eu explique, conte o contexto ou mostre onde mais a Bíblia fala disso?'
+      : 'Oi! Pergunte qualquer coisa sobre a Bíblia. Eu procuro, explico e, se quiser, guardo nas suas notas.';
+    const TIPS = [
+      'Ontem você parou em Romanos 8:18. Quer um resumo do que vem a seguir?',
+      'Faltam 9 dias para terminar Romanos. Você está em 7 dias seguidos!',
+      'Grife um versículo e toque em mim: eu explico em palavras simples.'
+    ];
+
+
+    /* voz, botão, balão e conversa (iguais ao protótipo da Glife IA) */
+    const vph = st.vph, vsrc = st.vsrc, prog = st.prog;
+    const barRec = vsrc === 'bar' && vph === 'recording', barLock = vsrc === 'bar' && vph === 'locked', barVoice = barRec || barLock;
+    const chatRec = vsrc === 'chat' && vph === 'recording', chatLock = vsrc === 'chat' && vph === 'locked', chatVoice = chatRec || chatLock;
+    const listenTf = 'translate(0px, ' + (-1.4 - 2.2 * prog).toFixed(2) + 'px) scale(1.18)';
+    let bx = 1, by = 1, bty = 0;
+    if (vph === 'pressing' && vsrc === 'bar') { bx = 0.96; by = 0.96; }
+    if (barRec) { bx = 1.08 * (1 - 0.05 * prog); by = 1.08 * (1 + 0.06 * prog); bty = -8 * prog; }
+    if (barLock) { bx = 1.08; by = 1.08; }
+    const btn = {
+      tf: 'translateY(' + bty.toFixed(1) + 'px) scale(' + bx.toFixed(3) + ', ' + by.toFixed(3) + ')',
+      dur: barRec ? '160ms' : vph === 'pressing' ? '90ms' : '380ms',
+      r: 999, sub: barVoice ? 'Ouvindo você…' : 'Sobre este capítulo',
+      mCls: 'masc ' + (barVoice ? 'listen' + (st.wink ? ' wink' : '') : vph === 'pressing' && vsrc === 'bar' ? 'squish' : st.bubble === 'thinking' ? 'typing' : st.happy ? 'happy' : 'peek'),
+      eyeTf: barVoice ? listenTf : 'none',
+      rings: barVoice, badge: barLock, sparks: st.happy && !st.sheet
+    };
+    const trProg = chatVoice || barVoice ? prog : 0;
+    const trk = {
+      fill: Math.round(trProg * 100) + '%',
+      knobBg: trProg > 0.85 ? 'var(--g-acc)' : 'var(--g-ton)', knobFg: trProg > 0.85 ? '#FFFFFF' : 'var(--g-tonf)',
+      knobScale: (1 + 0.15 * trProg).toFixed(3), lockInk: trProg > 0.85 ? 'var(--g-acct)' : 'var(--g-fg3)'
+    };
+    const heard = this.tr.slice(0, st.heardN);
+    const bA = this.answer(st.bKey);
+    const bShort = st.bRef.replace('Romanos ', 'Rm ');
+    const bub = {
+      show: !!st.bubble && sc === 'leitor' && !st.sheet,
+      cls: st.bubbleOut ? 'bub-out' : 'bub-in', scrimCls: st.bubbleOut ? 'scrim-out' : 'scrim-in',
+      hint: prog > 0.05 ? 'Continue subindo para travar' : 'Solte para enviar · suba para travar',
+      isListen: st.bubble === 'listen', isThinking: st.bubble === 'thinking', isReply: st.bubble === 'reply',
+      isLocked: barLock, isRecHint: !barLock,
+      title: barLock ? 'Gravação travada' : 'Estou ouvindo',
+      sub: barLock ? 'Pode soltar o dedo, eu continuo ouvindo' : 'Pergunte sobre ' + st.bRef,
+      heard: heard || 'Pode falar…', heardColor: heard ? 'var(--g-fg)' : 'var(--g-fg3)',
+      timer: fmtT(st.secs),
+      asked: st.bAsk, askIcon: st.bVoice ? I.mic : I.book, askLabel: st.bVoice ? 'Por voz' : 'Sobre ' + st.bRef,
+      thinkText: 'Lendo ' + st.bRef + '…',
+      reply: bA.text, replySub: 'Sobre ' + st.bRef + ' · ' + st.tr,
+      refs: bA.refs.map((r) => ({ label: r, go: () => { this.closeBubble(); this.say('Abre ' + r + ' no leitor'); } })),
+      cardOp: st.bSaved ? 1 : 0.9,
+      cardTitle: st.bSaved ? 'Salva em Notas' : 'Guardar esta resposta',
+      cardMeta: st.bSaved ? 'Ligada a ' + bShort + ' · agora' : 'Vira nota ligada a ' + bShort,
+      saveLabel: st.bSaved ? 'Desfazer' : 'Salvar', saveIcon: st.bSaved ? I.redo : I.note,
+      save: () => this.setState({ bSaved: !this.state.bSaved })
+    };
+    const typingNow = st.phase === 'think' || st.phase === 'type';
+    const hdrAct = chatVoice ? 'listen' + (st.wink ? ' wink' : '') : typingNow ? 'typing' : st.happy || st.phase === 'happy' ? 'happy' : st.phase === 'listen' ? 'attend' : 'peek';
+    const empty = st.msgs.length === 0 && !chatVoice;
+    const chat = {
+      cls: st.chatOut ? 'chat-out' : 'chat-in', origin: st.chatO,
+      mCls: 'masc ' + hdrAct, bigCls: 'masc ' + (st.happy ? 'happy' : 'peek'), eyeTf: chatVoice ? listenTf : 'none',
+      sparks: st.happy && st.sheet === 'glife',
+      sub: chatVoice ? 'Ouvindo você…' : glStatus,
+      dot: chatVoice || typingNow ? 'var(--g-acc)' : 'var(--g-ok)',
+      empty, justify: empty ? 'center' : 'flex-start',
+      live: chatVoice, liveHint: chatLock ? 'Ouvindo · toque na seta para enviar' : 'Ouvindo · solte para enviar',
+      liveText: TR_CHAT.slice(0, st.heardN) || 'Pode falar…',
+      idle: !chatVoice, isRec: chatRec, isLock: chatLock,
+      actIcon: st.draft.trim() || chatLock ? I.up : I.mic,
+      actLabel: st.draft.trim() ? 'Enviar pergunta' : chatLock ? 'Enviar áudio' : 'Segure para falar',
+      actTf: chatRec ? 'translateY(' + (-8 * prog).toFixed(1) + 'px) scale(1.15)' : vph === 'pressing' && vsrc === 'chat' ? 'scale(.96)' : 'none',
+      actDur: chatRec ? '160ms' : vph === 'pressing' ? '90ms' : '380ms'
+    };
+    const toastBottom = st.sheet === 'glife' ? 100 : sc === 'home' ? 104 : sc === 'leitor' && !st.sheet ? 96 : 88;
+    const tabsDef = [{ label: 'Início', d: I.home }, { label: 'Agenda', d: I.cal }, { plus: true }, { label: 'Notas', d: I.note }, { label: 'Bíblia', d: I.book, cur: true }];
+
+    return Object.assign({
+      I, themeCls: this.props.tema === 'escuro' ? 'g-d' : 'g-l',
+      tr: st.tr, trName, trLabel: st.tr + ' · ' + trName,
+      isRoot: sc === 'home', isDetail: sc !== 'home' && sc !== 'novoplano', isModal: sc === 'novoplano', d: dd,
+      segStrip: !!strip, strip: strip || { label: '', n: 2, x: '0%', fs: 14, items: [] },
+      scHome: sc === 'home', scLivros: sc === 'livros', scLeitor: sc === 'leitor', scBusca: sc === 'busca', scPlanos: sc === 'planos', scPlano: sc === 'plano', scNovo: sc === 'novoplano', scRegistros: sc === 'registros', scTrad: sc === 'traducoes',
+      top: TOP[sc] || 72, navCls: st.nav, hdrOn: st.scrolled ? 'on' : '',
+      onScroll: (e) => { const on = e.currentTarget.scrollTop > 4; if (on !== this.state.scrolled) this.setState({ scrolled: on }); },
+      goBack: () => this.back(), noop: () => {},
+      toBusca: go('busca'), toLivros: go('livros'), toLeitor, toPlanos: go('planos'), toPlano: go('plano'), toRegistros: go('registros'), toTrad: go('traducoes'), toNovo: go('novoplano', 'rise'),
+      toLivrosFromSheet: () => { if (sc === 'livros') this.setState({ sheet: null }); else this.go('livros'); },
+      openCaps: () => this.setState({ sheet: 'caps', capBook: 'Romanos', capN: 16, sel: [] }),
+      closeSheet: () => { clearTimeout(this.gt); clearInterval(this.gi); this.setState({ sheet: null, phase: 'idle' }); },
+      btn, trk, bub, chat, waves: WAVES, wavesS: WAVES_S, hBar: this.hBar, hChat: this.hChat,
+      hello: st.hello && !st.bubble && !st.sheet && sc === 'leitor' && !st.sel.length,
+      closeChat: () => this.closeChat(), closeBubble: () => this.closeBubble(), continueBubble: () => this.continueBubble(),
+      cancelVoice: () => this.cancelRec(), sendVoice: () => { if (this.g.phase === 'locked') this.sendVoice(); },
+      newChat: () => { clearTimeout(this.gt); clearInterval(this.gi); this.setState({ msgs: [], phase: 'idle', shown: 0, draft: '' }); },
+      attach: () => this.say('Anexe a foto de um trecho ou de uma anotação'),
+      closeMenu: () => this.setState({ menu: false }), menu: st.menu, menuItems,
+      shCaps: st.sheet === 'caps', shLeitura: st.sheet === 'leitura', shGlife: st.sheet === 'glife', shCriar: st.sheet === 'criar',
+      /* home */
+      homeGl: st.poke ? 'gl-happy' : 'gl-idle', tipText: TIPS[st.tip], tipA: st.tip % 2 === 0, tipB: st.tip % 2 === 1,
+      poke: () => { clearTimeout(this.pt); this.setState({ poke: true, tip: 2 }); this.pt = setTimeout(() => this.setState({ poke: false }), 1400); },
+      openGlife: () => this.openGlife('Bíblia toda'), openGlifeCh: () => this.openGlife('Romanos 8', true),
+      homeSugs: SUG_G.slice(0, 3).map((s) => ({ label: s.label, d: s.d, go: () => this.ask(s.key, s.label, 'Bíblia toda') })),
+      planDay: st.today ? 'dia 8 feito' : 'dia 8 de 16', planDayBig: 'Dia 8 de 16', planAria: doneN + ' de 16 dias lidos', cells,
+      readN: String(doneN), streak: (7 + (st.today ? 1 : 0)) + ' dias', leftN: String(16 - doneN), todayCount: st.today ? '1 de 1 lido' : '0 de 1 lido',
+      recent, shortcuts: [
+        Object.assign({ title: 'Planos', meta: '2 em andamento', d: I.target, go: go('planos') }, mod(350)),
+        Object.assign({ title: 'Marcações', meta: '8 registros', d: I.hl, go: go('registros') }, mod(95)),
+        Object.assign({ title: 'Traduções', meta: st.got.length + ' no aparelho', d: I.lang, go: go('traducoes') }, mod(205))
+      ],
+      /* leitor */
+      verses, fs: st.fs, lh: Math.round(st.fs * lhs[st.sp]), vGap: [2, 4, 8][st.sp], nums: st.nums,
+      hasSel: sel.length > 0, noSel: sel.length === 0, selLabel: sel.length > 1 ? selLabel + ' · ' + sel.length + ' versículos' : selLabel,
+      clearSel: () => this.setState({ sel: [] }), colors, passActs, ulStr: st.ul ? 'true' : 'false', ulBg: st.ul ? 'var(--g-acc)' : 'rgba(255,255,255,.1)', toggleUl: () => this.setState({ ul: !st.ul }),
+      linked, prevCh: () => this.say('Abre Romanos 7'), nextCh: () => this.say('Abre Romanos 9 · o plano marca o dia 8 como lido'),
+      fsDown: () => this.setState({ fs: Math.max(14, st.fs - 1) }), fsUp: () => this.setState({ fs: Math.min(26, st.fs + 1) }),
+      spX: (st.sp * 100) + '%', spItems: ['Compacto', 'Normal', 'Amplo'].map((l, i) => ({ label: l, sel: st.sp === i ? 'true' : 'false', fg: st.sp === i ? 'var(--g-tonf)' : 'var(--g-fg3)', pick: () => this.setState({ sp: i }) })),
+      numsStr: nm.str, numsBg: nm.bg, numsX: nm.x, toggleNums: () => this.setState({ nums: !st.nums }),
+      resetRead: () => this.setState({ fs: 18, sp: 1, nums: true }),
+      /* livros */
+      bookGroups, capBook: st.capBook, capMeta: st.capN + (st.capN === 1 ? ' capítulo' : ' capítulos') + (isRom ? ' · você parou no 8' : ''), caps,
+      /* busca */
+      q: st.q, hasQ: q.length > 0, noQ: q.length === 0, onQ: (e) => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }),
+      scopes, recents, results: found, hasRes: found.length > 0, noRes: q.length >= 2 && found.length === 0, resCount: q.length < 2 ? '' : found.length + (found.length === 1 ? ' versículo' : ' versículos'),
+      askQLabel: 'Perguntar ao Glife: o que a Bíblia diz sobre “' + q + '”?', askAboutQ: () => this.ask(fold(q).startsWith('graca') ? 'graca' : 'livre', 'O que a Bíblia diz sobre ' + q + '?', 'Bíblia toda'),
+      /* planos */
+      plans, templates, nextDays, askPlan: () => this.ask('plano', 'Monte um plano para mim', 'Bíblia toda'), askResumo: () => this.ask('resumo', 'Resumo de Romanos 8 antes de ler', 'Romanos 8'),
+      remindStr: rem.str, remindBg: rem.bg, remindX: rem.x, toggleRemind: () => this.setState({ remind: !st.remind }),
+      balStr: bal.str, balBg: bal.bg, balX: bal.x, toggleBal: () => this.setState({ bal: !st.bal }),
+      /* novo plano */
+      pickBooks, bookSum: chN + ' capítulos', newDays: st.newDays, onDays: (e) => this.setState({ newDays: e.target.value.replace(/[^0-9]/g, '').slice(0, 3) }),
+      perDay: chN ? '≈ ' + (perDayN < 1 ? '1 capítulo a cada ' + Math.round(1 / perDayN) + ' dias' : Math.round(perDayN * 10) / 10 + ' capítulos por dia').replace('.', ',') : 'Escolha ao menos um livro',
+      endsOn: 'Termina em ' + end.getDate() + ' de ' + MES[end.getMonth()] + (end.getFullYear() > 2026 ? ' de ' + end.getFullYear() : '') + ' · cerca de ' + Math.max(3, Math.round(perDayN * 5)) + ' min por dia',
+      savePlan: (e) => { if (e && e.preventDefault) e.preventDefault(); const stack = st.stack.slice(); const prev = stack.pop() || 'planos'; this.setState({ screen: prev, stack, nav: 'fade', sheet: null, menu: false }); this.say('Plano “Cartas de Paulo” criado · começa segunda'); },
+      /* registros */
+      regGroups,
+      /* traduções */
+      trOn, trDl, hasDl: trDl.length > 0,
+      /* glife */
+      glCls, glStatus, statusDot: ph === 'think' || ph === 'type' ? 'var(--g-acc)' : 'var(--g-ok)', greet, ctxLabel: st.ctx + (ctxIsPassage ? ' · ' + st.tr : ''), hasCtx: ctxIsPassage,
+      clearCtx: () => this.setState({ ctx: 'Bíblia toda' }), sugs, noMsgs: st.msgs.length === 0, msgs, follow, showFollow: !!lastGl && (ph === 'idle' || ph === 'happy'),
+      draft: st.draft, inputPh: ctxIsPassage ? 'Pergunte sobre ' + st.ctx + '…' : 'Pergunte sobre a Bíblia…',
+      onDraft: (e) => this.setState({ draft: e.target.value, phase: this.state.phase === 'idle' || this.state.phase === 'happy' ? 'listen' : this.state.phase }),
+      onFocusIn: () => { if (this.state.phase === 'idle' || this.state.phase === 'happy') this.setState({ phase: 'listen' }); },
+      onFocusOut: () => { if (this.state.phase === 'listen' && !this.state.draft) this.setState({ phase: 'idle' }); },
+      send: (e) => { if (e && e.preventDefault) e.preventDefault(); const t = this.state.draft.trim(); if (!t) { this.say('Toque e fale: o Glife entende áudio'); return; } this.ask('livre', t); },
+      sendIcon: st.draft.trim() ? I.send : I.mic, sendLabel: st.draft.trim() ? 'Enviar pergunta' : 'Falar a pergunta',
+      /* barra de abas e criar */
+      tabs: tabsDef.map((t) => t.plus ? { isPlus: true, isTab: false } : { isTab: true, isPlus: false, label: t.label, d: t.d, cur: t.cur ? 'page' : 'false', color: t.cur ? 'var(--g-tonf)' : 'var(--g-fg3)', w: t.cur ? 600 : 500, pick: () => { if (!t.cur) this.say(t.label + ' fica no protótipo Layout padrão'); } }),
+      openCriar: () => this.setState({ sheet: st.sheet === 'criar' ? null : 'criar' }), plusRot: st.sheet === 'criar' ? 45 : 0,
+      creates: [
+        Object.assign({ label: 'Nota', d: I.note, go: () => this.setState({ sheet: null }) }, mod(80)),
+        Object.assign({ label: 'Lembrete', d: I.alarm, go: () => this.setState({ sheet: null }) }, mod(25)),
+        Object.assign({ label: 'Evento', d: I.cal, go: () => this.setState({ sheet: null }) }, mod(25)),
+        Object.assign({ label: 'Gasto', d: I.wallet, go: () => this.setState({ sheet: null }) }, mod(160)),
+        Object.assign({ label: 'Plano de leitura', d: I.target, go: go('novoplano', 'rise') }, mod(350)),
+        Object.assign({ label: 'Refeição', d: I.salad, go: () => this.setState({ sheet: null }) }, mod(130))
+      ],
+      hasToast: !!st.toast, toast: st.toast, hasUndo: !!st.undoFn, toastBottom,
+      undo: () => { clearTimeout(this.tt); const f = st.undoFn; this.setState({ toast: null, undoFn: null }); if (f) f(); }
+    }, todayV);
+  }
+}
+</script>
+</body>
+</html>
