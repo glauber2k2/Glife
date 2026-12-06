@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { baseEntitySchema, createEntity, type BaseEntity } from '../core/index.ts';
 import { parseOsis } from './refs.ts';
 
-export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink'] as const;
+export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange'] as const;
 export const HIGHLIGHT_STYLES = ['highlight', 'underline'] as const;
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 export type HighlightStyle = (typeof HIGHLIGHT_STYLES)[number];

@@ -69,9 +69,9 @@ export interface Palette {
   dangerStrong: string;
   dangerSoft: string;
   /** marca-textos, só na leitura */
-  highlight: { yellow: string; green: string; blue: string; pink: string };
+  highlight: { yellow: string; green: string; blue: string; pink: string; orange: string };
   /** traço do sublinhado do leitor (mais forte que o marca-texto, para aparecer sobre o papel) */
-  highlightLine: { yellow: string; green: string; blue: string; pink: string };
+  highlightLine: { yellow: string; green: string; blue: string; pink: string; orange: string };
   /** sobretom do versículo selecionado (camada translúcida por cima do texto e do grifo) */
   selectionTone: string;
   /** fundo do leitor da Bíblia e tinta do texto bíblico */
@@ -132,8 +132,8 @@ const light: Palette = {
   danger: '#A3322A',
   dangerStrong: '#C2453D',
   dangerSoft: '#FBE3E1',
-  highlight: { yellow: '#F3E5B0', green: '#C4F2CC', blue: '#C2E9FF', pink: '#FFD2EB' },
-  highlightLine: { yellow: '#C9A21C', green: '#2E9E4A', blue: '#2F86C9', pink: '#D14E92' },
+  highlight: { yellow: '#F3E5B0', green: '#C4F2CC', blue: '#C2E9FF', pink: '#FFD2EB', orange: '#FFDCC2' },
+  highlightLine: { yellow: '#C9A21C', green: '#2E9E4A', blue: '#2F86C9', pink: '#D14E92', orange: '#D2701F' },
   selectionTone: 'rgba(45,91,255,0.12)',
   paper: '#FFFFFF',
   ink: '#171B22',
@@ -191,8 +191,8 @@ const dark: Palette = {
   danger: '#FF948A',
   dangerStrong: '#FF948A',
   dangerSoft: '#3B1917',
-  highlight: { yellow: '#544714', green: '#295233', blue: '#284A6C', pink: '#64374D' },
-  highlightLine: { yellow: '#E2C04E', green: '#5FC77A', blue: '#6AB3EE', pink: '#EE86BE' },
+  highlight: { yellow: '#544714', green: '#295233', blue: '#284A6C', pink: '#64374D', orange: '#5E3D24' },
+  highlightLine: { yellow: '#E2C04E', green: '#5FC77A', blue: '#6AB3EE', pink: '#EE86BE', orange: '#F29A55' },
   selectionTone: 'rgba(143,167,255,0.20)',
   paper: '#0F1219',
   ink: '#E6E9F0',

@@ -10,7 +10,7 @@ import { useBibleText } from '../hooks/BibleData';
 import { BibleRow } from './BibleRow';
 import { rangeLabel } from './passageLabel';
 
-const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 'verde', blue: 'azul', pink: 'rosa' };
+const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 'verde', blue: 'azul', pink: 'rosa', orange: 'laranja' };
 
 /** Texto dos versículos na tradução escolhida (vazio enquanto carrega ou se a tradução não tem o trecho). */
 function useExcerpt(book: string, chapter: number, verses: readonly number[]): string {

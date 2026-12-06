@@ -28,6 +28,10 @@ describe('marcações da Bíblia: isolamento e regras do banco', () => {
     expect(Number(r.rows[0]!.n)).toBe(2);
   });
 
+  it('o banco aceita o grifo laranja', async () => {
+    await expect(asA(`insert into public.bible_highlights (ref, color, style) values ('ROM.8.28', 'orange', 'highlight')`)).resolves.toBeDefined();
+  });
+
   it('o banco recusa cor, estilo, referência e trecho inválidos', async () => {
     await expect(asA(`insert into public.bible_highlights (ref, color, style) values ('JHN.3.16', 'red', 'highlight')`)).rejects.toThrow();
     await expect(asA(`insert into public.bible_highlights (ref, color, style) values ('JHN.3.16', 'yellow', 'bold')`)).rejects.toThrow();

@@ -16,7 +16,7 @@ describe('tokens do design system', () => {
   });
 
   it('reserva quatro marca-textos para leitura', () => {
-    expect(Object.keys(palettes.light.highlight)).toEqual(['yellow', 'green', 'blue', 'pink']);
+    expect(Object.keys(palettes.light.highlight)).toEqual(['yellow', 'green', 'blue', 'pink', 'orange']);
   });
 
   it('usa Outfit na interface e na leitura bíblica', () => {
