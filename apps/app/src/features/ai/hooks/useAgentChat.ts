@@ -119,6 +119,12 @@ export function useAgentChat(sessionKey: string | null = null) {
     void chat.stop();
   }, [gate, pending, chat]);
 
+  /** "Gerar outra": refaz a última resposta do Glife. */
+  const regenerate = useCallback(() => {
+    turn.reset();
+    return chat.regenerate();
+  }, [chat, turn]);
+
   // Anexos vão como partes de texto marcadas "[Anexo: nome]" (passam pela mesma máscara do texto do usuário).
   const send = useCallback(
     (text: string, attachments: readonly PromptAttachment[] = []) => {
@@ -139,6 +145,7 @@ export function useAgentChat(sessionKey: string | null = null) {
     error: agentErrorText(chat.error),
     send,
     stop,
+    regenerate,
     /** A resposta chegou ao limite de ferramentas seguidas: o laço parou e a tela avisa. */
     limitReached: chat.status === 'ready' && toolCallsExceeded(chat.messages),
     clearError: chat.clearError,

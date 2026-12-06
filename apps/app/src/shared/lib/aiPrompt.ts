@@ -49,6 +49,8 @@ export const aiPrompts = createPromptBus();
 export interface AiContext {
   /** "Romanos 8" ou "Romanos 8:28–30" */
   label: string;
+  /** ao lado do rótulo no chip (ex.: a sigla da tradução) */
+  detail?: string;
   /** muda as sugestões da conversa */
   topic: 'bible';
   attachments: readonly PromptAttachment[];

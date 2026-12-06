@@ -236,12 +236,12 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const context = (vs: readonly number[]): AiContext | null => {
     if (!ready) return null;
     const c = bibleAiContext({ book, chapter, verses: vs, texts: verses, translation });
-    return c ? { label: c.label, topic: 'bible', attachments: c.attachments } : null;
+    return c ? { label: c.label, detail: translation.abbr, topic: 'bible', attachments: c.attachments } : null;
   };
   const chapterContext = useMemo(() => {
     if (!ready) return null;
     const c = bibleAiContext({ book, chapter, verses: [], texts: verses, translation });
-    return c ? ({ label: c.label, topic: 'bible', attachments: c.attachments } satisfies AiContext) : null;
+    return c ? ({ label: c.label, detail: translation.abbr, topic: 'bible', attachments: c.attachments } satisfies AiContext) : null;
   }, [ready, book, chapter, verses, translation]);
   const askAboutPassage = () => {
     const c = context(selected);
