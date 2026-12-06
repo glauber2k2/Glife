@@ -22,9 +22,17 @@ describe('buscas recentes da Bíblia', () => {
     expect(await r.list()).toEqual([]);
   });
 
-  it('armazenamento falhando não quebra', async () => {
+  it('armazenamento falhando não quebra e clear limpa a lista', async () => {
+    const store = memory();
+    const ok = createRecentSearches(store);
+    await ok.add('graça');
+    expect(await ok.list()).toEqual(['graça']);
+    await ok.clear();
+    expect(await ok.list()).toEqual([]);
+
     const r = createRecentSearches({ getItem: () => Promise.reject(new Error('x')), setItem: () => Promise.reject(new Error('x')) });
     await expect(r.add('paz')).resolves.toBeUndefined();
+    await expect(r.clear()).resolves.toBeUndefined();
     expect(await r.list()).toEqual([]);
   });
 

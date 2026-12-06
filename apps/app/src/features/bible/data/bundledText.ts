@@ -33,24 +33,33 @@ function isBookText(v: unknown): v is BookText {
   return !!b && typeof b.book === 'string' && Array.isArray(b.chapters) && b.chapters.every((c) => Array.isArray(c) && c.every((s) => typeof s === 'string'));
 }
 
-/** Fonte das traduções embutidas; guarda em memória o último livro lido de cada tradução. */
+const MAX_CACHED_BOOKS = 8;
+
+/** Fonte das traduções embutidas; guarda em memória os últimos livros lidos (LRU) para trocar sem espera. */
 export function createBundledText(list: readonly BundledTranslation[], read: ReadAsset = readBundledAsset): BibleTextSource {
   const byId = new Map(list.map((t) => [t.id, t]));
   const cache = new Map<string, Promise<BookText | null>>();
   const load = (t: BundledTranslation, book: string) => {
     const key = `${t.id}/${book}`;
     let p = cache.get(key);
-    if (!p) {
-      const module = t.books[book];
-      p = module === undefined ? Promise.resolve(null) : read(module).then((s) => {
-        const parsed: unknown = JSON.parse(s);
-        return isBookText(parsed) ? parsed : null;
-      });
-      // Só um livro por tradução fica guardado; erro não fica (tenta de novo na próxima).
-      for (const k of cache.keys()) if (k.startsWith(`${t.id}/`)) cache.delete(k);
+    if (p) {
+      // renova posição LRU
+      cache.delete(key);
       cache.set(key, p);
-      p.catch(() => cache.delete(key));
+      return p;
     }
+    const module = t.books[book];
+    p = module === undefined ? Promise.resolve(null) : read(module).then((s) => {
+      const parsed: unknown = JSON.parse(s);
+      return isBookText(parsed) ? parsed : null;
+    });
+    cache.set(key, p);
+    while (cache.size > MAX_CACHED_BOOKS) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
+    p.catch(() => cache.delete(key));
     return p;
   };
   return {

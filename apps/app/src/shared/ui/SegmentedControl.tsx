@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Text } from './Text';
 import { resolveSpring } from './motion';
@@ -19,7 +19,7 @@ export interface SegmentedControlProps<T extends string> {
   /** obrigatório: é o que o leitor de tela anuncia para o grupo */
   label: string;
   /** pill — trilho em pílula de 32 px (Ajustes, filtros); padrão — trilho r14 de 34 px que ocupa a largura */
-  shape?: 'pill' | 'block';
+  shape?: 'pill' | 'block' | 'toolbar';
   /** block com opções de 32 px (cartão de gráfico) */
   compact?: boolean;
   /** ocupa a largura toda (padrão no formato block) */
@@ -38,6 +38,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   const reduceMotion = useReduceMotion();
   const spring = resolveSpring('standard', reduceMotion);
   const pill = shape === 'pill';
+  const bar = shape === 'toolbar';
   const stretch = fullWidth ?? !pill;
   const [rootWidth, setRootWidth] = useState(0);
   const pad = pill ? t.space[0.5] + t.hairline : t.space[1];
@@ -46,9 +47,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   // no web o onLayout não avisa quando só a posição muda.
   const [widths, setWidths] = useState<Record<number, number>>({});
   const measured = Object.keys(widths).length === options.length;
-  const cell = stretch
-    ? rootWidth > 0 ? (rootWidth - 2 * pad) / options.length : t.space[0]
-    : measured ? Math.max(...Object.values(widths)) : t.space[0];
+  const cell = stretch ? (rootWidth > 0 ? (rootWidth - 2 * pad) / options.length : t.space[0]) : measured ? Math.max(...Object.values(widths)) : t.space[0];
   const ready = stretch ? rootWidth > 0 : measured;
   const index = Math.max(
     0,
@@ -62,9 +61,24 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
     // Só a troca de opção anima; a primeira medida (ou a fonte carregando) posiciona direto.
     const moved = lastIndex.current !== index;
     lastIndex.current = index;
-    x.set(spring && moved ? withSpring(target, spring) : target);
-  }, [index, cell, spring, x]);
-  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+    const [a, b, c, d] = t.easing.standard;
+    // Na faixa de ferramentas o indicador tonal desliza em 400 ms (layout padrão); nos outros, com mola.
+    x.set(
+      !moved || reduceMotion
+        ? target
+        : bar
+          ? withTiming(target, {
+              duration: t.motion.emphasis,
+              easing: Easing.bezier(a, b, c, d),
+            })
+          : spring
+            ? withSpring(target, spring)
+            : target,
+    );
+  }, [index, cell, spring, x, bar, reduceMotion, t]);
+  const indicator = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() }],
+  }));
 
   const measure = (i: number) => (e: LayoutChangeEvent) => {
     const w = Math.ceil(e.nativeEvent.layout.width);
@@ -77,13 +91,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
     <View
       role="radiogroup"
       aria-label={label}
-      style={[s.root, pill ? s.rootPill : s.rootBlock, stretch && s.stretch, tonal && s.rootTonal]}
+      style={[s.root, pill ? s.rootPill : bar ? s.rootBar : s.rootBlock, stretch && s.stretch, tonal && s.rootTonal]}
       onLayout={stretch ? (e) => setRootWidth(e.nativeEvent.layout.width) : undefined}
     >
       {ready && (
         <Animated.View
           pointerEvents="none"
-          style={[s.indicator, pill ? s.indicatorPill : s.indicatorBlock, compact && s.compact, tonal && s.indicatorTonal, { width: cell }, indicator]}
+          style={[s.indicator, pill ? s.indicatorPill : bar ? s.indicatorBar : s.indicatorBlock, compact && s.compact, tonal && s.indicatorTonal, { width: cell }, indicator]}
         />
       )}
       {options.map((o, i) => {
@@ -97,9 +111,14 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             hitSlop={{ top: slop, bottom: slop }}
             onPress={() => onChange(o.value)}
             onLayout={measure(i)}
-            style={[s.option, pill ? s.optionPill : s.optionBlock, compact && s.compact, stretch ? s.flex : measured && { minWidth: cell }]}
+            style={[s.option, pill ? s.optionPill : bar ? s.optionBar : s.optionBlock, compact && s.compact, stretch ? s.flex : measured && { minWidth: cell }]}
           >
-            <Text variant="chip" tone={tonal ? (on ? 'tonal' : 'tertiary') : on ? 'primary' : 'secondary'} numberOfLines={1} style={[pill && s.textPill, (on || tonal) && s.textOn]}>
+            <Text
+              variant="chip"
+              tone={tonal || bar ? (on ? 'tonal' : 'tertiary') : on ? 'primary' : 'secondary'}
+              numberOfLines={1}
+              style={[pill && s.textPill, (on || tonal || bar) && s.textOn]}
+            >
               {o.label}
             </Text>
           </Pressable>
@@ -110,7 +129,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
 }
 
 const useStyles = makeStyles((t) => ({
-  root: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: t.colors.track },
+  root: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    backgroundColor: t.colors.track,
+  },
   rootPill: { padding: t.space[0.5] + t.hairline, borderRadius: t.radius.full },
   rootBlock: { padding: t.space[1], borderRadius: t.radius.segmentTrack },
   stretch: { alignSelf: 'stretch' },
@@ -121,9 +144,37 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.scheme === 'dark' ? t.colors.card2 : t.colors.card,
     boxShadow: t.colors.shadow.segment,
   },
-  indicatorPill: { top: t.space[0.5] + t.hairline, left: t.space[0.5] + t.hairline, height: t.size.segmentPill, borderRadius: t.radius.full },
-  indicatorBlock: { top: t.space[1], left: t.space[1], height: t.size.segment, borderRadius: t.radius.segment },
-  option: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space[3] },
+  indicatorPill: {
+    top: t.space[0.5] + t.hairline,
+    left: t.space[0.5] + t.hairline,
+    height: t.size.segmentPill,
+    borderRadius: t.radius.full,
+  },
+  rootBar: {
+    padding: t.space[1],
+    borderRadius: t.radius.segmentTrack,
+    backgroundColor: t.colors.card,
+  },
+  indicatorBar: {
+    top: t.space[1],
+    left: t.space[1],
+    height: t.size.segmentPill,
+    borderRadius: t.radius.segment,
+    backgroundColor: t.colors.tonal,
+    boxShadow: 'none',
+  },
+  optionBar: { height: t.size.segmentPill, paddingHorizontal: t.space[2] },
+  indicatorBlock: {
+    top: t.space[1],
+    left: t.space[1],
+    height: t.size.segment,
+    borderRadius: t.radius.segment,
+  },
+  option: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: t.space[3],
+  },
   optionPill: { height: t.size.segmentPill },
   optionBlock: { height: t.size.segment, paddingHorizontal: t.space[2] },
   compact: { height: t.size.segmentPill },

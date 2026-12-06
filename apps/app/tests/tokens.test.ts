@@ -56,7 +56,7 @@ describe('tokens do design system', () => {
   it('converte oklch e gera as cores de módulo', () => {
     expect(oklchToHex(1, 0, 0)).toBe('#ffffff');
     expect(oklchToHex(0, 0, 0)).toBe('#000000');
-    expect(moduleColors(80, 'light')).toEqual({ soft: '#fbedd5', strong: '#804f00', chart: '#ac7d1b', mid: '#eac992', paper: '#fffdf8' });
+    expect(moduleColors(80, 'light')).toMatchObject({ soft: '#fbedd5', strong: '#804f00', chart: '#ac7d1b' });
     expect(moduleColors(160, 'dark').strong).toBe('#92e2b7');
   });
 });

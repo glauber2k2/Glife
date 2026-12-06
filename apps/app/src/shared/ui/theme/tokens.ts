@@ -235,6 +235,8 @@ export const moduleHue = {
   annotations: 305,
   shopping: 55,
   gallery: 240,
+  inbox: 305,
+  ai: 268,
   neutral: 260,
 } as const;
 export type ModuleKey = keyof typeof moduleHue;
@@ -253,9 +255,10 @@ export const assetHue = { treasury: 205, fixed_income: 205, stocks: 25, reits: 3
 /** Matiz do bloco de ícone de cada tipo de conta (assistente "Nova conta ou cartão"; mesma fórmula oklch dos módulos). */
 export const accountHue = { checking: 290, savings: 205, cash: 130, credit_card: 260 } as const;
 
+/** mid e wash: tons intermediário e quase branco das artes dos atalhos do Início (layout padrão). */
 export const moduleTone = {
-  light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 }, mid: { l: 0.85, c: 0.08 }, paper: { l: 0.995, c: 0.008 } },
-  dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 }, mid: { l: 0.48, c: 0.09 }, paper: { l: 0.42, c: 0.05 } },
+  light: { soft: { l: 0.95, c: 0.035 }, strong: { l: 0.47, c: 0.13 }, chart: { l: 0.62, c: 0.12 }, mid: { l: 0.85, c: 0.08 }, paper: { l: 0.995, c: 0.008 }, wash: { l: 0.995, c: 0.008 } },
+  dark: { soft: { l: 0.31, c: 0.05 }, strong: { l: 0.85, c: 0.1 }, chart: { l: 0.72, c: 0.12 }, mid: { l: 0.48, c: 0.09 }, paper: { l: 0.42, c: 0.05 }, wash: { l: 0.42, c: 0.05 } },
 } as const;
 
 /** Grade de 4 px (0.5 = meio passo, só para respiros mínimos entre linhas de texto) */
@@ -275,9 +278,18 @@ export const radius = {
   heroIcon: 12,
   icon: 13,
   segmentTrack: 14,
+  /** linha de dia na faixa da Agenda (layout padrão) */
+  day: 16,
   field: 16,
   fieldLarge: 18,
   tile: 20,
+  /** atalho em arte do Início */
+  artTile: 22,
+  /** células da grade de planos, chips de capítulo, avatar do Glife e rabo de balão */
+  planCell: 8,
+  chapterCell: 14,
+  glifeAvatar: 18,
+  bubbleTail: 6,
   card: 24,
   dialog: 26,
   sheet: 28,
@@ -342,6 +354,21 @@ export const typeScale = {
   caption: { fontSize: 13, lineHeight: 18, font: fonts.sans.regular, letterSpacing: 0 },
   /** texto acima do título (data de hoje) */
   eyebrow: { fontSize: 14, lineHeight: 20, font: fonts.sans.regular, letterSpacing: 0 },
+  /** layout padrão: título da tela raiz (26/600) e o contexto acima dele (13/500) */
+  screenTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
+  overline: { fontSize: 13, lineHeight: 16, font: fonts.sans.medium, letterSpacing: 0 },
+  /** origem sob o título do cabeçalho de detalhe e números pequenos dos resumos */
+  headerCaption: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
+  /** valor dos resumos do Início (Seu dia) */
+  dayStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
+  /** atalhos em arte do Início: nome (grande e pequeno) e valor do atalho grande */
+  tileTitle: { fontSize: 14, lineHeight: 18, font: fonts.sans.semibold, letterSpacing: 0 },
+  tileTitleSmall: { fontSize: 13, lineHeight: 17, font: fonts.sans.semibold, letterSpacing: 0 },
+  tileValue: { fontSize: 18, lineHeight: 22, font: fonts.sans.bold, letterSpacing: -0.4 },
+  /** linha de lista do layout padrão (título 15,5/500) */
+  rowTitle: { fontSize: 15.5, lineHeight: 21, font: fonts.sans.medium, letterSpacing: 0 },
+  /** Versículo do dia (layout padrão) */
+  verse: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** rótulo de grupo em caixa alta */
   label: { fontSize: 12, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0.5, textTransform: 'uppercase' },
   micro: { fontSize: 12, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
@@ -359,7 +386,7 @@ export const typeScale = {
   /** título da raiz de um módulo com cabeçalho próprio (Bíblia) */
   rootTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
   /** título do cartão Continuar lendo */
-  tileTitle: { fontSize: 28, lineHeight: 34, font: fonts.sans.bold, letterSpacing: -1 },
+  continueTitle: { fontSize: 28, lineHeight: 34, font: fonts.sans.bold, letterSpacing: -1 },
   /** versículo do dia */
   quote: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** número de versículo no leitor (DM Mono) */
@@ -401,6 +428,8 @@ export const layout = {
   /** barra flutuante: distância das laterais e do rodapé */
   tabBarInset: 14,
   tabBarBottom: 20,
+  /** abaixo disto a tela é estreita (360 dp): rótulos curtos */
+  narrowScreen: 380,
   /** largura máxima da frase de estado vazio */
   emptyTextMax: 280,
   /** coluna de botões do estado vazio e das telas de sistema (item não encontrado, abertura) */
@@ -417,13 +446,30 @@ export const layout = {
   helloMaxWidth: 270,
   /** deslocamento das folhas no web largo (7% do topo) */
   sheetTopWeb: 56,
+  /** Layout padrão: cabeçalho 16 abaixo da borda; raiz 64, detalhe e criação 56; laterais de 92 (2 × 42 + 8) */
+  headerTop: 16,
+  headerRoot: 64,
+  headerDetail: 56,
+  headerSide: 92,
+  /** o conteúdo começa 16 abaixo da moldura; termina 120 acima (raiz) ou 104 (com CTA no rodapé) */
+  contentTop: 16,
+  contentEndCta: 104,
+  /** esmaecido que protege o fim do conteúdo atrás da barra de abas e do CTA */
+  fadeTabBar: 120,
+  fadeCta: 112,
+  /** onde o esmaecido chega à cor cheia */
+  fadeSolidAt: 0.55,
+  /** menu (…): 2 px abaixo do cabeçalho */
+  menuGap: 2,
+  /** grade dos atalhos do Início: 4 colunas de 84 de altura */
+  artTileColumns: 4,
 } as const;
 
 /** Estados sem mudar cor: pressionado (sem movimento) e desabilitado. */
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7 } as const;
+export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -457,10 +503,10 @@ export const size = {
   editorBar: 56,
   formatBar: 48,
   swatch: 32,
-  /** bolinha de cor do marca-texto na barra de seleção do leitor */
-  colorDot: 30,
-  /** traço do sublinhado no leitor (firme, mas fino o bastante para não pesar no texto) */
-  underline: 2.75,
+  /** bolinha de cor do marca-texto na barra de seleção do leitor (protótipo: 36) */
+  colorDot: 36,
+  /** traço do sublinhado no leitor (protótipo: 2 px) */
+  underline: 2,
   grabberWidth: 38,
   grabberHeight: 5,
   captureFieldMinHeight: 160,
@@ -498,6 +544,44 @@ export const size = {
   /** menu flutuante de ações de uma linha */
   menuWidth: 232,
   menuItem: 48,
+  /** menu de opções (…) do cabeçalho */
+  overflowMenu: 248,
+  /** atalho em arte do Início: altura de cada linha da grade */
+  artTileRow: 84,
+  /** cartão de nota da grade (altura mínima) */
+  noteCard: 168,
+  /** progresso do Seu dia */
+  dayProgress: 8,
+  /** barra do Continuar lendo da Bíblia */
+  readProgress: 6,
+  /** Continuar lendo da Bíblia: altura (148) e largura da arte (112) */
+  continueTile: 148,
+  continueArt: 112,
+  /** Módulo Bíblia: cartões, botões do leitor, anel dos planos e folha Glife */
+  glifeAvatar: 52,
+  glifeAvatarSm: 38,
+  glifeMascotCard: 40,
+  glifeMascotInline: 32,
+  glifeMascotMini: 28,
+  glifeInput: 48,
+  glifeSend: 48,
+  glifeSuggestionMin: 92,
+  glifeContextChip: 32,
+  bookCard: 56,
+  chapterCell: 48,
+  shortcutIcon: 36,
+  planRing: 44,
+  planRingStroke: 4,
+  readerAction: 60,
+  readerNavBtn: 52,
+  underlineToggle: 44,
+  statusDot: 6,
+  chapterDot: 4,
+  readingStepBtn: 40,
+  planChip: 32,
+  searchField: 48,
+  /** botão de mês da faixa do cabeçalho */
+  stepButton: 36,
   /** marca do limite na barra do orçamento */
   limitTick: 12,
   /** rádio 22 com ponto de 10 */
@@ -624,7 +708,6 @@ export const size = {
   investOrbStroke: 9,
   investStepConnector: 2,
   /** Bíblia: cartão Continuar lendo e o desenho do livro aberto dentro dele */
-  continueTile: 148,
   continueArtWidth: 112,
   continueArtHeight: 80,
   continueTrack: 6,
@@ -636,14 +719,10 @@ export const size = {
   readerPill: 56,
   readerPillMascot: 40,
   /** Bíblia: capítulo na folha de capítulos e livro na grade de livros */
-  chapterCell: 48,
   bookCell: 56,
   /** Bíblia: enfeite sob o título do capítulo (traços e ponto) */
   ornamentLine: 40,
   ornamentDot: 5,
-  /** Bíblia: anel de progresso da lista de planos */
-  planRing: 44,
-  planRingStroke: 4,
   /** Bíblia: botão de cor e de sublinhar na barra de trecho, ações dela */
   markSwatch: 36,
   markLine: 18,
@@ -709,6 +788,14 @@ export const motion = {
   push: 420,
   /** aviso sobe com mola */
   toastIn: 480,
+  /** Bíblia: troca de marcação no verso, entrada de mensagem do Glife, esqueleto atrasado e dicas */
+  verseMark: 200,
+  msgIn: 360,
+  skeletonDelay: 300,
+  tipRotate: 6500,
+  pokeHappy: 1400,
+  glifeHappy: 2200,
+  caret: 800,
   /** barras e anéis crescem */
   grow: 800,
   /** listas: +70 ms por item, no máximo 6 */
@@ -845,9 +932,15 @@ export const glife = {
   pulse: 1600,
   wave: 500,
   peek: 7000,
-  bob: 620,
-  think: 1400,
-  dots: 1100,
+  breathe: 3200,
+  breatheScale: 1.04,
+  bob: 700,
+  think: 1100,
+  read: 1400,
+  hop: 600,
+  hopLift: 4,
+  hopScale: 1.06,
+  dots: 1000,
   climb: 1200,
   halo: 900,
   fly: 640,

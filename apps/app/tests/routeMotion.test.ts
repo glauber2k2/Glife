@@ -2,26 +2,26 @@ import { describe, expect, it } from 'vitest';
 
 import { getNavigationSource, getRouteMotion, navigationFrame, type RouteMotion } from '../src/shared/navigation/routeMotion';
 
-const profiles: RouteMotion[] = ['fade', 'detail', 'form', 'overlay', 'reader', 'conversation', 'zoom', 'push'];
+const profiles: RouteMotion[] = ['fade', 'detail', 'form', 'overlay', 'reader', 'conversation', 'zoom', 'push', 'rise'];
 
 describe('movimento escolhido pelo contexto', () => {
   it.each([
     ['(tabs)', 'fade'], ['entrar', 'fade'], ['verificacao', 'fade'], ['nao-encontrado', 'fade'],
     ['busca', 'overlay'], ['caixa-de-entrada', 'overlay'], ['ia', 'conversation'],
-    ['biblia/[livro]/[cap]', 'reader'], ['biblia/busca', 'reader'],
+    ['biblia/[livro]/[cap]', 'push'], ['biblia/busca', 'push'], ['biblia/livros', 'push'],
     ['nota/nova', 'form'], ['financas/nova-conta', 'form'], ['financas/investimento/novo', 'form'],
     ['financas/investimento/editar/[id]', 'form'], ['financas/caixinhas/formulario', 'form'],
     ['agenda/evento/novo', 'form'], ['agenda/lembrete/novo', 'form'],
-    ['dieta/refeicao/novo', 'form'], ['dieta/registro/novo', 'form'], ['biblia/planos/novo', 'form'],
-    ['biblia/planos/[id]/editar', 'form'],
+    ['dieta/refeicao/novo', 'form'], ['dieta/registro/novo', 'form'], ['biblia/planos/novo', 'rise'],
+    ['biblia/planos/[id]/editar', 'rise'],
     ['ajustes', 'detail'], ['ajustes/sincronizacao', 'detail'], ['ajustes/open-finance', 'detail'],
     ['financas/conta/[id]', 'detail'], ['financas/investimento/[id]', 'push'], ['financas/investimentos', 'fade'],
     ['financas/fatura/[id]', 'detail'], ['financas/caixinhas/index', 'detail'],
     ['agenda/mes', 'detail'], ['agenda/evento/[id]', 'form'], ['agenda/lembrete/[id]', 'form'],
     ['dieta/refeicao/[id]', 'form'], ['dieta/registro/[id]', 'form'], ['dieta/historico', 'detail'],
     ['financas/categoria/[id]', 'form'], ['trocar-senha', 'form'],
-    ['pasta/[id]', 'detail'], ['tags/[id]', 'detail'], ['biblia/traducoes', 'detail'],
-    ['biblia/planos/[id]/index', 'detail'], ['modulo-futuro/detalhe', 'detail'],
+    ['pasta/[id]', 'detail'], ['tags/[id]', 'detail'], ['biblia/traducoes', 'push'],
+    ['biblia/planos/[id]/index', 'push'], ['modulo-futuro/detalhe', 'detail'],
   ])('%s recebe perfil %s', (route, want) => {
     expect(getRouteMotion(route)).toBe(want);
   });
@@ -57,6 +57,11 @@ describe('geometria da transição', () => {
   it('detalhe do ativo: entra inteiro pela direita e a carteira fica a 30% da largura, meio apagada e sem encolher', () => {
     expect(navigationFrame('push', 0, 360, 800, 1, false)).toEqual({ opacity: 1, translateX: 360, translateY: 0, scale: 1 });
     expect(navigationFrame('push', 2, 360, 800, 1, false)).toEqual({ opacity: 0.5, translateX: -108, translateY: 0, scale: 1 });
+  });
+
+  it('novo plano sobe inteiro de baixo em 400 ms, sem encolher', () => {
+    expect(navigationFrame('rise', 0, 360, 800, 1, false)).toEqual({ opacity: 1, translateX: 0, translateY: 800, scale: 1 });
+    expect(navigationFrame('rise', 0.5, 360, 800, 1, false)).toEqual({ opacity: 1, translateX: 0, translateY: 400, scale: 1 });
   });
 
   it('replace para trás espelha o movimento de ambas as telas', () => {

@@ -85,6 +85,21 @@ describe('repositório dos planos de leitura', () => {
     expect(await snapshot()).toEqual([]);
     expect(await store.listAlive('bible_plan_reads')).toEqual([]);
   });
+
+  it('recomeçar do dia 1 troca o plano inteiro em transação e desfazer restaura o antigo com suas leituras', async () => {
+    const p = await repo().create(input);
+    await repo().markRead(p.id, ['ROM.1', 'ROM.2'], '2026-11-27');
+    const res = await repo().restartAndReplace(p.id, '2026-12-04');
+    expect(res.created.id).not.toBe(p.id);
+    expect(res.created.start_date).toBe('2026-12-04');
+    expect((await snapshot()).map((x) => x.plan.id)).toEqual([res.created.id]);
+    expect(await store.listAlive('bible_plan_reads')).toEqual([]);
+
+    await repo().undoRestartReplace(res);
+    const restored = await snapshot();
+    expect(restored.map((x) => x.plan.id)).toEqual([p.id]);
+    expect(restored[0]!.reads.map((r) => r.ref).sort()).toEqual(['ROM.1', 'ROM.2']);
+  });
 });
 
 describe('planos por trechos', () => {

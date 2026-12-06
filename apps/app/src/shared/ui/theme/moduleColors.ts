@@ -34,6 +34,8 @@ export interface ModuleColors {
   mid: string;
   /** página clara desenhada sobre o bloco suave */
   paper: string;
+  /** artes dos atalhos do Início: quase branco */
+  wash: string;
 }
 
 const cache = new Map<string, ModuleColors>();
@@ -50,6 +52,7 @@ export function moduleColors(hue: number, scheme: ColorScheme): ModuleColors {
       chart: oklchToHex(tone.chart.l, tone.chart.c, hue),
       mid: oklchToHex(tone.mid.l, tone.mid.c, hue),
       paper: oklchToHex(tone.paper.l, tone.paper.c, hue),
+      wash: oklchToHex(tone.wash.l, tone.wash.c, hue),
     };
     cache.set(key, found);
   }

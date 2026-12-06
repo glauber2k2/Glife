@@ -1,0 +1,18 @@
+:root{
+--cobalt-50:#F3F5FF;--cobalt-100:#E2E8FF;--cobalt-200:#C9D4FF;--cobalt-300:#9DB2FF;--cobalt-500:#2D5BFF;--cobalt-600:#2349DB;--cobalt-700:#1F3FB8;--cobalt-900:#131F57;
+--ink:#0E1116;--gray-700:#4B5260;--gray-500:#636A77;--gray-400:#9AA0AB;--gray-300:#C9CED8;--gray-250:#D5DAE2;--track:#E6E9EE;--divider:#ECEEF2;--bg:#F1F3F6;--white:#FFFFFF;--canvas:#DCE1EA;
+--success:#15803D;--success-soft:#DCF2E4;--warning:#7A5000;--warning-strong:#4D3300;--warning-soft:#FCEFD6;--danger:#A3322A;--danger-strong:#C2453D;--danger-soft:#FBE3E1;--info:#1F3FB8;--info-soft:#E2E8FF;
+--mod-notas-h:80;/* @kind other */--mod-lembretes-h:25;/* @kind other */--mod-financas-h:160;/* @kind other */--mod-investimentos-h:205;/* @kind other */--mod-biblia-h:350;/* @kind other */--mod-dieta-h:130;/* @kind other */--mod-anotacoes-h:305;/* @kind other */
+--mod-notas-soft:oklch(0.95 0.035 80);--mod-notas:oklch(0.47 0.13 80);
+--mod-lembretes-soft:oklch(0.95 0.035 25);--mod-lembretes:oklch(0.47 0.13 25);
+--mod-financas-soft:oklch(0.95 0.035 160);--mod-financas:oklch(0.47 0.13 160);
+--mod-investimentos-soft:oklch(0.95 0.035 205);--mod-investimentos:oklch(0.47 0.13 205);
+--mod-biblia-soft:oklch(0.95 0.035 350);--mod-biblia:oklch(0.47 0.13 350);
+--mod-dieta-soft:oklch(0.95 0.035 130);--mod-dieta:oklch(0.47 0.13 130);
+--mod-anotacoes-soft:oklch(0.95 0.035 305);--mod-anotacoes:oklch(0.47 0.13 305);
+--mod-ia-soft:var(--cobalt-100);--mod-ia:var(--cobalt-700);
+--surface-app:var(--bg);--surface-card:var(--white);--surface-inverse:var(--ink);--surface-tonal:var(--cobalt-100);--surface-highlight:var(--cobalt-50);--surface-scrim:rgba(14,17,22,0.36);
+--text-primary:var(--ink);--text-secondary:var(--gray-500);--text-body-muted:var(--gray-700);--text-disabled:var(--gray-400);--text-on-accent:var(--white);--text-on-tonal:var(--cobalt-700);--text-link:var(--cobalt-500);--text-accent-dark:var(--cobalt-300);
+--action-primary:var(--cobalt-500);--action-primary-pressed:var(--cobalt-600);--action-tonal:var(--cobalt-100);--action-disabled:var(--track);
+--border-default:var(--gray-300);--border-divider:var(--divider);--border-focus:var(--cobalt-500);--ring-focus:var(--cobalt-100);
+}

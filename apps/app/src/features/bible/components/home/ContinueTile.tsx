@@ -41,7 +41,7 @@ export function ContinueTile({ eyebrow, title, verse, total, minutes, onPress }:
           <Text variant="caption" style={[s.soft, { color: c.strong }]}>
             {eyebrow}
           </Text>
-          <Text variant="tileTitle" style={{ color: c.strong }} numberOfLines={1}>
+          <Text variant="continueTitle" style={{ color: c.strong }} numberOfLines={1}>
             {title}
           </Text>
           {!!meta && (

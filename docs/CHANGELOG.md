@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.0 — 2026-12-04
+
+- Bíblia refeita fiel ao protótipo "Glife — Bíblia": raiz com Continuar lendo em arte, cartão vivo do Glife, Plano de hoje, Versículo do dia, Marcações recentes e Mais na Bíblia.
+- Leitor na moldura fixa padrão com título clicável (folha Capítulos em 6 colunas), folha Leitura (Aa) com véu leve, barra invertida do trecho com Ligar a… (notas e eventos) e rodapé flutuante com anterior · Glife · próximo.
+- Folha do Glife na Bíblia com 5 estados animados, chip de contexto removível, versículos tocáveis, Salvar nota, Copiar, Gerar outra e ditado por voz.
+- Livros em 5 seções canônicas, Buscar com campo fixo e destaque, Marcações por período, Planos/Detalhe (recomeçar do dia 1 atômico com Desfazer), Novo/Editar plano e Traduções offline.
+- Carregamento instantâneo com cache síncrono de capítulos, LRU multi-livro, pré-carregamento de vizinhos e aquecimento ocioso do índice de busca.
+- Inclui também o layout padrão do PR #10 (cabeçalho fixo, abas Início · Agenda · + · Notas · Bíblia, folha Criar, Início/Agenda/Notas redesenhados) e as animações do protótipo de Investimentos.
+
+Validação: lint, tipos, 2.300 testes (domain 925, app 1.072, supabase 303) e `build:web` aprovados; `assembleRelease` concluído a partir de `f6118ed`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 32, assinatura igual à da 0.15.0 (`fac61745...`) e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `dc46e4fc1f503df6da88a68138fb1c1570c2728faf6f77cb71fcea6b0674b785`.
+
 ## 0.15.0 — 2026-12-04
 
 - Investimentos e detalhe do ativo refeitos: rentabilidade comparada ao CDI, distribuição, próximos vencimentos, posição e proventos por mês.

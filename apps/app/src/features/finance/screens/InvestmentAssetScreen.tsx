@@ -426,7 +426,15 @@ export function InvestmentAssetScreen() {
 
   return (
     <Screen
-      footerFade
+      header={
+        <BackHeader
+          title={asset.name}
+          subtitle={eyebrow}
+          backLabel="Investimentos"
+          fallback="/financas/investimentos"
+          right={<IconButton icon={Ellipsis} label="Mais opções" onPress={() => setMenu(true)} />}
+        />
+      }
       footer={
         <View style={s.footer}>
           {!pos.closed && <Button label="Resgatar" icon={ArrowUpFromLine} variant="secondary" grow onPress={() => openSheet("withdrawal")} />}
@@ -435,14 +443,6 @@ export function InvestmentAssetScreen() {
       }
     >
       <Reveal duration={t.motion.expand}>
-        <BackHeader
-          title={asset.name}
-          subtitle={eyebrow}
-          backLabel="Investimentos"
-          fallback="/financas/investimentos"
-          right={<IconButton icon={Ellipsis} label="Mais opções" onPress={() => setMenu(true)} />}
-        />
-
         <View style={s.hero}>
           <View style={s.heroLabel}>
             <View style={[s.heroIcon, { backgroundColor: iconColors.soft }]}>

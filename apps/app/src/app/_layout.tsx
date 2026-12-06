@@ -15,8 +15,8 @@ import { BlankStack as Stack } from 'react-native-screen-transitions/expo-router
 import { AiToolsProvider, GlifePillButton, aiLocalTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
 import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth, useConsentInProgress } from '@/features/auth';
-import { AgendaProvider, useAgendaAiTools, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
-import { BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
+import { AgendaProvider, useAgendaAiTools, useAgendaLinkerPort, useAgendaTaggedSource, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
+import { BibleDownloadNotice, BibleProvider, createBibleDownloadController, bibleHref, bibleLocalTables, bibleTableLabels, bibleTables } from '@/features/bible';
 import { DietProvider, dietTableLabels, dietTables, useDietTargetSources } from '@/features/diet';
 import {
   FinanceProvider,
@@ -33,7 +33,7 @@ import {
   useFinanceTargetSources,
 } from '@/features/finance';
 import { InboxProvider, drainInboxWrites, inboxLocalTables } from '@/features/inbox';
-import { LinksProvider, NoteLinkerProvider, TaggedItemsProvider, TargetsProvider, linksTableLabels, linksTables, useLinksSearchSources } from '@/features/links';
+import { EventLinkerProvider, LinksProvider, NoteLinkerProvider, TaggedItemsProvider, TargetsProvider, linksTableLabels, linksTables, useLinksSearchSources } from '@/features/links';
 import {
   NotesProvider,
   useNotesAiTools,
@@ -131,7 +131,8 @@ function SearchComposition({ enabled, children }: { enabled: boolean; children: 
 function TaggedComposition({ children }: { children: ReactNode }) {
   const notes = useNotesTaggedSource();
   const finance = useFinanceTaggedSource();
-  const sources = useMemo(() => [notes, finance].filter((s) => s !== null), [notes, finance]);
+  const agenda = useAgendaTaggedSource();
+  const sources = useMemo(() => [notes, finance, agenda].filter((s) => s !== null), [notes, finance, agenda]);
   return <TaggedItemsProvider sources={sources}>{children}</TaggedItemsProvider>;
 }
 
@@ -142,13 +143,16 @@ const ADDRESSES = [{ type: 'bible' as const, href: bibleHref }];
 function TargetsComposition({ children }: { children: ReactNode }) {
   const notes = useNotesTargetSource();
   const noteLinker = useNotesLinkerPort();
+  const eventLinker = useAgendaLinkerPort();
   const finance = useFinanceTargetSources();
   const agenda = useAgendaTargetSources();
   const diet = useDietTargetSources();
   const sources = useMemo(() => [notes, ...finance, ...diet, ...agenda].filter((s) => s !== null), [notes, finance, agenda, diet]);
   return (
     <TargetsProvider sources={sources} addresses={ADDRESSES}>
-      <NoteLinkerProvider port={noteLinker}>{children}</NoteLinkerProvider>
+      <NoteLinkerProvider port={noteLinker}>
+        <EventLinkerProvider port={eventLinker}>{children}</EventLinkerProvider>
+      </NoteLinkerProvider>
     </TargetsProvider>
   );
 }
@@ -201,6 +205,7 @@ function RootStack() {
           <ToastProvider>
             {/* Dentro do aviso (toast): um "Feito" do aviso que falhar diz o motivo. */}
             <NoticesSync scheduler={noticeScheduler} signedOut={stage === 'signed_out'} />
+            <BibleDownloadNotice />
             {/* Depois do login e do MFA, volta para a autorização do conector que estava esperando. */}
             <ConsentResume />
             <NavigationThemeProvider value={navigationTheme}>
@@ -242,7 +247,6 @@ function RootStack() {
                   <Stack.Screen name="financas/caixinhas/formulario" />
                   <Stack.Screen name="financas/graficos" />
                   <Stack.Screen name="financas/grafico/[categoria]" />
-                  <Stack.Screen name="biblia" />
                   <Stack.Screen name="biblia/[livro]/[cap]" />
                   <Stack.Screen name="biblia/traducoes" />
                   <Stack.Screen name="biblia/livros" />

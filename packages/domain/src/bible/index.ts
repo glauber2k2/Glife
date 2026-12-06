@@ -50,4 +50,6 @@ export {
   type NewPlanInput,
   type PlanRows,
   type PlanWithReads,
+  type RestartReplaceResult,
 } from './planRepository.ts';
+export { verseOfDay } from './verseOfDay.ts';

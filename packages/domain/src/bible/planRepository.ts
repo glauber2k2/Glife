@@ -8,6 +8,7 @@ import {
   guardRules,
   parseOrThrow,
   repositoryErrorOf,
+  restore,
   softDelete,
   updateEntity,
   RepositoryError,
@@ -68,6 +69,12 @@ export interface NewPlanInput {
   color_hue: number;
 }
 
+export interface RestartReplaceResult {
+  created: BiblePlan;
+  replacedId: string;
+  replacedReadIds: string[];
+}
+
 export interface BiblePlansRepository {
   watch(listener: Listener<PlanWithReads[]>, onError?: ErrorListener): Unsubscribe;
   create(input: NewPlanInput): Promise<BiblePlan>;
@@ -79,6 +86,10 @@ export interface BiblePlansRepository {
   complete(id: string): Promise<void>;
   remove(id: string): Promise<void>;
   restart(id: string, on: IsoDate): Promise<BiblePlan>;
+  /** Cria o plano de novo a partir de `on` e manda o antigo (e suas leituras) para a lixeira, tudo ou nada. */
+  restartAndReplace(id: string, on: IsoDate): Promise<RestartReplaceResult>;
+  /** Desfaz um `restartAndReplace`: manda o novo para a lixeira e restaura o antigo com suas leituras. */
+  undoRestartReplace(result: RestartReplaceResult): Promise<void>;
 }
 
 export function createBiblePlansRepository(store: RowStore<PlanRows>, userId: string, clock?: () => Date): BiblePlansRepository {
@@ -153,6 +164,53 @@ export function createBiblePlansRepository(store: RowStore<PlanRows>, userId: st
       const p = await guardRules(() => alivePlan(id));
       return create({ name: p.name, groups: p.groups, ranges: p.ranges, days: p.days, weekdays: p.weekdays, start_date: on, reminder_time: p.reminder_time, color_hue: p.color_hue });
     },
+    restartAndReplace: (id, on) =>
+      guardRules(async () => {
+        return store.transaction(async (tx) => {
+          const old = await aliveRow<PlanRows, 'bible_plans'>(tx, 'bible_plans', id);
+          const created = createEntity(
+            planFields,
+            { groups: [], ranges: null, pauses: [], completed_at: null },
+            {
+              name: old.name,
+              groups: old.groups,
+              ranges: old.ranges,
+              days: old.days,
+              weekdays: old.weekdays,
+              start_date: on,
+              reminder_time: old.reminder_time,
+              color_hue: old.color_hue,
+            },
+            userId,
+            clock,
+          ) as BiblePlan;
+          await tx.put('bible_plans', created);
+          await tx.put('bible_plans', softDelete(old, clock));
+          const replacedReadIds: string[] = [];
+          for (const r of await tx.listAlive('bible_plan_reads')) {
+            if (r.plan_id !== id) continue;
+            replacedReadIds.push(r.id);
+            await tx.put('bible_plan_reads', softDelete(r, clock));
+          }
+          return { created, replacedId: old.id, replacedReadIds };
+        });
+      }),
+    undoRestartReplace: (result) =>
+      guardRules(async () => {
+        await store.transaction(async (tx) => {
+          const created = await tx.get('bible_plans', result.created.id);
+          if (created && !created.deleted_at) await tx.put('bible_plans', softDelete(created, clock));
+          for (const r of await tx.listAlive('bible_plan_reads')) {
+            if (r.plan_id === result.created.id) await tx.put('bible_plan_reads', softDelete(r, clock));
+          }
+          const old = await tx.get('bible_plans', result.replacedId);
+          if (old && old.deleted_at) await tx.put('bible_plans', restore(old, clock));
+          for (const readId of result.replacedReadIds) {
+            const read = await tx.get('bible_plan_reads', readId);
+            if (read && read.deleted_at) await tx.put('bible_plan_reads', restore(read, clock));
+          }
+        });
+      }),
   };
 }
 

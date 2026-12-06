@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Platform, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackHeader, CreateHeader } from './BackHeader';
+import { EdgeFade } from './EdgeFade';
 import { Text } from './Text';
 import { makeStyles, useTheme } from './theme';
+import { useReduceMotion } from './theme/ThemeProvider';
 
 export interface ScreenProps {
+  /** tela raiz: título 26/600 no cabeçalho fixo */
   title?: string;
-  /** texto pequeno acima do título (ex.: data de hoje) */
+  /** contexto pequeno acima do título (data, contagem) */
   eyebrow?: string;
   /** frase curta abaixo do título */
   subtitle?: string;
@@ -16,96 +21,188 @@ export interface ScreenProps {
   scroll?: boolean;
   /** coluna mais estreita (telas de acesso) */
   maxWidth?: number;
-  /** ação à direita do título (ex.: botão circular de criar) */
+  /** até 2 botões redondos à direita do título (busca sempre primeiro) */
   action?: ReactNode;
-  /** TopBar (voltar + título central) no topo da tela, antes do título grande */
+  /**
+   * Cabeçalho de detalhe ou de criação (BackHeader / CreateHeader), fixo no topo. Um BackHeader ou CreateHeader
+   * passado como primeiro filho também sobe para o cabeçalho: ninguém monta topo próprio.
+   */
   header?: ReactNode;
-  /** tela de aba: deixa espaço para a barra flutuante no rodapé */
+  /** faixa de ferramentas presa ao cabeçalho (segmentos, dias, troca de mês): uma por tela, no máximo */
+  toolbar?: ReactNode;
+  /** tela de aba: deixa espaço e o esmaecido da barra flutuante no rodapé */
   tabBar?: boolean;
   /** espaço entre blocos (padrão 24) */
   gap?: number;
-  /** conteúdo preso no rodapé (CTA), fora da rolagem */
+  /** ação principal presa ao rodapé (CTA de 52), fora da rolagem */
   footer?: ReactNode;
-  /** o conteúdo some aos poucos atrás do rodapé */
-  footerFade?: boolean;
   /** Rodapé com campo de mensagem: acompanha o teclado nas plataformas nativas. */
   keyboardFooter?: boolean;
   /** ao mudar, a rolagem volta ao topo (ex.: etapa de um assistente) */
   scrollKey?: string | number;
+  /** acompanha a rolagem (ex.: progresso de leitura do capítulo) */
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** referência externa para rolar até um ponto (ex.: versículo alvo no leitor) */
+  scrollRef?: RefObject<KeyboardAwareScrollViewRef | null>;
 }
 
-/** Contêiner padrão do Cobalto: fundo cinza, margem de 20 px (24 no web), coluna de 720 px no web, 24 px entre blocos. */
-export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, tabBar, gap, footer, footerFade, keyboardFooter = false, scrollKey }: ScreenProps) {
+const isFrameHeader = (node: ReactNode) => isValidElement(node) && (node.type === BackHeader || node.type === CreateHeader);
+
+/**
+ * Layout padrão do Cobalto, o mesmo esqueleto para todas as telas: cabeçalho fixo (16 abaixo da borda, no cinza do
+ * fundo, com linha de 1 px só quando o conteúdo rola por baixo) → faixa opcional → conteúdo (margem 20, 24 no web;
+ * começa 16 abaixo da moldura) → barra de abas ou CTA do rodapé com esmaecido.
+ */
+export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, toolbar, tabBar, gap, footer, keyboardFooter = false, scrollKey, onScroll: onScrollProp, scrollRef }: ScreenProps) {
   const s = useStyles();
   const t = useTheme();
-  const scroller = useRef<KeyboardAwareScrollViewRef>(null);
+  const reduceMotion = useReduceMotion();
+  const internalScroller = useRef<KeyboardAwareScrollViewRef>(null);
+  const scroller = scrollRef ?? internalScroller;
   const [footerHeight, setFooterHeight] = useState(0);
+  const scrolled = useRef(false);
+  const line = useSharedValue(0);
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
-  }, [scrollKey]);
+  }, [scrollKey, scroller]);
   const { width } = useWindowDimensions();
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
   const Footer = keyboardFooter && Platform.OS !== 'web' ? KeyboardStickyView : View;
-  const content = (
-    <View style={[s.column, maxWidth !== undefined && { maxWidth }, gap !== undefined && { gap }]}>
-      {header}
-      {(title || eyebrow) && (
-        <View style={s.header}>
-          <View style={s.titles}>
-            {eyebrow && (
-              <Text variant="eyebrow" tone="tertiary">
-                {eyebrow}
-              </Text>
-            )}
-            {title && (
-              <Text variant="title" accessibilityRole="header">
-                {title}
-              </Text>
-            )}
-            {subtitle && (
-              <Text variant="small" tone="tertiary">
-                {subtitle}
-              </Text>
-            )}
+
+  // Cabeçalho de detalhe/criação escrito como primeiro filho sobe para a moldura fixa.
+  let frameHeader = header;
+  let body = children;
+  if (frameHeader === undefined) {
+    const list = Children.toArray(children);
+    if (isFrameHeader(list[0])) {
+      frameHeader = list[0];
+      body = list.slice(1);
+    }
+  }
+  const rootHeader = frameHeader === undefined && (!!title || !!eyebrow);
+  const hasFrame = frameHeader !== undefined || rootHeader || !!toolbar;
+
+  const lineStyle = useAnimatedStyle(() => ({ opacity: line.get() }));
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScrollProp?.(e);
+    const on = e.nativeEvent.contentOffset.y > t.space[1];
+    if (on === scrolled.current) return;
+    scrolled.current = on;
+    const to = on ? t.opacity.full : t.opacity.hidden;
+    line.set(reduceMotion ? to : withTiming(to, { duration: t.motion.tap }));
+  };
+
+  const column = [s.column, maxWidth !== undefined && { maxWidth }];
+  const frame = hasFrame && (
+    <View style={[s.frame, web && s.frameWeb]}>
+      <View style={column}>
+        {frameHeader !== undefined && <View style={s.detailHeader}>{frameHeader}</View>}
+        {rootHeader && (
+          <View style={s.rootHeader}>
+            <View style={s.titles}>
+              {!!eyebrow && (
+                <Text variant="overline" tone="tertiary" numberOfLines={1}>
+                  {eyebrow}
+                </Text>
+              )}
+              {!!title && (
+                <Text variant="screenTitle" accessibilityRole="header" numberOfLines={1}>
+                  {title}
+                </Text>
+              )}
+            </View>
+            {action}
           </View>
-          {action}
-        </View>
-      )}
-      {children}
+        )}
+        {!!toolbar && <View style={s.toolbar}>{toolbar}</View>}
+      </View>
+      <Animated.View pointerEvents="none" style={[s.line, lineStyle]} />
     </View>
   );
-  const pad = [s.scroll, web && s.scrollWeb, tabBar && !web && s.withTabBar,
-    !!footer && { paddingBottom: Math.max(footerHeight + t.space[4], tabBar ? t.layout.tabBarSpace : 0) }];
+
+  const content = (
+    <View style={[column, s.gap, gap !== undefined && { gap }]}>
+      {/* Com cabeçalho de detalhe, um título ainda dado vira a primeira linha do conteúdo. */}
+      {!rootHeader && (title || eyebrow) ? (
+        <View style={s.titles}>
+          {!!eyebrow && (
+            <Text variant="overline" tone="tertiary">
+              {eyebrow}
+            </Text>
+          )}
+          {!!title && (
+            <Text variant="title2" accessibilityRole="header">
+              {title}
+            </Text>
+          )}
+        </View>
+      ) : null}
+      {rootHeader && !!subtitle && (
+        <Text variant="small" tone="tertiary">
+          {subtitle}
+        </Text>
+      )}
+      {!rootHeader && !!subtitle && !title && (
+        <Text variant="small" tone="tertiary">
+          {subtitle}
+        </Text>
+      )}
+      {body}
+    </View>
+  );
+  const withTabBar = tabBar && !web;
+  const end = footer ? Math.max(footerHeight + t.space[4], t.layout.contentEndCta) : withTabBar ? t.layout.tabBarSpace : t.space[10];
+  const pad = [s.scroll, web && s.scrollWeb, !hasFrame && s.noFrame, { paddingBottom: end }];
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
-      {scroll ? (
-        // Ao focar um campo, rola até ele ficar acima do teclado (com folga para o texto de ajuda).
-        <KeyboardAwareScrollView
-          ref={scroller}
-          contentContainerStyle={pad}
-          keyboardShouldPersistTaps="handled"
-          bottomOffset={Math.max(t.layout.blockGap * 2, footer ? footerHeight + t.space[4] : 0)}
-          showsVerticalScrollIndicator={false}
-        >
-          {content}
-        </KeyboardAwareScrollView>
-      ) : (
-        <View style={[...pad, s.fill]}>{content}</View>
-      )}
-      {footer && <Footer onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => current === height ? current : height)} style={[s.footer, footerFade && s.footerFade, web && s.footerWeb]}>{footer}</Footer>}
+      {frame}
+      <View style={s.fill}>
+        {scroll ? (
+          // Ao focar um campo, rola até ele ficar acima do teclado (com folga para o texto de ajuda).
+          <KeyboardAwareScrollView
+            ref={scroller}
+            contentContainerStyle={pad}
+            keyboardShouldPersistTaps="handled"
+            bottomOffset={Math.max(t.layout.blockGap * 2, footer ? footerHeight + t.space[4] : 0)}
+            showsVerticalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+          >
+            {content}
+          </KeyboardAwareScrollView>
+        ) : (
+          <View style={[...pad, s.fill]}>{content}</View>
+        )}
+        {withTabBar && !footer && <EdgeFade height={t.layout.fadeTabBar} />}
+        {footer && <EdgeFade height={Math.max(t.layout.fadeCta, footerHeight + t.space[6])} />}
+        {footer && (
+          <Footer
+            onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => (current === height ? current : height))}
+            style={[s.footer, web && s.footerWeb]}
+          >
+            {footer}
+          </Footer>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: t.colors.bg },
-  scroll: { flexGrow: 1, paddingHorizontal: t.layout.gutter, paddingTop: t.space[1.5], paddingBottom: t.space[10] },
-  scrollWeb: { paddingHorizontal: t.layout.gutterWeb, paddingTop: t.space[6] },
-  withTabBar: { paddingBottom: t.layout.tabBarSpace + t.space[3] },
   fill: { flex: 1 },
-  column: { width: '100%', maxWidth: t.layout.contentMaxWidth, alignSelf: 'center', gap: t.layout.blockGap },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
-  titles: { flex: 1, gap: t.space[0.5] },
+  frame: { paddingTop: t.layout.headerTop, paddingHorizontal: t.layout.gutter, backgroundColor: t.colors.bg, zIndex: t.layer.float },
+  frameWeb: { paddingHorizontal: t.layout.gutterWeb },
+  line: { position: 'absolute', left: t.space[0], right: t.space[0], bottom: -t.hairline, height: t.hairline, backgroundColor: t.colors.hairline },
+  rootHeader: { height: t.layout.headerRoot, flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
+  detailHeader: { minHeight: t.layout.headerDetail, justifyContent: 'center' },
+  titles: { flex: 1, minWidth: 0, gap: t.hairline },
+  toolbar: { paddingTop: t.space[1], paddingBottom: t.space[3] },
+  scroll: { flexGrow: 1, paddingHorizontal: t.layout.gutter, paddingTop: t.layout.contentTop },
+  scrollWeb: { paddingHorizontal: t.layout.gutterWeb },
+  noFrame: { paddingTop: t.layout.headerTop + t.space[1.5] },
+  column: { width: '100%', maxWidth: t.layout.contentMaxWidth, alignSelf: 'center' },
+  gap: { gap: t.layout.blockGap },
   footer: {
     position: 'absolute',
     left: t.space[0],
@@ -113,13 +210,7 @@ const useStyles = makeStyles((t) => ({
     bottom: t.space[0],
     paddingHorizontal: t.layout.gutter,
     paddingTop: t.space[4],
-    paddingBottom: t.space[6],
-    backgroundColor: t.colors.bg,
-  },
-  footerFade: {
-    paddingTop: t.space[7],
-    backgroundColor: 'transparent',
-    backgroundImage: `linear-gradient(to bottom, ${t.colors.bg}00, ${t.colors.bg} 36%)`,
+    paddingBottom: t.space[5],
   },
   footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth, paddingHorizontal: t.layout.gutterWeb },
 }));
