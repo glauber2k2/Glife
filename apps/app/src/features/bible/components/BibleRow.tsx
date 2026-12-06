@@ -28,9 +28,13 @@ export interface BibleRowProps {
   /** 72 px (planos) em vez de 64 */
   tall?: boolean;
   titleStyle?: object;
+  /** no lugar do apoio (ex.: barra de progresso do download) */
+  below?: ReactNode;
+  /** linha que escolhe uma opção (ex.: tradução em uso) */
+  radio?: { checked: boolean };
 }
 
-export function BibleRow({ leading, lead, title, meta, trailing, onPress, accessibilityLabel, tall, titleStyle }: BibleRowProps) {
+export function BibleRow({ leading, lead, title, meta, trailing, onPress, accessibilityLabel, tall, titleStyle, below, radio }: BibleRowProps) {
   const s = useStyles();
   const t = useTheme();
   const press = usePress(!onPress);
@@ -46,7 +50,8 @@ export function BibleRow({ leading, lead, title, meta, trailing, onPress, access
         <Text variant="item" numberOfLines={1} style={titleStyle}>
           {title}
         </Text>
-        {!!meta && (
+        {below}
+        {!below && !!meta && (
           <Text variant="caption" tone="tertiary" numeric numberOfLines={1}>
             {meta}
           </Text>
@@ -58,7 +63,7 @@ export function BibleRow({ leading, lead, title, meta, trailing, onPress, access
   );
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? (meta ? `${title}, ${meta}` : title)}>
+    <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole={radio ? 'radio' : 'button'} accessibilityState={radio ? { checked: radio.checked } : undefined} accessibilityLabel={accessibilityLabel ?? (meta ? `${title}, ${meta}` : title)}>
       {body}
     </Pressable>
   );

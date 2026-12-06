@@ -1,15 +1,19 @@
-// Traduções da Bíblia: as que vêm no app (com o crédito da licença) e as importadas pelo usuário, que ficam só neste
-// aparelho (nunca sobem ao servidor). Importar: escolher os arquivos (USFM, um livro por arquivo, ou o JSON do
-// importador), dar sigla e nome; tudo ou nada, com o motivo quando recusa.
-import { getBook, parseTranslationFiles, type ImportedFile, type Translation } from '@glife/domain/bible';
+// Traduções (protótipo Bíblia, 06/12/2026): "Neste aparelho" (escolher a em uso, com a sigla num bloco) e "Baixar"
+// (barra de progresso, pausar e continuar), com os créditos no fim. No "…": importar uma tradução (USFM, um livro por
+// arquivo, ou o JSON do importador; fica só neste aparelho, tudo ou nada) e remover as baixadas ou importadas.
+import { parseTranslationFiles, type ImportedFile, type Translation } from '@glife/domain/bible';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { BookOpen, Download, Pause, Play, Trash2 } from 'lucide-react-native';
+import { Download, Ellipsis, FileUp, Pause, Play, Trash2 } from 'lucide-react-native';
 import { useState, useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 
 import { errorText } from '@/shared/lib/errorText';
-import { Alert, BackHeader, Button, Dialog, IconButton, Input, ListGroup, ListItem, Screen, Section, Sheet, Text, makeStyles, useTheme, useToast } from '@/shared/ui';
+import { Alert, Button, Dialog, IconButton, Input, ListGroup, ProgressBar, Radio, SectionHeader, Sheet, Text, makeStyles, moduleColors, moduleHue, useTheme, useToast } from '@/shared/ui';
+
+import { BibleRow } from '../components/BibleRow';
+import { BibleScaffold } from '../components/BibleScaffold';
+import { PopMenu, type PopMenuItem } from '../components/PopMenu';
 
 import { useBibleText } from '../hooks/BibleData';
 import { DOWNLOAD_CHAPTERS } from '../data/offlineDownloads';
@@ -36,6 +40,7 @@ export function TranslationsScreen() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Translation | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const pick = async () => {
     try {
@@ -84,73 +89,99 @@ export function TranslationsScreen() {
     }
   };
 
-  const bundled = translations.filter((t) => t.source === 'bundled');
-  const mine = translations.filter((t) => t.source === 'imported' || t.source === 'downloaded');
-  const available = DOWNLOADABLE_TRANSLATIONS.filter((t) => !translations.some((installed) => installed.abbr === t.abbr));
+  const installed = translations.filter((t) => t.source === 'bundled' || t.source === 'imported' || t.source === 'downloaded');
+  const removable = translations.filter((t) => t.source === 'imported' || t.source === 'downloaded');
+  const available = DOWNLOADABLE_TRANSLATIONS.filter((t) => !translations.some((x) => x.abbr === t.abbr));
+  const credits = translations.map((t) => t.credit).filter((c): c is string => !!c);
+  const pink = moduleColors(moduleHue.bible, theme.scheme);
+  const locked = !ready || !!transfer || busy;
+  const menu: PopMenuItem[] = [
+    { label: 'Importar tradução', icon: FileUp, onPress: () => !locked && void pick() },
+    ...removable.map((t) => ({ label: `Remover ${t.abbr}`, icon: Trash2, danger: true, onPress: () => !locked && setRemoving(t) })),
+  ];
+  const abbrBlock = (abbr: string, on: boolean) => (
+    <View style={[s.abbr, { backgroundColor: on ? pink.soft : theme.colors.bg }]}>
+      <Text variant="verseNumber" style={[{ color: on ? pink.strong : theme.colors.textSecondary }]} numberOfLines={1}>
+        {abbr}
+      </Text>
+    </View>
+  );
 
   return (
-    <Screen header={<BackHeader title="Traduções" fallback="/biblia" backLabel="Bíblia" />}>
-      <Section title="Vêm no app">
+    <BibleScaffold title="Traduções" origin="Bíblia" actions={<IconButton icon={Ellipsis} label="Mais opções" onPress={() => setMenuOpen(true)} />} overlay={<PopMenu visible={menuOpen} items={menu} onClose={() => setMenuOpen(false)} />}>
+      <View style={s.section}>
+        <SectionHeader title="Neste aparelho" meta="Funcionam sem internet" />
         <ListGroup>
-          {bundled.map((t) => (
-            <ListItem
-              key={t.id}
-              icon={BookOpen}
-              module="bible"
-              title={`${t.name} · ${t.abbr}`}
-              subtitle={t.credit ?? undefined}
-              onPress={() => setTranslation(t.id)}
-              trailing={t.id === translation.id ? <Text variant="caption" tone="accent">Em uso</Text> : undefined}
-            />
-          ))}
+          {installed.map((t) => {
+            const on = t.id === translation.id;
+            return (
+              <BibleRow
+                key={t.id}
+                lead={abbrBlock(t.abbr, true)}
+                title={t.name}
+                meta={on ? 'Em uso' : t.source === 'bundled' ? 'Vem no app' : t.source === 'imported' ? 'Importada' : 'Baixada'}
+                radio={{ checked: on }}
+                trailing={<Radio selected={on} />}
+                onPress={() => {
+                  if (on) return;
+                  setTranslation(t.id);
+                  toast({ message: `Lendo agora em ${t.name}` });
+                }}
+              />
+            );
+          })}
         </ListGroup>
-      </Section>
+      </View>
 
       {available.length > 0 && (
-        <Section title="Baixar para usar offline">
-          <Text variant="small" tone="tertiary">Continue usando o app durante o download. Se o app fechar ou você pausar, continue de onde parou. Depois, leitura e busca funcionam sem internet.</Text>
+        <View style={s.section}>
+          <SectionHeader title="Baixar" meta="Precisa de internet" />
           {error && <Alert tone="info">{error.message} O progresso foi salvo. Toque em continuar para tentar novamente.</Alert>}
           <ListGroup>
-            {available.map((t) => (
-              <ListItem
-                key={t.id}
-                icon={BookOpen}
-                module="bible"
-                title={`${t.name} · ${t.abbr}`}
-                subtitle={transfer?.id === t.id
-                  ? `${transfer.done}/${transfer.total} capítulos · ${transfer.pausing ? 'Pausando…' : getBook(transfer.book)?.name ?? 'Preparando…'}`
-                  : saved[t.id] ? `${saved[t.id]}/${DOWNLOAD_CHAPTERS} capítulos salvos` : '66 livros · leitura e busca offline'}
-                trailing={transfer?.id === t.id
-                  ? <IconButton icon={Pause} label={transfer.pausing ? `Pausando ${t.abbr}` : `Pausar ${t.abbr}`} size={theme.touch.minTarget} variant="soft" disabled={transfer.pausing} onPress={() => void downloadController.pause()} />
-                  : <IconButton icon={saved[t.id] ? Play : Download} label={`${saved[t.id] ? 'Continuar' : 'Baixar'} ${t.abbr}`} size={theme.touch.minTarget} variant="tonal" disabled={!ready || !!transfer || busy} onPress={() => void downloadController.start(t.id)} />}
-              />
-            ))}
+            {available.map((t) => {
+              const running = transfer?.id === t.id;
+              const done = running ? transfer.done : (saved[t.id] ?? 0);
+              const pct = Math.round((done / (running ? transfer.total : DOWNLOAD_CHAPTERS)) * 100);
+              return (
+                <BibleRow
+                  key={t.id}
+                  lead={abbrBlock(t.abbr, false)}
+                  title={t.name}
+                  below={
+                    running || done > 0 ? (
+                      <View style={s.progress}>
+                        <View style={s.grow}>
+                          <ProgressBar value={pct / 100} tone="accent" thickness="thin" label={`${t.abbr}: ${pct}%`} />
+                        </View>
+                        <Text variant="micro" tone="tertiary" numeric>
+                          {running && transfer.pausing ? 'Pausando…' : `${pct}%`}
+                        </Text>
+                      </View>
+                    ) : undefined
+                  }
+                  meta="66 livros · leitura e busca offline"
+                  trailing={
+                    running ? (
+                      <IconButton icon={Pause} label={transfer.pausing ? `Pausando ${t.abbr}` : `Pausar ${t.abbr}`} size={theme.touch.minTarget} variant="tonal" disabled={transfer.pausing} onPress={() => void downloadController.pause()} />
+                    ) : (
+                      <IconButton icon={done ? Play : Download} label={`${done ? 'Continuar' : 'Baixar'} ${t.abbr}`} size={theme.touch.minTarget} variant="tonal" disabled={locked} onPress={() => void downloadController.start(t.id)} />
+                    )
+                  }
+                />
+              );
+            })}
           </ListGroup>
-        </Section>
+        </View>
       )}
 
-      <Section title="Neste aparelho · offline">
-        {mine.length > 0 && (
-          <ListGroup>
-            {mine.map((t) => (
-              <ListItem
-                key={t.id}
-                icon={BookOpen}
-                module="bible"
-                title={`${t.name} · ${t.abbr}`}
-                subtitle={t.id === translation.id ? 'Em uso' : 'Tocar para usar'}
-                onPress={() => setTranslation(t.id)}
-                trailing={<IconButton icon={Trash2} label={`Remover ${t.name}`} variant="ghost" disabled={!ready || !!transfer || busy} onPress={() => setRemoving(t)} />}
-              />
-            ))}
-          </ListGroup>
-        )}
-        <Alert tone="info">
-          Fica só neste aparelho, nunca vai para o servidor. Use apenas traduções que você tem direito de usar. Formatos: USFM (um
-          livro por arquivo; dá para escolher vários) ou o JSON do importador do Glife.
-        </Alert>
-        <Button label="Importar tradução" icon={Download} variant="secondary" disabled={!ready || !!transfer || busy} onPress={() => void pick()} />
-      </Section>
+      {credits.length > 0 && (
+        <Text variant="note" tone="tertiary" style={s.credit}>
+          {credits.join(' · ')} Créditos de cada tradução ficam no rodapé do leitor.
+        </Text>
+      )}
+      <Text variant="note" tone="tertiary" style={s.credit}>
+        Tem outra tradução? Em “…”, importe arquivos USFM (um livro por arquivo) ou o JSON do importador do Glife. Fica só neste aparelho, nunca vai para o servidor; use apenas traduções que você tem direito de usar.
+      </Text>
 
       <Sheet visible={files !== null} onClose={() => !busy && setFiles(null)} title="Importar tradução" subtitle={files ? `${files.length} ${files.length === 1 ? 'arquivo' : 'arquivos'}` : undefined}>
         <View style={s.form}>
@@ -172,10 +203,15 @@ export function TranslationsScreen() {
           </>
         }
       />
-    </Screen>
+    </BibleScaffold>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   form: { gap: t.space[4] },
+  section: { gap: t.space[3] },
+  abbr: { width: t.size.moduleIcon, height: t.size.moduleIcon, borderRadius: t.radius.icon, alignItems: 'center', justifyContent: 'center' },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[1] },
+  grow: { flex: 1 },
+  credit: { paddingHorizontal: t.space[1] },
 }));

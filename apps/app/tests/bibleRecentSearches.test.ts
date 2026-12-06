@@ -27,4 +27,11 @@ describe('buscas recentes da Bíblia', () => {
     await expect(r.add('paz')).resolves.toBeUndefined();
     expect(await r.list()).toEqual([]);
   });
+
+  it('limpar apaga a lista', async () => {
+    const r = createRecentSearches(memory());
+    await r.add('paz');
+    await r.clear();
+    expect(await r.list()).toEqual([]);
+  });
 });
