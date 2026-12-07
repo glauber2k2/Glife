@@ -100,6 +100,29 @@ describe('ai-agent: acesso e limites', () => {
   });
 });
 
+describe('ai-agent: perfil do usuário', () => {
+  const profile = { style: 'direct', customStyle: '', context: 'Trabalho das 9h às 18h. Me liga 11 98888-7777.', memoryEnabled: true, memories: ['Prefere ser chamado de Gla'] };
+
+  it('perfil com memórias demais responde 400 sem chamar o modelo', async () => {
+    const { handler, model } = setup();
+    const res = await handler(post({ messages: [userMsg('oi')], profile: { ...profile, memories: Array.from({ length: 51 }, (_, i) => `m${i}`) } }));
+    expect(res.status).toBe(400);
+    expect(model.doStreamCalls).toHaveLength(0);
+  });
+
+  it('jeito, contexto e memórias chegam ao modelo como sistema, sem dados pessoais', async () => {
+    const { handler, model } = setup();
+    const res = await handler(post({ messages: [userMsg('oi')], profile }));
+    expect(res.status).toBe(200);
+    await res.text();
+    const prompt = JSON.stringify(model.doStreamCalls[0]!.prompt);
+    expect(prompt).toContain('uma frase');
+    expect(prompt).toContain('Trabalho das 9h às 18h');
+    expect(prompt).toContain('Prefere ser chamado de Gla');
+    expect(prompt).not.toContain('98888-7777');
+  });
+});
+
 describe('ai-agent: privacidade', () => {
   it('limpa dados pessoais do texto e dos resultados de ferramenta antes do modelo', async () => {
     const { handler, model } = setup();

@@ -1,4 +1,6 @@
-// Formato do pedido do app (useChat → DefaultChatTransport): as mensagens da conversa e a data local de hoje.
+// Formato do pedido do app (useChat → DefaultChatTransport): as mensagens da conversa, a data local de hoje e o
+// perfil (jeito de responder, contexto e memórias), já mascarado no aparelho.
+import { aiProfileSchema } from '@glife/domain/ai';
 import { z } from 'zod';
 
 // 400 mil: histórico + até 120 mil de anexos por mensagem (o teto em dólar segue valendo pela reserva).
@@ -18,5 +20,6 @@ export const aiRequestSchema = z.looseObject({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  profile: aiProfileSchema.optional(),
 });
 export type AiRequest = z.infer<typeof aiRequestSchema>;

@@ -5,6 +5,7 @@
 import {
   AI_TOOLS,
   costMicroUsd,
+  profileMessage,
   redactPersonalData,
   type AiUsage,
 } from '@glife/domain/ai';
@@ -151,6 +152,8 @@ export function createHandler(deps: { verify: VerifyJwt; budget: AiBudget; model
     } catch {
       return json({ error: 'Conversa em formato inválido.' }, 400);
     }
+    const profile = parsed.data.profile ? profileMessage(parsed.data.profile) : null;
+    if (profile) messages.push({ role: 'system', content: redactPersonalData(profile) });
     if (parsed.data.today) messages.push({ role: 'system', content: todayMessage(parsed.data.today) });
 
     // Reserva atômica de uma estimativa pelo lado caro (cada caractere como um token, horário de pico).

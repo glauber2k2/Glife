@@ -48,6 +48,28 @@ describe('transporte do Glife IA', () => {
     expect(String(calls[0]!.init.body)).not.toContain('98765-4321');
   });
 
+  it('manda o perfil com o contexto mascarado e mascara também o texto do Glife', async () => {
+    const { calls, fetchFn } = capture();
+    const aliases = createAliasBook();
+    const transport = createAgentTransport({
+      url: 'https://x.test/ai-agent',
+      apikey: 'a',
+      getToken: async () => 't',
+      aliases,
+      today: () => '2026-12-07',
+      getProfile: () => ({ style: 'balanced', customStyle: '', context: 'Me liga 11 98888-7777', memoryEnabled: true, memories: ['Mora em Curitiba'] }),
+      fetch: fetchFn,
+    });
+    const bot: UIMessage = { id: 'm0', role: 'assistant', parts: [{ type: 'text', text: 'Liguei para 11 97777-6666' }] };
+    await transport.sendMessages({ chatId: 'c1', messages: [bot, msg('ok')], abortSignal: undefined, trigger: 'submit-message', messageId: undefined });
+    const raw = String(calls[0]!.init.body);
+    const body = JSON.parse(raw) as { profile: { context: string; memories: string[] } };
+    expect(body.profile.context).toMatch(/Me liga \[tel\d\]/);
+    expect(body.profile.memories).toEqual(['Mora em Curitiba']);
+    expect(raw).not.toContain('98888-7777');
+    expect(raw).not.toContain('97777-6666');
+  });
+
   it('sem sessão não envia nada', async () => {
     const { calls, fetchFn } = capture();
     const transport = createAgentTransport({ url: 'https://x/functions/v1/ai-agent', apikey: 'anon', getToken: async () => null, aliases: createAliasBook(), today: () => '2026-11-27', fetch: fetchFn });
