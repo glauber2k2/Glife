@@ -30,6 +30,7 @@ import {
   openFinanceTableLabels,
   openFinanceTables,
   useFinanceTaggedSource,
+  useFinanceAiTools,
   useFinanceTargetSources,
 } from '@/features/finance';
 import { InboxProvider, drainInboxWrites, inboxLocalTables } from '@/features/inbox';
@@ -106,7 +107,8 @@ const renderGlifePill = (props: GlifeAskProps) => <GlifePillButton {...props} />
 function AiComposition({ db, userId, children }: { db: LocalDb | null; userId: string | null; children: ReactNode }) {
   const notes = useNotesAiTools();
   const agenda = useAgendaAiTools();
-  const kits = useMemo(() => [notes, agenda], [notes, agenda]);
+  const finance = useFinanceAiTools();
+  const kits = useMemo(() => [notes, agenda, finance], [notes, agenda, finance]);
   return (
     <AiToolsProvider db={db} kits={kits} sessionKey={userId}>
       <GlifeAskProvider render={renderGlifePill}>{children}</GlifeAskProvider>

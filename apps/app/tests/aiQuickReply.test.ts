@@ -6,7 +6,7 @@ import type { AiActionEntry } from '../src/features/ai/executor';
 
 const user = (id: string, text: string): UIMessage => ({ id, role: 'user', parts: [{ type: 'text', text }] });
 const bot = (id: string, parts: UIMessage['parts']): UIMessage => ({ id, role: 'assistant', parts });
-const entry: AiActionEntry = { id: 'a1', conversation_id: 'c', tool: 'reminder_create', summary: 'Lembrete criado: café', touches: [], created_at: '', undone_at: null };
+const entry: AiActionEntry = { id: 'a1', conversation_id: 'c', tool: 'reminder_create', summary: 'Lembrete criado: café', touches: [], created_at: '', undone_at: null, input: null, display: null };
 
 const base: QuickInput = { messages: [], from: 0, busy: false, pendingSummary: null, error: null, actions: {}, unmask: (t) => t.replace('[P1]', 'Bia') };
 

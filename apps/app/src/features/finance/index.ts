@@ -37,3 +37,4 @@ export { useFinanceTargetSources } from './hooks/useFinanceTargetSource';
 export { ReservesScreen } from './screens/ReservesScreen';
 export { ReserveFormScreen } from './screens/ReserveFormScreen';
 export { TodayFinanceSummary, type TodayFinance } from './components/TodayFinanceSummary';
+export { useFinanceAiTools } from './ai/useFinanceAiTools';

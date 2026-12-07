@@ -1,9 +1,11 @@
 import { AGENDA_TABLES, createAgendaRepository, type AgendaRows } from '@glife/domain/agenda';
-import { AI_TOOLS, createAliasBook, type AiExecContext, type AiToolKit } from '@glife/domain/ai';
+import { AI_MEMORY_TABLES, AI_TOOLS, createAiMemoryRepository, createAiPreferencesRepository, createAliasBook, type AiExecContext, type AiMemoryRows, type AiToolKit } from '@glife/domain/ai';
 import { createInMemoryNotes, createMemoryRowStore } from '@glife/domain/testing';
 import { describe, expect, it } from 'vitest';
 
+import { createMemoryAiKit } from '@/features/ai/data/memoryAiKit';
 import { mergeKits } from '@/features/ai/kits';
+import { createFinanceAiKit } from '@/features/finance/ai/financeAiKit';
 import { createAgendaAiKit } from '@/features/agenda/ai/agendaAiKit';
 import { createNotesAiKit } from '@/features/notes/ai/notesAiKit';
 
@@ -13,7 +15,9 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 function setup() {
   const { notes, folders } = createInMemoryNotes(USER);
   const agenda = createAgendaRepository(createMemoryRowStore<AgendaRows>(AGENDA_TABLES, USER), USER);
-  const kit = mergeKits([createNotesAiKit(notes, folders), createAgendaAiKit(agenda)]);
+  const mem = createMemoryRowStore<AiMemoryRows>(AI_MEMORY_TABLES, USER);
+  const memoryKit = createMemoryAiKit(createAiMemoryRepository(mem, USER), createAiPreferencesRepository(mem, USER));
+  const kit = mergeKits([createNotesAiKit(notes, folders), createAgendaAiKit(agenda), createFinanceAiKit(async () => null), memoryKit]);
   const ctx: AiExecContext = { aliases: createAliasBook(), today: '2026-11-27' };
   const run = (kitArg: AiToolKit, name: string, input: unknown) => kitArg.executors[name]!(input, ctx);
   return { notes, agenda, kit, ctx, run };

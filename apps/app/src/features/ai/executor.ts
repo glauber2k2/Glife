@@ -2,7 +2,7 @@
 // ferramenta desconhecida → recusa; entrada inválida → erro ao modelo (nada grava); `needsConfirmation` → só com o
 // "Confirmar" do usuário; o que grava vai para o registro de ações (Desfazer). Erros voltam ao modelo como texto
 // seguro, sem detalhes técnicos nem dados pessoais.
-import { AiToolError, findAiTool, needsConfirmation, type AiExecContext, type AiToolKit, type AiTouch } from '@glife/domain/ai';
+import { AiToolError, findAiTool, needsConfirmation, type AiAsk, type AiDisplay, type AiExecContext, type AiToolKit, type AiTouch } from '@glife/domain/ai';
 
 import { errorText } from '@/shared/lib/errorText';
 
@@ -14,9 +14,13 @@ export interface AiActionEntry {
   touches: AiTouch[];
   created_at: string;
   undone_at: string | null;
+  /** entrada validada da ferramenta (para o "Refazer" no mesmo aparelho) */
+  input: unknown;
+  /** cartão da ação (módulo, título e detalhe) */
+  display: AiDisplay | null;
 }
 
-export type NewAiAction = Pick<AiActionEntry, 'conversation_id' | 'tool' | 'summary' | 'touches'>;
+export type NewAiAction = Pick<AiActionEntry, 'conversation_id' | 'tool' | 'summary' | 'touches' | 'input' | 'display'>;
 
 export interface ActionLog {
   record(entry: NewAiAction): Promise<AiActionEntry>;
@@ -25,12 +29,14 @@ export interface ActionLog {
 export interface ExecuteDeps {
   kit: AiToolKit;
   ctx: AiExecContext;
-  /** Mostra o cartão "Confirmar?" e resolve com a escolha do usuário. */
-  confirm: (summary: string) => Promise<boolean>;
+  /** Mostra o cartão "Confirmar?" (ou a pergunta própria da ferramenta) e resolve com a escolha do usuário. */
+  confirm: (summary: string, ask?: AiAsk) => Promise<boolean>;
   log: ActionLog;
   conversationId: string;
   /** Avisado de cada ação gravada (cartão com "Desfazer"). */
   onAction?: (entry: AiActionEntry) => void;
+  /** Avisado do cartão de uma leitura (número ou lista); ações vêm em `onAction`. */
+  onDisplay?: (display: AiDisplay) => void;
   /** Gravações diretas desta vez da conversa (zera a cada mensagem do usuário): muitas em sequência são "lote". */
   turn?: { writes: number };
 }
@@ -58,14 +64,14 @@ export async function executeToolCall(call: { toolName: string; input: unknown }
       const preview = deps.kit.preview?.[def.name];
       const base = preview ? await preview(parsed.data, deps.ctx) : def.description;
       const summary = manyWrites && !needsConfirmation(def) ? `Mais uma alteração nesta resposta: ${base}` : base;
-      if (!(await deps.confirm(summary))) return { status: 'cancelled' };
+      if (!(await (def.ask ? deps.confirm(summary, def.ask) : deps.confirm(summary)))) return { status: 'cancelled' };
     }
     const result = await run(parsed.data, deps.ctx);
     if (def.risk === 'write' && deps.turn) deps.turn.writes += 1;
     if (result.touches.length > 0) {
-      const entry = await deps.log.record({ conversation_id: deps.conversationId, tool: def.name, summary: result.summary, touches: result.touches });
+      const entry = await deps.log.record({ conversation_id: deps.conversationId, tool: def.name, summary: result.summary, touches: result.touches, input: parsed.data, display: result.display ?? null });
       deps.onAction?.(entry);
-    }
+    } else if (result.display) deps.onDisplay?.(result.display);
     return result.output;
   } catch (e) {
     if (e instanceof AiToolError) return { error: e.message };

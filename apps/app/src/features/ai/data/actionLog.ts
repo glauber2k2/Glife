@@ -16,6 +16,8 @@ interface Row {
   created_at: string;
   seq: number;
   undone_at: string | null;
+  input: string | null;
+  display: string | null;
 }
 
 export type UndoResult = { ok: true } | { ok: false; reason: string };
@@ -25,16 +27,39 @@ export interface AiActionLog extends ActionLog {
   undo(id: string, kit: AiToolKit): Promise<UndoResult>;
 }
 
-const toEntry = ({ seq: _seq, ...r }: Row): AiActionEntry => ({ ...r, touches: JSON.parse(r.touches) as AiTouch[] });
+const parseOr = <T>(raw: string | null, fallback: T): T => {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+};
+
+const toEntry = ({ seq: _seq, ...r }: Row): AiActionEntry => ({
+  ...r,
+  touches: JSON.parse(r.touches) as AiTouch[],
+  input: parseOr<unknown>(r.input, null),
+  display: parseOr<AiActionEntry['display']>(r.display, null),
+});
 
 export function createActionLog(db: LocalDb, clock: () => Date = () => new Date()): AiActionLog {
   return {
     async record(entry: NewAiAction) {
       const last = await db.getOptional<{ seq: number | null }>('SELECT MAX(seq) AS seq FROM ai_actions');
-      const row: Row = { id: newId(), ...entry, touches: JSON.stringify(entry.touches), created_at: nowIso(clock), seq: (last?.seq ?? 0) + 1, undone_at: null };
+      const row: Row = {
+        id: newId(),
+        ...entry,
+        touches: JSON.stringify(entry.touches),
+        input: JSON.stringify(entry.input ?? null),
+        display: entry.display ? JSON.stringify(entry.display) : null,
+        created_at: nowIso(clock),
+        seq: (last?.seq ?? 0) + 1,
+        undone_at: null,
+      };
       await db.execute(
-        'INSERT INTO ai_actions (id, conversation_id, tool, summary, touches, created_at, seq, undone_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [row.id, row.conversation_id, row.tool, row.summary, row.touches, row.created_at, row.seq, row.undone_at],
+        'INSERT INTO ai_actions (id, conversation_id, tool, summary, touches, input, display, created_at, seq, undone_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [row.id, row.conversation_id, row.tool, row.summary, row.touches, row.input, row.display, row.created_at, row.seq, row.undone_at],
       );
       return toEntry(row);
     },

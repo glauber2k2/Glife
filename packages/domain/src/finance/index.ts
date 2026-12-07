@@ -330,3 +330,4 @@ export {
   type PortfolioReturns,
   type ReturnPoint,
 } from './investmentReturns.ts';
+export { FINANCE_AI_TOOLS } from './ai-tools.ts';

@@ -56,7 +56,7 @@ export function createNotesAiKit(notes: NotesRepository, _folders: NoteFoldersRe
           folder_id: folderId(i.folder, ctx) ?? null,
           pinned: i.pinned,
         });
-        return { output: { note: ctx.aliases.alias('note', n.id) }, touches: [{ entity: 'note', id: n.id, kind: 'create', before: null }], summary: `Nota criada: ${label(n)}` };
+        return { output: { note: ctx.aliases.alias('note', n.id) }, touches: [{ entity: 'note', id: n.id, kind: 'create', before: null }], summary: `Nota criada: ${label(n)}`, display: { kind: 'action', module: 'note', title: label(n), meta: 'Nota · agora', undone: 'Nota desfeita' } };
       },
       async notes_update(input, ctx) {
         const i = input as { note: string; title?: string; body_md?: string; folder?: string | null; pinned?: boolean };
@@ -68,7 +68,7 @@ export function createNotesAiKit(notes: NotesRepository, _folders: NoteFoldersRe
         if (i.pinned !== undefined) patch.pinned = i.pinned;
         const after = await notes.update(before.id, patch);
         const old = Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof Note]]));
-        return { output: { note: i.note, ok: true }, touches: [{ entity: 'note', id: after.id, kind: 'update', before: old, version: after.updated_at }], summary: `Nota alterada: ${label(after)}` };
+        return { output: { note: i.note, ok: true }, touches: [{ entity: 'note', id: after.id, kind: 'update', before: old, version: after.updated_at }], summary: `Nota alterada: ${label(after)}`, display: { kind: 'action', module: 'note', title: label(after), meta: 'Nota · alterada', undone: 'Alteração desfeita' } };
       },
       async notes_trash(input, ctx) {
         const ids = [...new Set((input as { notes: string[] }).notes.map((a) => resolveAlias(ctx.aliases, 'note', a)))];

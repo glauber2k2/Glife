@@ -12,6 +12,9 @@ export const aiLocalTables = {
       created_at: column.text,
       seq: column.integer,
       undone_at: column.text,
+      // JSON: entrada da ferramenta (Refazer) e cartão da ação
+      input: column.text,
+      display: column.text,
     },
     { localOnly: true, indexes: { by_seq: ['seq'] } },
   ),

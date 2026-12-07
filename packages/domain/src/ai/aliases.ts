@@ -2,9 +2,9 @@
 // aparelho. O modelo vê `n1`, `e2`, `[tel1]`; o app troca de volta ao executar. Vive em memória, uma por conversa.
 import { PERSONAL_PATTERNS, type PersonalKind } from './redact.ts';
 
-export type AliasKind = 'note' | 'folder' | 'event' | 'reminder';
+export type AliasKind = 'note' | 'folder' | 'event' | 'reminder' | 'memory';
 
-const PREFIX: Record<AliasKind, string> = { note: 'n', folder: 'p', event: 'e', reminder: 'r' };
+const PREFIX: Record<AliasKind, string> = { note: 'n', folder: 'p', event: 'e', reminder: 'r', memory: 'm' };
 const KIND_OF_PREFIX = new Map(Object.entries(PREFIX).map(([kind, p]) => [p, kind as AliasKind]));
 
 export interface AliasBook {

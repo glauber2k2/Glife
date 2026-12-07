@@ -27,7 +27,7 @@ const tool = (name: string) => {
 
 describe('ferramentas de notas e agenda', () => {
   it('estão todas no registro', () => {
-    expect(AI_TOOLS.map((t) => t.name).sort()).toEqual([...NAMES].sort());
+    expect(AI_TOOLS.map((t) => t.name).sort()).toEqual([...NAMES, 'finance_spending', 'memory_save'].sort());
   });
 
   it('desfazer a conclusão de lembrete grava direto (com Desfazer)', () => {
@@ -36,9 +36,9 @@ describe('ferramentas de notas e agenda', () => {
     expect(tool('reminder_uncomplete').input.safeParse({ reminder: 'r1', date: '2026-12-02', time: '25:00' }).success).toBe(false);
   });
 
-  it('só mandar para a lixeira pede confirmação', () => {
+  it('só lixeira e guardar na memória pedem confirmação', () => {
     const confirm = AI_TOOLS.filter(needsConfirmation).map((t) => t.name).sort();
-    expect(confirm).toEqual(['event_trash', 'notes_trash', 'reminder_trash']);
+    expect(confirm).toEqual(['event_trash', 'memory_save', 'notes_trash', 'reminder_trash']);
   });
 
   it('título de nota é de uma linha só', () => {

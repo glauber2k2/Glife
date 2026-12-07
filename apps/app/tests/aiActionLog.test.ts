@@ -26,10 +26,19 @@ async function setup(undoImpl: (t: AiTouch) => Promise<void>) {
 }
 
 describe('registro de ações da IA', () => {
+  it('guarda a entrada da ferramenta e o cartão da ação para reabrir a conversa', async () => {
+    const { log } = await setup(async () => undefined);
+    const display = { kind: 'action' as const, module: 'note' as const, title: 'Mercado', meta: 'Nota · agora', undone: 'Nota desfeita' };
+    await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada', touches: [touch], input: { title: 'Mercado' }, display });
+    const [entry] = await log.list();
+    expect(entry!.input).toEqual({ title: 'Mercado' });
+    expect(entry!.display).toEqual(display);
+  });
+
   it('grava, lista do mais novo para o mais antigo e desfaz uma vez só', async () => {
     const { log, kit, undone } = await setup(async () => undefined);
-    const a = await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada: A', touches: [touch] });
-    await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada: B', touches: [touch] });
+    const a = await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada: A', touches: [touch], input: null, display: null });
+    await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada: B', touches: [touch], input: null, display: null });
     expect((await log.list()).map((e) => e.summary)).toEqual(['Nota criada: B', 'Nota criada: A']);
     expect(await log.undo(a.id, kit)).toEqual({ ok: true });
     expect(undone).toEqual([touch]);
@@ -41,7 +50,7 @@ describe('registro de ações da IA', () => {
     const { log, kit } = await setup(async () => {
       throw new RepositoryError('not_found');
     });
-    const a = await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada', touches: [touch] });
+    const a = await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada', touches: [touch], input: null, display: null });
     expect(await log.undo(a.id, kit)).toEqual({ ok: false, reason: 'O item não existe mais.' });
     expect((await log.list())[0]!.undone_at).toBeNull();
   });
@@ -59,6 +68,8 @@ describe('registro de ações da IA', () => {
         { ...touch, id: '1', kind: 'trash' },
         { ...touch, id: '2', kind: 'trash' },
       ],
+      input: null,
+      display: null,
     });
     await log.undo(a.id, kit);
     expect(order).toEqual(['2', '1']);
@@ -71,7 +82,7 @@ describe('motivo legível ao desfazer', () => {
     const { log, kit } = await setup(async () => {
       throw new AiToolError('O item mudou depois da ação da IA; desfaça à mão.');
     });
-    const a = await log.record({ conversation_id: 'c1', tool: 'notes_update', summary: 'Nota alterada', touches: [touch] });
+    const a = await log.record({ conversation_id: 'c1', tool: 'notes_update', summary: 'Nota alterada', touches: [touch], input: null, display: null });
     expect(await log.undo(a.id, kit)).toEqual({ ok: false, reason: 'O item mudou depois da ação da IA; desfaça à mão.' });
   });
 });
