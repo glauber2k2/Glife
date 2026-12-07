@@ -6,10 +6,8 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 
 Conversa, botão, Conversas antigas e Ajustes do Glife do protótipo de 04/12; memória com consentimento, jeito de
 responder e contexto da vida atual, sincronizados.
-- Migração aplicada em 07/12. Falta republicar o sync-streams e publicar o `ai-agent` antes de usar o APK 0.18.0
-  (sem o sync-streams as conversas e a memória não descem para outros aparelhos; sem o `ai-agent` novo o jeito e o contexto não chegam ao modelo).
-- [ ] Republicar o sync: `pnpm ps validate`, `pnpm ps deploy sync-config` (prévia) e, com seu ok, `pnpm ps deploy sync-config --yes`.
-- [ ] Publicar a função: `pnpm sb functions deploy ai-agent --import-map supabase/functions/deno.json`.
+- Migração, sync-streams e `ai-agent` publicados em 07/12. APK 0.18.0 e ZIP na pasta Glauber.
+- [ ] Instalar o APK 0.18.0 no celular.
 - [ ] Conferir no Chrome (logado) e no aparelho, claro/escuro e 360 dp: saudação na Início; segurar o botão, subir
   para travar; resposta que não fecha sozinha; conversa (data, "Por voz", cartões com Desfazer/Refazer, segurar um balão);
   compositor (segurar para falar, subir para travar); Conversas antigas (busca, "Atual", reabrir); Ajustes (memória,
