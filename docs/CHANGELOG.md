@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 — 2026-12-07
+
+- Glife AI no protótipo de 04/12: botão da barra com saudação na Início, segurar para falar e subir para travar, balão com a resposta e cartões (ação com Desfazer/Refazer, número, lista).
+- Conversa nova: cabeçalho com mascote, presença e estado; etiqueta de data, "Por voz", segurar um balão para Salvar nota · Copiar · Gerar outra; compositor flutuante com segurar para falar.
+- Conversas antigas (busca, grupos por data, "Atual") e Ajustes do Glife (memória com Esquecer/Apagar e Desfazer, jeito de responder, contexto da vida), tudo sincronizado.
+- O Glife pergunta antes de guardar na memória; jeito, contexto e memórias vão em cada pedido, com dados pessoais mascarados.
+- Exige no hospedado a migração `20261210000001_ia_conversas_memoria`, o sync-streams novo e o `ai-agent` publicado.
+
 ## 0.17.0 — 2026-12-06
 
 - Bíblia no protótipo de 06/12: leitor com cabeçalho e menu "…", fim do capítulo (marcar lido, anotar, a seguir), barra do trecho com cores, sublinhar e Anotar · Copiar · Ligar a… · Glife.
