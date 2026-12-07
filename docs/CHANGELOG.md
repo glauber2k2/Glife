@@ -8,6 +8,10 @@
 - O Glife pergunta antes de guardar na memória; jeito, contexto e memórias vão em cada pedido, com dados pessoais mascarados.
 - Exige no hospedado a migração `20261210000001_ia_conversas_memoria`, o sync-streams novo e o `ai-agent` publicado.
 
+Validação: lint, tipos e testes aprovados; `assembleRelease` concluído a partir de `1330200`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 34, assinatura igual à da 0.17.0 (`fac61745...`) e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Migração aplicada no hospedado em 07/12 (sem dump: Docker indisponível; a migração só cria tabelas). Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `84f6b4f801fc451cabea7254be12369ee0c6b64a0ea32af3222a924e8300d5f0`.
+
 ## 0.17.0 — 2026-12-06
 
 - Bíblia no protótipo de 06/12: leitor com cabeçalho e menu "…", fim do capítulo (marcar lido, anotar, a seguir), barra do trecho com cores, sublinhar e Anotar · Copiar · Ligar a… · Glife.

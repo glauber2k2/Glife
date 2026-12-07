@@ -6,9 +6,8 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 
 Conversa, botão, Conversas antigas e Ajustes do Glife do protótipo de 04/12; memória com consentimento, jeito de
 responder e contexto da vida atual, sincronizados.
-- **Ordem importa:** migração e sync-streams ANTES de instalar um APK/web com esta versão (sem a tabela, o envio
-  fica preso e trava a fila de envio de todo o app naquele aparelho).
-- [ ] Aplicar a migração `20261210000001_ia_conversas_memoria.sql` no hospedado: `pnpm sb db push --remote`.
+- Migração aplicada em 07/12. Falta republicar o sync-streams e publicar o `ai-agent` antes de usar o APK 0.18.0
+  (sem o sync-streams as conversas e a memória não descem para outros aparelhos; sem o `ai-agent` novo o jeito e o contexto não chegam ao modelo).
 - [ ] Republicar o sync: `pnpm ps validate`, `pnpm ps deploy sync-config` (prévia) e, com seu ok, `pnpm ps deploy sync-config --yes`.
 - [ ] Publicar a função: `pnpm sb functions deploy ai-agent --import-map supabase/functions/deno.json`.
 - [ ] Conferir no Chrome (logado) e no aparelho, claro/escuro e 360 dp: saudação na Início; segurar o botão, subir
