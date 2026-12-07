@@ -5,7 +5,9 @@ import { z } from 'zod';
 export const AI_ICONS = ['chat', 'wallet', 'alarm', 'calendar', 'note', 'book'] as const;
 export type AiIcon = (typeof AI_ICONS)[number];
 
-const short = z.string().max(160);
+/** Textos curtos dos cartões (título, hora, legenda). */
+export const AI_DISPLAY_TEXT_MAX = 160;
+const short = z.string().max(AI_DISPLAY_TEXT_MAX);
 
 export const aiDisplaySchema = z.discriminatedUnion('kind', [
   // `action`: id da ação no registro local (só o aparelho que fez sabe desfazer/refazer)
@@ -28,4 +30,18 @@ export function parseDisplays(raw: string): AiDisplay[] {
     const r = aiDisplaySchema.safeParse(v);
     return r.success ? [r.data] : [];
   });
+}
+
+const cut = (text: string) => (text.length <= AI_DISPLAY_TEXT_MAX ? text : `${text.slice(0, AI_DISPLAY_TEXT_MAX - 1)}…`);
+
+/** Corta os textos do cartão no limite (um título longo não pode sumir com o cartão ao reabrir a conversa). */
+export function clampDisplay(display: AiDisplay): AiDisplay {
+  switch (display.kind) {
+    case 'action':
+      return { ...display, title: cut(display.title), meta: cut(display.meta), undone: cut(display.undone) };
+    case 'stat':
+      return { ...display, label: cut(display.label), value: cut(display.value), caption: cut(display.caption) };
+    case 'list':
+      return { ...display, rows: display.rows.slice(0, 20).map((r) => ({ ...r, time: cut(r.time), title: cut(r.title) })) };
+  }
 }

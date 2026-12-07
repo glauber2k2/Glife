@@ -10,6 +10,8 @@ import type { AiActionEntry } from '../executor';
 export interface QuickCard {
   display: AiDisplay;
   entry: AiActionEntry | null;
+  /** false em cartão de conversa reaberta: só "Desfazer" (ver redoPolicy) */
+  redoable?: boolean;
 }
 
 export type QuickView =

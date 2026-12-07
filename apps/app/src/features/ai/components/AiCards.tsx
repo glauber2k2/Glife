@@ -29,7 +29,7 @@ export interface AiCardProps {
   onRedo?: (entry: AiActionEntry) => void;
 }
 
-function ActionCard({ display, entry, surface, onUndo, onRedo }: { display: Extract<AiDisplay, { kind: 'action' }>; entry: AiActionEntry | null; surface: AiCardProps['surface']; onUndo?: AiCardProps['onUndo']; onRedo?: AiCardProps['onRedo'] }) {
+function ActionCard({ display, entry, redoable = true, surface, onUndo, onRedo }: { display: Extract<AiDisplay, { kind: 'action' }>; entry: AiActionEntry | null; redoable?: boolean; surface: AiCardProps['surface']; onUndo?: AiCardProps['onUndo']; onRedo?: AiCardProps['onRedo'] }) {
   const s = useStyles();
   const undone = entry?.undone_at != null;
   const { icon, module } = aiIcon(display.module);
@@ -48,7 +48,7 @@ function ActionCard({ display, entry, surface, onUndo, onRedo }: { display: Extr
       </View>
       {entry ? (
         undone ? (
-          <Button label="Refazer" icon={Redo2} variant="secondary" size="sm" selfAlign="center" onPress={() => onRedo?.(entry)} />
+          redoable ? <Button label="Refazer" icon={Redo2} variant="secondary" size="sm" selfAlign="center" onPress={() => onRedo?.(entry)} /> : null
         ) : (
           <Button label="Desfazer" icon={Undo2} variant="secondary" size="sm" selfAlign="center" onPress={() => onUndo?.(entry)} />
         )
@@ -114,7 +114,7 @@ function ListCard({ display, surface }: { display: Extract<AiDisplay, { kind: 'l
 
 export function AiCard({ card, surface, onUndo, onRedo }: AiCardProps) {
   const { display } = card;
-  if (display.kind === 'action') return <ActionCard display={display} entry={card.entry} surface={surface} onUndo={onUndo} onRedo={onRedo} />;
+  if (display.kind === 'action') return <ActionCard display={display} entry={card.entry} redoable={card.redoable} surface={surface} onUndo={onUndo} onRedo={onRedo} />;
   if (display.kind === 'stat') return <StatCard display={display} surface={surface} />;
   return <ListCard display={display} surface={surface} />;
 }

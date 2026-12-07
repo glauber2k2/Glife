@@ -109,4 +109,16 @@ describe('repositório de conversas', () => {
     expect((await repo.list()).map((c) => c.id)).toEqual([a]);
     expect(await repo.messages(b)).toEqual([]);
   });
+
+  it('ler, gravar e apagar uma conversa só lê as mensagens dela (não todo o histórico)', async () => {
+    const { store, repo } = setup();
+    const a = await repo.append({ conversationId: null, title: 'A', icon: 'chat', preview: 'a', messages: [msg('user', 'a')] });
+    const listAlive = store.listAlive;
+    const guarded = { ...store, listAlive: async (t: never) => { if (t === 'ai_messages') throw new Error('leu tudo'); return listAlive(t); }, transaction: <T,>(fn: (tx: never) => Promise<T>) => store.transaction((tx) => fn({ ...tx, listAlive: async (t: never) => { if (t === 'ai_messages') throw new Error('leu tudo'); return tx.listAlive(t); } } as never)) };
+    const strict = createAiConversationsRepository(guarded as never, USER);
+    await strict.append({ conversationId: a, preview: 'b', messages: [msg('assistant', 'b')] });
+    expect((await strict.messages(a)).map((m) => m.seq)).toEqual([1, 2]);
+    await strict.remove(a);
+    expect(await repo.messages(a)).toEqual([]);
+  });
 });

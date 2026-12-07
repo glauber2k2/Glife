@@ -11,6 +11,8 @@ export interface RowStoreReads<R extends RowMap> {
   get<K extends keyof R & string>(table: K, id: string): Promise<R[K] | null>;
   /** Linhas não excluídas do dono. */
   listAlive<K extends keyof R & string>(table: K): Promise<R[K][]>;
+  /** Linhas não excluídas do dono com `column = value` (usa o índice; não lê a tabela toda). */
+  listAliveBy<K extends keyof R & string>(table: K, column: keyof R[K] & string, value: string): Promise<R[K][]>;
 }
 
 export interface RowStoreTx<R extends RowMap> extends RowStoreReads<R> {

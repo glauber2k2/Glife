@@ -58,6 +58,12 @@ describe('preferências do Glife', () => {
     expect(rows.map((r) => r.id)).toEqual([USER]);
   });
 
+  it('duas gravações ao mesmo tempo (sair da tela com os dois textos pendentes) não perdem nenhuma', async () => {
+    const { prefs } = setup();
+    await Promise.all([prefs.update({ customStyle: 'Em tópicos.' }), prefs.update({ context: 'Recebo no dia 10.' }), prefs.update({ style: 'custom' })]);
+    expect(await prefs.get()).toEqual({ memoryEnabled: true, style: 'custom', customStyle: 'Em tópicos.', context: 'Recebo no dia 10.' });
+  });
+
   it('recusa jeito desconhecido e textos longos', async () => {
     const { prefs } = setup();
     await expect(prefs.update({ style: 'rude' as never })).rejects.toMatchObject({ code: 'validation' });

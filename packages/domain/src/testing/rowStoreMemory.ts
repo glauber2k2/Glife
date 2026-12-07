@@ -23,6 +23,10 @@ export function createMemoryRowStore<R extends RowMap>(tables: readonly (keyof R
       [...(state().get(table)?.values() ?? [])]
         .filter((r) => r.user_id === userId && r.deleted_at === null)
         .map((r) => structuredClone(r) as R[typeof table]),
+    listAliveBy: async (table, column, value) =>
+      [...(state().get(table)?.values() ?? [])]
+        .filter((r) => r.user_id === userId && r.deleted_at === null && (r as Record<string, unknown>)[column] === value)
+        .map((r) => structuredClone(r) as R[typeof table]),
     put: async (table, row) => {
       if (failNext) {
         failNext = false;

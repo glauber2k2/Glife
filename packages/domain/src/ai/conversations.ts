@@ -48,7 +48,11 @@ export interface AppendInput {
 }
 
 const conversationFields = z.object({ title: z.string().trim().min(1).max(120), icon: z.enum(AI_ICONS), preview: z.string().max(PREVIEW_MAX) });
-const messageFields = z.object({ role: z.enum(['user', 'assistant']), parts: z.string().max(200_000), cards: z.string().max(20_000) });
+/** Limites de uma mensagem gravada (JSON das partes e dos cartões); o app corta antes de gravar. */
+export const AI_MESSAGE_PARTS_MAX = 200_000;
+export const AI_MESSAGE_CARDS_MAX = 20_000;
+
+const messageFields = z.object({ role: z.enum(['user', 'assistant']), parts: z.string().max(AI_MESSAGE_PARTS_MAX), cards: z.string().max(AI_MESSAGE_CARDS_MAX) });
 
 export interface AiConversationsRepository {
   /** Vivas, da mais recente para a mais antiga. */
@@ -109,7 +113,7 @@ const byRecent = (a: AiConversation, b: AiConversation) => (a.last_message_at < 
 
 export function createAiConversationsRepository(store: RowStore<AiConversationRows>, userId: string, clock?: () => Date): AiConversationsRepository {
   const list = async () => (await store.listAlive('ai_conversations')).sort(byRecent);
-  const messages = async (id: string) => (await store.listAlive('ai_messages')).filter((m) => m.conversation_id === id).sort((a, b) => a.seq - b.seq);
+  const messages = async (id: string) => (await store.listAliveBy('ai_messages', 'conversation_id', id)).sort((a, b) => a.seq - b.seq);
 
   return {
     list,
@@ -129,7 +133,7 @@ export function createAiConversationsRepository(store: RowStore<AiConversationRo
           }
           await tx.put('ai_conversations', conversation);
           const id = conversation.id;
-          const existing = (await tx.listAlive('ai_messages')).filter((m) => m.conversation_id === id);
+          const existing = await tx.listAliveBy('ai_messages', 'conversation_id', id);
           let seq = existing.reduce((max, m) => Math.max(max, m.seq), 0);
           for (const m of input.messages) {
             const fields = parseOrThrow(messageFields, { role: m.role, parts: JSON.stringify(m.parts), cards: JSON.stringify(m.cards) });
@@ -145,7 +149,7 @@ export function createAiConversationsRepository(store: RowStore<AiConversationRo
           const c = await tx.get('ai_conversations', id);
           if (!c || c.deleted_at !== null) return;
           await tx.put('ai_conversations', softDelete(c, clock));
-          for (const m of await tx.listAlive('ai_messages')) if (m.conversation_id === id) await tx.put('ai_messages', softDelete(m, clock));
+          for (const m of await tx.listAliveBy('ai_messages', 'conversation_id', id)) await tx.put('ai_messages', softDelete(m, clock));
         });
       }),
     watch: (listener, onError) =>

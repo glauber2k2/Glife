@@ -1,4 +1,4 @@
-import type { AiDisplay } from '@glife/domain/ai';
+import { AI_MESSAGE_CARDS_MAX, AI_MESSAGE_PARTS_MAX, parseDisplays, type AiDisplay } from '@glife/domain/ai';
 import type { UIMessage } from 'ai';
 import { describe, expect, it } from 'vitest';
 
@@ -81,5 +81,22 @@ describe('perfil mandado em cada pedido', () => {
   it('memória desligada não manda nenhuma memória', async () => {
     const { buildProfile } = await import('@/features/ai/data/profile');
     expect(buildProfile({ memoryEnabled: false, style: 'balanced', customStyle: '', context: '' }, [mem(1)]).memories).toEqual([]);
+  });
+
+  it('mensagem grande demais é cortada para caber (senão a conversa nunca mais grava) e os cartões voltam ao reabrir', () => {
+    const long = 'Reunião '.repeat(40);
+    const list: AiDisplay = { kind: 'list', rows: Array.from({ length: 20 }, (_, i) => ({ time: `${10 + (i % 9)}:00`, title: `${long}${i}`, module: 'calendar' as const })) };
+    const calls = Array.from({ length: 12 }, (_, i) => `l${i}`);
+    const huge = 'a'.repeat(AI_MESSAGE_PARTS_MAX + 500);
+    const r = chatRecord({
+      ...base,
+      cardOf: (id) => (id.startsWith('l') ? list : null),
+      messages: [user('u1', huge), bot('b1', [...calls.map(toolDone), { type: 'text', text: 'Sua agenda.' }])],
+    })!;
+    const [mine, theirs] = r.messages;
+    expect(JSON.stringify(mine!.parts).length).toBeLessThanOrEqual(AI_MESSAGE_PARTS_MAX);
+    expect(JSON.stringify(theirs!.cards).length).toBeLessThanOrEqual(AI_MESSAGE_CARDS_MAX);
+    expect(theirs!.cards.length).toBeGreaterThan(0);
+    expect(parseDisplays(JSON.stringify(theirs!.cards))).toHaveLength(theirs!.cards.length);
   });
 });

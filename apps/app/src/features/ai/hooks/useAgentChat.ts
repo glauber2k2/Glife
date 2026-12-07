@@ -17,6 +17,8 @@ import { useAiTools } from '../AiToolsProvider';
 import { createTurnGate, createWriteCounter, shouldAutoSend, toolCallsExceeded } from '../conversation';
 import { agentConnection } from '../data/agentConnection';
 import { createAgentTransport } from '../data/agentTransport';
+import type { QuickCard } from '../components/quickReply';
+import { canRedo } from '../data/redoPolicy';
 import { chatRecord } from '../data/chatRecord';
 import { buildProfile } from '../data/profile';
 import { executeToolCall, type AiActionEntry } from '../executor';
@@ -225,6 +227,7 @@ export function useAgentChat(sessionKey: string | null = null) {
   const redo = useCallback(
     async (entry: AiActionEntry) => {
       if (!log) return { ok: false as const, reason: 'Sem sessão.' };
+      if (!canRedo(entry.id, actions)) return { ok: false as const, reason: 'Esta ação é de outra conversa. Peça de novo ao Glife.' };
       const r = await log.redo(entry.id, async (tool, input) => {
         const run = kit.executors[tool];
         if (!run) throw new AiToolError('Não sei refazer esta ação.');
@@ -233,7 +236,7 @@ export function useAgentChat(sessionKey: string | null = null) {
       if (r.ok) markUndone(entry, false);
       return r;
     },
-    [log, kit, aliases],
+    [log, kit, aliases, actions],
   );
 
   const reset = useCallback(() => {
@@ -311,9 +314,9 @@ export function useAgentChat(sessionKey: string | null = null) {
 
   /** Cartões de uma mensagem: os da resposta ao vivo (pelas ferramentas) ou os salvos (conversa reaberta). */
   const cardsOf = useCallback(
-    (message: UIMessage): { display: AiDisplay; entry: AiActionEntry | null }[] => {
+    (message: UIMessage): QuickCard[] => {
       const saved = opened.savedCards[message.id];
-      if (saved) return saved.map((display) => ({ display, entry: display.kind === 'action' && display.action ? (savedActions[display.action] ?? null) : null }));
+      if (saved) return saved.map((display) => ({ display, entry: display.kind === 'action' && display.action ? (savedActions[display.action] ?? null) : null, redoable: false }));
       return message.parts.flatMap((p) => {
         const callId = (p as { toolCallId?: string }).toolCallId;
         if (!callId) return [];

@@ -120,20 +120,30 @@ const toPreferences = (r: AiPreferencesRow | null): AiPreferences =>
 /** Uma linha por usuário, com id = user_id: dois aparelhos gravam a mesma linha (vence a última gravação). */
 export function createAiPreferencesRepository(store: RowStore<AiMemoryRows>, userId: string, clock?: () => Date): AiPreferencesRepository {
   const get = async () => toPreferences(await store.get('ai_preferences', userId));
-  return {
-    get,
-    update: (patch) =>
-      guardRules(async () => {
-        const next = { ...(await get()), ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) } as AiPreferences;
+  // uma gravação por vez, lendo e gravando na mesma transação: duas mudanças juntas (os dois textos ao sair da tela)
+  // não sobrescrevem uma à outra com o valor velho
+  let queue: Promise<unknown> = Promise.resolve();
+  const write = (patch: Partial<AiPreferences>) =>
+    guardRules(() =>
+      store.transaction(async (tx) => {
+        const current = await tx.get('ai_preferences', userId);
+        const next = { ...toPreferences(current), ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) } as AiPreferences;
         const fields = parseOrThrow(preferenceFields, { memory_enabled: next.memoryEnabled, style: next.style, custom_style: next.customStyle, context: next.context });
-        const current = await store.get('ai_preferences', userId);
         const now = nowIso(clock);
         const row: AiPreferencesRow = current
           ? stampUpdate({ ...current, deleted_at: null }, fields, clock)
           : { ...fields, id: userId, user_id: userId, created_at: now, updated_at: now, deleted_at: null };
-        await store.put('ai_preferences', row);
+        await tx.put('ai_preferences', row);
         return toPreferences(row);
       }),
+    );
+  return {
+    get,
+    update: (patch) => {
+      const run = queue.then(() => write(patch));
+      queue = run.catch(() => undefined);
+      return run;
+    },
     watch: (listener, onError) => watchWith(store, get, listener, onError),
   };
 }

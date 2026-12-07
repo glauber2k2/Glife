@@ -80,6 +80,17 @@ export function createLocalRowStore<R extends RowMap>(
           )
         ).map((r) => decode<typeof table>(r)),
       ),
+    listAliveBy: (table, column, value) =>
+      unavailable(async () => {
+        // o nome da coluna entra no SQL: só uma coluna conhecida da tabela
+        if (!columnsOf(table).includes(column)) throw new RepositoryError('validation');
+        return (
+          await q.getAll<Record<string, unknown>>(
+            `SELECT ${columnsOf(table).join(', ')} FROM ${tableName(table)} WHERE user_id = ? AND deleted_at IS NULL AND ${column} = ?`,
+            [userId, value],
+          )
+        ).map((r) => decode<typeof table>(r));
+      }),
     put: (table, row) =>
       unavailable(async () => {
         const name = tableName(table);

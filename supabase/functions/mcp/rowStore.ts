@@ -68,6 +68,11 @@ export function createPostgrestRowStore(db: SupabaseClient, userId: string): Row
       const rows = await query(() => db.from(name).select('*').eq('user_id', userId).is('deleted_at', null));
       return ((rows ?? []) as Record<string, unknown>[]).map((r) => decode(r));
     },
+    async listAliveBy(t, column, value) {
+      const name = table(t);
+      const rows = await query(() => db.from(name).select('*').eq('user_id', userId).is('deleted_at', null).eq(column as string, value));
+      return ((rows ?? []) as Record<string, unknown>[]).map((r) => decode(r));
+    },
     async put(t, row) {
       const name = table(t);
       await query(() => db.from(name).upsert(encodeAgendaRow(row), { onConflict: 'id' }));
