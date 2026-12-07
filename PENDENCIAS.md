@@ -2,6 +2,15 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Bíblia: entrelinhas no leitor e espaço da barra (07/12/2026) — APK `0.18.1`
+
+- APK `Glife-0.18.1.apk` e `Glife-0.18.1.zip` prontos na pasta Glauber (versionCode 35, mesma assinatura da 0.18.0, sem migrações novas; inclui tudo da 0.18.0).
+- [ ] Instalar o APK `0.18.1` por cima no celular.
+- [ ] Conferir no aparelho (claro/escuro e 360 dp):
+  - Leitor da Bíblia: entrelinhas abertas sem letras cortadas (`p`, `q`, `g`), faixas de grifo com respiro entre linhas, ajustes de tamanho/espaçamento na folha `Aa`, chip do plano e rodapé com `Perguntar ao Glife` acima da barra do Android.
+  - Início da Bíblia: rolar até o fim e confirmar que os três cartões de **Mais na Bíblia** (Planos, Marcações, Traduções) ficam totalmente acima da barra de abas flutuante, com o esmaecido.
+  - Planos / Detalhe do plano: botões fixos no rodapé (`Criar plano`, `Ler …`) acima da barra do Android.
+
 ## Glife AI v2 (07/12/2026) — branch `glife-ia-v2`
 
 Conversa, botão, Conversas antigas e Ajustes do Glife do protótipo de 04/12; memória com consentimento, jeito de

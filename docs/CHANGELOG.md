@@ -6,6 +6,10 @@
 - Bíblia (início e telas internas): restaura o espaço e o esmaecido da barra de abas em `Mais na Bíblia`, e soma a área segura inferior (`insets.bottom`) no rodapé e nos CTAs fixos do leitor, das telas da Bíblia e do esqueleto padrão (`Screen`).
 - Bíblia (abertura do capítulo): chip do plano ajustado para `13 px / 600` como no protótipo de 06/12.
 
+Validação: lint, tipos e testes aprovados (1.107 testes no app, além de domain e supabase); `assembleRelease` concluído a partir de `52bba20`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 35, assinatura igual à da 0.18.0 (`fac61745...`) e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `08383d3511ecea849f6358272d284e8eca27fd30eb279bbfee6ef45f71bf99b2`.
+
 ## 0.18.0 — 2026-12-07
 
 - Glife AI no protótipo de 04/12: botão da barra com saudação na Início, segurar para falar e subir para travar, balão com a resposta e cartões (ação com Desfazer/Refazer, número, lista).
