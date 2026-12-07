@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { aiTables } from '../src/features/ai/data/syncedSchema';
 import { agendaTables } from '../src/features/agenda/data/schema';
 import { bibleTables } from '../src/features/bible/data/schema';
 import { dietTables } from '../src/features/diet/data/schema';
@@ -50,13 +51,17 @@ function migrationColumns(): Map<string, string[]> {
   return tables;
 }
 
-const local = { ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables };
+const local = { ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...aiTables };
 const remote = migrationColumns();
 
 describe('schema local (PowerSync) espelha as migrações', () => {
   it('cobre as tabelas sincronizadas', () => {
     expect(Object.keys(local).sort()).toEqual([
       'accounts',
+      'ai_conversations',
+      'ai_memories',
+      'ai_messages',
+      'ai_preferences',
       'bank_account_links',
       'bank_connections',
       'bank_imports',

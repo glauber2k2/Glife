@@ -12,7 +12,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BlankStack as Stack } from 'react-native-screen-transitions/expo-router';
 
-import { AiToolsProvider, GlifePillButton, aiLocalTables } from '@/features/ai';
+import { AiToolsProvider, GlifePillButton, aiLocalTables, aiTableLabels, aiTables } from '@/features/ai';
 import { AppLockGate, AppLockProvider, createDeviceAppLock, deviceBiometrics, useAppLock } from '@/features/app-lock';
 import { AuthProvider, ConsentResume, createSupabaseAuthService, createSupabaseOAuthConsent, OAuthConsentProvider, useAuth, useConsentInProgress } from '@/features/auth';
 import { AgendaProvider, useAgendaAiTools, useAgendaLinkerPort, useAgendaTaggedSource, agendaTableLabels, agendaTables, useAgendaTargetSources } from '@/features/agenda';
@@ -79,7 +79,7 @@ const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
+const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
 const bibleDownloads = createBibleDownloadController(localSync.db);
 const clearSignedOutSession = async () => {
   await bibleDownloads.cancelAndDrain();
@@ -89,7 +89,7 @@ const clearSignedOutSession = async () => {
   await deviceBiometrics.disarm();
 };
 /** Nome de cada tabela (fila de envio e contagens de Ajustes › Sincronização), entregue por cada módulo. */
-const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels };
+const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels, ...aiTableLabels };
 /** Avisos locais do aparelho (agenda e dieta); no web não faz nada. */
 const noticeScheduler = createNoticeScheduler();
 /** "Visto até" da central de notificações (preferência do aparelho). */

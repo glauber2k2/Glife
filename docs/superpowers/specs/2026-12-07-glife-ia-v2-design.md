@@ -35,7 +35,7 @@ regra "o servidor não lê o banco do usuário" e exige service_role na função
   `parts text` (JSON das partes do AI SDK, texto já desmascarado), `voice bool`, `cards text` (JSON: cartões
   mostrados — ação, número ou lista). Índice `(user_id, conversation_id, seq)`.
 - `ai_memories`: `text` (1–200), `source (chat|manual)`.
-- `ai_settings`: uma linha por usuário com **`id = user_id`** (check), `memory_enabled`, `style
+- `ai_preferences`: uma linha por usuário com **`id = user_id`** (check), `memory_enabled`, `style
   (direct|balanced|detailed|custom)`, `custom_style` (≤ 400), `context` (≤ 600). Dois aparelhos gravam a mesma linha:
   vence a última gravação.
 - As quatro entram na publicação `powersync` e no `sync-streams.yaml` com o filtro de dono + aal2.
