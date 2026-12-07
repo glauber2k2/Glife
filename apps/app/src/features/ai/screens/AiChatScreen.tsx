@@ -8,30 +8,19 @@ import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import {
   ArrowUp,
-  Bell,
   BookOpen,
-  CalendarDays,
   ChevronLeft,
-  Compass,
   Copy,
-  Heart,
-  Lightbulb,
-  Link2,
   Mic,
   NotebookPen,
   RefreshCw,
-  ScrollText,
   SquarePen,
   Square,
-  StickyNote,
-  Target,
   X,
-  type LucideIcon,
 } from "lucide-react-native";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { aiContext } from "@/shared/lib/aiPrompt";
@@ -41,14 +30,12 @@ import {
   Card,
   Icon,
   IconButton,
-  ListGroup,
   Input,
   Mascot,
   Text,
   makeStyles,
   moduleColors,
   moduleHue,
-  usePress,
   useTheme,
   useToast,
 } from "@/shared/ui";
@@ -60,24 +47,13 @@ import {
   AttachmentTag,
   useAttachments,
 } from "../components/Attachments";
-import { contextChipLabel, contextSuggestions, pendingContextAttachments, type SuggestionIcon } from "../components/chatContext";
+import { contextChipLabel, pendingContextAttachments } from "../components/chatContext";
 import { ConfirmCard } from "../components/ConfirmCard";
 import { GlifeAvatar, TypingDots } from "../components/GlifeBubble";
 import { useAiChat } from "../AiChatProvider";
 import { voice, type VoiceSession } from "../data/speech";
 
 const MESSAGE_MAX = 2000;
-const SUGGESTION_ICON: Record<SuggestionIcon, LucideIcon> = {
-  idea: Lightbulb,
-  compass: Compass,
-  heart: Heart,
-  link: Link2,
-  scroll: ScrollText,
-  target: Target,
-  calendar: CalendarDays,
-  note: StickyNote,
-  bell: Bell,
-};
 
 type Part = UIMessage["parts"][number];
 const toolCallIdOf = (p: Part) =>
@@ -221,31 +197,11 @@ export function AiChatScreen() {
 
       {chat.messages.length === 0 && (
         <View style={s.empty}>
-          <View style={s.hello}>
-            <View style={s.helloFace}>
-              <Mascot size={t.size.mascot} eyes={t.colors.tonal} />
-            </View>
-            <Text variant="title2" align="center">Oi! Eu sou o Glife.</Text>
-            <Text tone="secondary" align="center" style={s.description}>
-              {context
-                ? context.attachments.length
-                  ? `Pergunte o que quiser sobre ${context.label}. Eu leio o texto com você.`
-                  : "Pergunte sobre a Bíblia: eu acho versículos pelo sentido, explico e monto planos."
-                : "Crio notas, lembretes e eventos, encontro o que você guardou e organizo sua agenda."}
-            </Text>
-          </View>
-          <View style={s.suggestions}>
-            <Text variant="small" tone="tertiary" style={s.suggestTitle}>Experimente pedir</Text>
-            <ListGroup>
-              {contextSuggestions(context).map((sug) => (
-                <SuggestionRow key={sug.label} icon={SUGGESTION_ICON[sug.icon]} label={sug.label} disabled={busy} onPress={() => send(sug.label)} />
-              ))}
-            </ListGroup>
-          </View>
-          <View style={s.tip}>
-            <Icon icon={Mic} size={t.icon.small} color="tonalInk" />
-            <Text variant="small" tone="tonal" style={s.grow}>Segure o Glife para falar. Arraste para cima e ele trava.</Text>
-          </View>
+          <Mascot size={t.size.mascot} eyes={t.colors.bg} />
+          <Text variant="heading" align="center">Como posso ajudar?</Text>
+          <Text tone="secondary" align="center" style={s.description}>
+            Crio notas, lembretes e eventos, encontro o que você guardou e organizo sua agenda.
+          </Text>
         </View>
       )}
 
@@ -389,22 +345,6 @@ export function AiChatScreen() {
   );
 }
 
-function SuggestionRow({ icon, label, disabled, onPress }: { icon: LucideIcon; label: string; disabled: boolean; onPress(): void }) {
-  const s = useStyles();
-  const t = useTheme();
-  const press = usePress(disabled);
-  return (
-    <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}>
-      <Animated.View style={[s.sugRow, press.style]}>
-        <View style={s.sugIcon}>
-          <Icon icon={icon} size={t.icon.block} color="tonalInk" />
-        </View>
-        <Text variant="item" style={s.grow}>{label}</Text>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: t.colors.bg },
   frame: { flex: 1, minHeight: 0 },
@@ -422,14 +362,7 @@ const useStyles = makeStyles((t) => ({
   },
   grow: { flex: 1, minWidth: 0 },
   initialMessages: { flex: 1, minHeight: 0, paddingVertical: 0 },
-  empty: { flex: 1, minHeight: 0, justifyContent: 'center', gap: t.layout.blockGap },
-  hello: { alignItems: 'center', gap: t.space[3] },
-  helloFace: { width: t.size.mascot + t.space[4], height: t.size.mascot + t.space[4], borderRadius: t.radius.card, backgroundColor: t.colors.tonal, alignItems: 'center', justifyContent: 'center' },
-  suggestions: { gap: t.space[3] },
-  suggestTitle: { paddingHorizontal: t.space[1], fontFamily: t.type.chip.font },
-  sugRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow - t.space[1], paddingVertical: t.space[2.5] },
-  sugIcon: { width: t.size.moduleIcon, height: t.size.moduleIcon, borderRadius: t.radius.icon, backgroundColor: t.colors.tonal, alignItems: 'center', justifyContent: 'center' },
-  tip: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingHorizontal: t.space[4], paddingVertical: t.space[3], borderRadius: t.radius.fieldLarge, backgroundColor: t.colors.tonal },
+  empty: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', gap: t.space[4] },
   context: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], height: t.space[8], paddingLeft: t.space[2.5], paddingRight: t.space[1.5], borderRadius: t.radius.segment, maxWidth: '100%' },
   contextText: { flexShrink: 1, fontFamily: t.type.amount.font },
   contextX: { width: t.space[6], height: t.space[6], alignItems: 'center', justifyContent: 'center' },
