@@ -14,7 +14,7 @@ import { aiContext, type AiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
 import { askGlifeAi } from '@/shared/navigation/askGlifeAi';
 import { GlifeAsk } from '@/shared/navigation/GlifeAsk';
-import { BackHeader, Button, EmptyState, IconButton, ListGroup, SectionHeader, Spinner, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast } from '@/shared/ui';
+import { BackHeader, Button, EdgeFade, EmptyState, IconButton, ListGroup, SectionHeader, Spinner, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast } from '@/shared/ui';
 
 import { passageActions, type PassageContext } from '../components/actions';
 import { BibleHeader } from '../components/BibleScaffold';
@@ -306,7 +306,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
         ref={scroll}
         onScroll={onScroll}
         scrollEventThrottle={32}
-        contentContainerStyle={[s.scroll, web && s.scrollWeb, { paddingBottom: t.layout.footerSpace + insets.bottom + (selected.length ? t.size.passageAction * 3 : 0) }]}
+        contentContainerStyle={[s.scroll, web && s.scrollWeb, { paddingBottom: t.layout.fadeCta + insets.bottom + (selected.length ? t.size.passageAction * 3 : 0) }]}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={[s.column, columnStyle]}>
@@ -401,29 +401,32 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
           onClose={() => setSelected([])}
         />
       ) : (
-        <View pointerEvents="box-none" style={[s.footer, web && s.footerWeb, { paddingBottom: t.space[5] + insets.bottom }]}>
-          {hello && (
-            <Animated.View entering={FadeIn.duration(t.motion.standard)} exiting={FadeOut.duration(t.motion.tap)} pointerEvents="none" style={s.helloHost}>
-              <View style={s.hello} accessibilityRole="text" accessibilityLiveRegion="polite">
-                <Text variant="chip" align="center">
-                  Oi! Toque para conversar ou segure para falar comigo.
-                </Text>
-                <View style={s.helloTail} />
+        <>
+          <EdgeFade height={t.layout.fadeCta + insets.bottom} />
+          <View pointerEvents="box-none" style={[s.footer, web && s.footerWeb, { paddingBottom: t.space[5] + insets.bottom }]}>
+            {hello && (
+              <Animated.View entering={FadeIn.duration(t.motion.standard)} exiting={FadeOut.duration(t.motion.tap)} pointerEvents="none" style={[s.helloHost, { bottom: t.layout.readerBubbleBottom + insets.bottom }]}>
+                <View style={s.hello} accessibilityRole="text" accessibilityLiveRegion="polite">
+                  <Text variant="chip" align="center">
+                    Oi! Toque para conversar ou segure para falar comigo.
+                  </Text>
+                  <View style={s.helloTail} />
+                </View>
+              </Animated.View>
+            )}
+            <View style={s.navRow}>
+              <View style={s.navButton}>
+                <IconButton icon={ChevronLeft} label={prev ? `Capítulo anterior, ${getBook(prev.book)!.name} ${prev.chapter}` : 'Início da Bíblia'} size={t.size.readerNav} disabled={!prev} onPress={() => go(prev, true)} />
               </View>
-            </Animated.View>
-          )}
-          <View style={s.navRow}>
-            <View style={s.navButton}>
-              <IconButton icon={ChevronLeft} label={prev ? `Capítulo anterior, ${getBook(prev.book)!.name} ${prev.chapter}` : 'Início da Bíblia'} size={t.size.readerNav} disabled={!prev} onPress={() => go(prev, true)} />
-            </View>
-            <View style={s.pill}>
-              <GlifeAsk subtitle="Sobre este capítulo" context={chapterContext} onEngage={() => setHello(false)} />
-            </View>
-            <View style={s.navButton}>
-              <IconButton icon={ChevronRight} label={next ? `Próximo capítulo, ${getBook(next.book)!.name} ${next.chapter}` : 'Fim da Bíblia'} size={t.size.readerNav} disabled={!next} onPress={() => go(next)} />
+              <View style={s.pill}>
+                <GlifeAsk subtitle="Sobre este capítulo" context={chapterContext} onEngage={() => setHello(false)} />
+              </View>
+              <View style={s.navButton}>
+                <IconButton icon={ChevronRight} label={next ? `Próximo capítulo, ${getBook(next.book)!.name} ${next.chapter}` : 'Fim da Bíblia'} size={t.size.readerNav} disabled={!next} onPress={() => go(next)} />
+              </View>
             </View>
           </View>
-        </View>
+        </>
       )}
 
       <PopMenu visible={picker === 'menu'} items={menu} onClose={() => setPicker(null)} />
@@ -537,8 +540,7 @@ const useStyles = makeStyles((t) => ({
     right: t.space[0],
     bottom: t.space[0],
     paddingHorizontal: t.layout.gutter,
-    paddingTop: t.space[10],
-    backgroundImage: `linear-gradient(to bottom, ${t.colors.bg}00, ${t.colors.bg} 50%)`,
+    paddingTop: t.space[4],
   },
   footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth + t.layout.gutterWeb * 2, paddingHorizontal: t.layout.gutterWeb },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5] },

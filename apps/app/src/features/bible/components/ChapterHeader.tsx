@@ -44,7 +44,7 @@ export function ChapterHeader({ book, chapter, verses, minutes, plan }: ChapterH
         <Pressable onPress={plan.onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={plan.label}>
           <Animated.View style={[s.chip, { backgroundColor: pink.soft }, press.style]}>
             <Icon icon={Target} size={t.icon.tiny} rawColor={pink.strong} />
-            <Text variant="chip" style={[s.chipText, { color: pink.strong }]} numberOfLines={1}>
+            <Text variant="nameSmall" style={{ color: pink.strong }} numberOfLines={1}>
               {plan.label}
             </Text>
           </Animated.View>
@@ -63,5 +63,4 @@ const useStyles = makeStyles((t) => ({
   line: { width: t.size.ornamentLine, height: t.hairline, backgroundColor: t.colors.textTertiary, opacity: t.opacity.faint },
   dot: { width: t.size.ornamentDot, height: t.size.ornamentDot, borderRadius: t.radius.full },
   chip: { height: t.space[8], flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], paddingLeft: t.space[2.5], paddingRight: t.space[3], borderRadius: t.radius.full },
-  chipText: { fontFamily: t.type.amount.font },
 }));

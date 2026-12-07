@@ -2,7 +2,7 @@ import { Children, isValidElement, useEffect, useRef, useState, type ReactNode, 
 import { Platform, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader, CreateHeader } from './BackHeader';
 import { EdgeFade } from './EdgeFade';
@@ -66,7 +66,9 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
     scroller.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey, scroller]);
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
+  const bottomInset = web ? t.space[0] : insets.bottom;
   const Footer = keyboardFooter && Platform.OS !== 'web' ? KeyboardStickyView : View;
 
   // Cabeçalho de detalhe/criação escrito como primeiro filho sobe para a moldura fixa.
@@ -151,7 +153,11 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
     </View>
   );
   const withTabBar = tabBar && !web;
-  const end = footer ? Math.max(footerHeight + t.space[4], t.layout.contentEndCta) : withTabBar ? t.layout.tabBarSpace : t.space[10];
+  const end = footer
+    ? Math.max(footerHeight + t.space[4], t.layout.contentEndCta + bottomInset)
+    : withTabBar
+      ? t.layout.tabBarSpace + bottomInset
+      : t.space[10] + bottomInset;
   const pad = [s.scroll, web && s.scrollWeb, !hasFrame && s.noFrame, { paddingBottom: end }];
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
@@ -173,12 +179,12 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
         ) : (
           <View style={[...pad, s.fill]}>{content}</View>
         )}
-        {withTabBar && !footer && <EdgeFade height={t.layout.fadeTabBar} />}
-        {footer && <EdgeFade height={Math.max(t.layout.fadeCta, footerHeight + t.space[6])} />}
+        {withTabBar && !footer && <EdgeFade height={t.layout.fadeTabBar + bottomInset} />}
+        {footer && <EdgeFade height={Math.max(t.layout.fadeCta + bottomInset, footerHeight + t.space[6])} />}
         {footer && (
           <Footer
             onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => (current === height ? current : height))}
-            style={[s.footer, web && s.footerWeb]}
+            style={[s.footer, web && s.footerWeb, { paddingBottom: t.space[5] + bottomInset }]}
           >
             {footer}
           </Footer>

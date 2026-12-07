@@ -18,11 +18,14 @@ export function highlightBands(
   gapMin: number = reading.highlightGapMin,
 ): Rect[] {
   const gap = Math.max(gapEm * fontSize, gapMin);
-  const height = Math.max(0, Math.min(lineHeightPx, lineHeightPx - gap));
   const overhang = reading.bandOverhangEm * fontSize;
   return lines
     .filter((l) => l.width > 0)
-    .map((l) => ({ x: l.x - overhang, y: l.y + (l.height - height) / 2, width: l.width + overhang * 2, height }));
+    .map((l) => {
+      const box = l.height > 0 ? l.height : lineHeightPx;
+      const height = Math.max(0, Math.min(box, box - gap));
+      return { x: l.x - overhang, y: l.y + (l.height - height) / 2, width: l.width + overhang * 2, height };
+    });
 }
 
 /**

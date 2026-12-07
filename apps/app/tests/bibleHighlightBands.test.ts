@@ -39,6 +39,19 @@ describe('faixas do marca-texto por linha (respiro entre linhas)', () => {
     );
     near(b!.y - (a!.y + a!.height), 7.98);
   });
+
+  it('quando o aparelho escala a altura real da linha, as faixas seguem a linha medida e nunca se sobrepõem', () => {
+    const [a, b] = highlightBands(
+      [
+        { x: 0, y: 0, width: 200, height: 26 },
+        { x: 0, y: 26, width: 180, height: 26 },
+      ],
+      18,
+      32,
+    );
+    near(a!.height, 26 - 7.56);
+    near(b!.y - (a!.y + a!.height), 7.56);
+  });
 });
 
 describe('traço do sublinhado por linha (Android)', () => {

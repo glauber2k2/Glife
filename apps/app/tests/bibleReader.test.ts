@@ -60,7 +60,7 @@ describe('ações do trecho', () => {
   });
 });
 
-import { letterSpacingPx, lineHeightPreset, readMinutes } from '../src/features/bible/components/readerChrome';
+import { letterSpacingPx, lineHeightPreset, readMinutes, verseTypography } from '../src/features/bible/components/readerChrome';
 
 describe('leitor: medidas do texto', () => {
   it('espaço entre letras em % do tamanho vira px', () => {
@@ -91,5 +91,27 @@ describe('leitor: espaço entre as linhas', () => {
     expect(lineHeightPreset(1.75, presets)).toBe('Normal');
     expect(lineHeightPreset(1.6, presets)).toBe('Compacto');
     expect(lineHeightPreset(2.4, presets)).toBe('Amplo');
+  });
+});
+
+describe('leitor: tipografia do versículo e spans aninhados', () => {
+  it('no padrão do protótipo (18 px / 1,75) mantém -0,1 px e iguala a altura de linha no número e nos filhos', () => {
+    const t = verseTypography({ fontSize: 18, lineHeight: 1.75, letterSpacing: 0 }, -0.1);
+    expect(t.fontSize).toBe(18);
+    expect(t.lineHeight).toBe(32);
+    expect(t.letterSpacing).toBe(-0.1);
+    expect(t.numberLineHeight).toBe(32);
+    expect(t.nested).toEqual({ fontSize: 18, lineHeight: 32, letterSpacing: -0.1 });
+  });
+
+  it('acompanha os três níveis de entrelinhas e ajustes de tamanho e letras', () => {
+    const compacto = verseTypography({ fontSize: 18, lineHeight: 1.55, letterSpacing: 0 }, -0.1);
+    const amplo = verseTypography({ fontSize: 22, lineHeight: 2, letterSpacing: 4 }, -0.1);
+    expect(compacto.lineHeight).toBe(28);
+    expect(compacto.numberLineHeight).toBe(28);
+    expect(amplo.lineHeight).toBe(44);
+    expect(amplo.numberLineHeight).toBe(44);
+    expect(amplo.letterSpacing).toBeCloseTo(0.88, 5);
+    expect(amplo.nested).toEqual({ fontSize: 22, lineHeight: 44, letterSpacing: amplo.letterSpacing });
   });
 });

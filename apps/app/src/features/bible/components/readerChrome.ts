@@ -18,3 +18,28 @@ export function lineHeightPreset(value: number, presets: readonly { label: strin
   for (const p of presets) if (Math.abs(p.value - value) < Math.abs(best.value - value)) best = p;
   return best.label;
 }
+
+export interface VerseTypography {
+  fontSize: number;
+  lineHeight: number;
+  letterSpacing: number;
+  /** Altura de linha do número do versículo: precisa igualar a do parágrafo para o Android não esmagar o texto. */
+  numberLineHeight: number;
+  /** Medidas herdadas por spans aninhados (links de referência e faixas no web), sem cair no padrão `body` (16/24). */
+  nested: { fontSize: number; lineHeight: number; letterSpacing: number };
+}
+
+/**
+ * Medidas tipográficas de um versículo no leitor (protótipo 06/12/2026). Mantém o tracking base (-0,1 px) quando o
+ * ajuste de letras está em 0% e garante que nenhum `<Text>` filho imponha `lineHeight` ou `fontSize` menores.
+ */
+export function verseTypography(
+  reading: { fontSize: number; lineHeight: number; letterSpacing: number },
+  baseLetterSpacing: number,
+): VerseTypography {
+  const fontSize = reading.fontSize;
+  const lineHeight = Math.round(fontSize * reading.lineHeight);
+  const letterSpacing = reading.letterSpacing === 0 ? baseLetterSpacing : letterSpacingPx(fontSize, reading.letterSpacing);
+  const nested = { fontSize, lineHeight, letterSpacing };
+  return { fontSize, lineHeight, letterSpacing, numberLineHeight: lineHeight, nested };
+}

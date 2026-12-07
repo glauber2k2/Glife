@@ -1,6 +1,6 @@
 // Início da Bíblia (protótipo Bíblia, 06/12/2026): cabeçalho raiz (tradução em cima, "Bíblia", buscar e livros),
 // Continuar lendo, o Glife lendo com você, Plano de hoje, Versículo do dia, Marcações recentes e Mais na Bíblia.
-// A barra de abas do app continua a mesma (decisão de 06/12): a Bíblia abre do Início, por isso há o voltar.
+// A barra de abas do app fica embaixo (Início · Agenda · Glife · Notas · Bíblia): passa `tabBar` para deixar o espaço e o esmaecido.
 import { getBook } from '@glife/domain/bible';
 import { localNow } from '@glife/domain/time';
 import { router, type Href } from 'expo-router';
@@ -51,6 +51,7 @@ export function BibleHomeScreen() {
 
   return (
     <Screen
+      tabBar
       header={
         <View style={s.header}>
           <View style={s.titles}>

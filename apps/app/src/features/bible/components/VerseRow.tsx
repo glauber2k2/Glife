@@ -11,7 +11,7 @@ import { Icon, Text, makeStyles, useTheme } from '@/shared/ui';
 
 import type { ReadingAdjust } from '../data/readingPrefs';
 import { highlightBands, underlineStrokes, type Rect } from './highlightBands';
-import { letterSpacingPx } from './readerChrome';
+import { verseTypography } from './readerChrome';
 import { verseSegments } from './verseSegments';
 
 const WEB = Platform.OS === 'web';
@@ -37,10 +37,10 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const s = useStyles();
   const t = useTheme();
   const [lines, setLines] = useState<Rect[]>([]);
-  const fontSize = reading.fontSize;
-  const lineHeight = Math.round(fontSize * reading.lineHeight);
+  const typo = verseTypography(reading, t.type.scripture.letterSpacing);
+  const { fontSize, lineHeight } = typo;
   const preset = t.reading.lineHeightPresets.reduce((a, p) => (Math.abs(p.value - reading.lineHeight) < Math.abs(a.value - reading.lineHeight) ? p : a));
-  const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: letterSpacingPx(fontSize, reading.letterSpacing), color: t.colors.ink };
+  const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: typo.letterSpacing, color: t.colors.ink };
 
   const fill = highlight?.style === 'highlight' ? t.colors.highlight[highlight.color] : null;
   const tone = selected ? t.colors.tonal : flash ? t.colors.accentSoft : null;
@@ -62,14 +62,14 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
     if (parts.length === 1 && !parts[0]!.href) return text;
     return parts.map((p, i) =>
       p.href ? (
-        <Text key={i} style={s.ref} accessibilityRole="link" accessibilityLabel={`Abrir ${p.label}`} onPress={() => onRefPress(p.href!)}>
+        <Text key={i} variant="scripture" style={[typo.nested, s.ref]} accessibilityRole="link" accessibilityLabel={`Abrir ${p.label}`} onPress={() => onRefPress(p.href!)}>
           {p.text}
         </Text>
       ) : (
         p.text
       ),
     );
-  }, [text, s.ref, onRefPress]);
+  }, [text, typo.nested, s.ref, onRefPress]);
 
   const onTextLayout = useCallback((e: TextLayoutEvent) => setLines(e.nativeEvent.lines.map(({ x, y, width, height }) => ({ x, y, width, height }))), []);
   const bands = !WEB && (fill || tone) ? highlightBands(lines, fontSize, lineHeight) : [];
@@ -82,7 +82,10 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
     ({ backgroundColor: color, paddingTop: webPad, paddingBottom: webPad, borderRadius: t.radius.bandWeb, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }) as TextStyle;
 
   const number = reading.verseNumbers ? (
-    <Text variant="verseNumber" style={[s.number, WEB && s.numberWeb, { color: selected ? t.colors.accentInk : t.colors.textTertiary }]}>
+    <Text
+      variant="verseNumber"
+      style={[s.number, WEB && s.numberWeb, { lineHeight: typo.numberLineHeight, color: selected ? t.colors.accentInk : t.colors.textTertiary }]}
+    >
       {`${verse} `}
     </Text>
   ) : null;
@@ -90,7 +93,15 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const body = WEB ? (
     <Text variant="scripture" style={textStyle}>
       {number}
-      <Text style={[underline, fill ? webBand(fill) : null]}>{tone ? <Text style={webBand(tone)}>{content}</Text> : content}</Text>
+      <Text variant="scripture" style={[typo.nested, underline, fill ? webBand(fill) : null]}>
+        {tone ? (
+          <Text variant="scripture" style={[typo.nested, webBand(tone)]}>
+            {content}
+          </Text>
+        ) : (
+          content
+        )}
+      </Text>
     </Text>
   ) : (
     <Text variant="scripture" style={[textStyle, underline]} onTextLayout={onTextLayout}>

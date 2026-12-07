@@ -7,10 +7,10 @@ import { ChevronDown, ChevronLeft, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { goBackOr } from '@/shared/navigation/backNavigation';
-import { Icon, IconButton, Reveal, Text, makeStyles, useTheme } from '@/shared/ui';
+import { EdgeFade, Icon, IconButton, Reveal, Text, makeStyles, useTheme } from '@/shared/ui';
 
 export interface BibleScaffoldProps {
   title: string;
@@ -41,7 +41,9 @@ export function BibleScaffold({ title, origin, modal, fallback = '/biblia', onBa
   const t = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
+  const bottomInset = web ? t.space[0] : insets.bottom;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y > 0;
     if (y !== scrolled) setScrolled(y);
@@ -54,11 +56,12 @@ export function BibleScaffold({ title, origin, modal, fallback = '/biblia', onBa
         scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.content, web && s.contentWeb, strip ? s.underStrip : null, footer ? s.withFooter : null]}
+        contentContainerStyle={[s.content, web && s.contentWeb, strip ? s.underStrip : null, { paddingBottom: (footer ? t.layout.footerSpace : t.space[10]) + bottomInset }]}
       >
         <View style={s.column}>{still ? children : <Reveal>{children}</Reveal>}</View>
       </KeyboardAwareScrollView>
-      {footer && <View style={[s.footer, web && s.footerWeb]}>{footer}</View>}
+      {footer && <EdgeFade height={t.layout.fadeCta + bottomInset} />}
+      {footer && <View style={[s.footer, web && s.footerWeb, { paddingBottom: t.space[5] + bottomInset }]}>{footer}</View>}
       {overlay}
     </SafeAreaView>
   );
@@ -126,8 +129,7 @@ const useStyles = makeStyles((t) => ({
   content: { flexGrow: 1, paddingHorizontal: t.layout.gutter, paddingTop: t.space[4], paddingBottom: t.space[10] },
   contentWeb: { paddingHorizontal: t.layout.gutterWeb },
   underStrip: { paddingTop: t.space[0] },
-  withFooter: { paddingBottom: t.layout.footerSpace },
   column: { width: '100%', maxWidth: t.layout.contentMaxWidth, alignSelf: 'center', gap: t.layout.blockGap },
-  footer: { position: 'absolute', left: t.space[0], right: t.space[0], bottom: t.space[0], paddingHorizontal: t.layout.gutter, paddingBottom: t.space[5], paddingTop: t.space[7], backgroundImage: `linear-gradient(to bottom, ${t.colors.bg}00, ${t.colors.bg} 45%)` },
+  footer: { position: 'absolute', left: t.space[0], right: t.space[0], bottom: t.space[0], paddingHorizontal: t.layout.gutter, paddingBottom: t.space[5], paddingTop: t.space[4] },
   footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth + t.layout.gutterWeb * 2, paddingHorizontal: t.layout.gutterWeb },
 }));
