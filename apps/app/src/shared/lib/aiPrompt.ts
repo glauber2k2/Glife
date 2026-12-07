@@ -12,6 +12,8 @@ export interface PromptAttachment {
 export interface AiPrompt {
   text: string;
   attachments?: readonly PromptAttachment[];
+  /** pedido falado (a conversa mostra "Por voz") */
+  voice?: boolean;
 }
 
 export interface PromptBus {

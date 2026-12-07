@@ -1,14 +1,15 @@
-// Botão da Glife IA no centro da barra (protótipo "Glife IA Central", aprovado em 28/11/2026):
-// toque abre a conversa (/ia); segurar ouve e soltar envia; segurar e arrastar até o cadeado trava, e só "Enviar"
-// envia. Pedido por voz não sai da tela: a resposta volta resumida num balão acima do botão (com "Confirmar?" e
-// "Desfazer" quando a IA mexe em dados) e o expandir abre a conversa completa. As regras do gesto estão em
+// Botão da Glife IA no centro da barra (protótipo "Glife IA" de 04/12/2026): toque abre a conversa (/ia); segurar
+// ouve e soltar envia; segurar e subir até o cadeado (trilho dentro do balão) trava, e só "Enviar" envia. Pedido por
+// voz não sai da tela: um véu escurece o fundo e a resposta volta no balão acima do botão, com os cartões (Desfazer/
+// Refazer), o expandir (abre a conversa) e o fechar; a resposta não some sozinha. Quando ela chega o mascote sorri e
+// solta faíscas. Uma vez por abertura do app, no Início, o mascote diz "Oi!". As regras do gesto estão em
 // holdGesture.ts; o que o balão mostra, em quickReply.ts.
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Lock } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, View, useWindowDimensions, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { aiContext, aiPrompts, type AiContext } from '@/shared/lib/aiPrompt';
@@ -20,9 +21,10 @@ import { useAiChat } from '../AiChatProvider';
 import { voice, type VoiceSession } from '../data/speech';
 import type { AiActionEntry } from '../executor';
 import { BubbleShell, ListeningContent, NoteContent, QuickContent } from './GlifeBubble';
+import { GlifeHello } from './GlifeHello';
 import { HOLD_MS, holdStep, type HoldEffect, type HoldEvent, type HoldState } from './holdGesture';
-import { LockBurst, LockTrack } from './LockTrack';
 import { quickView, type QuickView } from './quickReply';
+import { Sparkles } from './Sparkles';
 
 const haptic = (style: Haptics.ImpactFeedbackStyle) => {
   if (Platform.OS !== 'web') void Haptics.impactAsync(style);
@@ -45,6 +47,9 @@ type Quick = { kind: 'asked'; from: number; asked: string } | { kind: 'note'; me
 
 const IDLE: HoldState = { phase: 'idle' };
 
+/** A saudação aparece uma vez por abertura do app. */
+let greeted = false;
+
 /** Onda que sai do botão enquanto ouve (`offset` defasa a segunda onda em meia volta). */
 function PulseRing({ pulse, offset }: { pulse: SharedValue<number>; offset: number }) {
   const s = useStyles();
@@ -57,13 +62,30 @@ function PulseRing({ pulse, offset }: { pulse: SharedValue<number>; offset: numb
   return <Animated.View style={[s.ring, style]} pointerEvents="none" />;
 }
 
+/** Véu atrás do balão: esmaece para dentro (o toque fora fecha, quando há o que fechar). */
+function Scrim({ onPress, style }: { onPress?: () => void; style?: object }) {
+  const s = useStyles();
+  const t = useTheme();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.set(withTiming(1, { duration: t.motion.standard }));
+  }, [v, t]);
+  const anim = useAnimatedStyle(() => ({ opacity: v.get() }));
+  if (!onPress) return <Animated.View pointerEvents="none" style={[s.scrim, style, anim]} />;
+  return (
+    <Animated.View style={[s.scrim, style, anim]}>
+      <Pressable style={s.fill} accessibilityLabel="Fechar o balão do Glife IA" onPress={onPress} />
+    </Animated.View>
+  );
+}
+
 /** "Perguntar ao Glife" largo do leitor da Bíblia: o mesmo gesto, com o contexto da tela indo junto. */
 export function GlifePillButton(props: GlifeAskProps) {
   return <GlifeAiButton shape="pill" {...props} />;
 }
 
 interface GlifeAiButtonProps extends Partial<GlifeAskProps> {
-  /** `top`: no topo do web largo (trilho e balão abrem para baixo e o arraste para travar é para baixo). */
+  /** `top`: no topo do web largo (balão abre para baixo e o arraste para travar é para baixo). */
   placement?: 'bottom' | 'top';
   /** `pill`: botão largo com "Perguntar ao Glife" e o subtítulo (rodapé do leitor) */
   shape?: 'fab' | 'pill';
@@ -77,6 +99,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   const chat = useAiChat();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const { width: winW, height: winH } = useWindowDimensions();
   const top = placement === 'top';
   const pill = shape === 'pill';
@@ -99,11 +122,11 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   const [heard, setHeard] = useState('');
   const [since, setSince] = useState(0);
   const [quick, setQuick] = useState<Quick | null>(null);
-  const [burst, setBurst] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
-  const [badge, setBadge] = useState(false);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [root, setRoot] = useState<{ y: number; h: number } | null>(null);
+  const [hello, setHello] = useState(false);
   const [smiling, setSmiling] = useState(false);
+  const [smiles, setSmiles] = useState(0);
   const wrapRef = useRef<Measurable | null>(null);
   const rootRef = useRef<Measurable | null>(null);
   const setWrap = useCallback((node: Measurable | null) => {
@@ -114,15 +137,46 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   }, []);
   const session = useRef<Promise<VoiceSession | null> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // a conversa mais recente para os efeitos do gesto (atualizada depois de cada render)
+  // a conversa e o balão mais recentes para os efeitos do gesto (atualizados depois de cada render)
   const chatRef = useRef(chat);
+  const quickRef = useRef(quick);
   useEffect(() => {
     chatRef.current = chat;
+    quickRef.current = quick;
   });
 
   const measure = useCallback(() => {
     wrapRef.current?.measureInWindow((x, y, w, h) => setFrame({ x, y, w, h }));
   }, []);
+
+  /** Sorriso com faíscas (resposta chegou ou "Oi!"). */
+  const smile = useCallback(() => {
+    setSmiling(true);
+    setSmiles((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    if (!smiling) return;
+    const id = setTimeout(() => setSmiling(false), g.smile);
+    return () => clearTimeout(id);
+  }, [smiling, smiles, g.smile]);
+
+  // "Oi!" uma vez por abertura do app, só no Início e com o botão parado
+  const home = pathname === '/';
+  useEffect(() => {
+    if (greeted || !home || pill || top) return;
+    const show = setTimeout(() => {
+      if (current.current.phase !== 'idle' || quickRef.current) return;
+      greeted = true;
+      setHello(true);
+      smile();
+    }, g.hello);
+    const hide = setTimeout(() => setHello(false), g.helloHide);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+      setHello(false);
+    };
+  }, [home, pill, top, g, smile]);
 
   const busy = chat.status === 'submitted' || chat.status === 'streaming';
   const view: QuickView | null =
@@ -131,25 +185,23 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
           messages: chat.messages,
           from: quick.from,
           busy,
-          pendingSummary: chat.pending?.summary ?? null,
+          pending: chat.pending,
           error: chat.error,
-          actions: chat.actions,
+          cardsOf: chat.cardsOf,
           unmask: chat.unmask,
         })
       : null;
 
-  // o mascote sorri quando a resposta chega
+  // o mascote sorri (e solta faíscas) quando a resposta chega
   const lastKind = useRef<QuickView['kind'] | null>(null);
   useEffect(() => {
     const kind = view?.kind ?? null;
-    const arrived = lastKind.current === 'waiting' && kind !== null && kind !== 'waiting';
+    const arrived = lastKind.current === 'waiting' && kind === 'reply';
     lastKind.current = kind;
     if (!arrived) return;
     haptic(Haptics.ImpactFeedbackStyle.Light);
-    setSmiling(true);
-    const id = setTimeout(() => setSmiling(false), g.smile);
-    return () => clearTimeout(id);
-  }, [view?.kind, g.smile]);
+    smile();
+  }, [view?.kind, smile]);
 
   const run = useCallback(
     (effect: HoldEffect) => {
@@ -161,6 +213,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
           engageRef.current?.();
           haptic(Haptics.ImpactFeedbackStyle.Light);
           measure();
+          setHello(false);
           setQuick(null);
           setHeard('');
           setSince(Date.now());
@@ -176,18 +229,11 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
           return;
         case 'lock':
           haptic(Haptics.ImpactFeedbackStyle.Medium);
-          wrapRef.current?.measureInWindow((x, y, w, h) => {
-            setFrame({ x, y, w, h });
-            const cx = x + w / 2;
-            const knob = g.trackInset + g.trackKnob / 2;
-            const lockY = top ? y + h + g.trackGap + g.trackHeight - knob : y - g.trackGap - g.trackHeight + knob;
-            setBurst({ from: { x: cx, y: lockY }, to: { x: x + w + g.badgeOffset - g.badge / 2, y: y - g.badgeOffset + g.badge / 2 } });
-          });
+          measure();
           return;
         case 'sendVoice': {
           const pending = session.current;
           session.current = null;
-          setBadge(false);
           void pending?.then(async (v) => {
             if (!v) return;
             const text = (await v.finish()).trim();
@@ -197,19 +243,18 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
             }
             haptic(Haptics.ImpactFeedbackStyle.Light);
             setQuick({ kind: 'asked', from: chatRef.current.messages.length, asked: text });
-            aiPrompts.ask({ text: text.slice(0, AI_MESSAGE_MAX), attachments: contextRef.current?.attachments });
+            aiPrompts.ask({ text: text.slice(0, AI_MESSAGE_MAX), attachments: contextRef.current?.attachments, voice: true });
           });
           return;
         }
         case 'cancelVoice': {
           const pending = session.current;
           session.current = null;
-          setBadge(false);
           void pending?.then((v) => v?.cancel());
         }
       }
     },
-    [toast, measure, top, g, openChat],
+    [toast, measure, openChat],
   );
 
   const dispatch = useCallback(
@@ -241,7 +286,6 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   const progress = recording ? state.lockProgress : 0;
   const press = useSharedValue(1);
   const hold = useSharedValue(0);
-  const ping = useSharedValue(0);
   const pulse = useSharedValue(0);
   const badgeIn = useSharedValue(0);
 
@@ -249,21 +293,14 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
     hold.set(withSpring(listening ? 1 : 0, t.spring.emphasis));
   }, [listening, hold, t]);
   useEffect(() => {
-    if (reduceMotion || listening) {
-      ping.set(0);
-      pulse.set(listening && !reduceMotion ? withRepeat(withTiming(1, { duration: g.pulse }), -1) : 0);
-      return;
-    }
-    pulse.set(0);
-    ping.set(withRepeat(withSequence(withDelay(g.ping - g.pingTime, withTiming(0, { duration: 0 })), withTiming(1, { duration: g.pingTime })), -1));
-  }, [listening, reduceMotion, ping, pulse, g]);
+    pulse.set(listening && !reduceMotion ? withRepeat(withTiming(1, { duration: g.pulse }), -1) : 0);
+  }, [listening, reduceMotion, pulse, g]);
   useEffect(() => {
-    badgeIn.set(badge ? withSpring(1, t.spring.tap) : withTiming(0, { duration: t.motion.tap }));
-  }, [badge, badgeIn, t]);
+    badgeIn.set(locked ? withSpring(1, t.spring.tap) : withTiming(0, { duration: t.motion.tap }));
+  }, [locked, badgeIn, t]);
 
   const dir = top ? 1 : -1;
-  // largura e altura do botão (o largo mede a própria largura)
-  const bw = pill ? (frame?.w ?? g.button) : g.button;
+  // altura do botão (o largo é mais baixo)
   const bh = pill ? t.size.readerPill : g.button;
   const knobStyle = useAnimatedStyle(() => {
     const h = hold.get();
@@ -274,7 +311,6 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
       transform: [{ translateY: dir * progress * g.travel }, { scaleX: (grow - progress * g.stretchX) * press.get() }, { scaleY: (grow + progress * g.stretchY) * press.get() }],
     };
   });
-  const pingStyle = useAnimatedStyle(() => ({ opacity: (1 - ping.get()) * t.opacity.muted * (ping.get() > 0 ? 1 : 0), transform: [{ scale: 1 + g.pingGrow * ping.get() }] }));
   const badgeStyle = useAnimatedStyle(() => ({ transform: [{ scale: badgeIn.get() }] }));
 
   // ---- toques (sistema de responder da View: Android e web; tempo pelo relógio do toque) ----
@@ -286,6 +322,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
     onResponderGrant: (e: GestureResponderEvent) => {
       const at = e.nativeEvent.timestamp;
       startY.current = e.nativeEvent.pageY;
+      setHello(false);
       press.set(withTiming(g.pressed, { duration: t.motion.press }));
       dispatch({ type: 'down', at });
       timer.current = setTimeout(() => dispatch({ type: 'tick', at: at + HOLD_MS }), HOLD_MS);
@@ -322,8 +359,16 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
     },
     [toast],
   );
-  const hideAfter =
-    quick?.kind === 'note' ? g.shortHide : view?.kind === 'reply' ? g.replyHide : view?.kind === 'done' ? g.doneHide : view?.kind === 'error' ? g.shortHide : undefined;
+  const redo = useCallback(
+    (entry: AiActionEntry) => {
+      void chatRef.current.redo(entry).then((r) => {
+        if (!r.ok) toast({ message: r.reason ?? 'Não deu para refazer.', aboveTabBar: true });
+      });
+    },
+    [toast],
+  );
+  // avisos curtos somem sozinhos; a resposta fica até fechar
+  const hideAfter = quick?.kind === 'note' || view?.kind === 'error' ? g.shortHide : undefined;
 
   // posição na camada de cima (coordenadas da janela, corrigidas pela origem da camada)
   const fallbackFrame: Frame = { x: winW / 2 - g.button / 2, y: winH - insets.bottom - t.layout.tabBarBottom - t.size.tabBar / 2 - g.button / 2 - g.lift, w: g.button, h: g.button };
@@ -333,7 +378,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   const centerX = f.x + f.w / 2;
   const bubbleLeft = Math.min(Math.max(centerX - bubbleW / 2, t.layout.gutter), winW - t.layout.gutter - bubbleW);
   const bubblePos = top ? { top: f.y - rootY + f.h + g.bubbleGap } : { bottom: rootH - (f.y - rootY) + g.bubbleGap };
-  const layerVisible = locked || quick !== null || burst !== null;
+  const layerVisible = locked || quick !== null;
 
   const onRootLayout = (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
@@ -342,30 +387,33 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   };
 
   const activity: MascotActivity = listening ? 'listening' : view?.kind === 'waiting' ? 'typing' : 'peek';
-  const trackPos = top ? { top: bh + g.trackGap } : { bottom: bh + g.trackGap };
-  const liveBubblePos = top ? { top: bh + g.trackGap + g.trackHeight + g.bubbleGap } : { bottom: bh + g.trackGap + g.trackHeight + g.bubbleGap };
+  const mood = smiling ? 'feliz' : 'normal';
+  // enquanto o dedo segura, o balão e o véu ficam no lugar (fora da camada de cima, que tomaria o toque)
+  const livePos = top ? { top: bh + g.bubbleGap } : { bottom: bh + g.bubbleGap };
+  const wholeScreen = { left: -f.x, top: -f.y, width: winW, height: winH };
 
   return (
     <View style={[s.slot, pill && s.slotPill]}>
       <View ref={setWrap} style={pill ? s.wrapPill : [s.wrap, !top && s.lifted]} onLayout={measure}>
         {recording && (
-          // enquanto o dedo segura: só mostra (os toques continuam no botão)
           <>
-            <View pointerEvents="none" style={[s.float, { left: (bw - g.trackWidth) / 2 }, trackPos]}>
-              <LockTrack progress={progress} direction={top ? 'down' : 'up'} />
-            </View>
-            <View pointerEvents="none" style={[s.float, { width: bubbleW, left: (bw - bubbleW) / 2 }, liveBubblePos]}>
-              <BubbleShell tailX={bubbleW / 2} placement={placement} contentKey="listening">
-                <ListeningContent text={heard} since={since} locked={false} />
+            <Scrim style={wholeScreen} />
+            <View pointerEvents="none" style={[s.float, { width: bubbleW, left: bubbleLeft - f.x }, livePos]}>
+              <BubbleShell tailX={centerX - bubbleLeft} placement={placement} contentKey="listening">
+                <ListeningContent text={heard} since={since} locked={false} progress={progress} />
               </BubbleShell>
             </View>
           </>
+        )}
+        {hello && !recording && (
+          <View pointerEvents="none" style={[s.float, { left: t.layout.gutter - f.x }, livePos]}>
+            <GlifeHello width={winW - 2 * t.layout.gutter} />
+          </View>
         )}
         {!pill && (
           <>
             <PulseRing pulse={pulse} offset={0} />
             <PulseRing pulse={pulse} offset={0.5} />
-            <Animated.View style={[s.ping, pingStyle]} pointerEvents="none" />
           </>
         )}
         <View
@@ -373,25 +421,26 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
           style={pill ? s.fill : undefined}
           accessible
           accessibilityRole="button"
-          accessibilityLabel={pill ? `Perguntar ao Glife. ${subtitle ?? ''}` : 'Glife IA'}
+          accessibilityLabel={pill ? `Perguntar ao Glife. ${subtitle ?? ''}` : 'Glife IA. Toque para conversar, segure para falar'}
           accessibilityHint="Toque para abrir a conversa; segure para pedir por voz"
           onAccessibilityTap={openChat}
         >
           {pill ? (
             <Animated.View style={[s.pill, knobStyle]}>
               <View style={s.pillFace}>
-                <Mascot size={t.size.readerPillMascot - t.space[2.5]} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={smiling ? 'feliz' : 'normal'} />
+                <Mascot size={t.size.readerPillMascot - t.space[2.5]} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={mood} />
               </View>
               <GlifeAskText subtitle={listening ? 'Ouvindo você…' : (subtitle ?? '')} />
             </Animated.View>
           ) : (
             <Animated.View style={[s.knob, knobStyle]}>
-              <Mascot size={g.mascot} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={smiling ? 'feliz' : 'normal'} />
+              <Mascot size={g.mascot} color={t.colors.onAccent} eyes={t.colors.accent} activity={activity} lookUp={progress} mood={mood} />
             </Animated.View>
           )}
         </View>
+        {!pill && <Sparkles spots={g.sparkSpots} run={smiling ? smiles : 0} />}
         <Animated.View style={[s.badge, badgeStyle]} pointerEvents="none">
-          <Icon icon={Lock} size={t.icon.tiny} color="inverseInk" />
+          <Icon icon={Lock} size={t.icon.tiny} color="accentInk" />
         </Animated.View>
       </View>
 
@@ -404,7 +453,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
         onRequestClose={() => (locked ? dispatch({ type: 'cancel' }) : close())}
       >
         <View ref={setRootNode} style={s.layer} onLayout={onRootLayout}>
-          <Pressable style={s.backdrop} accessibilityLabel="Fechar" onPress={() => !locked && close()} />
+          {layerVisible && <Scrim onPress={() => !locked && close()} />}
           {(locked || quick) && (
             <View style={[s.float, { width: bubbleW, left: bubbleLeft }, bubblePos]}>
               <BubbleShell
@@ -422,25 +471,16 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
                   <QuickContent
                     view={view}
                     asked={quick.asked}
-                    mood={smiling ? 'feliz' : 'normal'}
+                    mood={mood}
                     onExpand={expand}
                     onClose={close}
                     onConfirm={(yes) => chat.pending?.answer(yes)}
                     onUndo={undo}
+                    onRedo={redo}
                   />
                 ) : null}
               </BubbleShell>
             </View>
-          )}
-          {burst && (
-            <LockBurst
-              from={{ x: burst.from.x, y: burst.from.y - rootY }}
-              to={{ x: burst.to.x, y: burst.to.y - rootY }}
-              onDone={() => {
-                setBurst(null);
-                if (current.current.phase === 'locked') setBadge(true);
-              }}
-            />
           )}
         </View>
       </Modal>
@@ -476,7 +516,7 @@ const useStyles = makeStyles((t) => ({
     boxShadow: t.colors.shadow.fab,
   },
   ring: { position: 'absolute', width: t.glife.button, height: t.glife.button, borderRadius: t.radius.full, backgroundColor: t.colors.accent },
-  ping: { position: 'absolute', width: t.glife.button, height: t.glife.button, borderRadius: t.glife.buttonRadius, backgroundColor: t.colors.accent },
+  // selo do travado: cartão com cadeado cobalto
   badge: {
     position: 'absolute',
     top: -t.glife.badgeOffset,
@@ -484,12 +524,12 @@ const useStyles = makeStyles((t) => ({
     width: t.glife.badge,
     height: t.glife.badge,
     borderRadius: t.radius.full,
-    backgroundColor: t.colors.inverse,
+    backgroundColor: t.colors.card,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: t.colors.shadow.level1,
+    boxShadow: t.colors.shadow.level2,
   },
+  scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.colors.aiScrim },
   float: { position: 'absolute', zIndex: t.layer.float },
   layer: { flex: 1 },
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 }));

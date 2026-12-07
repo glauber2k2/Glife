@@ -81,6 +81,8 @@ export interface Palette {
   paper: string;
   ink: string;
   scrim: string;
+  /** véu atrás do balão da Glife IA (mais leve que o das folhas) */
+  aiScrim: string;
   /** véu quase transparente (folha com prévia ao vivo atrás) */
   scrimLight: string;
   /** véu claro sobre cartão inverso (botão circular) */
@@ -143,6 +145,7 @@ const light: Palette = {
   paper: '#FFFFFF',
   ink: '#171B22',
   scrim: 'rgba(14,17,22,0.36)',
+  aiScrim: 'rgba(14,17,22,0.24)',
   scrimLight: 'rgba(14,17,22,0.08)',
   onInverseSoft: 'rgba(255,255,255,0.12)',
   onAccentSoft: 'rgba(255,255,255,0.16)',
@@ -204,6 +207,7 @@ const dark: Palette = {
   paper: '#0F1219',
   ink: '#E6E9F0',
   scrim: 'rgba(0,0,0,0.58)',
+  aiScrim: 'rgba(0,0,0,0.5)',
   scrimLight: 'rgba(0,0,0,0.2)',
   onInverseSoft: 'rgba(255,255,255,0.12)',
   onAccentSoft: 'rgba(255,255,255,0.16)',
@@ -340,6 +344,14 @@ export const typeScale = {
   /** número do cabeçalho dos gráficos de Investimentos */
   chartValue: { fontSize: 24, lineHeight: 30, font: fonts.sans.bold, letterSpacing: -0.6 },
   stat: { fontSize: 17, lineHeight: 22, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** número do cartão da Glife IA (gasto do mês) */
+  aiStat: { fontSize: 28, lineHeight: 32, font: fonts.sans.bold, letterSpacing: -1 },
+  /** o que o Glife está ouvindo, no balão */
+  aiHeard: { fontSize: 19, lineHeight: 26, font: fonts.sans.medium, letterSpacing: -0.2 },
+  /** resposta do Glife no balão */
+  aiReply: { fontSize: 16, lineHeight: 23, font: fonts.sans.medium, letterSpacing: 0 },
+  /** saudação do mascote acima do botão */
+  aiHello: { fontSize: 14, lineHeight: 20, font: fonts.sans.medium, letterSpacing: 0 },
   /** "Dia 8 de 16" no detalhe do plano da Bíblia */
   planDay: { fontSize: 36, lineHeight: 40, font: fonts.sans.bold, letterSpacing: -1.6 },
   /** números do resumo do plano (Lidos, Sequência, Faltam) */
@@ -523,6 +535,9 @@ export const size = {
   navRow: 56,
   navRowTall: 60,
   listRowSmall: 48,
+  /** linha da lista no cartão da Glife IA (agenda): 52, hora em 44 */
+  aiListRow: 52,
+  aiListTime: 44,
   editorBar: 56,
   formatBar: 48,
   swatch: 32,
@@ -882,78 +897,97 @@ export const spring = {
 export const pressScale = { rest: 1, pressed: 0.96, pressedSmall: 0.96, pop: 0.92 } as const;
 
 /**
- * Botão da Glife IA no centro da barra, trilho de travar e balão (protótipo "Glife IA Central" v1, 28/11/2026).
- * Medidas em px, tempos em ms, escalas sem unidade.
+ * Botão da Glife IA no centro da barra e o balão (protótipo "Glife IA" de 04/12/2026, que substitui o "Glife IA
+ * Central" de 28/11). Medidas em px, tempos em ms, escalas sem unidade.
  */
 export const glife = {
   /** botão do mascote: 60, sobe 14 acima do centro da barra; cantos 22 em repouso, círculo ouvindo */
   button: 60,
   buttonRadius: 22,
   lift: 14,
-  mascot: 36,
-  /** ouvindo: cresce 8%; o arraste sobe o botão no máximo 16 (o dedo anda 52 para travar) */
+  mascot: 38,
+  /** ouvindo: cresce 8%; o arraste sobe o botão no máximo 8 (o dedo anda 52 para travar) */
   holdScale: 1.08,
-  travel: 16,
+  travel: 8,
   /** efeito gelatina no arraste: afina 5% e alonga 6% */
   stretchX: 0.05,
   stretchY: 0.06,
   /** ondas ao ouvir: crescem até 1,42 e somem */
   pulseScale: 1.42,
   pulseOpacity: 0.3,
-  /** selo do cadeado no canto do botão */
+  /** selo do cadeado (cartão com cadeado cobalto) no canto do botão */
   badge: 24,
   badgeOffset: 7,
-  /** trilho: cápsula 40 × 70, 30 acima do botão; cadeado 28 com 6 de margem; pontos 4 com 4 entre si */
-  trackWidth: 40,
-  trackHeight: 70,
-  trackGap: 30,
-  trackKnob: 28,
-  trackInset: 6,
-  trackDot: 4,
-  trackDotGap: 4,
-  trackDotBottom: 9,
-  /** cadeado "quase" quando passa de 62% */
-  near: 0.62,
-  /** arco aberto: sobe 2 e gira 24° em torno da perna direita */
-  shackleLift: 2,
-  shackleTurn: 24,
-  /** cadeado do trilho cresce de 0,9 a 1,08; os pontos somem até 2/3 do caminho */
-  knobFrom: 0.9,
-  knobGrow: 0.18,
-  dotsFade: 1.5,
-  /** cadeado voando: cresce até 1,32 nos primeiros 30% e chega ao selo com 0,7 */
-  flyPop: 1.32,
-  flyEnd: 0.7,
-  flyPopAt: 0.3,
-  flyMove: 0.62,
-  /** faíscas: 10, a 20 e 29 do centro; encolhem 80% */
-  sparkShrink: 0.8,
-  sparks: 10,
-  spark: 6,
-  sparkSmall: 4,
-  sparkReach: 20,
-  sparkReachFar: 29,
-  /** balão: 16 acima do botão, até 360 de largura; resposta em até 5 linhas */
-  bubbleGap: 16,
+  /** trilho dentro do balão: cápsula 36, cadeado 26 que cresce 15% e fica cobalto passando de 85% */
+  track: 36,
+  trackKnob: 26,
+  trackKnobGrow: 0.15,
+  near: 0.85,
+  /** dica muda para "Continue subindo" depois de 5% do caminho */
+  hintAt: 0.05,
+  /** faíscas: três estrelas de 4 pontas que se abrem do botão em 900, uma a cada 90 */
+  sparkTime: 900,
+  sparkStagger: 90,
+  sparkReach: 1.7,
+  sparkOpenAt: 0.3,
+  /** giram 45° ao abrir e chegam a 120°, terminando com 40% do tamanho */
+  sparkTurn: 45,
+  sparkSpin: 120,
+  sparkEnd: 0.4,
+  /** onde nascem (a partir do canto do botão 60 e do avatar 36 do cabeçalho da conversa) e para onde vão */
+  sparkSpots: [
+    { left: -10, top: 8, dx: -12, dy: -10, size: 14 },
+    { left: 23, top: -16, dx: 0, dy: -14, size: 16 },
+    { left: 56, top: 8, dx: 12, dy: -10, size: 14 },
+  ],
+  sparkSpotsHeader: [
+    { left: -8, top: 4, dx: -8, dy: -8, size: 11 },
+    { left: 14, top: -12, dx: 0, dy: -10, size: 13 },
+    { left: 37, top: 4, dx: 8, dy: -8, size: 11 },
+  ],
+  /** balão: 22 acima do botão, margem 20 da tela, até 360 de largura; mascote 28 num bloco 40 */
+  bubbleGap: 22,
   bubbleMaxWidth: 360,
-  bubbleAvatar: 30,
+  bubbleAvatar: 40,
+  bubbleMascot: 28,
+  bubbleTail: 16,
+  /** avatar do Glife nas mensagens da conversa: 32 com mascote 22, cantos 11 */
+  chatAvatar: 32,
+  chatMascot: 22,
+  chatAvatarRadius: 11,
+  bubbleAvatarRadius: 14,
+  /** o que foi ouvido: pelo menos duas linhas */
+  heardMin: 52,
+  /** resposta em até 5 linhas */
   replyLines: 5,
-  /** barrinhas do "ouvindo" */
+  /** pergunta do usuário no balão (bolha cobalto): até 86% da largura */
+  askedWidth: '86%',
+  /** barrinhas do "ouvindo": 28 no balão (3 × 24), 5 nos lugares pequenos */
   waveBars: 5,
+  waveBarsBubble: 28,
   waveBar: 3,
   waveMin: 5,
   waveMax: 20,
-  /** brilho de repouso: um anel que se abre 25% a cada 5 s, em 1,1 s */
-  pingGrow: 0.25,
-  pingTime: 1100,
-  /** apertar o botão: afunda para 0,9 */
-  pressed: 0.9,
-  /** tempos */
-  ping: 5000,
-  /** sorriso do mascote quando a resposta chega */
-  smile: 1200,
+  waveBubble: 24,
+  waveFrom: 0.18,
+  /** cada barra no seu ritmo (fração do tempo da onda), em rodízio */
+  waveSpread: [0.78, 1.04, 0.66, 0.92, 1.12, 0.7, 0.98, 0.84, 1.08],
+  /** bolinha "ao vivo" e cursor piscando */
+  liveDot: 8,
+  caret: 2,
+  blink: 1000,
+  /** saudação "Oi! Toque para conversar…": aparece aos 0,9 s e some aos 5,4 s, uma vez por abertura do app */
+  hello: 900,
+  helloHide: 5400,
+  helloMaxWidth: 270,
+  helloRadius: 18,
+  /** apertar o botão: afunda para 0,96 */
+  pressed: 0.96,
+  /** sorriso do mascote quando a resposta chega (com faíscas) */
+  smile: 1400,
   pulse: 1600,
-  wave: 500,
+  wave: 900,
+  chevron: 1100,
   peek: 7000,
   breathe: 3200,
   breatheScale: 1.04,
@@ -964,12 +998,11 @@ export const glife = {
   hopLift: 4,
   hopScale: 1.06,
   dots: 1000,
+  flyPopAt: 0.3,
+  knobFrom: 0.92,
   climb: 1200,
   halo: 900,
-  fly: 640,
-  burst: 560,
-  replyHide: 12000,
-  doneHide: 6000,
+  /** avisos curtos (não ouvi, erro) somem sozinhos; a resposta fica até fechar */
   shortHide: 2600,
 } as const;
 

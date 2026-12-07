@@ -1,0 +1,135 @@
+// Cartões que acompanham a resposta do Glife (protótipo de 04/12/2026), no balão e na conversa: ação feita (com
+// Desfazer e, depois, Refazer), um número (gasto do mês, com barra do orçamento) ou uma lista (agenda do dia).
+import type { AiDisplay, AiIcon } from '@glife/domain/ai';
+import { AlarmClock, BookOpen, CalendarDays, MessageCircle, NotebookPen, Redo2, Undo2, Wallet, type LucideIcon } from 'lucide-react-native';
+import { Fragment } from 'react';
+import { View } from 'react-native';
+
+import { Button, ModuleIcon, ProgressBar, Text, makeStyles, type ModuleKey } from '@/shared/ui';
+
+import type { AiActionEntry } from '../executor';
+import type { QuickCard } from './quickReply';
+
+const ICONS: Record<AiIcon, { icon: LucideIcon; module: ModuleKey }> = {
+  chat: { icon: MessageCircle, module: 'ai' },
+  wallet: { icon: Wallet, module: 'finance' },
+  alarm: { icon: AlarmClock, module: 'reminders' },
+  calendar: { icon: CalendarDays, module: 'agenda' },
+  note: { icon: NotebookPen, module: 'notes' },
+  book: { icon: BookOpen, module: 'bible' },
+};
+
+export const aiIcon = (icon: AiIcon) => ICONS[icon];
+
+export interface AiCardProps {
+  card: QuickCard;
+  /** `sunken`: dentro do balão (fundo cinza); `raised`: na conversa (cartão branco) */
+  surface: 'sunken' | 'raised';
+  onUndo?: (entry: AiActionEntry) => void;
+  onRedo?: (entry: AiActionEntry) => void;
+}
+
+function ActionCard({ display, entry, surface, onUndo, onRedo }: { display: Extract<AiDisplay, { kind: 'action' }>; entry: AiActionEntry | null; surface: AiCardProps['surface']; onUndo?: AiCardProps['onUndo']; onRedo?: AiCardProps['onRedo'] }) {
+  const s = useStyles();
+  const undone = entry?.undone_at != null;
+  const { icon, module } = aiIcon(display.module);
+  return (
+    <View style={[s.action, surface === 'sunken' ? s.sunken : s.raised]}>
+      <View style={[s.row, s.grow, undone && s.faded]}>
+        <ModuleIcon icon={icon} module={module} />
+        <View style={s.grow}>
+          <Text variant="item" numberOfLines={1} style={undone ? s.strike : undefined}>
+            {display.title}
+          </Text>
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            {undone ? display.undone : display.meta}
+          </Text>
+        </View>
+      </View>
+      {entry ? (
+        undone ? (
+          <Button label="Refazer" icon={Redo2} variant="secondary" size="sm" selfAlign="center" onPress={() => onRedo?.(entry)} />
+        ) : (
+          <Button label="Desfazer" icon={Undo2} variant="secondary" size="sm" selfAlign="center" onPress={() => onUndo?.(entry)} />
+        )
+      ) : null}
+    </View>
+  );
+}
+
+function StatCard({ display, surface }: { display: Extract<AiDisplay, { kind: 'stat' }>; surface: AiCardProps['surface'] }) {
+  const s = useStyles();
+  const { icon, module } = aiIcon(display.module);
+  return (
+    <View style={[s.stat, surface === 'sunken' ? s.sunken : s.raised]}>
+      <View style={s.row}>
+        <ModuleIcon icon={icon} module={module} size="sm" />
+        <Text variant="caption" tone="tertiary" numberOfLines={1} style={s.grow}>
+          {display.label}
+        </Text>
+      </View>
+      <Text variant="aiStat" numeric>
+        {display.value}
+      </Text>
+      {display.ratio !== null && <ProgressBar value={display.ratio} tone="accent" label={display.caption} />}
+      <Text variant="caption" tone="tertiary">
+        {display.caption}
+      </Text>
+    </View>
+  );
+}
+
+function ListCard({ display, surface }: { display: Extract<AiDisplay, { kind: 'list' }>; surface: AiCardProps['surface'] }) {
+  const s = useStyles();
+  if (!display.rows.length)
+    return (
+      <View style={[s.listRow, s.list, surface === 'sunken' ? s.sunken : s.raised]}>
+        <Text variant="small" tone="tertiary">
+          Nada marcado.
+        </Text>
+      </View>
+    );
+  return (
+    <View style={[s.list, surface === 'sunken' ? s.sunken : s.raised]}>
+      {display.rows.map((r, i) => {
+        const { icon, module } = aiIcon(r.module);
+        return (
+          <Fragment key={`${i}-${r.time}-${r.title}`}>
+            {i > 0 && <View style={s.divider} />}
+            <View style={s.listRow}>
+              <Text variant="chip" tone="accent" numeric style={s.time} numberOfLines={1}>
+                {r.time}
+              </Text>
+              <Text variant="item" numberOfLines={1} style={s.grow}>
+                {r.title}
+              </Text>
+              <ModuleIcon icon={icon} module={module} size="chip" />
+            </View>
+          </Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+export function AiCard({ card, surface, onUndo, onRedo }: AiCardProps) {
+  const { display } = card;
+  if (display.kind === 'action') return <ActionCard display={display} entry={card.entry} surface={surface} onUndo={onUndo} onRedo={onRedo} />;
+  if (display.kind === 'stat') return <StatCard display={display} surface={surface} />;
+  return <ListCard display={display} surface={surface} />;
+}
+
+const useStyles = makeStyles((t) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
+  grow: { flex: 1, minWidth: t.space[0] },
+  faded: { opacity: t.opacity.disabled },
+  strike: { textDecorationLine: 'line-through' },
+  sunken: { backgroundColor: t.colors.bg, borderRadius: t.radius.fieldLarge },
+  raised: { backgroundColor: t.colors.card, borderRadius: t.radius.tile },
+  action: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[3] },
+  stat: { gap: t.space[2.5], paddingHorizontal: t.space[4], paddingVertical: t.space[3.5] },
+  list: { overflow: 'hidden' },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.aiListRow, paddingVertical: t.space[2], paddingHorizontal: t.space[4] },
+  time: { width: t.size.aiListTime },
+  divider: { height: t.hairline, marginLeft: t.space[4], backgroundColor: t.colors.hairline },
+}));

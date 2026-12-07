@@ -28,7 +28,7 @@ export function AiChatProvider({ sessionKey, children }: { sessionKey: string | 
     const prompt = aiPrompts.take();
     if (!prompt) return;
     clearError();
-    void send(prompt.text, prompt.attachments);
+    void send(prompt.text, prompt.attachments, { voice: prompt.voice });
   }, [asked, busy, send, clearError]);
 
   const port = useMemo<GlifeChatPort>(() => {

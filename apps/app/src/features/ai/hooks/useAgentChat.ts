@@ -175,7 +175,11 @@ export function useAgentChat(sessionKey: string | null = null) {
   const cardOf = useCallback(
     (callId: string): AiDisplay | null => {
       const entry = actions[callId];
-      if (entry?.display) return entry.display.kind === 'action' ? { ...entry.display, action: entry.id } : entry.display;
+      if (entry) {
+        // ação sem cartão próprio (ex.: lixeira de notas): o resumo vira o cartão
+        const display: AiDisplay = entry.display ?? { kind: 'action', module: 'chat', title: entry.summary, meta: 'Feito pelo Glife', undone: 'Desfeito' };
+        return display.kind === 'action' ? { ...display, action: entry.id } : display;
+      }
       return displays[callId] ?? null;
     },
     [actions, displays],
