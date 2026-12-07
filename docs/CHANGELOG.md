@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 — 2026-12-07
+
+- Bíblia (leitor): corrige a altura de linha esmagada e as letras cortadas no Android (número do versículo e links de referência agora acompanham a altura de linha e o tamanho do texto do versículo) e restaura os ajustes de leitura (Aa) no web; mantém o tracking base (`-0,1 px`) e impede sobreposição das faixas de grifo sob escala de fonte do sistema.
+- Bíblia (início e telas internas): restaura o espaço e o esmaecido da barra de abas em `Mais na Bíblia`, e soma a área segura inferior (`insets.bottom`) no rodapé e nos CTAs fixos do leitor, das telas da Bíblia e do esqueleto padrão (`Screen`).
+- Bíblia (abertura do capítulo): chip do plano ajustado para `13 px / 600` como no protótipo de 06/12.
+
 ## 0.18.0 — 2026-12-07
 
 - Glife AI no protótipo de 04/12: botão da barra com saudação na Início, segurar para falar e subir para travar, balão com a resposta e cartões (ação com Desfazer/Refazer, número, lista).

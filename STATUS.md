@@ -1,7 +1,7 @@
 # Status: 2026-12-07
-- Tarefa atual: APK 0.18.0 com o Glife AI v2 (protótipo de 04/12)
-- Branch: main (glife-ia-v2 juntada por avanço rápido; não enviada ao GitHub)
-- Feito: conversa, botão, Conversas antigas, Ajustes, memória com consentimento, jeito e contexto sincronizados; revisão final e correções; lint, tipos e testes aprovados
-- Falta: instalar o APK 0.18.0 e conferir no aparelho e no Chrome logado (PENDENCIAS.md); migração, sync-streams e ai-agent já publicados
-- Atenção (riscos/decisões): migração aplicada sem dump (Docker indisponível; só cria tabelas); apagar conversa ficou fora (não está no protótipo); main local não enviada ao GitHub
+- Tarefa atual: APK 0.18.1 corrigindo entrelinhas/fontes do leitor e espaço da barra na Bíblia
+- Branch: main (biblia-fiel juntada por avanço rápido; não enviada ao GitHub)
+- Feito: corrigido `VerseRow` (número do versículo e spans aninhados sem esmagar `lineHeight` no Android nem cair para `body` no web), `highlightBands`, `ChapterHeader`, `tabBar` no Início da Bíblia e `insets.bottom` em `Screen`/`BibleScaffold`/`ReaderScreen`; lint, tipos e testes aprovados
+- Falta: gerar e conferir APK 0.18.1 e instalar no aparelho (PENDENCIAS.md)
+- Atenção (riscos/decisões): sem migrações novas; main local não enviada ao GitHub
 - Último commit: ver git log -1
