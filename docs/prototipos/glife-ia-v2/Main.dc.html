@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Glife IA · botão da barra</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/glife/styles.css">
+<link rel="stylesheet" href="ds/glife/tokens/fonts.css">
+<link rel="stylesheet" href="ds/glife/tokens/colors.css">
+<link rel="stylesheet" href="ds/glife/tokens/typography.css">
+<link rel="stylesheet" href="ds/glife/tokens/spacing.css">
+<link rel="stylesheet" href="ds/glife/tokens/motion.css">
+<link rel="stylesheet" href="ds/glife/tokens/base.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.gl{--bg:#F1F3F6;--card:#FFFFFF;--fg:#0E1116;--fg2:#4B5260;--fg3:#636A77;--fg4:#9AA0AB;--line:#ECEEF2;--track:#E6E9EE;--accent:#2D5BFF;--accent-p:#2349DB;--accent-text:#2D5BFF;--on-accent:#FFFFFF;--tonal:#E2E8FF;--tonal-fg:#1F3FB8;--ok:#15803D;--ok-soft:#DCF2E4;--bad:#C93A2E;--bad-soft:#FBE7E4;--inverse:#0E1116;--on-inverse:#FFFFFF;--scrim:rgba(14,17,22,.24);--sh1:0 1px 3px rgba(14,17,22,.08);--sh2:0 8px 24px rgba(14,17,22,.08),0 2px 6px rgba(14,17,22,.05);--sh3:0 18px 44px rgba(14,17,22,.14),0 4px 12px rgba(14,17,22,.06);--cta:0 10px 24px rgba(45,91,255,.34);--ms-l:.95;--ms-c:.035;--mi-l:.47;--mi-c:.13}
+.gl.dk{--bg:#0C0F15;--card:#161B24;--fg:#EEF1F6;--fg2:#C3C9D4;--fg3:#98A1B0;--fg4:#646D7D;--line:#232A37;--track:#262D3A;--accent:#3F68FF;--accent-p:#2F57EE;--accent-text:#8FA7FF;--tonal:#1B2650;--tonal-fg:#B7C5FF;--ok:#62D394;--ok-soft:#10301F;--bad:#FF8A7E;--bad-soft:#3A1714;--inverse:#131F57;--on-inverse:#EEF1F6;--scrim:rgba(0,0,0,.5);--sh2:0 8px 24px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3);--sh3:0 18px 44px rgba(0,0,0,.55),0 4px 12px rgba(0,0,0,.35);--cta:0 10px 24px rgba(63,104,255,.4);--ms-l:.31;--ms-c:.05;--mi-l:.85;--mi-c:.10}
+.gl button{font-family:inherit}
+.mi{background:oklch(var(--ms-l) var(--ms-c) var(--h));color:oklch(var(--mi-l) var(--mi-c) var(--h))}
+.scr{scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'DM Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tap{transition:transform 380ms cubic-bezier(.34,1.56,.64,1),background-color 200ms linear,opacity 200ms linear}.tap:active{transform:scale(.96);transition-duration:90ms}
+.tap-p:active{background:var(--accent-p)!important}
+.gl input::placeholder{color:var(--fg4)}
+.gl button:focus-visible,.gl input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rv{animation:rise 500ms cubic-bezier(.05,.7,.1,1) both}.rv:nth-child(2){animation-delay:70ms}.rv:nth-child(3){animation-delay:140ms}.rv:nth-child(4){animation-delay:210ms}.rv:nth-child(5){animation-delay:280ms}.rv:nth-child(n+6){animation-delay:350ms}
+.msg-in{animation:rise 400ms cubic-bezier(.05,.7,.1,1) both}
+.swap{animation:fadeUp 240ms cubic-bezier(.05,.7,.1,1) both}
+.bub-in{transform-origin:50% 100%;animation:pop 380ms cubic-bezier(.34,1.56,.64,1) both}
+.bub-out{transform-origin:50% 100%;animation:popOut 200ms cubic-bezier(.3,0,.8,.15) both}
+.scrim{animation:fadeIn 240ms linear both}.scrim-out{animation:fadeOut 200ms linear both}
+.chat-in{animation:chatIn 500ms cubic-bezier(.2,0,0,1) both}.chat-out{animation:chatOut 260ms cubic-bezier(.3,0,.8,.15) both}
+.trk{animation:trkIn 240ms cubic-bezier(.05,.7,.1,1) both}
+.badge{animation:badge 380ms cubic-bezier(.34,1.56,.64,1) both}
+.ring{position:absolute;inset:0;border-radius:999px;background:var(--accent);pointer-events:none;animation:ring 1600ms cubic-bezier(.2,0,0,1) infinite}.ring.r2{animation-delay:800ms}
+.chev{animation:chev 1100ms cubic-bezier(.45,0,.55,1) infinite}
+.wv{width:3px;height:24px;border-radius:2px;background:var(--accent);flex:none;transform-origin:center;animation:wave 900ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.dot{width:7px;height:7px;border-radius:99px;background:var(--fg3);animation:dot 1200ms infinite}.dot:nth-child(2){animation-delay:120ms}.dot:nth-child(3){animation-delay:240ms}
+.live-dot{width:8px;height:8px;border-radius:99px;background:var(--accent);animation:blinkDot 1000ms steps(1) infinite}
+.caret{display:inline-block;width:2px;height:1em;background:var(--accent);margin-left:2px;vertical-align:-2px;animation:blinkDot 1000ms steps(1) infinite}
+.masc{overflow:visible;display:block;flex:none}
+.masc .bod{transform-box:fill-box;transform-origin:50% 100%}
+.masc .eyes{transform-box:fill-box;transform-origin:center;transition:transform 240ms cubic-bezier(.2,0,0,1)}
+.masc .blk{transform-box:fill-box;transform-origin:center;animation:blink 4000ms infinite}
+.masc .en ellipse{fill:var(--eye)}.masc .eh path{fill:none;stroke:var(--eye);stroke-width:2.2;stroke-linecap:round}
+.masc .en,.masc .eh{transition:opacity 160ms linear}.masc .eh{opacity:0}
+.masc.happy .en{opacity:0}.masc.happy .eh{opacity:1}.masc.happy .blk{animation:none}.masc.happy .bod{animation:hop 600ms cubic-bezier(.34,1.56,.64,1)}
+.masc.peek .eyes{animation:peek 7000ms cubic-bezier(.45,0,.55,1) infinite}
+.masc.listen .blk{animation:none}
+.masc.typing .eyes{animation:think 600ms cubic-bezier(.45,0,.55,1) infinite alternate}.masc.typing .bod{animation:bob 450ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.float{animation:float 1400ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.masc{transform-origin:50% 90%}.masc .bod{transition:transform 160ms cubic-bezier(.2,0,0,1)}
+.masc.peek{animation:wiggle 9000ms cubic-bezier(.45,0,.55,1) infinite}.masc.peek .bod{animation:breathe 3200ms cubic-bezier(.45,0,.55,1) infinite}
+.masc.squish .bod{transform:scale(1.08,.88)}
+.masc.listen .blk{animation:hear 380ms cubic-bezier(.45,0,.55,1) infinite alternate}.masc.listen .bod{animation:bob 700ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.masc.typing{animation:tilt 1100ms cubic-bezier(.45,0,.55,1) infinite alternate}
+.masc.wink .en ellipse:last-child{transform-box:fill-box;transform-origin:center;animation:wink 520ms cubic-bezier(.2,0,0,1)}
+.masc.happy{animation:spinHop 700ms cubic-bezier(.34,1.56,.64,1)}
+.spark{position:absolute;pointer-events:none;color:var(--accent);animation:spark 900ms cubic-bezier(.05,.7,.1,1) both}
+.btn-in{animation:btnIn 640ms 200ms cubic-bezier(.34,1.56,.64,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes popOut{to{opacity:0;transform:translateY(6px) scale(.94)}}
+@keyframes chatIn{from{clip-path:circle(30px at 50% 92.2%)}to{clip-path:circle(140% at 50% 92.2%)}}
+@keyframes chatOut{from{clip-path:circle(140% at 50% 92.2%)}to{clip-path:circle(30px at 50% 92.2%)}}
+@keyframes trkIn{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes badge{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+@keyframes ring{from{transform:scale(1);opacity:.3}to{transform:scale(1.42);opacity:0}}
+@keyframes chev{0%,100%{transform:translateY(3px);opacity:.45}50%{transform:translateY(-3px);opacity:1}}
+@keyframes wave{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+@keyframes blinkDot{50%{opacity:0}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes peek{0%,70%,100%{transform:translate(0,0)}74%,80%{transform:translate(-1.8px,0)}85%,91%{transform:translate(1.8px,0)}95%{transform:translate(0,0)}}
+@keyframes think{from{transform:translate(1.5px,-1.8px)}to{transform:translate(-1.5px,-1.8px)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@keyframes hop{0%{transform:none}40%{transform:translateY(-4px) scale(1.06)}100%{transform:none}}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes wiggle{0%,84%,100%{transform:rotate(0)}87%{transform:rotate(-10deg)}90%{transform:rotate(8deg)}93%{transform:rotate(-5deg)}96%{transform:rotate(2deg)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035,.975)}}
+@keyframes hear{from{transform:scale(1)}to{transform:scale(1.1,1.16)}}
+@keyframes tilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes wink{0%,100%{transform:scaleY(1)}35%,65%{transform:scaleY(.1)}}
+@keyframes spinHop{0%{transform:none}35%{transform:translateY(-5px) rotate(-8deg) scale(1.08)}70%{transform:rotate(4deg)}100%{transform:none}}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(0) rotate(0)}30%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1) rotate(45deg)}100%{opacity:0;transform:translate(calc(var(--dx) * 1.7),calc(var(--dy) * 1.7)) scale(.4) rotate(120deg)}}
+@keyframes histIn{from{transform:translateX(100%)}to{transform:none}}@keyframes histOut{from{transform:none}to{transform:translateX(100%)}}
+.sw{position:relative;width:52px;height:32px;flex:none;border:none;border-radius:999px;padding:0;cursor:pointer;transition:background-color 200ms linear}.sw>i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:999px;background:#fff;box-shadow:var(--sh1);transition:transform 380ms cubic-bezier(.34,1.56,.64,1)}
+.cfg-ta{width:100%;box-sizing:border-box;min-height:132px;resize:none;border:none;outline:none;border-radius:16px;background:var(--bg);color:var(--fg);font-family:inherit;font-size:15px;line-height:22px;padding:12px 14px}
+.hdr-sub{animation:fadeUp 260ms cubic-bezier(.05,.7,.1,1) both}
+.gb:active{background:var(--card)!important}.hdr-id:active{background:var(--card)!important}
+.wm-a{display:inline-block;animation:wmIn 520ms cubic-bezier(.05,.7,.1,1) both}.wm-b{display:inline-block;animation:wmIn 520ms 90ms cubic-bezier(.05,.7,.1,1) both}
+.twk{animation:wmIn 520ms 180ms cubic-bezier(.05,.7,.1,1) both,twinkle 3.6s 900ms cubic-bezier(.4,0,.2,1) infinite}
+.pres{animation:presPulse 2.4s ease-in-out infinite}
+.bd{display:block;width:4px;height:4px;border-radius:999px;background:var(--accent-text);animation:dot 1s ease-in-out infinite}
+@keyframes wmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes twinkle{0%,62%,100%{transform:scale(1) rotate(0);opacity:.9}72%{transform:scale(1.45) rotate(60deg);opacity:1}84%{transform:scale(.85) rotate(110deg);opacity:.75}}
+@keyframes presPulse{0%,100%{box-shadow:0 0 0 2.5px var(--bg)}50%{box-shadow:0 0 0 2.5px var(--bg),0 0 0 6px color-mix(in srgb,var(--ok) 22%,transparent)}}
+.hist-in{animation:histIn 420ms cubic-bezier(.05,.7,.1,1) both}.hist-out{animation:histOut 240ms cubic-bezier(.3,0,.8,.15) both}
+@keyframes btnIn{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.gl *{animation-duration:160ms!important;animation-delay:0ms!important;animation-iteration-count:1!important}}
+</style>
+</helmet>
+<div class="{{rootCls}}" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--bg); color: var(--fg); font-family: 'Outfit', var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+
+<!-- ================= INÍCIO (fundo) ================= -->
+<div class="scr" style="position: absolute; inset: 0; overflow-y: auto">
+<div style="padding: 16px 20px 124px; display: flex; flex-direction: column; gap: 24px">
+
+  <div class="rv" style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+      <span style="font-size: 14px; line-height: 20px; color: var(--fg3)">Sexta, 4 de dezembro</span>
+      <h1 style="margin: 0; font-size: 32px; line-height: 36px; font-weight: 600; letter-spacing: -1.2px">Boa tarde</h1>
+    </div>
+    <div style="display: flex; gap: 8px; flex: none">
+      <button type="button" class="tap" aria-label="Buscar" style="width: 42px; height: 42px; border: none; border-radius: 999px; padding: 0; background: var(--card); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <button type="button" class="tap" aria-label="Avisos" style="width: 42px; height: 42px; border: none; border-radius: 999px; padding: 0; background: var(--card); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.bell}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    </div>
+  </div>
+
+  <section class="rv" style="display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.4px">Hoje</h2>
+      <button type="button" style="border: none; background: none; padding: 4px 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--accent-text); cursor: pointer">Ver agenda</button>
+    </div>
+    <div style="background: var(--card); border-radius: 24px; overflow: hidden">
+      <sc-for list="{{today}}" as="r" hint-placeholder-count="3">
+        <sc-if value="{{r.notFirst}}" hint-placeholder-val="{{true}}"><div style="height: 1px; margin-left: 68px; background: var(--line)"></div></sc-if>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; box-sizing: border-box">
+          <div class="mi" style="--h: {{r.h}}; width: 40px; height: 40px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.ic}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px; line-height: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+            <span style="font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.meta}}</span>
+          </div>
+          <span class="num" style="flex: none; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--fg2)">{{r.time}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div class="rv" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div style="background: var(--card); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div class="mi" style="--h: 160; width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.wallet}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; line-height: 18px; color: var(--fg3)">Saldo do mês</span>
+        <span class="num" style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.6px; white-space: nowrap">R$ 2.418,60</span>
+        <span style="font-size: 12.5px; line-height: 16px; font-weight: 500; color: var(--ok)">12% a mais que em nov.</span>
+      </div>
+    </div>
+    <div style="background: var(--card); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div class="mi" style="--h: 130; width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.salad}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; line-height: 18px; color: var(--fg3)">Calorias hoje</span>
+        <span class="num" style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.6px; white-space: nowrap">1.240 <span style="font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--fg3)">/ 2.000</span></span>
+        <div style="height: 6px; border-radius: 999px; background: var(--track); margin-top: 6px; overflow: hidden"><div style="width: 62%; height: 100%; border-radius: 999px; background: var(--accent)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="rv" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.4px">Seus espaços</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{spaces}}" as="t" hint-placeholder-count="6">
+        <button type="button" class="tap" style="border: none; background: var(--card); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--fg); text-align: left; min-width: 0">
+          <div class="mi" style="--h: {{t.h}}; width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.ic}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- saudação do mascote -->
+<sc-if value="{{hello}}" hint-placeholder-val="{{false}}">
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 118px; z-index: 7; display: flex; justify-content: center; pointer-events: none">
+    <div class="bub-in" role="status" style="position: relative; max-width: 270px; padding: 10px 16px; border-radius: 18px; background: var(--card); box-shadow: var(--sh3); font-size: 14px; line-height: 20px; font-weight: 500; text-align: center">Oi! Toque para conversar ou segure para falar comigo.<div style="position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px; background: var(--card); border-radius: 3px; transform: rotate(45deg)"></div></div>
+  </div>
+</sc-if>
+
+<!-- véu atrás do balão (toque fora fecha) -->
+<sc-if value="{{showScrim}}" hint-placeholder-val="{{false}}">
+  <button type="button" aria-label="Fechar o balão do Glife IA" class="{{scrimCls}}" onClick="{{closeBubble}}" style="position: absolute; inset: 0; z-index: 5; border: none; padding: 0; margin: 0; background: var(--scrim); cursor: default"></button>
+</sc-if>
+
+<!-- ================= BALÃO DA GLIFE IA ================= -->
+<sc-if value="{{bub.show}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; left: 20px; right: 20px; bottom: {{bub.bottom}}px; z-index: 7; transition: bottom 400ms cubic-bezier(.05,.7,.1,1)">
+<div class="{{bub.cls}}" role="dialog" aria-label="Glife IA" style="position: relative; background: var(--card); border-radius: 24px; box-shadow: var(--sh3); padding: 16px">
+
+  <sc-if value="{{bub.isListen}}" hint-placeholder-val="{{true}}">
+  <div class="swap" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--tonal); display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="28" height="28" viewBox="0 0 48 48" class="masc listen" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: {{btn.eyeTf}}"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g></g></g></g></svg>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <span style="font-size: 16px; line-height: 22px; font-weight: 600">{{bub.title}}</span>
+        <span style="font-size: 13px; line-height: 18px; color: var(--fg3)">{{bub.sub}}</span>
+      </div>
+      <div style="flex: none; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--bg); display: flex; align-items: center; gap: 6px">
+        <span class="live-dot"></span><span class="mono" style="font-size: 13px; line-height: 1; color: var(--fg2)">{{bub.timer}}</span>
+      </div>
+    </div>
+    <p style="margin: 0; min-height: 52px; font-size: 19px; line-height: 26px; font-weight: 500; letter-spacing: -0.2px; color: {{bub.heardColor}}">{{bub.heard}}<span class="caret"></span></p>
+    <div style="height: 28px; display: flex; align-items: center; justify-content: space-between" aria-hidden="true">
+      <sc-for list="{{waves}}" as="w" hint-placeholder-count="28"><span class="wv" style="animation-delay: {{w.d}}; animation-duration: {{w.u}}"></span></sc-for>
+    </div>
+    <sc-if value="{{bub.isRecHint}}" hint-placeholder-val="{{true}}">
+      <div style="position: relative; height: 36px; border-radius: 999px; background: var(--bg); overflow: hidden; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 14px">
+        <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{trk.fill}}; background: var(--tonal); transition: width 90ms linear"></div>
+        <span style="position: relative; flex: 1; min-width: 0; font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.hint}}</span>
+        <span class="chev" style="position: relative; display: flex; color: var(--fg3)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.chevUp}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+        <span style="position: relative; width: 26px; height: 26px; flex: none; border-radius: 999px; background: {{trk.knobBg}}; color: {{trk.knobFg}}; display: flex; align-items: center; justify-content: center; transform: scale({{trk.knobScale}}); transition: background-color 160ms linear, color 160ms linear, transform 240ms cubic-bezier(.34,1.56,.64,1)"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.lock}}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+      </div>
+    </sc-if>
+    <sc-if value="{{bub.isLocked}}" hint-placeholder-val="{{false}}">
+      <div class="swap" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <button type="button" class="tap" onClick="{{cancelVoice}}" style="height: 44px; border: none; border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Cancelar</button>
+        <button type="button" class="tap tap-p" onClick="{{sendVoice}}" style="height: 44px; border: none; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: var(--cta)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.up}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Enviar</button>
+      </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{bub.isThinking}}" hint-placeholder-val="{{false}}">
+  <div class="swap" style="display: flex; flex-direction: column; gap: 12px">
+    <div style="align-self: flex-end; max-width: 86%; background: var(--accent); color: var(--on-accent); border-radius: 20px 20px 6px 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+      <span style="display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; opacity: .8"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.mic}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>Por voz</span>
+      <span style="font-size: 15px; line-height: 21px">{{bub.asked}}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--tonal); display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="28" height="28" viewBox="0 0 48 48" class="masc typing" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g></g></g></g></svg>
+      </div>
+      <div style="height: 40px; padding: 0 16px; border-radius: 20px 20px 20px 6px; background: var(--bg); display: flex; align-items: center; gap: 5px" aria-label="O Glife está pensando"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <span style="font-size: 13px; line-height: 18px; color: var(--fg3)">Só um instante…</span>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{bub.isReply}}" hint-placeholder-val="{{false}}">
+  <div class="swap" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: flex-start; gap: 12px">
+      <div style="width: 40px; height: 40px; border-radius: 14px; background: var(--tonal); display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="28" height="28" viewBox="0 0 48 48" class="{{btn.mCls}}" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg>
+      </div>
+      <p style="flex: 1; min-width: 0; margin: 0; padding-top: 8px; font-size: 16px; line-height: 23px; font-weight: 500">{{bub.reply}}</p>
+      <div style="display: flex; gap: 6px; flex: none">
+        <button type="button" class="tap" aria-label="Abrir a conversa" onClick="{{openChat}}" style="width: 36px; height: 36px; border: none; border-radius: 999px; padding: 0; background: var(--bg); color: var(--fg2); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.expand}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <button type="button" class="tap" aria-label="Fechar" onClick="{{closeBubble}}" style="width: 36px; height: 36px; border: none; border-radius: 999px; padding: 0; background: var(--bg); color: var(--fg2); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      </div>
+    </div>
+    <div style="background: var(--bg); border-radius: 18px; padding: 12px; display: flex; align-items: center; gap: 12px">
+      <div class="mi" style="--h: {{bub.card.h}}; width: 40px; height: 40px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; opacity: {{bub.cardOp}}; transition: opacity 240ms linear"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{bub.card.ic}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; opacity: {{bub.cardOp}}; transition: opacity 240ms linear">
+        <span style="font-size: 15px; line-height: 21px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: {{bub.strike}}">{{bub.card.title}}</span>
+        <span style="font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{bub.cardMeta}}</span>
+      </div>
+      <button type="button" class="tap" onClick="{{bub.undo}}" style="flex: none; align-self: center; height: 36px; padding: 0 14px; border: none; border-radius: 999px; background: var(--tonal); color: var(--tonal-fg); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.undo}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{bub.undoLabel}}</button>
+    </div>
+  </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 50%; bottom: -7px; width: 16px; height: 16px; margin-left: -8px; background: var(--card); border-radius: 3px; transform: rotate(45deg)"></div>
+</div>
+</div>
+</sc-if>
+
+
+
+<!-- ================= BARRA DE ABAS ================= -->
+<nav aria-label="Navegação principal" style="position: absolute; left: 14px; right: 14px; bottom: 20px; height: 64px; z-index: 6; background: var(--card); border-radius: 26px; box-shadow: var(--sh2); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 4px; box-sizing: border-box">
+  <button type="button" class="tap" aria-current="page" style="height: 52px; margin: 0 2px; border: none; border-radius: 18px; background: var(--tonal); color: var(--tonal-fg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.house}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 11px; line-height: 14px; font-weight: 600">Início</span></button>
+  <button type="button" class="tap" style="height: 52px; margin: 0 2px; border: none; border-radius: 18px; background: transparent; color: var(--fg3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.calendar}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 11px; line-height: 14px; font-weight: 500">Agenda</span></button>
+  <div style="position: relative; height: 64px">
+    <div style="position: absolute; left: 50%; top: -12px; width: 60px; height: 60px; margin-left: -30px; transform: {{btn.tf}}; transition: transform {{btn.dur}} cubic-bezier(.34,1.56,.64,1)">
+      <sc-if value="{{btn.rings}}" hint-placeholder-val="{{false}}"><span class="ring"></span><span class="ring r2"></span></sc-if>
+      <button type="button" class="btn-in" aria-label="Glife IA. Toque para conversar, segure para falar" onPointerDown="{{hBar.down}}" onPointerMove="{{hBar.move}}" onPointerUp="{{hBar.up}}" onPointerCancel="{{hBar.cancel}}" onContextMenu="{{hBar.menu}}" style="position: absolute; inset: 0; border: none; padding: 0; background: var(--accent); border-radius: {{btn.r}}px; box-shadow: var(--cta); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: border-radius 240ms cubic-bezier(.2,0,0,1)">
+        <svg width="38" height="38" viewBox="0 0 48 48" class="{{btn.mCls}}" style="color: var(--on-accent); --eye: var(--accent); pointer-events: none" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: {{btn.eyeTf}}"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg>
+      </button>
+      <sc-if value="{{btn.sparks}}" hint-placeholder-val="{{false}}"><span class="spark" style="left: -10px; top: 8px; --dx: -12px; --dy: -10px; animation-delay: 0ms"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="spark" style="left: 23px; top: -16px; --dx: 0px; --dy: -14px; animation-delay: 90ms"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="spark" style="left: 56px; top: 8px; --dx: 12px; --dy: -10px; animation-delay: 180ms"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span></sc-if>
+      <sc-if value="{{btn.badge}}" hint-placeholder-val="{{false}}">
+        <span class="badge" style="position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 999px; background: var(--card); color: var(--accent-text); box-shadow: var(--sh2); display: flex; align-items: center; justify-content: center; pointer-events: none"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.lock}}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+      </sc-if>
+    </div>
+  </div>
+  <button type="button" class="tap" style="height: 52px; margin: 0 2px; border: none; border-radius: 18px; background: transparent; color: var(--fg3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.note}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 11px; line-height: 14px; font-weight: 500">Notas</span></button>
+  <button type="button" class="tap" style="height: 52px; margin: 0 2px; border: none; border-radius: 18px; background: transparent; color: var(--fg3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.wallet}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 11px; line-height: 14px; font-weight: 500">Finanças</span></button>
+</nav>
+
+<!-- ================= CONVERSA ================= -->
+<sc-if value="{{showChat}}" hint-placeholder-val="{{false}}">
+<div class="{{chatCls}}" style="position: absolute; inset: 0; z-index: 10; background: var(--bg)">
+
+  <header style="position: absolute; left: 0; right: 0; top: 0; z-index: 2; padding: 14px 12px 10px; display: flex; align-items: center; gap: 4px; background: var(--bg)">
+    <button type="button" class="tap gb" aria-label="Voltar" onClick="{{closeChat}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: transparent; color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.back}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    <div style="flex: 1; min-width: 0; display: flex; justify-content: center">
+    <button type="button" class="tap hdr-id" aria-label="Glife AI: abrir ajustes" onClick="{{openCfgChat}}" style="border: none; background: transparent; color: var(--fg); cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 999px; max-width: 100%; min-width: 0">
+      <span style="width: 36px; height: 36px; border-radius: 999px; background: var(--tonal); display: flex; align-items: center; justify-content: center; flex: none; position: relative">
+        <sc-if value="{{hdr.sparks}}" hint-placeholder-val="{{false}}"><span class="spark" style="left: -8px; top: 4px; --dx: -8px; --dy: -8px; animation-delay: 0ms"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="spark" style="left: 14px; top: -12px; --dx: 0px; --dy: -10px; animation-delay: 90ms"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span><span class="spark" style="left: 37px; top: 4px; --dx: 8px; --dy: -8px; animation-delay: 180ms"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span></sc-if>
+        <svg width="26" height="26" viewBox="0 0 48 48" class="{{hdr.mCls}}" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes" style="transform: {{hdr.eyeTf}}"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg>
+        <span aria-hidden="true" class="pres" style="position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 999px; background: {{hdr.dot}}; box-shadow: 0 0 0 2.5px var(--bg); transition: background-color 200ms linear"></span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: flex-start; min-width: 0">
+        <span class="wm" style="display: flex; align-items: center; gap: 4px; font-size: 16px; line-height: 20px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap"><span class="wm-a">Glife</span><span class="wm-b" style="color: var(--accent-text); font-weight: 700">AI</span><svg class="twk" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--accent-text); flex: none"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z" fill="currentColor"></path></svg></span>
+        <span style="display: flex; align-items: center; gap: 6px; height: 16px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--fg3); white-space: nowrap">
+          <sc-if value="{{hdr.busy}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="display: flex; gap: 3px; flex: none"><i class="bd" style="animation-delay: 0ms"></i><i class="bd" style="animation-delay: 140ms"></i><i class="bd" style="animation-delay: 280ms"></i></span></sc-if>
+          <span class="hdr-sub" style="overflow: hidden; text-overflow: ellipsis">{{hdr.sub}}</span>
+        </span>
+      </span>
+    </button>
+    </div>
+    <button type="button" class="tap gb" aria-label="Conversas antigas" onClick="{{openHist}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: transparent; color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.history}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    <button type="button" class="tap gb" aria-label="Nova conversa" onClick="{{newChat}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: transparent; color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.pen}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+  </header>
+
+  <sc-if value="{{hist.show}}" hint-placeholder-val="{{false}}">
+  <div class="{{hist.cls}}" style="position: absolute; inset: 0; z-index: 5; background: var(--bg)">
+    <header style="position: absolute; left: 0; right: 0; top: 0; z-index: 2; padding: 16px 20px 12px; display: flex; align-items: center; gap: 12px; background: var(--bg)">
+      <button type="button" class="tap" aria-label="Voltar para a conversa" onClick="{{hist.close}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--card); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.back}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Conversas</span><span style="font-size: 12.5px; line-height: 16px; color: var(--fg3); white-space: nowrap">{{hist.sub}}</span></div>
+      <button type="button" class="tap" aria-label="Ajustes do Glife" onClick="{{hist.openCfg}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--card); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.gear}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <button type="button" class="tap" aria-label="Nova conversa" onClick="{{hist.fresh}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--card); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.pen}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    </header>
+    <div class="scr" style="position: absolute; left: 0; right: 0; top: 70px; bottom: 0; overflow-y: auto">
+    <div style="padding: 8px 20px 32px; display: flex; flex-direction: column; gap: 20px">
+      <label style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 16px; background: var(--card); color: var(--fg3)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><input type="search" aria-label="Buscar nas conversas" placeholder="Buscar nas conversas" value="{{hist.q}}" onChange="{{hist.onQ}}" style="flex: 1; min-width: 0; height: 44px; border: none; outline: none; background: transparent; color: var(--fg); font-family: inherit; font-size: 16px; text-align: center; padding: 0 26px 0 0"></label>
+      <sc-for list="{{hist.groups}}" as="g" hint-placeholder-count="3">
+      <section class="rv" style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="margin: 0; padding: 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--fg3)">{{g.label}}</h3>
+        <div style="background: var(--card); border-radius: 24px; padding: 4px 0">
+          <sc-for list="{{g.items}}" as="c" hint-placeholder-count="2">
+          <sc-if value="{{c.notFirst}}" hint-placeholder-val="{{true}}"><div style="height: 1px; background: var(--line); margin: 0 16px 0 68px"></div></sc-if>
+          <button type="button" class="tap" onClick="{{c.open}}" aria-label="{{c.aria}}" style="width: 100%; border: none; background: transparent; color: var(--fg); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 16px; box-sizing: border-box">
+            <div class="mi" style="--h: {{c.h}}; width: 40px; height: 40px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.ic}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+              <span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span style="font-size: 15px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.title}}</span><sc-if value="{{c.cur}}" hint-placeholder-val="{{false}}"><span style="flex: none; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--tonal); color: var(--tonal-fg); font-size: 11.5px; line-height: 20px; font-weight: 600">Atual</span></sc-if></span>
+              <span style="font-size: 13px; line-height: 17px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.prev}}</span>
+            </span>
+            <span style="flex: none; align-self: flex-start; padding-top: 2px; font-size: 12.5px; line-height: 16px; color: var(--fg3); white-space: nowrap" class="num">{{c.time}}</span>
+          </button>
+          </sc-for>
+        </div>
+      </section>
+      </sc-for>
+      <sc-if value="{{hist.none}}" hint-placeholder-val="{{false}}"><div style="padding: 32px 16px; text-align: center; font-size: 15px; line-height: 22px; color: var(--fg3)">{{hist.noneText}}</div></sc-if>
+    </div>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{cfg.show}}" hint-placeholder-val="{{false}}">
+  <div class="{{cfg.cls}}" style="position: absolute; inset: 0; z-index: 6; background: var(--bg)">
+    <header style="position: absolute; left: 0; right: 0; top: 0; z-index: 2; padding: 16px 20px 12px; display: flex; align-items: center; gap: 12px; background: var(--bg)">
+      <button type="button" class="tap" aria-label="{{cfg.backLabel}}" onClick="{{cfg.close}}" style="width: 42px; height: 42px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--card); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.back}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center"><span style="font-size: 16px; line-height: 22px; font-weight: 600">Ajustes do Glife</span><span style="font-size: 12.5px; line-height: 16px; color: var(--fg3); white-space: nowrap">Memória, jeito e contexto</span></div>
+      <div style="width: 42px; flex: none"></div>
+    </header>
+    <div class="scr" style="position: absolute; left: 0; right: 0; top: 70px; bottom: 0; overflow-y: auto">
+    <div style="padding: 8px 20px 40px; display: flex; flex-direction: column; gap: 28px">
+
+      <section class="rv" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 0 4px"><div class="mi" style="--h: 290; width: 36px; height: 36px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.brain}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div><div style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><h3 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Memória</h3><span style="font-size: 13px; line-height: 18px; color: var(--fg3)">O que o Glife guarda sobre você</span></div></div>
+        <div style="background: var(--card); border-radius: 24px; display: flex; flex-direction: column">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; box-sizing: border-box">
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; line-height: 20px; font-weight: 500">Lembrar das conversas</span><span style="font-size: 13px; line-height: 18px; color: var(--fg3)">{{cfg.memHint}}</span></span>
+            <button type="button" class="sw" role="switch" aria-checked="{{cfg.memAria}}" aria-label="Lembrar das conversas" onClick="{{cfg.toggleMem}}" style="background: {{cfg.swBg}}; align-self: center"><i style="transform: translateX({{cfg.swX}})"></i></button>
+          </div>
+          <sc-if value="{{cfg.memOn}}" hint-placeholder-val="{{true}}">
+          <div style="height: 1px; background: var(--line); margin: 0 16px"></div>
+          <div style="padding: 14px 16px 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--fg3)">{{cfg.memCount}}</div>
+          <sc-for list="{{cfg.mem}}" as="m" hint-placeholder-count="3">
+            <sc-if value="{{m.notFirst}}" hint-placeholder-val="{{true}}"><div style="height: 1px; background: var(--line); margin: 0 16px"></div></sc-if>
+            <div class="rv" style="display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 8px 8px 16px; box-sizing: border-box">
+              <span style="flex: 1; min-width: 0; font-size: 15px; line-height: 21px">{{m.t}}</span>
+              <button type="button" class="tap" aria-label="{{m.aria}}" onClick="{{m.del}}" style="width: 40px; height: 40px; flex: none; align-self: center; border: none; border-radius: 999px; padding: 0; background: transparent; color: var(--fg3); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+            </div>
+          </sc-for>
+          <sc-if value="{{cfg.memEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 4px 16px 16px; font-size: 14px; line-height: 20px; color: var(--fg3)">Nada guardado ainda. Diga “lembra que…” numa conversa e eu guardo aqui.</div></sc-if>
+          <div style="padding: 8px 16px 16px; display: flex">
+            <button type="button" class="tap" onClick="{{cfg.wipe}}" style="height: 36px; border: none; border-radius: 999px; padding: 0 14px; background: var(--bad-soft); color: var(--bad); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; opacity: {{cfg.wipeOp}}; pointer-events: {{cfg.wipePe}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.trash}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Apagar toda a memória</button>
+          </div>
+          </sc-if>
+        </div>
+      </section>
+
+      <section class="rv" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 0 4px"><div class="mi" style="--h: 25; width: 36px; height: 36px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.sliders}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div><div style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><h3 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Jeito de responder</h3><span style="font-size: 13px; line-height: 18px; color: var(--fg3)">Escolha como o Glife conversa com você</span></div></div>
+        <div role="radiogroup" aria-label="Jeito de responder" style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{cfg.modes}}" as="o" hint-placeholder-count="3">
+          <button type="button" class="tap" role="radio" aria-checked="{{o.aria}}" onClick="{{o.pick}}" style="width: 100%; border: none; border-radius: 20px; background: var(--card); color: var(--fg); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 14px 16px; box-sizing: border-box; box-shadow: inset 0 0 0 2px {{o.ring}}; transition: box-shadow 200ms linear, transform 380ms cubic-bezier(.34,1.56,.64,1)">
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; line-height: 20px; font-weight: 600">{{o.t}}</span><span style="font-size: 13px; line-height: 18px; color: var(--fg3)">{{o.d}}</span><sc-if value="{{o.hasEx}}" hint-placeholder-val="{{true}}"><span style="margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--fg2); font-style: italic">{{o.ex}}</span></sc-if></span>
+            <span style="width: 24px; height: 24px; flex: none; align-self: center; border-radius: 999px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; opacity: {{o.op}}; transform: scale({{o.sc}}); transition: opacity 160ms linear, transform 380ms cubic-bezier(.34,1.56,.64,1)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.check}}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{cfg.customOn}}" hint-placeholder-val="{{false}}">
+        <div class="rv" style="background: var(--card); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <label for="glife-mode" style="font-size: 14px; line-height: 20px; color: var(--fg2)">Descreva o jeito que você quer. O Glife segue isso em todas as respostas.</label>
+          <textarea id="glife-mode" class="cfg-ta" maxlength="400" placeholder="Ex.: responda em tópicos curtos, sem emoji, e sempre termine com o próximo passo." value="{{cfg.custom}}" onChange="{{cfg.onCustom}}" style="min-height: 112px"></textarea>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{cfg.customIdeas}}" as="k" hint-placeholder-count="3">
+            <button type="button" class="tap" onClick="{{k.add}}" style="height: 32px; border: none; border-radius: 999px; padding: 0 12px; background: var(--tonal); color: var(--tonal-fg); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.plus}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{k.t}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 16px; color: var(--fg3)"><span style="flex: 1">{{cfg.customSaved}}</span><span class="num">{{cfg.customCount}}</span></div>
+        </div>
+        </sc-if>
+      </section>
+
+      <section class="rv" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 0 4px"><div class="mi" style="--h: 205; width: 36px; height: 36px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.compass}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div><div style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><h3 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">Contexto</h3><span style="font-size: 13px; line-height: 18px; color: var(--fg3)">O que o Glife deve levar em conta sempre</span></div></div>
+        <div style="background: var(--card); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <label for="glife-ctx" style="font-size: 14px; line-height: 20px; color: var(--fg2)">Conte sobre você, sua rotina e o que importa. Vale para todas as conversas.</label>
+          <textarea id="glife-ctx" class="cfg-ta" maxlength="600" placeholder="Ex.: sou cristão, recebo no dia 10 e prefiro lembretes de manhã." value="{{cfg.ctx}}" onChange="{{cfg.onCtx}}"></textarea>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{cfg.ideas}}" as="k" hint-placeholder-count="3">
+            <button type="button" class="tap" onClick="{{k.add}}" style="height: 32px; border: none; border-radius: 999px; padding: 0 12px; background: var(--tonal); color: var(--tonal-fg); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 4px; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.plus}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{k.t}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 16px; color: var(--fg3)"><span style="flex: 1">{{cfg.saved}}</span><span class="num">{{cfg.count}}</span></div>
+        </div>
+      </section>
+
+      <p style="margin: 0; padding: 0 4px; font-size: 13px; line-height: 19px; color: var(--fg3); text-align: center">O Glife só usa isso dentro do seu Glife. Você pode mudar ou apagar quando quiser.</p>
+    </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{chat.empty}}" hint-placeholder-val="{{true}}">
+  <div class="scr" style="position: absolute; left: 0; right: 0; top: 70px; bottom: 0; overflow-y: auto">
+  <div style="min-height: 100%; box-sizing: border-box; padding: 8px 20px 104px; display: flex; flex-direction: column; justify-content: center; gap: 24px">
+    <div class="rv" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px">
+      <div class="float" style="width: 96px; height: 96px; border-radius: 32px; background: var(--tonal); display: flex; align-items: center; justify-content: center">
+        <svg width="68" height="68" viewBox="0 0 48 48" class="{{hdr.bigCls}}" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g><g class="eh"><path d="M13.3 29.2 Q16.5 22.8 19.7 29.2"></path><path d="M23.3 29.2 Q26.5 22.8 29.7 29.2"></path></g></g></g></g></svg>
+      </div>
+      <h2 style="margin: 4px 0 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.6px">Oi! Eu sou o Glife.</h2>
+      <p style="margin: 0; max-width: 300px; font-size: 16px; line-height: 24px; color: var(--fg2)">Anoto, lembro, somo seus gastos e acho qualquer coisa no seu Glife. É só pedir.</p>
+    </div>
+  </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{chat.hasMsgs}}" hint-placeholder-val="{{false}}">
+  <div class="scr" style="position: absolute; left: 0; right: 0; top: 70px; bottom: 0; overflow-y: auto; display: flex; flex-direction: column-reverse">
+  <div style="padding: 8px 20px 108px; display: flex; flex-direction: column; gap: 12px">
+    <div style="align-self: center; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--card); display: flex; align-items: center; font-size: 12px; font-weight: 500; color: var(--fg3)">Hoje · 14:32</div>
+
+    <sc-for list="{{chat.msgs}}" as="m" hint-placeholder-count="2">
+      <sc-if value="{{m.isMe}}" hint-placeholder-val="{{true}}">
+        <div class="msg-in" style="align-self: flex-end; max-width: 80%; background: var(--accent); color: var(--on-accent); border-radius: 22px 22px 8px 22px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+          <sc-if value="{{m.voice}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; opacity: .8"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.mic}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>Por voz</span></sc-if>
+          <span style="font-size: 16px; line-height: 22px">{{m.text}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{m.isAi}}" hint-placeholder-val="{{false}}">
+        <div class="msg-in" style="display: flex; align-items: flex-end; gap: 8px; max-width: 90%">
+          <div style="width: 32px; height: 32px; border-radius: 11px; background: var(--tonal); display: flex; align-items: center; justify-content: center; flex: none">
+            <svg width="22" height="22" viewBox="0 0 48 48" class="masc" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g></g></g></g></svg>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <div style="align-self: flex-start; background: var(--card); border-radius: 22px 22px 22px 8px; padding: 10px 14px; font-size: 16px; line-height: 23px">{{m.text}}</div>
+
+            <sc-if value="{{m.hasAction}}" hint-placeholder-val="{{false}}">
+              <div style="background: var(--card); border-radius: 20px; padding: 12px; display: flex; align-items: center; gap: 12px">
+                <div class="mi" style="--h: {{m.card.h}}; width: 40px; height: 40px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; opacity: {{m.op}}; transition: opacity 240ms linear"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.card.ic}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; opacity: {{m.op}}; transition: opacity 240ms linear">
+                  <span style="font-size: 15px; line-height: 21px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: {{m.strike}}">{{m.card.title}}</span>
+                  <span style="font-size: 13px; line-height: 18px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.meta}}</span>
+                </div>
+                <button type="button" class="tap" onClick="{{m.undo}}" style="flex: none; align-self: center; height: 36px; padding: 0 14px; border: none; border-radius: 999px; background: var(--tonal); color: var(--tonal-fg); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap">{{m.undoLabel}}</button>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{m.hasStat}}" hint-placeholder-val="{{false}}">
+              <div style="background: var(--card); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <div class="mi" style="--h: 160; width: 32px; height: 32px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.basket}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+                  <span style="font-size: 13px; line-height: 18px; color: var(--fg3)">Mercado · dezembro</span>
+                </div>
+                <span class="num" style="font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -1px">R$ 812,40</span>
+                <div style="height: 8px; border-radius: 999px; background: var(--track); overflow: hidden"><div style="width: 68%; height: 100%; border-radius: 999px; background: var(--accent)"></div></div>
+                <span style="font-size: 13px; line-height: 18px; color: var(--fg3)">68% do orçamento de R$ 1.200,00</span>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{m.hasList}}" hint-placeholder-val="{{false}}">
+              <div style="background: var(--card); border-radius: 20px; overflow: hidden">
+                <sc-for list="{{m.rows}}" as="r" hint-placeholder-count="3">
+                  <sc-if value="{{r.notFirst}}" hint-placeholder-val="{{true}}"><div style="height: 1px; margin-left: 16px; background: var(--line)"></div></sc-if>
+                  <div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; box-sizing: border-box">
+                    <span class="num" style="width: 44px; flex: none; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--accent-text)">{{r.time}}</span>
+                    <span style="flex: 1; min-width: 0; font-size: 15px; line-height: 21px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+                    <div class="mi" style="--h: 25; width: 28px; height: 28px; border-radius: 9px; flex: none; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.ic}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+    </sc-for>
+
+    <sc-if value="{{chat.live}}" hint-placeholder-val="{{false}}">
+      <div class="msg-in" style="align-self: flex-end; max-width: 80%; background: var(--tonal); color: var(--tonal-fg); border-radius: 22px 22px 8px 22px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px">
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500"><span class="live-dot"></span>Ouvindo · solte para enviar</span>
+        <span style="font-size: 16px; line-height: 22px">{{chat.liveText}}<span class="caret"></span></span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{chat.typing}}" hint-placeholder-val="{{false}}">
+      <div class="msg-in" style="display: flex; align-items: flex-end; gap: 8px">
+        <div style="width: 32px; height: 32px; border-radius: 11px; background: var(--tonal); display: flex; align-items: center; justify-content: center; flex: none">
+          <svg width="22" height="22" viewBox="0 0 48 48" class="masc typing" style="color: var(--accent); --eye: var(--tonal)" aria-hidden="true"><g class="bod"><path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><rect x="24" y="18" width="13" height="7" rx="2.5" fill="currentColor"></rect><g class="eyes"><g class="blk"><g class="en"><ellipse cx="16.5" cy="28" rx="2.6" ry="3.6"></ellipse><ellipse cx="26.5" cy="28" rx="2.6" ry="3.6"></ellipse></g></g></g></g></svg>
+        </div>
+        <div style="height: 42px; padding: 0 16px; border-radius: 22px 22px 22px 8px; background: var(--card); display: flex; align-items: center; gap: 5px" aria-label="O Glife está escrevendo"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+    </sc-if>
+  </div>
+  </div>
+  </sc-if>
+
+  
+
+  <!-- compositor -->
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 28px 20px 20px; background: linear-gradient(to bottom, transparent, var(--bg) 38%)">
+    <div style="height: 56px; background: var(--card); border-radius: 999px; box-shadow: var(--sh2); display: flex; align-items: center; gap: 8px; padding: 6px; box-sizing: border-box">
+      <sc-if value="{{chat.idle}}" hint-placeholder-val="{{true}}">
+        <button type="button" class="tap" aria-label="Anexar" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--bg); color: var(--fg2); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.plus}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <input type="text" aria-label="Mensagem para o Glife IA" placeholder="Escreva ou fale…" value="{{chat.draft}}" onChange="{{chat.onDraft}}" onKeyDown="{{chat.onKey}}" style="flex: 1; min-width: 0; height: 44px; border: none; outline: none; background: transparent; color: var(--fg); font-family: inherit; font-size: 16px; padding: 0 4px">
+      </sc-if>
+      <sc-if value="{{chat.isRec}}" hint-placeholder-val="{{false}}">
+        <div class="swap" style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; padding-left: 12px">
+          <span class="live-dot"></span><span class="mono" style="font-size: 14px; color: var(--fg2); flex: none">{{bub.timer}}</span>
+          <div style="flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 3px; overflow: hidden" aria-hidden="true"><sc-for list="{{wavesS}}" as="w" hint-placeholder-count="14"><span class="wv" style="height: 20px; animation-delay: {{w.d}}; animation-duration: {{w.u}}"></span></sc-for></div>
+          <span style="position: relative; flex: none; width: 58px; height: 30px; border-radius: 999px; background: var(--bg); overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--fg3)" aria-hidden="true"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{trk.fill}}; background: var(--tonal); transition: width 90ms linear"></span><span class="chev" style="position: relative; display: flex"><svg width="13" height="13" viewBox="0 0 24 24"><path d="{{I.chevUp}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span style="position: relative; display: flex; color: {{trk.lockInk}}; transform: scale({{trk.knobScale}}); transition: transform 240ms cubic-bezier(.34,1.56,.64,1)"><svg width="14" height="14" viewBox="0 0 24 24"><path d="{{I.lock}}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{chat.isLock}}" hint-placeholder-val="{{false}}">
+        <button type="button" class="tap" aria-label="Cancelar gravação" onClick="{{cancelVoice}}" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--bg); color: var(--fg2); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.x}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <div class="swap" style="flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px">
+          <span class="live-dot"></span><span class="mono" style="font-size: 14px; color: var(--fg2); flex: none">{{bub.timer}}</span>
+          <div style="flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 3px; overflow: hidden" aria-hidden="true"><sc-for list="{{wavesS}}" as="w" hint-placeholder-count="14"><span class="wv" style="height: 20px; animation-delay: {{w.d}}; animation-duration: {{w.u}}"></span></sc-for></div>
+          <svg width="16" height="16" viewBox="0 0 24 24" style="flex: none; color: var(--accent-text)" aria-hidden="true"><path d="{{I.lock}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+      </sc-if>
+      <button type="button" class="tap-p" aria-label="{{chat.actLabel}}" onPointerDown="{{hChat.down}}" onPointerMove="{{hChat.move}}" onPointerUp="{{hChat.up}}" onPointerCancel="{{hChat.cancel}}" onContextMenu="{{hChat.menu}}" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 999px; padding: 0; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: var(--cta); transform: {{chat.actTf}}; transition: transform {{chat.actDur}} cubic-bezier(.34,1.56,.64,1), background-color 200ms linear">
+        <svg width="20" height="20" viewBox="0 0 24 24" style="pointer-events: none" aria-hidden="true"><path d="{{chat.actIcon}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- aviso curto -->
+<sc-if value="{{toast.show}}" hint-placeholder-val="{{false}}">
+  <div role="status" style="position: absolute; left: 20px; right: 20px; bottom: 100px; z-index: 12; display: flex; justify-content: center; pointer-events: none">
+    <div class="bub-in" style="padding: 12px 18px; border-radius: 999px; background: var(--inverse); color: var(--on-inverse); box-shadow: var(--sh2); font-size: 14px; line-height: 20px; font-weight: 500; display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" style="flex: none" aria-hidden="true"><path d="{{I.mic}}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{toast.text}}</div>
+  </div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"startState":{"editor":"enum","options":["home","listening","locked","reply","chat-empty","chat","history","settings"],"default":"home"},"$preview":{"width":390,"height":844}}'>
+const I = {
+  house: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  calendar: 'M8 2v4 M16 2v4 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 10h18 M9 16l2 2 4-4',
+  note: 'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z M15 3v4a2 2 0 0 0 2 2h4',
+  wallet: 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
+  mic: 'M12 19v3 M19 10v2a7 7 0 0 1-14 0v-2 M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z',
+  lock: 'M7 11V7a5 5 0 0 1 10 0v4 M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z',
+  up: 'M5 12l7-7 7 7 M12 19V5',
+  x: 'M18 6 6 18 M6 6l12 12',
+  expand: 'M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7',
+  back: 'M15 18l-6-6 6-6',
+  chevUp: 'M18 15l-6-6-6 6',
+  alarm: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M12 9v4l2 2 M5 3 2 6 M22 6l-3-3 M6.38 18.7 4 21 M17.64 18.67 20 21',
+  undo: 'M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3',
+  bell: 'M10.268 21a2 2 0 0 0 3.464 0 M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326',
+  basket: 'M15 11l-1 9 M19 11l-4-7 M2 11h20 M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4 M4.5 15.5h15 M5 11l4-7 M9 11l1 9',
+  book: 'M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
+  salad: 'M7 21h10 M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1 M13 12l4-4 M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2',
+  trend: 'M16 7h6v6 M22 7l-8.5 8.5-5-5L2 17',
+  images: 'M18 22H4a2 2 0 0 1-2-2V6 M22 13l-1.3-1.3a2.4 2.4 0 0 0-3.4 0L11 18 M12 4h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M16 9a1 1 0 1 0 0-.01',
+  plus: 'M5 12h14 M12 5v14',
+  history: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2',
+  gear: 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  brain: 'M12 18V5 M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4 M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5 M17.997 5.125a4 4 0 0 1 2.526 5.77 M18 18a4 4 0 0 0 2-7.464 M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517 M6 18a4 4 0 0 1-2-7.464 M6.003 5.125a4 4 0 0 0-2.526 5.77',
+  sliders: 'M21 4L14 4 M10 4L3 4 M21 12L12 12 M8 12L3 12 M21 20L16 20 M12 20L3 20 M14 2L14 6 M8 10L8 14 M16 18L16 22',
+  compass: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z',
+  check: 'M20 6 9 17l-5-5',
+  trash: 'M3 6h18 M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6 M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2',
+  pen: 'M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z'
+};
+
+const TR_BAR = 'Me lembra de pagar a fatura do cartão amanhã às 9h';
+const TR_CHAT = 'Quanto gastei com mercado este mês?';
+
+const MEM0 = ['Gosta de ser chamado pelo primeiro nome', 'Recebe o salário no dia 10', 'Prefere lembretes às 9h', 'Lê um capítulo da Bíblia por noite', 'Está evitando açúcar na dieta'];
+const CTX0 = 'Sou cristão e uso o Glife para organizar a semana. Quando falar de dinheiro, compare com o mês anterior.';
+const MODES = [
+  { t: 'Direto', d: 'Respostas curtas, só o essencial.', ex: '“Feito: lembrete amanhã, 9h.”' },
+  { t: 'Equilibrado', d: 'Responde e explica o necessário.', ex: '“Pronto! Amanhã às 9h eu te lembro.”' },
+  { t: 'Detalhado', d: 'Explica, compara e sugere o próximo passo.', ex: '“Pronto! Amanhã às 9h eu te lembro. Quer que eu avise também na véspera?”' },
+  { t: 'Personalizado', d: 'Você escreve como o Glife deve responder.', ex: '' }
+];
+const IDEAS = ['Minha rotina', 'Meus objetivos', 'Como prefiro ser lembrado'];
+const HIST = [
+  { g: 'Hoje', id: 'cur', cur: true, ic: I.wallet, h: 160, title: 'Fatura e gastos com mercado', prev: 'Você gastou R$ 812,40 com mercado em dezembro', time: '14:32', say: [[TR_BAR, true], [TR_CHAT]] },
+  { g: 'Hoje', id: 'agua', ic: I.alarm, h: 25, title: 'Lembrete de beber água', prev: 'Combinado! Às 15:00 eu te lembro de beber água.', time: '09:10', say: [['Me lembra de beber água às 15h']] },
+  { g: 'Ontem', id: 'sab', ic: I.calendar, h: 25, title: 'Agenda de sábado', prev: 'Amanhã é sábado e você tem três coisas', time: '21:47', say: [['O que eu tenho amanhã?', true]] },
+  { g: 'Ontem', id: 'ideia', ic: I.note, h: 80, title: 'Ideia para o fim de semana', prev: 'Anotei! Já está nas suas notas.', time: '18:05', say: [['Anota uma ideia para o fim de semana: trilha no Pico do Jaraguá']] },
+  { g: 'Esta semana', id: 'salmo', ic: I.book, h: 350, title: 'Plano de leitura dos Salmos', prev: 'Entendi! Posso anotar, lembrar, somar seus gastos ou achar qualquer coisa', time: 'ter', say: [['Qual o meu plano de leitura desta semana?']] },
+  { g: 'Esta semana', id: 'fat', ic: I.alarm, h: 25, title: 'Fatura do cartão', prev: 'Pronto! Amanhã às 9h eu te lembro.', time: 'seg', say: [[TR_BAR, true]] },
+  { g: 'Novembro', id: 'sem', ic: I.calendar, h: 25, title: 'Organizar a semana', prev: 'Entendi! Posso anotar, lembrar, somar seus gastos ou achar qualquer coisa', time: '28/11', say: [['Me ajuda a organizar a semana?']] },
+  { g: 'Novembro', id: 'bia', ic: I.note, h: 80, title: 'Presente para a Bia', prev: 'Entendi! Posso anotar, lembrar, somar seus gastos ou achar qualquer coisa', time: '15/11', say: [['Ideias de presente para a Bia']] }
+];
+
+const TODAY = [
+  { ic: I.calendar, h: 25, title: 'Reunião de planejamento', meta: 'Agenda · sala 3', time: '14:00' },
+  { ic: I.alarm, h: 25, title: 'Buscar encomenda', meta: 'Lembrete · Correios', time: '16:30' },
+  { ic: I.book, h: 350, title: 'Ler Salmos 23', meta: 'Plano de leitura · dia 12', time: 'Noite' }
+];
+const SPACES = [
+  { ic: I.wallet, h: 160, label: 'Finanças' }, { ic: I.trend, h: 205, label: 'Investimentos' }, { ic: I.book, h: 350, label: 'Bíblia' },
+  { ic: I.salad, h: 130, label: 'Dieta' }, { ic: I.basket, h: 55, label: 'Compras' }, { ic: I.images, h: 240, label: 'Galeria' }
+];
+const SUG = [
+  { ic: I.alarm, h: 25, t: 'Me lembra de beber água às 15h' },
+  { ic: I.wallet, h: 160, t: 'Quanto gastei com mercado este mês?' },
+  { ic: I.calendar, h: 25, t: 'O que eu tenho amanhã?' },
+  { ic: I.note, h: 80, t: 'Anota uma ideia para o fim de semana' }
+];
+const mkWaves = (n) => Array.from({ length: n }, (_, i) => ({ d: '-' + ((i * 137) % 900) + 'ms', u: (620 + (i * 89) % 420) + 'ms' }));
+const WAVES = mkWaves(28);
+const WAVES_S = mkWaves(14);
+
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const fmt = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+
+function replyFor(text) {
+  const t = norm(text);
+  if (/agua/.test(t)) return { text: 'Combinado! Às 15:00 eu te lembro de beber água.', card: { kind: 'action', ic: I.alarm, h: 25, title: 'Beber água', meta: 'Lembrete · hoje · 15:00', done: 'Lembrete desfeito' } };
+  if (/lembr/.test(t)) return { text: 'Pronto! Amanhã às 9h eu te lembro.', card: { kind: 'action', ic: I.alarm, h: 25, title: 'Pagar a fatura do cartão', meta: 'Lembrete · sáb, 05/12 · 09:00', done: 'Lembrete desfeito' } };
+  if (/gast|mercado|quanto/.test(t)) return { text: 'Você gastou R$ 812,40 com mercado em dezembro, 18% a menos que em novembro. Mandou bem!', card: { kind: 'stat' } };
+  if (/amanha|tenho|agenda/.test(t)) return { text: 'Amanhã é sábado e você tem três coisas:', card: { kind: 'list', rows: [['09:00', 'Pagar a fatura do cartão', I.alarm], ['10:30', 'Corrida no parque', I.calendar], ['19:30', 'Jantar com a Bia', I.calendar]] } };
+  if (/anot|nota|ideia/.test(t)) return { text: 'Anotei! Já está nas suas notas.', card: { kind: 'action', ic: I.note, h: 80, title: 'Ideia para o fim de semana', meta: 'Nota · agora', done: 'Nota desfeita' } };
+  return { text: 'Entendi! Posso anotar, lembrar, somar seus gastos ou achar qualquer coisa no seu Glife. Quer que eu faça algo com isso?', card: null };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.seq = 0;
+    this.tr = TR_BAR;
+    this.g = { phase: 'idle', src: null };
+    const st = { screen: 'home', chatOut: false, phase: 'idle', src: null, prog: 0, heardN: 0, secs: 0, bubble: null, bubbleOut: false, asked: '', replyId: null, happy: false, wink: false, hello: false, msgs: [], typing: false, draft: '', undo: {}, toast: null, hist: false, histOut: false, q: '', conv: 'cur', cfg: false, cfgOut: false, memOn: true, mem: MEM0.slice(), mode: 1, custom: '', customSaved: true, tone: 0, ctx: CTX0, ctxSaved: true };
+    const start = props.startState || 'home';
+    const me = (text, voice) => ({ id: ++this.seq, from: 'me', text, voice: !!voice });
+    const ai = (text) => { const r = replyFor(text); return { id: ++this.seq, from: 'ai', text: r.text, card: r.card }; };
+    if (start === 'listening') Object.assign(st, { phase: 'recording', src: 'bar', prog: 0.45, heardN: 27, secs: 3, bubble: 'listen' });
+    if (start === 'locked') Object.assign(st, { phase: 'locked', src: 'bar', prog: 1, heardN: TR_BAR.length, secs: 5, bubble: 'listen' });
+    if (start === 'reply') { const a = me(TR_BAR, true), b = ai(TR_BAR); Object.assign(st, { msgs: [a, b], bubble: 'reply', replyId: b.id }); }
+    if (start === 'chat-empty') st.screen = 'chat';
+    if (start === 'settings') { st.screen = 'chat'; st.hist = true; st.cfg = true; st.msgs = [me(TR_BAR, true), ai(TR_BAR), me(TR_CHAT), ai(TR_CHAT)]; }
+    if (start === 'history') { st.screen = 'chat'; st.hist = true; st.msgs = [me(TR_BAR, true), ai(TR_BAR), me(TR_CHAT), ai(TR_CHAT)]; }
+    if (start === 'chat') { st.screen = 'chat'; st.msgs = [me(TR_BAR, true), ai(TR_BAR), me(TR_CHAT), ai(TR_CHAT)]; }
+    this.g = { phase: st.phase, src: st.src };
+    this.start = start;
+    this.state = st;
+    this.hBar = this.mk('bar');
+    this.hChat = this.mk('chat');
+  }
+
+  componentDidMount() {
+    if (this.start !== 'home') return;
+    this.h1 = setTimeout(() => { if (this.g.phase === 'idle' && !this.state.bubble && this.state.screen === 'home') { this.setState({ hello: true }); this.smile(); } }, 900);
+    this.h2 = setTimeout(() => this.setState({ hello: false }), 5400);
+  }
+
+  componentWillUnmount() {
+    this.stopRec();
+    [this.holdT, this.t1, this.t2, this.t3, this.t4, this.tt, this.h1, this.h2, this.tw].forEach((x) => clearTimeout(x));
+  }
+
+  setPhase(phase, src, extra) {
+    this.g = { phase, src };
+    this.setState(Object.assign({ phase, src }, extra || {}));
+  }
+
+  hasDraft() { return !!(this.state.draft || '').trim(); }
+
+  mk(src) {
+    return {
+      down: (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const el = e.currentTarget;
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
+        const r = el.getBoundingClientRect();
+        this.k = el.offsetHeight ? r.height / el.offsetHeight : 1;
+        if (!this.k) this.k = 1;
+        this.y0 = e.clientY;
+        this.active = src;
+        if (this.state.hello) this.setState({ hello: false });
+        const g = this.g;
+        if (g.phase === 'locked') { this.lockTap = g.src === src; return; }
+        if (g.phase !== 'idle') return;
+        this.setPhase('pressing', src);
+        clearTimeout(this.holdT);
+        if (src === 'chat' && this.hasDraft()) return;
+        this.holdT = setTimeout(() => { if (this.g.phase === 'pressing' && this.g.src === src) this.startRec(src); }, 250);
+      },
+      move: (e) => {
+        if (this.active !== src) return;
+        const dy = (e.clientY - this.y0) / this.k;
+        const g = this.g;
+        if (g.phase === 'pressing' && g.src === src && -dy >= 14 && !(src === 'chat' && this.hasDraft())) {
+          clearTimeout(this.holdT);
+          this.startRec(src);
+          return;
+        }
+        if (g.phase === 'recording' && g.src === src) {
+          const p = Math.max(0, Math.min(1, -dy / 52));
+          if (p >= 1) this.lock();
+          else if (Math.abs(p - this.state.prog) > 0.01) this.setState({ prog: p });
+        }
+      },
+      up: () => {
+        if (this.active !== src) return;
+        this.active = null;
+        clearTimeout(this.holdT);
+        const g = this.g;
+        if (g.phase === 'pressing' && g.src === src) { this.setPhase('idle', null); this.tap(src); }
+        else if (g.phase === 'recording' && g.src === src) this.send();
+        else if (g.phase === 'locked' && g.src === src && this.lockTap && src === 'chat') this.send();
+        this.lockTap = false;
+      },
+      cancel: () => {
+        if (this.active !== src) return;
+        this.active = null;
+        clearTimeout(this.holdT);
+        const g = this.g;
+        if (g.phase === 'pressing') this.setPhase('idle', null);
+        else if (g.phase === 'recording') this.cancelRec();
+      },
+      menu: (e) => e.preventDefault()
+    };
+  }
+
+  tap(src) {
+    if (src === 'bar') { this.openChat(); return; }
+    if (this.hasDraft()) this.sendText(this.state.draft);
+    else this.showToast('Segure para falar. Solte para enviar.');
+  }
+
+  startRec(src) {
+    this.stopRec();
+    this.tr = src === 'bar' ? TR_BAR : TR_CHAT;
+    const extra = { prog: 0, heardN: 0, secs: 0, happy: false };
+    if (src === 'bar') Object.assign(extra, { bubble: 'listen', bubbleOut: false });
+    this.setPhase('recording', src, extra);
+    this.iv = setInterval(() => { if (this.state.heardN < this.tr.length) this.setState({ heardN: this.state.heardN + 1 }); }, 55);
+    this.sv = setInterval(() => this.setState({ secs: this.state.secs + 1 }), 1000);
+  }
+
+  stopRec() { clearInterval(this.iv); clearInterval(this.sv); }
+
+  lock() {
+    this.setPhase('locked', this.g.src, { prog: 1, wink: true });
+    clearTimeout(this.tw);
+    this.tw = setTimeout(() => this.setState({ wink: false }), 600);
+  }
+
+  cancelRec() {
+    const src = this.g.src;
+    this.stopRec();
+    this.setPhase('idle', null, { prog: 0, heardN: 0 });
+    if (src === 'bar') this.closeBubble();
+  }
+
+  send() {
+    const src = this.g.src;
+    const text = this.tr;
+    this.stopRec();
+    const msg = { id: ++this.seq, from: 'me', text, voice: true };
+    if (src === 'bar') {
+      this.setPhase('idle', null, { prog: 0, heardN: text.length, bubble: 'thinking', asked: text, msgs: this.state.msgs.concat([msg]) });
+      clearTimeout(this.t1);
+      this.t1 = setTimeout(() => {
+        const id = this.pushAi(text);
+        if (this.state.bubble === 'thinking' && !this.state.bubbleOut) this.setState({ bubble: 'reply', replyId: id });
+        this.smile();
+      }, 1500);
+    } else {
+      this.setPhase('idle', null, { prog: 0, heardN: 0, msgs: this.state.msgs.concat([msg]), typing: true });
+      clearTimeout(this.t1);
+      this.t1 = setTimeout(() => { this.pushAi(text); this.smile(); }, 1300);
+    }
+  }
+
+  pushAi(text) {
+    const r = replyFor(text);
+    const id = ++this.seq;
+    this.setState({ msgs: this.state.msgs.concat([{ id, from: 'ai', text: r.text, card: r.card }]), typing: false });
+    return id;
+  }
+
+  smile() {
+    this.setState({ happy: true });
+    clearTimeout(this.t2);
+    this.t2 = setTimeout(() => this.setState({ happy: false }), 1400);
+  }
+
+  sendText(raw) {
+    const text = (raw || '').trim();
+    if (!text) return;
+    this.setState({ msgs: this.state.msgs.concat([{ id: ++this.seq, from: 'me', text, voice: false }]), draft: '', typing: true });
+    clearTimeout(this.t1);
+    this.t1 = setTimeout(() => { this.pushAi(text); this.smile(); }, 1300);
+  }
+
+  openChat() {
+    clearTimeout(this.t3);
+    this.setState({ screen: 'chat', chatOut: false, bubble: null, bubbleOut: false });
+  }
+
+  closeChat() {
+    if (this.g.phase !== 'idle') { this.stopRec(); this.setPhase('idle', null, { prog: 0 }); }
+    this.setState({ chatOut: true });
+    clearTimeout(this.t3);
+    this.t3 = setTimeout(() => this.setState({ screen: 'home', chatOut: false }), 260);
+  }
+
+  closeBubble() {
+    if (!this.state.bubble || this.state.bubbleOut) return;
+    if (this.g.phase !== 'idle') return;
+    this.setState({ bubbleOut: true });
+    clearTimeout(this.t4);
+    this.t4 = setTimeout(() => this.setState({ bubble: null, bubbleOut: false }), 200);
+  }
+
+  showToast(text) {
+    this.setState({ toast: text });
+    clearTimeout(this.tt);
+    this.tt = setTimeout(() => this.setState({ toast: null }), 2200);
+  }
+
+  toggleUndo(id) {
+    const u = Object.assign({}, this.state.undo);
+    u[id] = !u[id];
+    this.setState({ undo: u });
+  }
+
+  closeHist() {
+    clearTimeout(this.th);
+    this.setState({ histOut: true });
+    this.th = setTimeout(() => this.setState({ hist: false, histOut: false, q: '' }), 240);
+  }
+  closeCfg() {
+    clearTimeout(this.tf);
+    this.setState({ cfgOut: true });
+    this.tf = setTimeout(() => this.setState({ cfg: false, cfgOut: false }), 240);
+  }
+  openConv(c) {
+    const msgs = [];
+    c.say.forEach(([t, v]) => { msgs.push({ id: ++this.seq, from: 'me', text: t, voice: !!v }); const r = replyFor(t); msgs.push({ id: ++this.seq, from: 'ai', text: r.text, card: r.card }); });
+    this.setState({ msgs, undo: {}, typing: false, draft: '', conv: c.id });
+    this.closeHist();
+  }
+  renderVals() {
+    const s = this.state, ph = s.phase, src = s.src, prog = s.prog;
+    const barRec = src === 'bar' && ph === 'recording', barLock = src === 'bar' && ph === 'locked', barVoice = barRec || barLock;
+    const chatRec = src === 'chat' && ph === 'recording', chatLock = src === 'chat' && ph === 'locked', chatVoice = chatRec || chatLock;
+    const listenTf = 'translate(0px, ' + (-1.4 - 2.2 * prog).toFixed(2) + 'px) scale(1.18)';
+
+    let sx = 1, sy = 1, ty = 0;
+    if (ph === 'pressing' && src === 'bar') { sx = 0.96; sy = 0.96; }
+    if (barRec) { sx = 1.08 * (1 - 0.05 * prog); sy = 1.08 * (1 + 0.06 * prog); ty = -8 * prog; }
+    if (barLock) { sx = 1.08; sy = 1.08; }
+    const btn = {
+      tf: 'translateY(' + ty.toFixed(1) + 'px) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')',
+      dur: barRec ? '160ms' : ph === 'pressing' ? '90ms' : '380ms',
+      r: barVoice ? 30 : 22,
+      mCls: 'masc ' + (barVoice ? 'listen' + (s.wink ? ' wink' : '') : ph === 'pressing' && src === 'bar' ? 'squish' : s.bubble === 'thinking' ? 'typing' : s.happy ? 'happy' : 'peek'),
+      eyeTf: barVoice ? listenTf : 'none',
+      rings: barVoice,
+      badge: barLock,
+      sparks: s.happy && s.screen === 'home'
+    };
+
+    const trProg = chatVoice || barVoice ? prog : 0;
+    const trk = {
+      show: barRec,
+      fill: Math.round(trProg * 100) + '%',
+      knobBg: trProg > 0.85 ? 'var(--accent)' : 'var(--tonal)',
+      knobFg: trProg > 0.85 ? 'var(--on-accent)' : 'var(--tonal-fg)',
+      knobScale: (1 + 0.15 * trProg).toFixed(3),
+      lockInk: trProg > 0.85 ? 'var(--accent-text)' : 'var(--fg3)'
+    };
+
+    const replyMsg = s.msgs.find((m) => m.id === s.replyId);
+    const card = replyMsg && replyMsg.card && replyMsg.card.kind === 'action' ? replyMsg.card : { ic: I.alarm, h: 25, title: '', meta: '', done: '' };
+    const rUndone = !!(replyMsg && s.undo[replyMsg.id]);
+    const heard = this.tr.slice(0, s.heardN);
+    const bub = {
+      show: !!s.bubble,
+      cls: s.bubbleOut ? 'bub-out' : 'bub-in',
+      bottom: 118,
+      hint: prog > 0.05 ? 'Continue subindo para travar' : 'Solte para enviar · suba para travar',
+      isListen: s.bubble === 'listen',
+      isThinking: s.bubble === 'thinking',
+      isReply: s.bubble === 'reply',
+      isLocked: barLock,
+      isRecHint: !barLock,
+      title: barLock ? 'Gravação travada' : 'Estou ouvindo',
+      sub: barLock ? 'Pode soltar o dedo, eu continuo ouvindo' : 'Fale com calma, sem pressa',
+      heard: heard || 'Pode falar…',
+      heardColor: heard ? 'var(--fg)' : 'var(--fg4)',
+      timer: fmt(s.secs),
+      asked: s.asked,
+      reply: replyMsg ? replyMsg.text : '',
+      card,
+      cardOp: rUndone ? 0.5 : 1,
+      strike: rUndone ? 'line-through' : 'none',
+      cardMeta: rUndone ? card.done : card.meta,
+      undoLabel: rUndone ? 'Refazer' : 'Desfazer',
+      undo: () => { if (replyMsg) this.toggleUndo(replyMsg.id); }
+    };
+
+    const attend = !chatVoice && !s.typing && !s.happy && this.hasDraft();
+    const hdrAct = chatVoice ? 'listen' + (s.wink ? ' wink' : '') : s.typing ? 'typing' : s.happy ? 'happy' : attend ? 'attend' : 'peek';
+    const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite!' : h < 12 ? 'Bom dia!' : h < 18 ? 'Boa tarde!' : 'Boa noite!'; };
+    const hdr = {
+      mCls: 'masc ' + hdrAct,
+      bigCls: 'masc ' + (s.happy ? 'happy' : 'peek'),
+      eyeTf: chatVoice ? listenTf : attend ? 'translate(-1.2px, 1.6px)' : 'none',
+      sparks: s.happy && s.screen === 'chat',
+      sub: chatVoice ? 'Ouvindo' : s.typing ? 'Pensando' : s.happy ? 'Feito. Mais alguma coisa?' : attend ? 'Lendo com você' : greet() + ' Como posso ajudar?',
+      busy: chatVoice || s.typing,
+      dot: chatVoice || s.typing ? 'var(--accent)' : 'var(--ok)'
+    };
+
+    const msgs = s.msgs.map((m) => {
+      const c = m.card || {};
+      const und = !!s.undo[m.id];
+      return {
+        isMe: m.from === 'me', isAi: m.from === 'ai', text: m.text, voice: !!m.voice,
+        hasAction: c.kind === 'action', hasStat: c.kind === 'stat', hasList: c.kind === 'list',
+        card: c.kind === 'action' ? c : { ic: '', h: 0, title: '' },
+        op: und ? 0.5 : 1, strike: und ? 'line-through' : 'none', meta: und ? c.done : c.meta,
+        undoLabel: und ? 'Refazer' : 'Desfazer',
+        undo: () => this.toggleUndo(m.id),
+        rows: c.kind === 'list' ? c.rows.map((r, i) => ({ time: r[0], title: r[1], ic: r[2], notFirst: i > 0 })) : []
+      };
+    });
+    const hasDraft = this.hasDraft();
+    const empty = s.msgs.length === 0 && !chatVoice && !s.typing;
+    const chat = {
+      empty,
+      hasMsgs: !empty,
+      msgs,
+      live: chatVoice,
+      liveText: TR_CHAT.slice(0, s.heardN) || 'Pode falar…',
+      typing: s.typing,
+      trk: chatRec,
+      idle: !chatVoice,
+      isRec: chatRec,
+      isLock: chatLock,
+      draft: s.draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      onKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.sendText(this.state.draft); } },
+      actIcon: hasDraft || chatLock ? I.up : I.mic,
+      actLabel: hasDraft ? 'Enviar' : chatLock ? 'Enviar áudio' : 'Segure para falar',
+      actTf: chatRec ? 'translateY(' + (-8 * prog).toFixed(1) + 'px) scale(1.15)' : ph === 'pressing' && src === 'chat' ? 'scale(.96)' : 'none',
+      actDur: chatRec ? '160ms' : ph === 'pressing' ? '90ms' : '380ms',
+      sug: SUG.map((g, i) => ({ ic: g.ic, h: g.h, t: g.t, notFirst: i > 0, pick: () => this.sendText(g.t) }))
+    };
+
+    const q = norm((s.q || '').trim());
+    const found = HIST.filter((c) => !q || norm(c.title + ' ' + c.prev).includes(q));
+    const groups = [];
+    found.forEach((c) => { let g = groups.find((x) => x.label === c.g); if (!g) { g = { label: c.g, items: [] }; groups.push(g); } g.items.push(c); });
+    const cfg = {
+      show: s.cfg, cls: s.cfgOut ? 'hist-out' : 'hist-in',
+      close: () => this.closeCfg(), backLabel: s.hist ? 'Voltar para as conversas' : 'Voltar para a conversa',
+      memOn: s.memOn, memAria: s.memOn ? 'true' : 'false', swBg: s.memOn ? 'var(--accent)' : 'var(--track)', swX: s.memOn ? '20px' : '0px',
+      memHint: s.memOn ? 'Ele guarda fatos úteis para te ajudar melhor' : 'Desligado: cada conversa começa do zero',
+      toggleMem: () => { this.setState({ memOn: !s.memOn }); this.showToast(s.memOn ? 'Memória desligada' : 'Memória ligada'); },
+      memCount: s.mem.length ? (s.mem.length === 1 ? '1 coisa guardada' : s.mem.length + ' coisas guardadas') : 'Memória vazia',
+      memEmpty: s.mem.length === 0, wipeOp: s.mem.length ? 1 : 0.4, wipePe: s.mem.length ? 'auto' : 'none',
+      mem: s.mem.map((t, i) => ({ t, notFirst: i > 0, aria: 'Esquecer: ' + t, del: () => { this.setState({ mem: this.state.mem.filter((x) => x !== t) }); this.showToast('Esqueci isso'); } })),
+      wipe: () => { this.setState({ mem: [] }); this.showToast('Memória apagada'); },
+      modes: MODES.map((o, i) => ({ ...o, hasEx: !!o.ex, aria: s.mode === i ? 'true' : 'false', ring: s.mode === i ? 'var(--accent)' : 'transparent', op: s.mode === i ? 1 : 0, sc: s.mode === i ? 1 : 0.6, pick: () => { this.setState({ mode: i }); if (i === 3 && typeof document !== 'undefined') setTimeout(() => { const el = document.getElementById('glife-mode'); if (el && !el.value) el.focus(); }, 320); } })),
+      customOn: s.mode === 3, custom: s.custom, customCount: s.custom.length + '/400', customSaved: s.customSaved ? (s.custom.trim() ? 'Salvo automaticamente' : 'Escreva para o Glife usar este jeito') : 'Salvando…',
+      onCustom: (e) => { this.setState({ custom: e.target.value.slice(0, 400), customSaved: false }); clearTimeout(this.tm); this.tm = setTimeout(() => this.setState({ customSaved: true }), 700); },
+      customIdeas: ['Respostas em tópicos', 'Sem emoji', 'Sempre com próximo passo'].map((t) => ({ t, add: () => { const c = this.state.custom.trim(); this.setState({ custom: ((c ? c + (/[.!?]$/.test(c) ? ' ' : '. ') : '') + t + '.').slice(0, 400) }); } })),
+      ctx: s.ctx, count: s.ctx.length + '/600', saved: s.ctxSaved ? 'Salvo automaticamente' : 'Salvando…',
+      onCtx: (e) => { this.setState({ ctx: e.target.value.slice(0, 600), ctxSaved: false }); clearTimeout(this.tc); this.tc = setTimeout(() => this.setState({ ctxSaved: true }), 700); },
+      ideas: IDEAS.map((t) => ({ t, add: () => { const v = (this.state.ctx.trim() ? this.state.ctx.trim() + '\n' : '') + t + ': '; this.setState({ ctx: v.slice(0, 600) }); if (typeof document !== 'undefined') setTimeout(() => { const el = document.getElementById('glife-ctx'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); } }))
+    };
+    const hist = {
+      show: s.hist, cls: s.histOut ? 'hist-out' : 'hist-in', q: s.q || '', sub: HIST.length + ' conversas com o Glife',
+      none: found.length === 0, noneText: 'Nenhuma conversa com “' + (s.q || '').trim() + '”',
+      onQ: (e) => this.setState({ q: e.target.value }),
+      close: () => this.closeHist(),
+      openCfg: () => this.setState({ cfg: true, cfgOut: false }),
+      fresh: () => { this.setState({ msgs: [], undo: {}, typing: false, draft: '', conv: null }); this.closeHist(); },
+      groups: groups.map((g) => ({ label: g.label, items: g.items.map((c, i) => ({ ...c, cur: s.conv === c.id, notFirst: i > 0, aria: c.title + ', ' + c.time,
+        open: () => this.openConv(c) })) }))
+    };
+    return {
+      I,
+      rootCls: 'gl' + (this.props.dark ? ' dk' : ''),
+      today: TODAY.map((r, i) => Object.assign({ notFirst: i > 0 }, r)),
+      spaces: SPACES,
+      waves: WAVES,
+      wavesS: WAVES_S,
+      btn, trk, bub, hdr, chat, hist, cfg,
+      hBar: this.hBar,
+      hChat: this.hChat,
+      hello: s.hello && !s.bubble && s.screen === 'home',
+      showScrim: !!s.bubble && s.screen === 'home',
+      scrimCls: s.bubbleOut ? 'scrim-out' : 'scrim',
+      showChat: s.screen === 'chat',
+      chatCls: s.chatOut ? 'chat-out' : 'chat-in',
+      toast: { show: !!s.toast, text: s.toast || '' },
+      openChat: () => this.openChat(),
+      closeChat: () => this.closeChat(),
+      closeBubble: () => this.closeBubble(),
+      newChat: () => this.setState({ msgs: [], undo: {}, typing: false, draft: '', conv: null }),
+      openHist: () => this.setState({ hist: true, histOut: false, q: '' }),
+      openCfgChat: () => this.setState({ cfg: true, cfgOut: false }),
+      cancelVoice: () => this.cancelRec(),
+      sendVoice: () => { if (this.g.phase === 'locked') this.send(); }
+    };
+  }
+}
+</script>
+</body>
+</html>
