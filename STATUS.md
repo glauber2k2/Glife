@@ -1,7 +1,7 @@
 # Status: 2026-12-07
-- Tarefa atual: Bíblia idêntica ao protótipo de 06/12 (texto, leitor, raiz, livros, busca, planos, traduções)
-- Branch: main (enviada de telas-guiadas)
-- Feito: texto bíblico 18/1,75 com versículo DM Mono 500 e presets 1,55/1,75/2; cores de grifo do protótipo; telas sem extras; /ia sem sugestões; lint, tipos e testes aprovados
-- Falta: novo APK e conferir no aparelho e no web (Chrome com sessão)
-- Atenção (riscos/decisões): "Dividir por tempo" e título de perícope não existem; número do versículo só sobe no web; barra de abas principal intocada
+- Tarefa atual: Glife AI v2 (protótipo de 04/12): botão, conversa, Conversas antigas, Ajustes, memória e contexto
+- Branch: glife-ia-v2
+- Feito: memória com consentimento (200 guardadas, 50 por pedido), jeito e contexto em cada pedido, conversas salvas e sincronizadas, telas do protótipo; lint, tipos e testes aprovados
+- Falta: migração no hospedado, republicar sync-streams, publicar ai-agent, conferir no Chrome logado e no aparelho (PENDENCIAS.md)
+- Atenção (riscos/decisões): sem as três publicações o app não grava conversas/memória no servidor; conferência visual ainda não feita
 - Último commit: ver git log -1

@@ -2,6 +2,18 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Glife AI v2 (07/12/2026) — branch `glife-ia-v2`
+
+Conversa, botão, Conversas antigas e Ajustes do Glife do protótipo de 04/12; memória com consentimento, jeito de
+responder e contexto da vida atual, sincronizados.
+- [ ] Aplicar a migração `20261210000001_ia_conversas_memoria.sql` no hospedado: `pnpm sb db push --remote`.
+- [ ] Republicar o sync: `pnpm ps validate`, `pnpm ps deploy sync-config` (prévia) e, com seu ok, `pnpm ps deploy sync-config --yes`.
+- [ ] Publicar a função: `pnpm sb functions deploy ai-agent --import-map supabase/functions/deno.json`.
+- [ ] Conferir no Chrome (logado) e no aparelho, claro/escuro e 360 dp: saudação na Início; segurar o botão, subir
+  para travar; resposta que não fecha sozinha; conversa (data, "Por voz", cartões com Desfazer/Refazer, segurar um balão);
+  compositor (segurar para falar, subir para travar); Conversas antigas (busca, "Atual", reabrir); Ajustes (memória,
+  Esquecer/Apagar com Desfazer, jeito, Personalizado, contexto "Salvo automaticamente"); "lembra que…" pergunta antes de guardar.
+
 ## Branch principal renomeada para `main` (03/12/2026)
 
 - [ ] Cloudflare: no painel do Worker do Glife (Settings → Builds), trocar a branch de produção de `master` para `main`.
