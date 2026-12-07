@@ -350,6 +350,11 @@ export const typeScale = {
   aiHeard: { fontSize: 19, lineHeight: 26, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** resposta do Glife no balão */
   aiReply: { fontSize: 16, lineHeight: 23, font: fonts.sans.medium, letterSpacing: 0 },
+  /** "Oi! Eu sou o Glife." na conversa vazia */
+  aiEmptyTitle: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: -0.6 },
+  /** "Glife AI" no cabeçalho da conversa ("AI" em negrito cobalto) */
+  aiWordmark: { fontSize: 16, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: -0.3 },
+  aiWordmarkStrong: { fontSize: 16, lineHeight: 20, font: fonts.sans.bold, letterSpacing: -0.3 },
   /** saudação do mascote acima do botão */
   aiHello: { fontSize: 14, lineHeight: 20, font: fonts.sans.medium, letterSpacing: 0 },
   /** "Dia 8 de 16" no detalhe do plano da Bíblia */
@@ -1002,6 +1007,46 @@ export const glife = {
   knobFrom: 0.92,
   climb: 1200,
   halo: 900,
+  /** cabeçalho da conversa: avatar 36 com mascote 26, ponto de presença 11 (anel 2,5 que pulsa até 6 em 2,4 s) */
+  headerAvatar: 36,
+  headerMascot: 26,
+  presence: 11,
+  presenceRing: 2.5,
+  presenceHalo: 6,
+  presencePulse: 2400,
+  /** estrelinha do "Glife AI": 12, pisca a cada 3,6 s (cresce até 1,45 e gira 110°) */
+  star: 12,
+  twinkle: 3600,
+  twinkleDelay: 900,
+  twinkleScale: 1.45,
+  twinkleTurn: 110,
+  twinkleShrink: 0.85,
+  wordmarkIn: 520,
+  wordmarkStagger: 90,
+  busyDot: 4,
+  /** conversa vazia: mascote 68 num bloco tonal 96 (cantos 32) que flutua 4 */
+  emptyBox: 96,
+  emptyRadius: 32,
+  emptyMascot: 68,
+  emptyTextMax: 300,
+  floatLift: 4,
+  float: 1400,
+  /** bolhas: cantos 22 e o do lado de quem fala 8; até 80% da largura */
+  bubbleRadius: 22,
+  bubbleCorner: 8,
+  bubbleMax: '80%',
+  /** etiqueta de data no topo da conversa */
+  dateTag: 24,
+  /** compositor flutuante: cápsula 56 com 6 de respiro, botões 44; gravando, 14 barrinhas de 20 e trilho 58 × 30 */
+  composer: 56,
+  composerPad: 6,
+  composerButton: 44,
+  composerTop: 28,
+  composerWaves: 14,
+  composerWave: 20,
+  composerTrackW: 58,
+  composerTrackH: 30,
+  composerGrow: 1.15,
   /** avisos curtos (não ouvi, erro) somem sozinhos; a resposta fica até fechar */
   shortHide: 2600,
 } as const;

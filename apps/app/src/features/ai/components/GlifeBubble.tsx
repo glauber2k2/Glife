@@ -53,7 +53,7 @@ export function TypingDots() {
   );
 }
 
-function WaveBar({ index }: { index: number }) {
+function WaveBar({ index, compact }: { index: number; compact: boolean }) {
   const s = useStyles();
   const t = useTheme();
   const g = t.glife;
@@ -67,23 +67,23 @@ function WaveBar({ index }: { index: number }) {
     v.set(withDelay((index * t.motion.dotStagger) % g.wave, withRepeat(withTiming(1, { duration, easing: Easing.bezier(a, b, c, d) }), -1, true)));
   }, [v, index, reduceMotion, t, g]);
   const style = useAnimatedStyle(() => ({ transform: [{ scaleY: v.get() }] }));
-  return <Animated.View style={[s.waveBar, style]} />;
+  return <Animated.View style={[s.waveBar, compact && s.waveBarCompact, style]} />;
 }
 
-/** Ondas do "ouvindo": 28 barrinhas de ponta a ponta no balão. */
-export function Wave({ bars }: { bars?: number }) {
+/** Ondas do "ouvindo": 28 barrinhas de ponta a ponta no balão; `compact`, 14 barrinhas de 20 no compositor. */
+export function Wave({ compact = false }: { compact?: boolean }) {
   const s = useStyles();
   const t = useTheme();
   return (
-    <View style={s.wave} importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: bars ?? t.glife.waveBarsBubble }, (_, i) => (
-        <WaveBar key={i} index={i} />
+    <View style={compact ? s.waveCompact : s.wave} importantForAccessibility="no-hide-descendants">
+      {Array.from({ length: compact ? t.glife.composerWaves : t.glife.waveBarsBubble }, (_, i) => (
+        <WaveBar key={i} index={i} compact={compact} />
       ))}
     </View>
   );
 }
 
-function Blink({ style }: { style: StyleProp<ViewStyle> }) {
+export function Blink({ style }: { style: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const v = useSharedValue(1);
@@ -96,8 +96,8 @@ function Blink({ style }: { style: StyleProp<ViewStyle> }) {
   return <Animated.View style={[style, anim]} />;
 }
 
-/** Tempo de gravação ("0:07") com a bolinha ao vivo. */
-function Elapsed({ since }: { since: number }) {
+/** Tempo de gravação ("0:07") com a bolinha ao vivo; `bare` sem a cápsula (compositor). */
+export function Elapsed({ since, bare = false }: { since: number; bare?: boolean }) {
   const s = useStyles();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -106,7 +106,7 @@ function Elapsed({ since }: { since: number }) {
   }, []);
   const sec = Math.max(0, Math.floor((now - since) / 1000));
   return (
-    <View style={s.timer}>
+    <View style={bare ? s.timerBare : s.timer}>
       <Blink style={s.liveDot} />
       <Text variant="mono" tone="secondary" numeric>
         {`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`}
@@ -355,10 +355,13 @@ const useStyles = makeStyles((t) => ({
   avatarBubble: { width: t.glife.bubbleAvatar, height: t.glife.bubbleAvatar, borderRadius: t.glife.bubbleAvatarRadius },
   avatarChat: { width: t.glife.chatAvatar, height: t.glife.chatAvatar, borderRadius: t.glife.chatAvatarRadius },
   timer: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], height: t.size.pillSmall + t.space[0.5], paddingHorizontal: t.space[2.5], borderRadius: t.radius.full, backgroundColor: t.colors.bg },
+  timerBare: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5] },
   liveDot: { width: t.glife.liveDot, height: t.glife.liveDot, borderRadius: t.radius.full, backgroundColor: t.colors.accent },
   heard: { minHeight: t.glife.heardMin, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
   caret: { width: t.glife.caret, height: t.type.aiHeard.lineHeight - t.space[1.5], marginLeft: t.space[0.5], marginBottom: t.space[1], backgroundColor: t.colors.accent },
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: t.glife.waveBubble + t.space[1] },
+  waveCompact: { flex: 1, minWidth: t.space[0], flexDirection: 'row', alignItems: 'center', gap: t.glife.waveBar, height: t.glife.waveBubble, overflow: 'hidden' },
+  waveBarCompact: { height: t.glife.composerWave },
   waveBar: { width: t.glife.waveBar, height: t.glife.waveBubble, borderRadius: t.radius.full, backgroundColor: t.colors.accent },
   track: {
     height: t.glife.track,

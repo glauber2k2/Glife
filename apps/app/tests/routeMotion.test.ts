@@ -7,7 +7,7 @@ const profiles: RouteMotion[] = ['fade', 'detail', 'form', 'overlay', 'reader', 
 describe('movimento escolhido pelo contexto', () => {
   it.each([
     ['(tabs)', 'fade'], ['entrar', 'fade'], ['verificacao', 'fade'], ['nao-encontrado', 'fade'],
-    ['busca', 'overlay'], ['caixa-de-entrada', 'overlay'], ['ia', 'conversation'],
+    ['busca', 'overlay'], ['caixa-de-entrada', 'overlay'], ['ia/index', 'conversation'], ['ia/conversas', 'push'], ['ia/ajustes', 'push'],
     ['biblia/[livro]/[cap]', 'push'], ['biblia/busca', 'push'], ['biblia/livros', 'push'],
     ['nota/nova', 'form'], ['financas/nova-conta', 'form'], ['financas/investimento/novo', 'form'],
     ['financas/investimento/editar/[id]', 'form'], ['financas/caixinhas/formulario', 'form'],

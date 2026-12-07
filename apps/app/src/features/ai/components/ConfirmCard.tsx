@@ -1,4 +1,4 @@
-// "Confirmar?" antes de a IA mandar algo para a lixeira, mexer com dinheiro ou alterar vários itens. Nada é
+// "Confirmar?" (ou a pergunta própria da ferramenta, como "Guardar na memória?") antes de a IA mandar algo para a lixeira, mexer com dinheiro ou alterar vários itens. Nada é
 // gravado até o usuário escolher.
 import { ShieldQuestion } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -15,14 +15,14 @@ export function ConfirmCard({ pending }: { pending: PendingConfirm }) {
         <ModuleIcon icon={ShieldQuestion} tone="accent" size="sm" />
         <View style={s.grow}>
           <Text variant="label" tone="tonal">
-            Confirmar?
+            {pending.ask?.title ?? 'Confirmar?'}
           </Text>
           <Text variant="small">{pending.summary}</Text>
         </View>
       </View>
       <View style={s.actions}>
-        <Button label="Cancelar" variant="neutral" size="sm" selfAlign="center" onPress={() => pending.answer(false)} />
-        <Button label="Confirmar" size="sm" selfAlign="center" haptic onPress={() => pending.answer(true)} />
+        <Button label={pending.ask?.no ?? 'Cancelar'} variant="neutral" size="sm" selfAlign="center" onPress={() => pending.answer(false)} />
+        <Button label={pending.ask?.yes ?? 'Confirmar'} size="sm" selfAlign="center" haptic onPress={() => pending.answer(true)} />
       </View>
     </Card>
   );

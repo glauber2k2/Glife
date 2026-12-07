@@ -51,9 +51,11 @@ interface Opened {
   savedCards: Record<string, AiDisplay[]>;
   /** já existe no banco (reaberta ou já gravada uma vez) */
   stored: boolean;
+  /** mensagens do usuário que vieram da voz */
+  voice: readonly string[];
 }
 
-const fresh = (): Opened => ({ id: newId(), initial: [], savedCards: {}, stored: false });
+const fresh = (): Opened => ({ id: newId(), initial: [], savedCards: {}, stored: false, voice: [] });
 
 /** O que já foi gravado desta conversa (fora da renderização: só o efeito de gravar lê e escreve). */
 class SaveState {
@@ -64,8 +66,10 @@ class SaveState {
     readonly id: string,
     private stored: boolean,
     initial: readonly UIMessage[],
+    voice: readonly string[],
   ) {
     for (const m of initial) this.saved.add(m.id);
+    for (const id of voice) this.voice.add(id);
   }
   get isNew(): boolean {
     return !this.stored;
@@ -102,6 +106,8 @@ export function useAgentChat(sessionKey: string | null = null) {
   const [displays, setDisplays] = useState<Record<string, AiDisplay>>({});
   /** ações das conversas reabertas, por id da ação (Desfazer/Refazer só no aparelho que fez) */
   const [savedActions, setSavedActions] = useState<Record<string, AiActionEntry>>({});
+  /** quando a conversa começou (etiqueta de data); null até a 1ª mensagem */
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   // troca de conta: estado derivado (ajustado no render, sem efeito), como manda o React
   const [seenSession, setSeenSession] = useState(sessionKey);
   if (seenSession !== sessionKey) {
@@ -110,6 +116,7 @@ export function useAgentChat(sessionKey: string | null = null) {
     setDisplays({});
     setSavedActions({});
     setPending(null);
+    setStartedAt(null);
     setOpened(fresh());
   }
   const today = () => localNow().date;
@@ -128,7 +135,7 @@ export function useAgentChat(sessionKey: string | null = null) {
   const transport = useMemo(() => createAgentTransport({ ...agentConnection(), aliases, today, getProfile: profileBox.get }), [aliases, profileBox]);
 
   // Estado de gravação preso à conversa aberta.
-  const save = useMemo(() => new SaveState(opened.id, opened.stored, opened.initial), [opened]);
+  const save = useMemo(() => new SaveState(opened.id, opened.stored, opened.initial, opened.voice), [opened]);
 
   const confirm = useCallback(
     (summary: string, ask?: AiAsk) =>
@@ -241,6 +248,7 @@ export function useAgentChat(sessionKey: string | null = null) {
 
   const newConversation = useCallback(() => {
     reset();
+    setStartedAt(null);
     setOpened(fresh());
   }, [reset]);
 
@@ -265,7 +273,8 @@ export function useAgentChat(sessionKey: string | null = null) {
       reset();
       const entries = log ? (await log.list(500)).filter((e) => e.conversation_id === id) : [];
       setSavedActions(Object.fromEntries(entries.map((e) => [e.id, e])));
-      setOpened({ id, initial, savedCards, stored: true });
+      setStartedAt(rows[0]?.created_at ?? null);
+      setOpened({ id, initial, savedCards, stored: true, voice: rows.filter((r) => r.voice).map((r) => r.id) });
     },
     [repo, log, reset],
   );
@@ -286,6 +295,7 @@ export function useAgentChat(sessionKey: string | null = null) {
   const send = useCallback(
     (text: string, attachments: readonly PromptAttachment[] = [], opts: { voice?: boolean } = {}) => {
       turn.reset();
+      setStartedAt((at) => at ?? new Date().toISOString());
       const id = newId();
       if (opts.voice) save.markVoice(id);
       if (!attachments.length) return chat.sendMessage({ id, role: 'user', parts: [{ type: 'text', text }] });
@@ -314,8 +324,13 @@ export function useAgentChat(sessionKey: string | null = null) {
     [opened.savedCards, savedActions, cardOf, actions],
   );
 
+  /** a mensagem do usuário veio da voz ("Por voz") */
+  const voiceOf = useCallback((id: string) => save.voice.has(id), [save]);
+
   return {
     conversationId,
+    startedAt,
+    voiceOf,
     messages,
     status,
     error: agentErrorText(chat.error),

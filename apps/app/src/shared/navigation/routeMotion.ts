@@ -34,7 +34,8 @@ export function getRouteMotion(name: string, params?: object): RouteMotion {
   if (name.startsWith('biblia/')) return 'push';
   if (name === 'financas/investimento/[id]') return 'push';
   if (name === 'busca' || name === 'caixa-de-entrada') return 'overlay';
-  if (name === 'ia') return 'conversation';
+  if (name === 'ia/index') return 'conversation';
+  if (name === 'ia/conversas' || name === 'ia/ajustes') return 'push';
   if (name === 'nota/[id]') {
     if (getNavigationSource(params)) return 'zoom';
     return (params as { nova?: unknown } | undefined)?.nova === '1' ? 'form' : 'detail';
