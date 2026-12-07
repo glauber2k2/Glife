@@ -110,7 +110,7 @@ function AiComposition({ db, userId, children }: { db: LocalDb | null; userId: s
   const finance = useFinanceAiTools();
   const kits = useMemo(() => [notes, agenda, finance], [notes, agenda, finance]);
   return (
-    <AiToolsProvider db={db} kits={kits} sessionKey={userId}>
+    <AiToolsProvider db={db} kits={kits} userId={userId}>
       <GlifeAskProvider render={renderGlifePill}>{children}</GlifeAskProvider>
     </AiToolsProvider>
   );

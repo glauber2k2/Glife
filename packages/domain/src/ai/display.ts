@@ -8,7 +8,8 @@ export type AiIcon = (typeof AI_ICONS)[number];
 const short = z.string().max(160);
 
 export const aiDisplaySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('action'), module: z.enum(AI_ICONS), title: short, meta: short, undone: short }),
+  // `action`: id da ação no registro local (só o aparelho que fez sabe desfazer/refazer)
+  z.object({ kind: z.literal('action'), module: z.enum(AI_ICONS), title: short, meta: short, undone: short, action: z.string().max(100).optional() }),
   z.object({ kind: z.literal('stat'), module: z.enum(AI_ICONS), label: short, value: short, ratio: z.number().min(0).max(1).nullable(), caption: short }),
   z.object({ kind: z.literal('list'), rows: z.array(z.object({ time: short, title: short, module: z.enum(AI_ICONS) })).max(20) }),
 ]);

@@ -85,4 +85,29 @@ describe('motivo legível ao desfazer', () => {
     const a = await log.record({ conversation_id: 'c1', tool: 'notes_update', summary: 'Nota alterada', touches: [touch], input: null, display: null });
     expect(await log.undo(a.id, kit)).toEqual({ ok: false, reason: 'O item mudou depois da ação da IA; desfaça à mão.' });
   });
+
+  it('refazer roda a ferramenta de novo, troca os itens tocados e volta a poder desfazer', async () => {
+    const { log, kit } = await setup(async () => undefined);
+    const a = await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota criada: A', touches: [touch], input: { title: 'A' }, display: null });
+    expect(await log.redo(a.id, async () => ({ output: {}, touches: [], summary: 'x' }))).toEqual({ ok: false, reason: 'Esta ação não foi desfeita.' });
+    await log.undo(a.id, kit);
+    const ran: unknown[] = [];
+    const fresh: AiTouch = { ...touch, id: 'n-novo' };
+    const r = await log.redo(a.id, async (tool, input) => {
+      ran.push([tool, input]);
+      return { output: {}, touches: [fresh], summary: 'Nota criada: A' };
+    });
+    expect(r).toEqual({ ok: true });
+    expect(ran).toEqual([['notes_create', { title: 'A' }]]);
+    const entry = (await log.list()).find((e) => e.id === a.id)!;
+    expect(entry.undone_at).toBeNull();
+    expect(entry.touches).toEqual([fresh]);
+  });
+
+  it('refazer sem a entrada guardada avisa', async () => {
+    const { log, kit } = await setup(async () => undefined);
+    const a = await log.record({ conversation_id: 'c1', tool: 'notes_create', summary: 'Nota', touches: [touch], input: null, display: null });
+    await log.undo(a.id, kit);
+    expect(await log.redo(a.id, async () => ({ output: {}, touches: [], summary: '' }))).toEqual({ ok: false, reason: 'Não sei refazer esta ação.' });
+  });
 });

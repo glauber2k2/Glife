@@ -1,6 +1,6 @@
 // Registro das ações da IA no banco local, com "Desfazer". Cada `undo` das features é idempotente; se um falhar,
 // a ação não é marcada como desfeita e dá para tentar de novo.
-import { AiToolError, type AiToolKit, type AiTouch } from '@glife/domain/ai';
+import { AiToolError, type AiExecResult, type AiToolKit, type AiTouch } from '@glife/domain/ai';
 import { isRepositoryError, newId, nowIso, type LocalDb } from '@glife/domain/core';
 
 import { errorText } from '@/shared/lib/errorText';
@@ -25,6 +25,8 @@ export type UndoResult = { ok: true } | { ok: false; reason: string };
 export interface AiActionLog extends ActionLog {
   list(limit?: number): Promise<AiActionEntry[]>;
   undo(id: string, kit: AiToolKit): Promise<UndoResult>;
+  /** Refaz uma ação desfeita rodando a mesma ferramenta com a entrada guardada; o cartão volta a "Desfazer". */
+  redo(id: string, run: (tool: string, input: unknown) => Promise<AiExecResult>): Promise<UndoResult>;
 }
 
 const parseOr = <T>(raw: string | null, fallback: T): T => {
@@ -84,6 +86,23 @@ export function createActionLog(db: LocalDb, clock: () => Date = () => new Date(
         return { ok: false, reason: errorText(e) };
       }
       await db.execute('UPDATE ai_actions SET undone_at = ? WHERE id = ?', [nowIso(clock), id]);
+      return { ok: true };
+    },
+    async redo(id, run) {
+      const row = await db.getOptional<Row>('SELECT * FROM ai_actions WHERE id = ?', [id]);
+      if (!row) return { ok: false, reason: 'Ação não encontrada.' };
+      if (!row.undone_at) return { ok: false, reason: 'Esta ação não foi desfeita.' };
+      const entry = toEntry(row);
+      if (entry.input === null) return { ok: false, reason: 'Não sei refazer esta ação.' };
+      let result: AiExecResult;
+      try {
+        result = await run(entry.tool, entry.input);
+      } catch (e) {
+        if (isRepositoryError(e, 'not_found')) return { ok: false, reason: 'O item não existe mais.' };
+        if (e instanceof AiToolError) return { ok: false, reason: e.message };
+        return { ok: false, reason: errorText(e) };
+      }
+      await db.execute('UPDATE ai_actions SET touches = ?, summary = ?, undone_at = NULL WHERE id = ?', [JSON.stringify(result.touches), result.summary, id]);
       return { ok: true };
     },
   };
