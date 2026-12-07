@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chatDateTag, chatStatus, greeting } from '@/features/ai/components/chatLabels';
+import { chatDateTag, chatStatus, conversationTime, greeting } from '@/features/ai/components/chatLabels';
 
 describe('rótulos da conversa do Glife', () => {
   it('saudação pela hora: madrugada e noite "Boa noite!", manhã "Bom dia!", tarde "Boa tarde!"', () => {
@@ -20,5 +20,12 @@ describe('rótulos da conversa do Glife', () => {
     expect(chatDateTag('2026-12-07T14:32:00', '2026-12-07')).toBe('Hoje · 14:32');
     expect(chatDateTag('2026-12-06T21:47:00', '2026-12-07')).toBe('Ontem · 21:47');
     expect(chatDateTag('2026-12-05T09:05:00', '2026-12-07')).toBe('sáb, 05/12 · 09:05');
+  });
+
+  it('hora da conversa na lista: hoje e ontem com a hora, esta semana com o dia, antes com a data', () => {
+    expect(conversationTime('2026-12-07T14:32:00', '2026-12-07')).toBe('14:32');
+    expect(conversationTime('2026-12-06T21:47:00', '2026-12-07')).toBe('21:47');
+    expect(conversationTime('2026-12-01T10:00:00', '2026-12-07')).toBe('ter');
+    expect(conversationTime('2026-11-28T10:00:00', '2026-12-07')).toBe('28/11');
   });
 });

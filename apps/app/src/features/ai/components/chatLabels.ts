@@ -41,3 +41,12 @@ export function chatDateTag(iso: string, today: IsoDate): string {
   const weekday = WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()];
   return `${weekday}, ${date.slice(8, 10)}/${date.slice(5, 7)} · ${time}`;
 }
+
+/** Hora à direita na lista de conversas: "14:32" (hoje e ontem), "ter" (últimos 7 dias) ou "28/11". */
+export function conversationTime(iso: string, today: IsoDate): string {
+  const { date, time } = localNow(new Date(iso));
+  if (date === today || date === dayBefore(today)) return time;
+  const days = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000);
+  if (days > 0 && days < 7) return WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!;
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}

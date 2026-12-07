@@ -354,6 +354,8 @@ export const typeScale = {
   aiEmptyTitle: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: -0.6 },
   /** "Glife AI" no cabeçalho da conversa ("AI" em negrito cobalto) */
   aiWordmark: { fontSize: 16, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: -0.3 },
+  /** título do cartão de jeito nos Ajustes do Glife */
+  aiOption: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   aiWordmarkStrong: { fontSize: 16, lineHeight: 20, font: fonts.sans.bold, letterSpacing: -0.3 },
   /** saudação do mascote acima do botão */
   aiHello: { fontSize: 14, lineHeight: 20, font: fonts.sans.medium, letterSpacing: 0 },
@@ -543,6 +545,8 @@ export const size = {
   /** linha da lista no cartão da Glife IA (agenda): 52, hora em 44 */
   aiListRow: 52,
   aiListTime: 44,
+  /** linha de Conversas antigas (ícone, título, prévia e hora) */
+  aiConversationRow: 72,
   editorBar: 56,
   formatBar: 48,
   swatch: 32,
@@ -1047,6 +1051,11 @@ export const glife = {
   composerTrackW: 58,
   composerTrackH: 30,
   composerGrow: 1.15,
+  /** Ajustes do Glife: cartão de jeito (76), anel do escolhido (2), check nasce em 0,6 e campo de texto (112) */
+  styleCard: 76,
+  styleRing: 2,
+  styleCheckFrom: 0.6,
+  settingsArea: 112,
   /** avisos curtos (não ouvi, erro) somem sozinhos; a resposta fica até fechar */
   shortHide: 2600,
 } as const;

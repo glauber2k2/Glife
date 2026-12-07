@@ -236,6 +236,8 @@ function RootStack() {
                   <Stack.Screen name="tags" />
                   <Stack.Screen name="tags/[id]" />
                   <Stack.Screen name="ia/index" />
+                  <Stack.Screen name="ia/conversas" />
+                  <Stack.Screen name="ia/ajustes" />
                   <Stack.Screen name="financas/fatura/[id]" />
                   <Stack.Screen name="financas/conta/[id]" />
                   <Stack.Screen name="financas/nova-conta" />
