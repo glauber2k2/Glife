@@ -4,10 +4,9 @@
 import { getBook } from '@glife/domain/bible';
 import { localNow } from '@glife/domain/time';
 import { router, type Href } from 'expo-router';
-import { BookOpen, ChevronLeft, Highlighter, Languages, Search, Target } from 'lucide-react-native';
+import { BookOpen, Highlighter, Languages, Search, Target } from 'lucide-react-native';
 import { View } from 'react-native';
 
-import { goBackOr } from '@/shared/navigation/backNavigation';
 import { IconButton, ListGroup, Reveal, Screen, SectionHeader, Text, bibleHue, makeStyles } from '@/shared/ui';
 
 import { ContinueTile } from '../components/home/ContinueTile';
@@ -54,9 +53,8 @@ export function BibleHomeScreen() {
     <Screen
       header={
         <View style={s.header}>
-          <IconButton icon={ChevronLeft} label="Voltar" onPress={() => goBackOr('/')} />
           <View style={s.titles}>
-            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            <Text variant="overline" tone="tertiary" numberOfLines={1}>
               {translation.abbr} · {translation.name}
             </Text>
             <Text variant="rootTitle" accessibilityRole="header">

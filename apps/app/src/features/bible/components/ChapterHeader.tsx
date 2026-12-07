@@ -30,7 +30,7 @@ export function ChapterHeader({ book, chapter, verses, minutes, plan }: ChapterH
           {chapter}
         </Text>
         {verses !== null && minutes !== null && (
-          <Text variant="caption" tone="tertiary">
+          <Text variant="chapterMeta" tone="tertiary" style={s.meta}>
             {verses} {verses === 1 ? 'versículo' : 'versículos'} · cerca de {minutes} min
           </Text>
         )}
@@ -58,6 +58,7 @@ const useStyles = makeStyles((t) => ({
   root: { alignItems: 'center', paddingTop: t.space[2], paddingBottom: t.space[1] },
   center: { alignItems: 'center' },
   number: { marginTop: t.space[1], marginBottom: t.space[0.5], textAlign: 'center' },
+  meta: { marginTop: t.space[1] },
   ornament: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[5], marginBottom: t.space[4] },
   line: { width: t.size.ornamentLine, height: t.hairline, backgroundColor: t.colors.textTertiary, opacity: t.opacity.faint },
   dot: { width: t.size.ornamentDot, height: t.size.ornamentDot, borderRadius: t.radius.full },

@@ -49,7 +49,7 @@ export function PassageBar({ refLabel, underline, onUnderlineChange, current, bu
     >
       <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel={`Ações do trecho ${refLabel}`}>
         <View style={s.head}>
-          <Text variant="emphasis" tone="inverse" style={s.ref} numberOfLines={1}>
+          <Text variant="amount" tone="inverse" style={s.ref} numberOfLines={1}>
             {refLabel}
           </Text>
           <IconButton icon={X} label="Limpar seleção" variant="onInverse" size={t.size.iconButtonSmall} onPress={onClose} />
@@ -65,9 +65,9 @@ export function PassageBar({ refLabel, underline, onUnderlineChange, current, bu
                 accessibilityRole="radio"
                 accessibilityLabel={on ? `Apagar ${underline ? 'sublinhado' : 'grifo'} ${COLOR_NAMES[c]}` : `${underline ? 'Sublinhar' : 'Grifar'} em ${COLOR_NAMES[c]}`}
                 accessibilityState={{ checked: on, disabled: busy }}
-                style={[s.swatch, { backgroundColor: underline ? t.colors.onInverseSoft : t.colors.highlight[c] }, on && s.ring]}
+                style={[s.swatch, { backgroundColor: underline ? t.colors.onInverseSoft : t.colors.highlightSwatch[c] }, on && s.ring]}
               >
-                <View style={[s.swatchLine, { backgroundColor: t.colors.highlightLine[c], opacity: underline ? t.opacity.full : t.opacity.hidden }]} />
+                <View style={[s.swatchLine, { backgroundColor: t.colors.highlightSwatchLine[c], opacity: underline ? t.opacity.full : t.opacity.hidden }]} />
               </Pressable>
             );
           })}

@@ -11,6 +11,8 @@ import { BibleRow } from './BibleRow';
 import { rangeLabel } from './passageLabel';
 
 const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 'verde', blue: 'azul', pink: 'rosa', orange: 'laranja' };
+/** matiz de cada cor de marcação (protótipo): o ícone do grifo usa o tom forte dela */
+const HIGHLIGHT_HUE: Record<HighlightColor, number> = { yellow: 95, green: 150, blue: 250, pink: 350, orange: 55 };
 
 /** Texto dos versículos na tradução escolhida (vazio enquanto carrega ou se a tradução não tem o trecho). */
 function useExcerpt(book: string, chapter: number, verses: readonly number[]): string {
@@ -48,7 +50,7 @@ export function RecordRow({ record, onPress }: { record: BibleRecord; onPress():
       ? { icon: StickyNote, bg: notes.soft, fg: notes.strong }
       : record.kind === 'underline'
         ? { icon: Underline, bg: t.colors.bg, fg: t.colors.highlightLine[record.color] }
-        : { icon: Highlighter, bg: t.colors.highlight[record.color], fg: t.colors.highlightLine[record.color] };
+        : { icon: Highlighter, bg: t.colors.highlight[record.color], fg: moduleColors(HIGHLIGHT_HUE[record.color], t.scheme).strong };
   const title = record.kind === 'note' ? record.title || label : label;
   const meta = record.kind === 'note' ? `Nota · ${label}${record.extra > 0 ? ` e mais ${record.extra}` : ''}` : excerpt || kindLabel;
   return <BibleRow leading={leading} title={title} meta={meta} onPress={onPress} accessibilityLabel={`${kindLabel}, ${title}, ${meta}`} />;

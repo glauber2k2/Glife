@@ -1,5 +1,6 @@
-// Um versículo no leitor (protótipo Bíblia, 06/12/2026): número em DM Mono 11 no começo da linha (cobalto quando
-// selecionado; some se desligado) e o texto em Outfit com os ajustes de leitura. Grifo e seleção são faixas por linha
+// Um versículo no leitor (protótipo Bíblia, 06/12/2026): número em DM Mono 11/500 elevado no começo da linha (cobalto
+// quando selecionado; some se desligado), 6 px antes do texto em Outfit 18 com os ajustes de leitura. Cada versículo é
+// um bloco com 4 px de respiro em cima e embaixo, mais 2 · 4 · 8 px conforme o espaço entre as linhas. Grifo e seleção são faixas por linha
 // com respiro entre elas; a seleção é tonal por cima (também sobre o grifo), sem borda. Notas ligadas: marcador no fim.
 import type { BibleHighlight } from '@glife/domain/bible';
 import { NotebookPen } from 'lucide-react-native';
@@ -37,7 +38,8 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const t = useTheme();
   const [lines, setLines] = useState<Rect[]>([]);
   const fontSize = reading.fontSize;
-  const lineHeight = Math.round(fontSize * reading.lineHeight * 10) / 10;
+  const lineHeight = Math.round(fontSize * reading.lineHeight);
+  const preset = t.reading.lineHeightPresets.reduce((a, p) => (Math.abs(p.value - reading.lineHeight) < Math.abs(a.value - reading.lineHeight) ? p : a));
   const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: letterSpacingPx(fontSize, reading.letterSpacing), color: t.colors.ink };
 
   const fill = highlight?.style === 'highlight' ? t.colors.highlight[highlight.color] : null;
@@ -80,7 +82,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
     ({ backgroundColor: color, paddingTop: webPad, paddingBottom: webPad, borderRadius: t.radius.bandWeb, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }) as TextStyle;
 
   const number = reading.verseNumbers ? (
-    <Text variant="verseNumber" style={[s.number, { color: selected ? t.colors.accentInk : t.colors.textTertiary }]}>
+    <Text variant="verseNumber" style={[s.number, WEB && s.numberWeb, { color: selected ? t.colors.accentInk : t.colors.textTertiary }]}>
       {`${verse} `}
     </Text>
   ) : null;
@@ -104,7 +106,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={`Versículo ${verse}${highlight ? (highlight.style === 'underline' ? ', sublinhado' : ', grifado') : ''}${linked ? `, ${linked} ${linked === 1 ? 'nota' : 'notas'}` : ''}`}
-      style={[s.row, { marginBottom: lineHeight * t.reading.verseGapLines }]}
+      style={[s.row, { marginBottom: preset.verseGap }]}
     >
       <View style={s.text}>
         {bands.map((b, i) => (
@@ -143,8 +145,10 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
 });
 
 const useStyles = makeStyles((t) => ({
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: t.reading.versePad },
   number: { textDecorationLine: 'none' },
+  // web: sobe 5 px como no protótipo (vertical-align: 5px); no Android o texto aninhado não se desloca
+  numberWeb: { position: 'relative', top: -t.space[1] - t.hairline } as object,
   ref: { color: t.colors.accentInk, fontFamily: t.type.chip.font },
   text: { flex: 1, minWidth: t.space[0] },
   band: { position: 'absolute', borderRadius: t.radius.bandWeb, overflow: 'hidden' },

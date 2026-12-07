@@ -42,6 +42,12 @@ function inRange(v: unknown, r: Range, integer: boolean): number {
   return Math.round(snapped * 100) / 100;
 }
 
+function nearestPreset(value: number): number {
+  let best: number = reading.lineHeightPresets[0].value;
+  for (const p of reading.lineHeightPresets) if (Math.abs(p.value - value) < Math.abs(best - value)) best = p.value;
+  return best;
+}
+
 /** Valida o que veio do armazenamento; o que não fizer sentido volta ao padrão. */
 export function parseReadingPrefs(raw: string | null): ReadingPrefs {
   try {
@@ -55,11 +61,14 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
       book && Number.isInteger(chapter) && (chapter as number) >= 1 && (chapter as number) <= book.chapters
         ? { book: book.code, chapter: chapter as number, verse: Number.isInteger(verse) && (verse as number) >= 1 ? (verse as number) : null }
         : null;
+    // O par 19 px / 1,9 era o padrão antigo: quem nunca mexeu passa ao padrão do protótipo (18 px / 1,75).
+    const oldDefaults = v.fontSize === 19 && v.lineHeight === 1.9;
     return {
       translationId,
       last,
-      fontSize: inRange(v.fontSize, reading.fontSize, true),
-      lineHeight: inRange(v.lineHeight, reading.lineHeight, false),
+      fontSize: oldDefaults ? READING_DEFAULTS.fontSize : inRange(v.fontSize, reading.fontSize, true),
+      // a folha Aa só oferece os três níveis: o valor guardado vira o nível mais perto
+      lineHeight: oldDefaults ? READING_DEFAULTS.lineHeight : nearestPreset(inRange(v.lineHeight, reading.lineHeight, false)),
       letterSpacing: inRange(v.letterSpacing, reading.letterSpacing, true),
       verseNumbers: typeof v.verseNumbers === 'boolean' ? v.verseNumbers : READING_DEFAULTS.verseNumbers,
     };

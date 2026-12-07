@@ -1,4 +1,4 @@
-import { DMMono_400Regular } from '@expo-google-fonts/dm-mono';
+import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
 import { Outfit_200ExtraLight, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider as NavigationThemeProvider, usePathname } from 'expo-router';
@@ -307,6 +307,7 @@ export default function RootLayout() {
     Outfit_600SemiBold,
     Outfit_700Bold,
     DMMono_400Regular,
+    DMMono_500Medium,
   });
 
   if (!loaded && !error) return null;

@@ -97,10 +97,10 @@ export function TodayReadingRow({ view, today, day, action, divided }: { view: P
         </View>
       </Pressable>
       <View style={s.grow}>
-        <Text variant="item" numberOfLines={1} style={allRead && s.strike}>
+        <Text variant="rowTitle" numberOfLines={1} style={allRead && s.strike}>
           {day.label}
         </Text>
-        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+        <Text variant="rowMeta" tone="tertiary" numberOfLines={1}>
           {meta}
         </Text>
       </View>

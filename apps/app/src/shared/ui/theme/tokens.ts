@@ -72,6 +72,9 @@ export interface Palette {
   highlight: { yellow: string; green: string; blue: string; pink: string; orange: string };
   /** traço do sublinhado do leitor (mais forte que o marca-texto, para aparecer sobre o papel) */
   highlightLine: { yellow: string; green: string; blue: string; pink: string; orange: string };
+  /** bolinhas da barra do trecho (protótipo: oklch(.86 .1 h)) e o traço delas no modo sublinhar */
+  highlightSwatch: { yellow: string; green: string; blue: string; pink: string; orange: string };
+  highlightSwatchLine: { yellow: string; green: string; blue: string; pink: string; orange: string };
   /** sobretom do versículo selecionado (camada translúcida por cima do texto e do grifo) */
   selectionTone: string;
   /** fundo do leitor da Bíblia e tinta do texto bíblico */
@@ -132,8 +135,10 @@ const light: Palette = {
   danger: '#A3322A',
   dangerStrong: '#C2453D',
   dangerSoft: '#FBE3E1',
-  highlight: { yellow: '#F3E5B0', green: '#C4F2CC', blue: '#C2E9FF', pink: '#FFD2EB', orange: '#FFDCC2' },
-  highlightLine: { yellow: '#C9A21C', green: '#2E9E4A', blue: '#2F86C9', pink: '#D14E92', orange: '#D2701F' },
+  highlight: { yellow: '#F3E5B0', green: '#C4F2CC', blue: '#C2E9FF', pink: '#FFD2EB', orange: '#FFD9B9' },
+  highlightLine: { yellow: '#A38300', green: '#2E9E52', blue: '#2F8ADC', pink: '#C65B93', orange: '#C9690C' },
+  highlightSwatch: { yellow: '#E5D183', green: '#A1E4AE', blue: '#9ED6FF', pink: '#FFB6DA', orange: '#FFC091' },
+  highlightSwatchLine: { yellow: '#D3B63B', green: '#6FD087', blue: '#6DBDFF', pink: '#F990C4', orange: '#FB9D59' },
   selectionTone: 'rgba(45,91,255,0.12)',
   paper: '#FFFFFF',
   ink: '#171B22',
@@ -191,8 +196,10 @@ const dark: Palette = {
   danger: '#FF948A',
   dangerStrong: '#FF948A',
   dangerSoft: '#3B1917',
-  highlight: { yellow: '#544714', green: '#295233', blue: '#284A6C', pink: '#64374D', orange: '#5E3D24' },
-  highlightLine: { yellow: '#E2C04E', green: '#5FC77A', blue: '#6AB3EE', pink: '#EE86BE', orange: '#F29A55' },
+  highlight: { yellow: '#554704', green: '#235430', blue: '#224A71', pink: '#67344E', orange: '#683B18' },
+  highlightLine: { yellow: '#A38300', green: '#2E9E52', blue: '#2F8ADC', pink: '#C65B93', orange: '#C9690C' },
+  highlightSwatch: { yellow: '#E5D183', green: '#A1E4AE', blue: '#9ED6FF', pink: '#FFB6DA', orange: '#FFC091' },
+  highlightSwatchLine: { yellow: '#D3B63B', green: '#6FD087', blue: '#6DBDFF', pink: '#F990C4', orange: '#FB9D59' },
   selectionTone: 'rgba(143,167,255,0.20)',
   paper: '#0F1219',
   ink: '#E6E9F0',
@@ -305,7 +312,7 @@ export const fonts = {
     semibold: 'Outfit_600SemiBold',
     bold: 'Outfit_700Bold',
   },
-  mono: { regular: 'DMMono_400Regular' },
+  mono: { regular: 'DMMono_400Regular', medium: 'DMMono_500Medium' },
 } as const;
 
 export interface TypeStyle {
@@ -378,11 +385,11 @@ export const typeScale = {
   amount: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   readingTitle: { fontSize: 24, lineHeight: 30, font: fonts.sans.medium, letterSpacing: -0.4 },
   /** texto bíblico no padrão (o leitor aplica tamanho, entrelinhas e letras das preferências) */
-  scripture: { fontSize: 19, lineHeight: 36, font: fonts.sans.regular, letterSpacing: 0 },
+  scripture: { fontSize: 18, lineHeight: 32, font: fonts.sans.regular, letterSpacing: -0.1 },
   /** número grande do capítulo no leitor */
   chapterNumber: { fontSize: 104, lineHeight: 104, font: fonts.sans.extraLight, letterSpacing: -5 },
   /** "Romanos · Capítulo" acima do número do capítulo (DM Mono) */
-  chapterBook: { fontSize: 11.5, lineHeight: 16, font: fonts.mono.regular, letterSpacing: 2.4, textTransform: 'uppercase' },
+  chapterBook: { fontSize: 11.5, lineHeight: 16, font: fonts.mono.medium, letterSpacing: 2.4, textTransform: 'uppercase' },
   /** título da raiz de um módulo com cabeçalho próprio (Bíblia) */
   rootTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
   /** título do cartão Continuar lendo */
@@ -390,7 +397,23 @@ export const typeScale = {
   /** versículo do dia */
   quote: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** número de versículo no leitor (DM Mono) */
-  verseNumber: { fontSize: 11, lineHeight: 14, font: fonts.mono.regular, letterSpacing: 0 },
+  verseNumber: { fontSize: 11, lineHeight: 14, font: fonts.mono.medium, letterSpacing: 0 },
+  /** "39 versículos · cerca de 6 min" sob o número do capítulo */
+  chapterMeta: { fontSize: 13.5, lineHeight: 18, font: fonts.sans.regular, letterSpacing: 0 },
+  /** Bíblia: "Continuar lendo" e "lendo com você" (13/17, 500) */
+  eyebrowMedium: { fontSize: 13, lineHeight: 17, font: fonts.sans.medium, letterSpacing: 0 },
+  /** Bíblia: "Glife" no cartão vivo (13/16, 600) */
+  nameSmall: { fontSize: 13, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** Bíblia: dica do cartão do Glife e campo "Pergunte sobre a Bíblia…" (15/21) */
+  tip: { fontSize: 15, lineHeight: 21, font: fonts.sans.regular, letterSpacing: 0 },
+  /** Bíblia: título dos atalhos "Mais na Bíblia" (14,5/19, 600) */
+  shortcutTitle: { fontSize: 14.5, lineHeight: 19, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** Bíblia: porcentagem do Continuar lendo e etiquetas dos planos (12,5, 600) */
+  tagSmall: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** Bíblia: capítulos na grade de livros (12,5, 500) */
+  noteMedium: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.medium, letterSpacing: 0 },
+  /** apoio das linhas de lista da Bíblia */
+  rowMeta: { fontSize: 13, lineHeight: 17, font: fonts.sans.regular, letterSpacing: 0 },
   /** citação e leitura longa em notas */
   reading: { fontSize: 17, lineHeight: 28, font: fonts.sans.regular, letterSpacing: 0 },
   /** valor digitado em destaque (MoneyField: novo lançamento, confirmar, pagar) */
@@ -469,7 +492,7 @@ export const layout = {
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7 } as const;
+export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7, meta: 0.75 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -957,22 +980,22 @@ export const hairlineWidth = 1;
  * vizinha: sobra max(0,42 em, 4 px) entre uma faixa e a seguinte.
  */
 export const reading = {
-  fontSize: { min: 14, max: 26, step: 1, default: 19 },
-  lineHeight: { min: 1.6, max: 2.4, step: 0.05, default: 1.9 },
-  /** "Espaço entre as linhas" na folha Aa (protótipo, 06/12/2026) */
+  fontSize: { min: 14, max: 26, step: 1, default: 18 },
+  lineHeight: { min: 1.55, max: 2, step: 0.05, default: 1.75 },
+  /** "Espaço entre as linhas" na folha Aa (protótipo, 06/12/2026): entrelinhas e espaço entre versículos (px) */
   lineHeightPresets: [
-    { label: 'Compacto', value: 1.65 },
-    { label: 'Normal', value: 1.9 },
-    { label: 'Amplo', value: 2.2 },
+    { label: 'Compacto', value: 1.55, verseGap: 2 },
+    { label: 'Normal', value: 1.75, verseGap: 4 },
+    { label: 'Amplo', value: 2, verseGap: 8 },
   ],
+  /** respiro de cada versículo (em cima e embaixo), além do espaço do preset */
+  versePad: 4,
   /** em % do tamanho da letra */
   letterSpacing: { min: -2, max: 10, step: 1, default: 0 },
   highlightGapEm: 0.42,
   highlightGapMin: 4,
   /** sobra lateral da faixa, em em */
   bandOverhangEm: 0.14,
-  /** respiro entre um versículo e o seguinte, em linhas */
-  verseGapLines: 0.3,
   /** coluna do número do versículo, em em */
   numberColumnEm: 1.5,
   /** caixa do texto do Outfit (ascendente + descendente), em em: base do grifo no web */

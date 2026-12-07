@@ -349,7 +349,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
               )}
             </View>
           )}
-          {ready && (
+          {ready && (plan || linked.all.length > 0) && (
             <View style={s.section}>
               <SectionHeader title={`Fim de ${name} ${chapter}`} meta={translation.name} />
               <ListGroup>
@@ -363,15 +363,6 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
                     onPress={() => router.push(i.href as Href)}
                   />
                 ))}
-                <BibleRow leading={{ icon: NotebookPen, bg: t.colors.tonal, fg: t.colors.tonalInk }} title="Anotar este capítulo" meta="A nota fica ligada ao capítulo" onPress={() => runAction('annotate', 'chapter', [])} />
-                {next && !plan && (
-                  <BibleRow
-                    leading={{ icon: ChevronRight, bg: t.colors.bg, fg: t.colors.textSecondary }}
-                    title={`${getBook(next.book)!.name} ${next.chapter}`}
-                    meta="A seguir"
-                    onPress={() => go(next)}
-                  />
-                )}
               </ListGroup>
             </View>
           )}
@@ -551,7 +542,7 @@ const useStyles = makeStyles((t) => ({
   },
   footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth + t.layout.gutterWeb * 2, paddingHorizontal: t.layout.gutterWeb },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5] },
-  navButton: { borderRadius: t.radius.full, boxShadow: t.colors.shadow.level1 },
+  navButton: { borderRadius: t.radius.full, boxShadow: t.colors.shadow.level2 },
   pill: { flex: 1, minWidth: t.space[0], height: t.size.readerPill },
   helloHost: { position: 'absolute', left: t.layout.gutter, right: t.layout.gutter, bottom: t.layout.readerBubbleBottom, alignItems: 'center' },
   hello: { maxWidth: t.layout.helloMaxWidth, paddingHorizontal: t.space[4], paddingVertical: t.space[2.5], borderRadius: t.radius.fieldLarge, backgroundColor: t.colors.card, boxShadow: t.colors.shadow.level3 },

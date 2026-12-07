@@ -38,14 +38,14 @@ export function ContinueTile({ eyebrow, title, verse, total, minutes, onPress }:
           </Svg>
         </View>
         <View style={s.texts}>
-          <Text variant="caption" style={[s.soft, { color: c.strong }]}>
+          <Text variant="eyebrowMedium" style={[s.soft, { color: c.strong }]}>
             {eyebrow}
           </Text>
           <Text variant="continueTitle" style={{ color: c.strong }} numberOfLines={1}>
             {title}
           </Text>
           {!!meta && (
-            <Text variant="caption" numeric style={[s.soft, { color: c.strong }]}>
+            <Text variant="rowMeta" numeric style={[s.soft, { color: c.strong }]}>
               {meta}
             </Text>
           )}
@@ -54,7 +54,7 @@ export function ContinueTile({ eyebrow, title, verse, total, minutes, onPress }:
           <View style={[s.track, { backgroundColor: c.mid }]}>
             <View style={[s.fill, { width: `${pct}%`, backgroundColor: c.strong }]} />
           </View>
-          <Text variant="tag" style={{ color: c.strong }} numeric>
+          <Text variant="tagSmall" style={{ color: c.strong }} numeric>
             {pct}%
           </Text>
         </View>
@@ -66,7 +66,7 @@ export function ContinueTile({ eyebrow, title, verse, total, minutes, onPress }:
 const useStyles = makeStyles((t) => ({
   tile: {
     height: t.size.continueTile,
-    borderRadius: t.radius.card,
+    borderRadius: t.radius.artTile,
     paddingVertical: t.space[4],
     paddingHorizontal: t.space[4.5],
     justifyContent: 'space-between',

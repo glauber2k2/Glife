@@ -89,7 +89,7 @@ function BookCell({ code, current, onPress }: { code: string; current: number | 
         <Text variant="item" tone={on ? 'tonal' : 'primary'} numberOfLines={1} style={s.name}>
           {b.name}
         </Text>
-        <Text variant="note" tone={on ? 'tonal' : 'secondary'} numeric style={s.meta}>
+        <Text variant="noteMedium" tone={on ? 'tonal' : 'primary'} numeric style={s.meta}>
           {on ? `cap. ${current}` : String(b.chapters)}
         </Text>
       </Animated.View>
@@ -103,5 +103,5 @@ const useStyles = makeStyles((t) => ({
   cellWrap: { width: '50%', paddingHorizontal: t.space[1] },
   cell: { height: t.size.bookCell, borderRadius: t.radius.field, paddingHorizontal: t.space[3.5], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] },
   name: { flexShrink: 1 },
-  meta: { opacity: t.opacity.soft },
+  meta: { opacity: t.opacity.meta },
 }));

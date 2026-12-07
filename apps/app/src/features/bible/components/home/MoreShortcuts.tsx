@@ -26,7 +26,7 @@ function ShortcutTile({ item }: { item: Shortcut }) {
           <Icon icon={item.icon} size={t.icon.blockSmall + t.hairline} rawColor={c.strong} />
         </View>
         <View style={s.texts}>
-          <Text variant="emphasis" numberOfLines={1}>
+          <Text variant="shortcutTitle" numberOfLines={1}>
             {item.title}
           </Text>
           <Text variant="note" tone="tertiary" numberOfLines={1}>

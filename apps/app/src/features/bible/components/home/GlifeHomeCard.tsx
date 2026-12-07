@@ -41,14 +41,14 @@ export function GlifeHomeCard({ tips, onAsk }: { tips: readonly string[]; onAsk(
         </Pressable>
         <View style={s.texts}>
           <View style={s.status}>
-            <Text variant="tag">Glife</Text>
+            <Text variant="nameSmall">Glife</Text>
             <View style={s.dot} />
-            <Text variant="caption" tone="tertiary">
+            <Text variant="eyebrowMedium" tone="tertiary" style={s.statusText}>
               lendo com você
             </Text>
           </View>
           <Animated.View key={tip} entering={riseIn(0, t.motion.standard)}>
-            <Text variant="item" accessibilityLiveRegion="polite">
+            <Text variant="tip" accessibilityLiveRegion="polite">
               {tips[tip % Math.max(count, 1)]}
             </Text>
           </Animated.View>
@@ -56,7 +56,7 @@ export function GlifeHomeCard({ tips, onAsk }: { tips: readonly string[]; onAsk(
       </View>
       <Pressable onPress={onAsk} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel="Pergunte sobre a Bíblia">
         <Animated.View style={[s.ask, press.style]}>
-          <Text variant="item" tone="tertiary" style={s.grow} numberOfLines={1}>
+          <Text variant="tip" tone="tertiary" style={s.grow} numberOfLines={1}>
             Pergunte sobre a Bíblia…
           </Text>
           <View style={s.mic}>
@@ -74,6 +74,7 @@ const useStyles = makeStyles((t) => ({
   block: { width: t.size.glifeBlock, height: t.size.glifeBlock, borderRadius: t.radius.fieldLarge, backgroundColor: t.colors.tonal, alignItems: 'center', justifyContent: 'center' },
   texts: { flex: 1, minWidth: t.space[0], gap: t.space[1] },
   status: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
+  statusText: { lineHeight: t.type.nameSmall.lineHeight },
   dot: { width: t.space[1.5], height: t.space[1.5], borderRadius: t.radius.full, backgroundColor: t.colors.success },
   ask: {
     height: t.size.search,

@@ -47,12 +47,12 @@ export function BibleRow({ leading, lead, title, meta, trailing, onPress, access
           </View>
         ))}
       <View style={s.texts}>
-        <Text variant="item" numberOfLines={1} style={titleStyle}>
+        <Text variant="rowTitle" numberOfLines={1} style={titleStyle}>
           {title}
         </Text>
         {below}
         {!below && !!meta && (
-          <Text variant="caption" tone="tertiary" numeric numberOfLines={1}>
+          <Text variant="rowMeta" tone="tertiary" numeric numberOfLines={1}>
             {meta}
           </Text>
         )}

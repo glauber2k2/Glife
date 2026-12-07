@@ -5,7 +5,7 @@ import { PLAN_TEMPLATES, chapterCount } from '@glife/domain/bible';
 import { router, type Href } from 'expo-router';
 import { BookMarked, Ellipsis, Plus, ScrollText, Sparkles, Sun } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { aiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
@@ -133,7 +133,7 @@ function PlanRow({ view, today, onRestart }: { view: PlanView; today: string; on
     : status.paused
       ? { label: 'Pausado', bg: t.colors.bg, fg: t.colors.textSecondary }
       : status.todayDone
-        ? { label: 'Feito', bg: t.colors.successSoft, fg: t.colors.success }
+        ? { label: 'Feito', bg: moduleColors(moduleHue.finance, t.scheme).soft, fg: t.colors.success }
         : cur && status.readToday.length > 0
           ? { label: `${status.readToday.length} de ${cur.refs.length}`, bg: t.colors.bg, fg: t.colors.textSecondary }
           : cur && cur.date === today
@@ -153,10 +153,14 @@ function PlanRow({ view, today, onRestart }: { view: PlanView; today: string; on
       meta={view.done ? `${plan.days} dias · concluído` : cur ? `Dia ${cur.n} de ${plan.days} · ${cur.label}` : `${plan.days} dias`}
       trailing={
         view.done ? (
-          <Button label="Refazer" variant="neutral" size="sm" selfAlign="center" onPress={onRestart} />
+          <Pressable onPress={onRestart} accessibilityRole="button" accessibilityLabel={`Refazer ${plan.name}`} hitSlop={t.touch.hitSlop} style={({ pressed }) => [s.tag, { backgroundColor: t.colors.bg }, pressed && s.pressed]}>
+            <Text variant="tagSmall" tone="secondary">
+              Refazer
+            </Text>
+          </Pressable>
         ) : tag ? (
           <View style={[s.tag, { backgroundColor: tag.bg }]}>
-            <Text variant="tag" numeric style={{ color: tag.fg }}>
+            <Text variant="tagSmall" numeric style={{ color: tag.fg }}>
               {tag.label}
             </Text>
           </View>
@@ -169,5 +173,6 @@ function PlanRow({ view, today, onRestart }: { view: PlanView; today: string; on
 
 const useStyles = makeStyles((t) => ({
   section: { gap: t.space[3] },
+  pressed: { opacity: t.opacity.pressed },
   tag: { height: t.size.pillSmall, paddingHorizontal: t.space[2.5], borderRadius: t.radius.full, alignItems: 'center', justifyContent: 'center' },
 }));

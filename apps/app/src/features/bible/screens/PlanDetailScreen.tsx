@@ -180,13 +180,13 @@ export function PlanDetailScreen() {
         <ListGroup>
           {upcoming.map((d) => (
             <View key={d.n} style={s.next}>
-              <Text variant="caption" tone="tertiary" numeric style={s.dayCol}>
+              <Text variant="tileTitleSmall" tone="tertiary" numeric style={s.dayCol}>
                 Dia {d.n}
               </Text>
-              <Text variant="item" style={s.grow} numberOfLines={1}>
+              <Text variant="rowTitle" style={s.grow} numberOfLines={1}>
                 {d.label}
               </Text>
-              <Text variant="caption" tone="tertiary">
+              <Text variant="rowMeta" tone="tertiary">
                 {dayWhen(d.date, today)}
               </Text>
             </View>
@@ -194,7 +194,7 @@ export function PlanDetailScreen() {
           <BibleRow
             leading={{ icon: Bell, bg: reminderColors.soft, fg: reminderColors.strong }}
             title="Lembrete diário"
-            meta={plan.reminder_time ? `Nos dias de leitura, às ${plan.reminder_time}` : 'Desligado'}
+            meta={plan.reminder_time ? `${plan.weekdays.length >= 7 ? 'Todos os dias' : 'Nos dias de leitura'} às ${plan.reminder_time}` : 'Desligado'}
             trailing={<Switch label="Lembrete diário" value={plan.reminder_time !== null} onChange={setReminder} />}
           />
         </ListGroup>
@@ -225,7 +225,7 @@ const useStyles = makeStyles((t) => ({
   stat: { flex: 1, gap: t.space[0.5], paddingRight: t.space[3] },
   statLine: { paddingLeft: t.space[3], boxShadow: `-1px 0px 0px ${t.colors.hairline}` },
   section: { gap: t.space[3] },
-  next: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRowSmall, paddingVertical: t.space[2] },
+  next: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.navRow, paddingVertical: t.space[2] },
   dayCol: { width: t.size.moduleIcon },
   grow: { flex: 1, minWidth: t.space[0] },
 }));

@@ -87,8 +87,8 @@ describe('barra de seleção: referência dos versículos escolhidos', () => {
 
 describe('leitor: espaço entre as linhas', () => {
   it('mostra o mais perto do valor guardado', () => {
-    const presets = [{ label: 'Compacto', value: 1.65 }, { label: 'Normal', value: 1.9 }, { label: 'Amplo', value: 2.2 }];
-    expect(lineHeightPreset(1.9, presets)).toBe('Normal');
+    const presets = [{ label: 'Compacto', value: 1.55 }, { label: 'Normal', value: 1.75 }, { label: 'Amplo', value: 2 }];
+    expect(lineHeightPreset(1.75, presets)).toBe('Normal');
     expect(lineHeightPreset(1.6, presets)).toBe('Compacto');
     expect(lineHeightPreset(2.4, presets)).toBe('Amplo');
   });

@@ -104,9 +104,6 @@ export function BibleSearchScreen() {
             </View>
           )}
           <GlifeCard title="Não lembra a palavra exata?" text="Descreva a ideia e o Glife acha o versículo." onPress={() => askGlife()} />
-          <Text variant="caption" tone="tertiary">
-            A busca roda no aparelho, no texto da {translation.name}. Sem acento também vale: “aguas” acha “águas”.
-          </Text>
         </>
       ) : (
         <View style={s.results}>
@@ -145,7 +142,7 @@ export function BibleSearchScreen() {
           ) : (
             <ListGroup>
               {shown.map((r) => (
-                <Hit key={r.ref} verse={r} query={debounced} onPress={() => openVerse(r.ref)} />
+                <Hit key={r.ref} verse={r} query={debounced} abbr={translation.abbr} onPress={() => openVerse(r.ref)} />
               ))}
               {results.length > limit && <BibleRow title={`Ver mais ${Math.min(PAGE, results.length - limit)}`} meta={`${results.length - limit} ainda não mostrados`} onPress={() => setLimit((n) => n + PAGE)} />}
             </ListGroup>
@@ -216,19 +213,19 @@ function RefShortcut({ label, onPress }: { label: string; onPress(): void }) {
   );
 }
 
-function Hit({ verse, query, onPress }: { verse: IndexedVerse; query: string; onPress(): void }) {
+function Hit({ verse, query, abbr, onPress }: { verse: IndexedVerse; query: string; abbr: string; onPress(): void }) {
   const s = useStyles();
   const t = useTheme();
   const label = `${getBook(verse.book)?.name} ${verse.chapter}:${verse.verse}`;
   return (
     <Pressable style={({ pressed }) => [s.hit, pressed && s.pressed]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}. ${verse.text}`}>
       <Text variant="chip" numeric style={s.hitRef}>
-        {label}
+        {label} · {abbr}
       </Text>
-      <Text variant="item" style={s.hitText}>
+      <Text variant="tip" style={s.hitText}>
         {hitSegments(verse.text, query).map((p, i) =>
           p.hit ? (
-            <Text key={i} variant="item" style={[s.hitText, { backgroundColor: t.colors.highlight.yellow }]}>
+            <Text key={i} variant="tip" style={[s.hitText, s.mark, { backgroundColor: t.colors.highlight.yellow }]}>
               {p.text}
             </Text>
           ) : (
@@ -256,4 +253,5 @@ const useStyles = makeStyles((t) => ({
   pressed: { opacity: t.opacity.pressed },
   hitRef: { fontFamily: t.type.amount.font, color: t.colors.accentInk },
   hitText: { lineHeight: t.type.body.lineHeight - t.space[0.5] },
+  mark: { borderRadius: t.radius.bandWeb - t.hairline, paddingHorizontal: t.space[0.5] } as object,
 }));

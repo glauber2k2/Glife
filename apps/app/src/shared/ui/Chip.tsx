@@ -24,13 +24,15 @@ export interface ChipProps {
   numeric?: boolean;
   /** estado misto (só em md): traço no lugar do check, mesmo tamanho — ex.: tag que só parte da seleção tem */
   mixed?: boolean;
+  /** contornado (fundo transparente, borda tonal, texto cobalto): ação de abrir mais opções, ex.: "Outro livro" */
+  outline?: boolean;
 }
 
 /**
  * Chip em pílula: branco no fundo, cinza dentro de cartões. Marcado = tonal cobalto com check que surge com mola;
  * o espaço do check é sempre reservado, então marcar nunca muda a largura.
  */
-export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mixed, inverse }: ChipProps) {
+export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mixed, inverse, outline }: ChipProps) {
   const s = useStyles();
   const t = useTheme();
   const surface = useSurface();
@@ -60,7 +62,7 @@ export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mix
       style={s.wrapper}
     >
       <Animated.View
-        style={[s.chip, surface === 'card' && s.onCard, size === 'sm' && s.small, selected && s.selected, inverse && s.inverse, inverse && selected && s.inverseOn, press.style]}
+        style={[s.chip, surface === 'card' && s.onCard, size === 'sm' && s.small, selected && s.selected, outline && !selected && s.outline, inverse && s.inverse, inverse && selected && s.inverseOn, press.style]}
       >
         {showCheck &&
           (mixed && !selected ? (
@@ -72,8 +74,8 @@ export function Chip({ label, selected, onPress, size = 'md', icon, numeric, mix
               <Icon icon={Check} size={t.icon.small} color="tonalInk" />
             </Animated.View>
           ))}
-        {icon && <Icon icon={icon} size={t.icon.small} color={selected ? 'tonalInk' : 'text'} />}
-        <Text variant="chip" tone={!selected ? 'primary' : inverse ? 'inverse' : 'tonal'} numeric={numeric} style={inverse && [s.inverseText, selected && s.inverseTextOn]}>
+        {icon && <Icon icon={icon} size={t.icon.small} color={selected ? 'tonalInk' : outline ? 'accent' : 'text'} />}
+        <Text variant="chip" tone={!selected ? (outline ? 'accent' : 'primary') : inverse ? 'inverse' : 'tonal'} numeric={numeric} style={inverse && [s.inverseText, selected && s.inverseTextOn]}>
           {label}
         </Text>
       </Animated.View>
@@ -96,6 +98,7 @@ const useStyles = makeStyles((t) => ({
   onCard: { backgroundColor: t.colors.bg },
   small: { minHeight: t.size.chipSmall, paddingHorizontal: t.space[3] },
   selected: { backgroundColor: t.colors.tonal },
+  outline: { backgroundColor: 'transparent', borderWidth: t.size.radioBorder, borderColor: t.colors.tonal },
   inverse: { minHeight: t.size.chipInverse },
   inverseOn: { backgroundColor: t.colors.inverse },
   inverseText: { fontSize: t.type.caption.fontSize },

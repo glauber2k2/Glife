@@ -179,9 +179,6 @@ export function TranslationsScreen() {
           {credits.join(' · ')} Créditos de cada tradução ficam no rodapé do leitor.
         </Text>
       )}
-      <Text variant="note" tone="tertiary" style={s.credit}>
-        Tem outra tradução? Em “…”, importe arquivos USFM (um livro por arquivo) ou o JSON do importador do Glife. Fica só neste aparelho, nunca vai para o servidor; use apenas traduções que você tem direito de usar.
-      </Text>
 
       <Sheet visible={files !== null} onClose={() => !busy && setFiles(null)} title="Importar tradução" subtitle={files ? `${files.length} ${files.length === 1 ? 'arquivo' : 'arquivos'}` : undefined}>
         <View style={s.form}>
