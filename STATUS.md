@@ -1,7 +1,7 @@
-# Status: 2026-12-06
-- Tarefa atual: Bíblia no protótipo de 06/12 + /ia com contexto; versão 0.17.0
-- Branch: main (telas-guiadas juntada com a main de 04/12; na Bíblia ficou a versão de 06/12)
-- Feito: Bíblia, /ia, grifo laranja, Glife no centro da barra (Início · Agenda · Glife · Notas · Bíblia); lint, tipos e testes aprovados
-- Falta: instalar o APK 0.17.0 e conferir no aparelho e no web (Chrome com sessão)
-- Atenção (riscos/decisões): sem a migração o banco recusa o grifo laranja; "Dividir por tempo" e lembretes de leitura reais não existem no domínio; título de perícope não há na fonte; web mantém o + Criar ao lado do Glife no topo
+# Status: 2026-12-07
+- Tarefa atual: Bíblia idêntica ao protótipo de 06/12 (texto, leitor, raiz, livros, busca, planos, traduções)
+- Branch: main (enviada de telas-guiadas)
+- Feito: texto bíblico 18/1,75 com versículo DM Mono 500 e presets 1,55/1,75/2; cores de grifo do protótipo; telas sem extras; /ia sem sugestões; lint, tipos e testes aprovados
+- Falta: novo APK e conferir no aparelho e no web (Chrome com sessão)
+- Atenção (riscos/decisões): "Dividir por tempo" e título de perícope não existem; número do versículo só sobe no web; barra de abas principal intocada
 - Último commit: ver git log -1
