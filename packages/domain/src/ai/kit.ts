@@ -2,6 +2,7 @@
 // para as features implementarem sem importar `features/ai` (features não se conhecem).
 import type { IsoDate } from '../time/index.ts';
 import type { AliasBook, AliasKind } from './aliases.ts';
+import type { AiDisplay } from './display.ts';
 
 export interface AiExecContext {
   aliases: AliasBook;
@@ -33,6 +34,8 @@ export interface AiExecResult {
   touches: AiTouch[];
   /** Frase curta em pt-BR para o cartão da ação ("Lembrete criado: Comprar café · 28/11 09:00"). */
   summary: string;
+  /** Cartão que a conversa mostra (ação feita, número ou lista). */
+  display?: AiDisplay;
 }
 
 export type AiExecutor = (input: unknown, ctx: AiExecContext) => Promise<AiExecResult>;

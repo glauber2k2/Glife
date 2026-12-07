@@ -5,3 +5,7 @@ export * from './aliases.ts';
 export * from './pricing.ts';
 export * from './kit.ts';
 export * from './attachments.ts';
+export * from './display.ts';
+export * from './conversations.ts';
+export * from './memory.ts';
+export * from './profile.ts';

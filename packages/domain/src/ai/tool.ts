@@ -15,6 +15,14 @@ export interface AiToolDefinition<I = unknown> {
   money?: boolean;
   /** Mexe em vários itens de uma vez: sempre confirma. */
   bulk?: boolean;
+  /** Pergunta própria no lugar do "Confirmar?" (ex.: "Guardar na memória?" · Guardar · Agora não). */
+  ask?: AiAsk;
+}
+
+export interface AiAsk {
+  title: string;
+  yes: string;
+  no: string;
 }
 
 const NAME = /^[a-z][a-z0-9_]{2,47}$/;
