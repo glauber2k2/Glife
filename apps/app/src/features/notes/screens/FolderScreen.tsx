@@ -136,7 +136,7 @@ export function FolderScreen() {
       {visible === null ? null : visible.length === 0 && !selected ? (
         <EmptyState compact={subfolders.length > 0} title={subfolders.length ? 'Nenhuma nota aqui' : 'Pasta vazia'} message="Nenhuma nota diretamente nesta pasta ainda." actionLabel="Nova nota aqui" onAction={newHere} />
       ) : (
-        <NoteRows notes={visible} onOpen={(n) => openNote(n.id)} onLongPress={quick.open} />
+        <NoteRows notes={visible} onOpen={(n) => openNote(n.id, { note: n })} onLongPress={quick.open} />
       )}
       {quick.element}
       {folder && (

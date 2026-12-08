@@ -44,6 +44,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLinksData, useOpenAddress, useOpenTarget } from '@/features/links';
 import { useSyncOnline } from '@/shared/lib/powersync';
+import { useScreenSettled } from '@/shared/navigation/useScreenSettled';
 import {
   Button,
   EmptyState,
@@ -99,8 +100,9 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const { links, tags } = useLinksData();
   const { moveToTrash } = useTrashActions();
   const online = useSyncOnline();
+  const settled = useScreenSettled();
 
-  const { note, schedule, currentBody, flush, state, linkVersion, markRemoved, readError, retryRead } = useNoteDraft(notes, links, id, isNew);
+  const { note, loaded, schedule, currentBody, flush, state, linkVersion, markRemoved, readError, retryRead } = useNoteDraft(notes, links, id, isNew);
   const title = note?.title ?? '';
   const body = note?.body_md ?? '';
   const [sourceMode, setSourceMode] = useState(false);
@@ -236,11 +238,13 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   }, [notes, openAddress, openTarget]);
 
   const startBlock = useCallback((offset: number) => {
+    // A nota da lista só desenha; editar espera a leitura gravada (o bloco sairia de um corpo vazio).
+    if (!loaded()) return;
     editVersion.current++;
     clearBlur();
     dispatchCursor({ type: 'native', selection: { start: 0, end: 0 } });
     setSession(blockAtOffset(currentBody(), offset));
-  }, [clearBlur, currentBody]);
+  }, [clearBlur, currentBody, loaded]);
 
   const toggleSource = () => {
     finishBlock();
@@ -397,7 +401,8 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
                   onKeyPress: ({ nativeEvent }) => { if (nativeEvent.key === 'Escape') finishBlock(); },
                 }}
               />
-              <NoteLinks noteId={id} version={linkVersion} />
+              {/* Fim da nota, fora da primeira dobra: consultas e seções só depois do deslize. */}
+              {settled && <NoteLinks noteId={id} version={linkVersion} />}
             </View>
           </View>
         </KeyboardAwareScrollView>

@@ -3,13 +3,18 @@ import type { Note, NotePatch, NotesRepository } from '@glife/domain/notes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { noteSaveQueue } from '../data/noteSaveQueue';
+import { clearNoteSeed, noteSeed } from './noteSeed';
 
 const SAVE_DELAY_MS = 600;
 
 export function useNoteDraft(notes: NotesRepository, links: LinksRepository, id: string, isNew: boolean) {
   const queue = useMemo(() => noteSaveQueue(notes, links, id), [notes, links, id]);
   const [state, setState] = useState(queue.state);
-  const [note, setNote] = useState<Note | null>();
+  // A semente da lista só desenha a primeira pintura; `latest` (o que aceita edição) espera a leitura gravada.
+  const [note, setNote] = useState<Note | null | undefined>(() => {
+    const seed = noteSeed(id);
+    return seed && { ...seed, ...queue.draft };
+  });
   const [readError, setReadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [linkVersion, setLinkVersion] = useState(0);
@@ -26,6 +31,8 @@ export function useNoteDraft(notes: NotesRepository, links: LinksRepository, id:
       setNote(latest.current);
     }
   }), [queue]);
+
+  useEffect(() => clearNoteSeed(id), [id]);
 
   useEffect(() => {
     let active = true;
@@ -48,6 +55,8 @@ export function useNoteDraft(notes: NotesRepository, links: LinksRepository, id:
   }, [queue]);
 
   const currentBody = useCallback(() => latest.current?.body_md ?? '', []);
+  /** Estável: a nota gravada já foi lida (a semente da lista não aceita edição). */
+  const loaded = useCallback(() => latest.current !== null, []);
 
   const schedule = (patch: NotePatch) => {
     if (!latest.current || removed.current) return;
@@ -65,5 +74,5 @@ export function useNoteDraft(notes: NotesRepository, links: LinksRepository, id:
     setReadError(false);
     setAttempt((n) => n + 1);
   };
-  return { note, state, schedule, currentBody, flush, linkVersion, markRemoved: () => { removed.current = true; }, readError, retryRead };
+  return { note, loaded, state, schedule, currentBody, flush, linkVersion, markRemoved: () => { removed.current = true; }, readError, retryRead };
 }

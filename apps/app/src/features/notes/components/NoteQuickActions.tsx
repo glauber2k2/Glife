@@ -30,7 +30,7 @@ export function useNoteQuickActions(onChanged?: () => void): { open: (note: Note
           label="Abrir"
           onPress={() => {
             setNote(null);
-            if (shown) openNote(shown.id);
+            if (shown) openNote(shown.id, { note: shown });
           }}
         />
         <NavRow

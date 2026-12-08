@@ -28,6 +28,8 @@ const SAFE = new Set([
   'runOnJS',
   'scheduleOnRN',
 ]);
+/** Palavras-chave seguidas de parêntese não são chamadas (`if (feito)`). */
+const KEYWORDS = new Set(['if', 'while', 'for', 'switch', 'return', 'typeof', 'catch']);
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -64,7 +66,7 @@ function unsafeWorkletCalls(file: string, raw: string): string[] {
     const body = src.slice(m.index + m[0].length, end);
     for (const c of body.matchAll(/(?<![.\w])([A-Za-z_]\w*)\s*\(/g)) {
       const name = c[1]!;
-      if (SAFE.has(name) || allowed.has(name)) continue;
+      if (SAFE.has(name) || KEYWORDS.has(name) || allowed.has(name)) continue;
       const line = src.slice(0, m.index + m[0].length + c.index).split('\n').length;
       out.push(`${file}:${line} ${name}`);
     }

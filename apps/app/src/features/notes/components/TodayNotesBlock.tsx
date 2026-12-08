@@ -19,7 +19,7 @@ export function TodayNotesBlock({ notes }: { notes: Note[] }) {
   const pinned = notes.filter((n) => n.pinned);
   const recent = notes.filter((n) => !n.pinned);
   const source = noteTransitionSource;
-  const open = (id: string) => openNote(id, { source: source(id) });
+  const open = (note: Note) => openNote(note.id, { source: source(note.id), note });
   return (
     <View style={s.section}>
       <SectionHeader title="Notas" actionLabel={notes.length ? 'Ver todas' : undefined} onAction={() => router.navigate('/notas')} />
@@ -37,7 +37,7 @@ export function TodayNotesBlock({ notes }: { notes: Note[] }) {
           {pinned.length > 0 && (
             <View style={s.grid}>
               {pinned.map((n) => (
-                <PinnedNoteCard key={n.id} note={n} transitionId={source(n.id)} onPress={() => open(n.id)} />
+                <PinnedNoteCard key={n.id} note={n} transitionId={source(n.id)} onPress={() => open(n)} />
               ))}
             </View>
           )}
@@ -49,7 +49,7 @@ export function TodayNotesBlock({ notes }: { notes: Note[] }) {
                   id={source(n.id)}
                   accessibilityRole="button"
                   accessibilityLabel={n.title || 'Sem título'}
-                  onPress={() => open(n.id)}
+                  onPress={() => open(n)}
                   style={s.row}
                 >
                   <View style={s.texts}>

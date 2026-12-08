@@ -298,7 +298,7 @@ export function NoteListScreen() {
                 key={n.id}
                 note={n}
                 folder={n.folder_id ? folderName.get(n.folder_id) : undefined}
-                onPress={() => openNote(n.id)}
+                onPress={() => openNote(n.id, { note: n })}
                 onLongPress={() => selection.start(n.id)}
               />
             ))}

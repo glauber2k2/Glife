@@ -1,4 +1,4 @@
-import type { NoteDraft } from '@glife/domain/notes';
+import type { Note, NoteDraft } from '@glife/domain/notes';
 import { router } from 'expo-router';
 import { RotateCcw, Trash2 } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
@@ -6,6 +6,7 @@ import { useCallback, useRef } from 'react';
 import { useToast } from '@/shared/ui';
 
 import { useNotesData } from './NotesData';
+import { seedNote } from './noteSeed';
 
 /** Volta uma tela; se a nota foi aberta direto pelo endereço (sem histórico), cai na lista de Notas. */
 export function goBack() {
@@ -13,8 +14,12 @@ export function goBack() {
   else router.replace('/notas');
 }
 
-/** Origem medida no Início: o motor expande a tela real, sem esperar um contêiner vazio. */
-export function openNote(id: string, opts: { fresh?: boolean; source?: string } = {}) {
+/**
+ * Origem medida no Início: o motor expande a tela real, sem esperar um contêiner vazio.
+ * `note`: a nota que quem abre já tem; o editor entra desenhado em vez de montar tudo no meio do deslize.
+ */
+export function openNote(id: string, opts: { fresh?: boolean; source?: string; note?: Note } = {}) {
+  if (opts.note?.id === id) seedNote(opts.note);
   router.push({
     pathname: '/nota/[id]',
     params: { id, ...(opts.fresh ? { nova: '1' } : {}), ...(opts.source ? { entrada: 'expandir', origem: opts.source } : {}) },
