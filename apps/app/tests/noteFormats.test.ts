@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { noteExcerpt } from '../src/features/notes/components/excerpt';
-import { parseInline, parseMarkdown } from '../src/features/notes/components/markdown';
+import { parseInline, parseMarkdown } from '../src/shared/lib/markdown';
 import { toggleHeading, toggleWrap } from '../src/features/notes/components/textEdits';
 
 describe('formatos de trecho no markdown', () => {

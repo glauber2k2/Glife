@@ -63,7 +63,7 @@ import {
 
 import { FolderNameSheet } from '../components/FolderNameSheet';
 import { FolderPicker } from '../components/FolderPicker';
-import { INLINE_MARKS } from '../components/markdown';
+import { INLINE_MARKS } from '@/shared/lib/markdown';
 import { applyInputText, blockAtOffset, editInputSource, inputText, replaceBlock, sourceOffset, type BlockSession, type SourceEdit } from '../components/documentBlocks';
 import { NoteDocument } from '../components/NoteDocument';
 import { NoteLinks } from '../components/NoteLinks';

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { documentBlocks, replaceBlock, applyInputText, blockAtOffset, editInputSource } from '../src/features/notes/components/documentBlocks';
 import { prefixLines, toggleWrap, toggleHeading } from '../src/features/notes/components/textEdits';
 
-import { parseInline, parseMarkdown } from '../src/features/notes/components/markdown';
+import { parseInline, parseMarkdown } from '../src/shared/lib/markdown';
 
 it('exibe aliases de embeds e mantém código inline sem vínculos ativos', () => {
   const parts = parseInline('Veja ![[Plano#Seção|roteiro]] e `[[literal]]`');

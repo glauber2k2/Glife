@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseInline, parseMarkdown } from '../src/features/notes/components/markdown';
+import { parseInline, parseMarkdown } from '../src/shared/lib/markdown';
 
 describe('markdown do modo Ler', () => {
   it('separa títulos, parágrafos, listas e citações', () => {

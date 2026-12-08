@@ -3,7 +3,7 @@ import { Linking, View } from 'react-native';
 
 import { Text, makeStyles } from '@/shared/ui';
 
-import { parseMarkdown, type Inline } from './markdown';
+import { parseMarkdown, type Inline } from '@/shared/lib/markdown';
 
 /**
  * Modo Ler: seção 20/500, lista com • em ink3, citação em Crimson Pro com fio de 1 px no destaque,

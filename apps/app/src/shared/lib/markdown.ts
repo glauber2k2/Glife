@@ -1,6 +1,6 @@
 import { fencedCodeText, inlineCodeSpans, markdownBlocks } from '@glife/domain/links';
 
-// Markdown mínimo do modo Ler: títulos (# título, ## subtítulo), parágrafos, listas, citações; **negrito**, *itálico*,
+// Markdown mínimo (modo Ler das notas e respostas do Glife): títulos (# título, ## subtítulo), parágrafos, listas, citações; **negrito**, *itálico*,
 // ++sublinhado++, ~~tachado~~, ==marca-texto==, [[vínculos]] e links http(s). Os estilos de trecho não se aninham.
 // Tudo vira dados (nunca HTML): a tela decide como desenhar, sem risco de injeção.
 

@@ -31,6 +31,7 @@ import { contextChipLabel, pendingContextAttachments } from '../components/chatC
 import { Composer, useComposerHold } from '../components/Composer';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { Blink, GlifeAvatar, TypingDots } from '../components/GlifeBubble';
+import { ReplyMarkdown } from '../components/ReplyMarkdown';
 import type { HoldEffect } from '../components/holdGesture';
 import { ReplyActionsSheet } from '../components/ReplyActionsSheet';
 
@@ -304,7 +305,7 @@ export function AiChatScreen() {
                         accessibilityHint="Segure para salvar, copiar ou gerar outra"
                         style={({ pressed }) => [s.theirs, pressed && s.pressed]}
                       >
-                        <Text variant="aiReply">{body}</Text>
+                        <ReplyMarkdown markdown={body} />
                       </Pressable>
                     );
                   })}
