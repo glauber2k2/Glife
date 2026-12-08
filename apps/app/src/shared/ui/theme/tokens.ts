@@ -311,6 +311,8 @@ export const fonts = {
   sans: {
     /** só o número grande do capítulo no leitor */
     extraLight: 'Outfit_200ExtraLight',
+    /** só o peso "Leve" do texto bíblico */
+    light: 'Outfit_300Light',
     regular: 'Outfit_400Regular',
     medium: 'Outfit_500Medium',
     semibold: 'Outfit_600SemiBold',
@@ -1079,6 +1081,15 @@ export const reading = {
   versePad: 4,
   /** em % do tamanho da letra */
   letterSpacing: { min: -2, max: 10, step: 1, default: 0 },
+  /** "Peso da letra" na folha Aa: da mais fina à mais forte (Outfit) */
+  fontWeights: [
+    { label: 'Fina', value: 200, font: fonts.sans.extraLight },
+    { label: 'Leve', value: 300, font: fonts.sans.light },
+    { label: 'Normal', value: 400, font: fonts.sans.regular },
+    { label: 'Média', value: 500, font: fonts.sans.medium },
+    { label: 'Forte', value: 600, font: fonts.sans.semibold },
+  ],
+  fontWeightDefault: 400,
   highlightGapEm: 0.42,
   highlightGapMin: 4,
   /** sobra lateral da faixa, em em */

@@ -12,7 +12,7 @@ const DEFAULTS = { translationId: 'blivre', last: null, ...READING_DEFAULTS };
 
 describe('preferências de leitura da Bíblia', () => {
   it('padrões da leitura (protótipo): 18 px, entrelinhas 1,75, letras 0 e números ligados', () => {
-    expect(READING_DEFAULTS).toEqual({ fontSize: 18, lineHeight: 1.75, letterSpacing: 0, verseNumbers: true });
+    expect(READING_DEFAULTS).toEqual({ fontSize: 18, lineHeight: 1.75, letterSpacing: 0, fontWeight: 400, verseNumbers: true });
   });
 
   it('o padrão antigo (19 px / 1,9) passa ao novo; quem ajustou mantém o tamanho', () => {
@@ -46,6 +46,11 @@ describe('preferências de leitura da Bíblia', () => {
     });
     expect(parseReadingPrefs('{"lineHeight":1.6}').lineHeight).toBe(1.55);
     expect(parseReadingPrefs('{"fontSize":22.5}').fontSize).toBe(18);
+  });
+
+  it('peso da letra: só os cinco níveis (200 a 600); o resto ou a falta dele volta ao Normal (400)', () => {
+    for (const w of [200, 300, 400, 500, 600]) expect(parseReadingPrefs(`{"fontWeight":${w}}`).fontWeight).toBe(w);
+    for (const raw of ['{"fontWeight":350}', '{"fontWeight":"bold"}', '{"fontWeight":900}', '{"fontSize":20}']) expect(parseReadingPrefs(raw).fontWeight).toBe(400);
   });
 
   it('o que foi lido no arranque não desfaz o que a pessoa já mudou nesta sessão', () => {

@@ -10,6 +10,8 @@ import { useReduceMotion } from './theme/ThemeProvider';
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** família própria do rótulo (ex.: cada peso da letra escrito no próprio peso) */
+  font?: string;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -117,7 +119,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
               variant="chip"
               tone={tonal || bar ? (on ? 'tonal' : 'tertiary') : on ? 'primary' : 'secondary'}
               numberOfLines={1}
-              style={[pill && s.textPill, (on || tonal || bar) && s.textOn]}
+              style={[pill && s.textPill, (on || tonal || bar) && s.textOn, o.font ? { fontFamily: o.font } : null]}
             >
               {o.label}
             </Text>

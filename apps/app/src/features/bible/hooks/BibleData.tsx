@@ -164,7 +164,7 @@ export function BibleProvider({
       setTranslation: (id) => update((p) => (p.translationId === id ? p : { ...p, translationId: id })),
       last: prefs.last,
       setLast,
-      reading: { fontSize: prefs.fontSize, lineHeight: prefs.lineHeight, letterSpacing: prefs.letterSpacing, verseNumbers: prefs.verseNumbers },
+      reading: { fontSize: prefs.fontSize, lineHeight: prefs.lineHeight, letterSpacing: prefs.letterSpacing, fontWeight: prefs.fontWeight, verseNumbers: prefs.verseNumbers },
       setReading: (patch) => update((p) => ((Object.keys(patch) as (keyof ReadingAdjust)[]).every((k) => p[k] === patch[k]) ? p : { ...p, ...patch })),
       resetReading: () => update((p) => ({ ...p, ...READING_DEFAULTS })),
       refreshTranslations: () => {

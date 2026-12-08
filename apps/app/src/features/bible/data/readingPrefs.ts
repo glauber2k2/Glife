@@ -1,5 +1,5 @@
 // Preferências de leitura do aparelho (não sincronizam): tradução escolhida, último trecho aberto e os ajustes de
-// leitura (tamanho, entrelinhas, espaço entre letras e números dos versículos).
+// leitura (tamanho, entrelinhas, espaço entre letras, peso da letra e números dos versículos).
 import { getBook } from '@glife/domain/bible';
 
 import { reading } from '@/shared/ui/theme/tokens';
@@ -10,6 +10,8 @@ export interface ReadingAdjust {
   lineHeight: number;
   /** em % do tamanho da letra */
   letterSpacing: number;
+  /** peso da Outfit no texto (200 a 600) */
+  fontWeight: number;
   verseNumbers: boolean;
 }
 
@@ -29,6 +31,7 @@ export const READING_DEFAULTS: ReadingAdjust = {
   fontSize: reading.fontSize.default,
   lineHeight: reading.lineHeight.default,
   letterSpacing: reading.letterSpacing.default,
+  fontWeight: reading.fontWeightDefault,
   verseNumbers: true,
 };
 const DEFAULTS: ReadingPrefs = { translationId: DEFAULT_TRANSLATION, last: null, ...READING_DEFAULTS };
@@ -70,6 +73,7 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
       // a folha Aa só oferece os três níveis: o valor guardado vira o nível mais perto
       lineHeight: oldDefaults ? READING_DEFAULTS.lineHeight : nearestPreset(inRange(v.lineHeight, reading.lineHeight, false)),
       letterSpacing: inRange(v.letterSpacing, reading.letterSpacing, true),
+      fontWeight: reading.fontWeights.some((w) => w.value === v.fontWeight) ? (v.fontWeight as number) : READING_DEFAULTS.fontWeight,
       verseNumbers: typeof v.verseNumbers === 'boolean' ? v.verseNumbers : READING_DEFAULTS.verseNumbers,
     };
   } catch {

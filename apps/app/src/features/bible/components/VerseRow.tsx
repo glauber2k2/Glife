@@ -40,7 +40,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const typo = verseTypography(reading, t.type.scripture.letterSpacing);
   const { fontSize, lineHeight } = typo;
   const preset = t.reading.lineHeightPresets.reduce((a, p) => (Math.abs(p.value - reading.lineHeight) < Math.abs(a.value - reading.lineHeight) ? p : a));
-  const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: typo.letterSpacing, color: t.colors.ink };
+  const textStyle: TextStyle = { fontSize, lineHeight, letterSpacing: typo.letterSpacing, fontFamily: typo.fontFamily, color: t.colors.ink };
 
   const fill = highlight?.style === 'highlight' ? t.colors.highlight[highlight.color] : null;
   const tone = selected ? t.colors.tonal : flash ? t.colors.accentSoft : null;
