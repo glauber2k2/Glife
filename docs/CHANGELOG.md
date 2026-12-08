@@ -6,7 +6,9 @@
 - Glife AI: respostas renderizam Markdown no chat.
 - Bíblia: folha Aa ganha peso da letra e espaço entre letras.
 
-Validação: lint, tipos e testes aprovados (1.116 testes no app, além de domain e supabase).
+Validação: lint, tipos e testes aprovados (1.116 testes no app, além de domain e supabase); `assembleRelease` concluído a partir de `bc7b9a3`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 36, assinatura igual à da 0.18.1 (`fac61745...`) e alinhamento de 16 KB aprovados. APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `efe636eb27c3fe7a64a970e941b58c223ae5925c654e4230b7e5f5f8ab438573`.
 
 ## 0.18.1 — 2026-12-07
 
