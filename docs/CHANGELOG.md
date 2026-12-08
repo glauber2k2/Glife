@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.2 — 2026-12-08
+
+- Notas: o editor abre já desenhado com a nota da lista e as ligações do fim da nota só carregam quando a transição assenta (menos travadinhas ao abrir).
+- Glife AI: respostas renderizam Markdown no chat.
+- Bíblia: folha Aa ganha peso da letra e espaço entre letras.
+
+Validação: lint, tipos e testes aprovados (1.116 testes no app, além de domain e supabase).
+
 ## 0.18.1 — 2026-12-07
 
 - Bíblia (leitor): corrige a altura de linha esmagada e as letras cortadas no Android (número do versículo e links de referência agora acompanham a altura de linha e o tamanho do texto do versículo) e restaura os ajustes de leitura (Aa) no web; mantém o tracking base (`-0,1 px`) e impede sobreposição das faixas de grifo sob escala de fonte do sistema.
