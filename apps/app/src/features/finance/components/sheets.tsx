@@ -1,6 +1,6 @@
 // Folhas curtas: confirmar previsto (Tela 3), pagar fatura (Tela 4) e escolha com rádio (aplicar/encerrar regra).
 import { addDays, type Account, type IsoDate, type PlannedItem } from '@glife/domain/finance';
-import { ArrowLeftRight, CircleDashed, HandCoins, TriangleAlert, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeftRight, HandCoins, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { Button, Chip, Icon, Input, ModuleIcon, Sheet, Text, makeStyles, useThem
 import { accountIcon } from './categories';
 import { dm, relativeDay } from './format';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
+import { InfoNote } from './kit';
 import { DateRow, MoneyField, RadioRow } from './ui';
 
 // ---------- Saldo insuficiente ----------
@@ -234,7 +235,6 @@ export function PaySheet({
 }) {
   const { money, balance } = useMoneyFormat();
   const s = useStyles();
-  const t = useTheme();
   const [cents, setCents] = useState<number | null>(remaining || null);
   const [fromId, setFromId] = useState<string | null>(defaultPayerId ?? payers[0]?.id ?? null);
   const [date, setDate] = useState<IsoDate>(today);
@@ -254,6 +254,7 @@ export function PaySheet({
   }
   const value = cents ?? 0;
   const partial = value > 0 && value < remaining;
+  const half = Math.round(remaining / 2);
   // "Outra pessoa pagou": registra na conta que paga a fatura (entra e sai), sem mexer no saldo.
   const ledgerId = defaultPayerId ?? payers[0]?.id ?? null;
   const payer = other ? undefined : payers.find((a) => a.id === fromId);
@@ -266,24 +267,11 @@ export function PaySheet({
       title="Pagar fatura"
       subtitle={card ? `${card.name} · ${invoiceTitle} · vence ${dm(dueDate)}` : undefined}
     >
-      <MoneyField large label="Valor" cents={cents} onChange={setCents} />
+      <MoneyField large label="Valor do pagamento" cents={cents} onChange={setCents} />
       <View style={s.chips}>
-        <Chip
-          size="sm"
-          numeric
-          label={`Restante · ${money(remaining)}`}
-          selected={value === remaining && remaining > 0}
-          onPress={() => setCents(remaining)}
-        />
+        <Chip size="sm" numeric label={`Restante · ${money(remaining)}`} selected={value === remaining && remaining > 0} onPress={() => setCents(remaining)} />
+        {remaining > 1 && <Chip size="sm" label="Metade" selected={value === half} onPress={() => setCents(half)} />}
       </View>
-      {partial && (
-        <View style={s.note}>
-          <Icon icon={CircleDashed} size={t.icon.tiny + t.hairline} color="warning" />
-          <Text variant="small" tone="warning" numeric style={s.flex}>
-            {`Pagamento parcial: a fatura fica como parcial e restam ${money(remaining - value)} até ${dm(dueDate)}.`}
-          </Text>
-        </View>
-      )}
       <Text variant="label" tone="tertiary">
         Pagar com
       </Text>
@@ -293,7 +281,7 @@ export function PaySheet({
             key={a.id}
             size="sm"
             icon={accountIcon(a.kind)}
-            label={`${a.name}  ${balance(balances[a.id] ?? 0)}`}
+            label={`${a.name} · ${balance(balances[a.id] ?? 0)}`}
             numeric
             selected={!other && fromId === a.id}
             onPress={() => {
@@ -306,14 +294,9 @@ export function PaySheet({
       </View>
       {other && <PaidByOtherFields who={who} onWho={setWho} what="a fatura" />}
       <DateRow date={date} hint={relativeDay(date, today)} onChange={setDate} />
-      {!other && (
-        <View style={s.note}>
-          <Icon icon={ArrowLeftRight} size={t.icon.tiny} color="textTertiary" />
-          <Text variant="caption" tone="tertiary" style={s.flex}>
-            Sai da conta como transferência para o cartão. Não conta no orçamento.
-          </Text>
-        </View>
-      )}
+      <InfoNote>
+        {`${partial ? `Pagamento parcial: a fatura fica “Parcial” e faltam ${money(remaining - value)} até ${dm(dueDate)}.` : 'Paga a fatura inteira.'}${other ? '' : ' Pagar a fatura é uma transferência: não entra no orçamento.'}`}
+      </InfoNote>
       {short && <NoFundsNote accountName={payer.name} available={available} cents={value} />}
       <Button
         label={

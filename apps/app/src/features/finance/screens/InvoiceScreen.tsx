@@ -1,40 +1,43 @@
-// Tela 4 do protótipo: Cartão e fatura. Seletor de fatura por mês, total, trilho pago/total, pago, restante,
-// fechamento e vencimento, frase da regra do momento, previstos, compras e estornos, pagamentos.
-import { addDays, addMonths, invoiceDetail, lastDayOf, monthOf, type Month } from '@glife/domain/finance';
-import { useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight } from 'lucide-react-native';
+// Fatura de um cartão (protótipo v2, `is.fatura`): fatura por mês, total e situação, grade Fechamento · Vencimento ·
+// Pago · Restante/Previstos, limite do cartão, compras e estornos, previstos, pagamentos e a regra de fechamento.
+import { accountBalance, addDays, addMonths, invoiceDetail, lastDayOf, monthOf, type Month } from '@glife/domain/finance';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Archive, CalendarCheck, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { BackHeader, Button, Card, EmptyState, ProgressBar, Reveal, Screen, Tag, Text, makeStyles, useTheme } from '@/shared/ui';
+import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
+import { BackHeader, Button, Card, ListGroup, OverflowMenu, ProgressBar, Reveal, Screen, SectionHeader, Tag, Text, makeStyles, useToast, type OverflowMenuItem, type TextTone } from '@/shared/ui';
 
-import { categoryHue, categoryIcon } from '../components/categories';
-import { MONTH_NAMES, dm, todayIso } from '../components/format';
-import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { Block, BlockHeader, Disc, MoneyRow, MonthSlide, MonthStepper } from '../components/ui';
-import { useFinance } from '../hooks/FinanceData';
-import { invoiceTitle, useOccurrences, usePayInvoice } from '../hooks/useFlows';
-import { INVOICE_STATUS } from '../components/status';
+import { TRANSFER_ICON, categoryHue, categoryIcon } from '../components/categories';
 import { DeleteAccountSheet, usePlannedSheet, useTransactionSheet } from '../components/deleteSheets';
+import { MONTH_NAMES, dm, todayIso } from '../components/format';
+import { FinanceRow, INVOICE_TAG_TONE, InfoNote, MonthPill } from '../components/kit';
+import { INVOICE_STATUS } from '../components/status';
+import { MonthSlide } from '../components/ui';
+import { useFinance } from '../hooks/FinanceData';
+import { useFinanceActions } from '../hooks/useFinanceActions';
+import { invoiceTitle, useOccurrences, usePayInvoice } from '../hooks/useFlows';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 const monthOk = (m: unknown): m is Month => typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 const MAX_RANGE = 24;
+const monthIndex = (m: Month) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
 
 export function InvoiceScreen() {
-  const { money, signed } = useMoneyFormat();
+  const { money, signed, toneOf } = useMoneyFormat();
+  const { hidden, toggle } = useMoneyVisibility();
   const s = useStyles();
-  const t = useTheme();
+  const toast = useToast();
   const today = todayIso();
   const params = useLocalSearchParams<{ id: string; mes?: string }>();
   const { data } = useFinance();
+  const { archiveAccount } = useFinanceActions();
   const card = data?.accounts.find((a) => a.id === params.id && a.kind === 'credit_card') ?? null;
   const [month, setMonth] = useState<Month>(monthOk(params.mes) ? params.mes : monthOf(today));
   const [dir, setDir] = useState(1);
   const occurrences = useOccurrences(lastDayOf(addMonths(month, 1)));
-  const detail = useMemo(
-    () => (card && data ? invoiceDetail(card, month, data, occurrences, today) : null),
-    [card, data, month, occurrences, today],
-  );
+  const detail = useMemo(() => (card && data ? invoiceDetail(card, month, data, occurrences, today) : null), [card, data, month, occurrences, today]);
   const pay = usePayInvoice(today);
   const txSheet = useTransactionSheet();
   const plannedSheet = usePlannedSheet(today);
@@ -43,8 +46,7 @@ export function InvoiceScreen() {
   if (!data) return <Screen>{null}</Screen>;
   if (!card || !detail) {
     return (
-      <Screen>
-        <BackHeader title="Cartão" fallback="/financas" />
+      <Screen header={<BackHeader title="Cartão" fallback="/financas" />}>
         <Text tone="tertiary">Cartão não encontrado.</Text>
       </Screen>
     );
@@ -53,7 +55,7 @@ export function InvoiceScreen() {
   const payer = data.accounts.find((a) => a.id === card.payment_account_id);
   const categories = new Map(data.categories.map((c) => [c.id, c]));
   const { summary } = detail;
-  const st = INVOICE_STATUS[summary.status];
+  const { status } = summary;
   const nextName = MONTH_NAMES[Number(addMonths(month, 1).slice(5, 7)) - 1];
   const thisName = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
   const lastPayment = detail.payments.at(-1);
@@ -63,130 +65,195 @@ export function InvoiceScreen() {
     partial: `${money(summary.paid)} pagos${lastPayment ? ` em ${dm(lastPayment.date)}` : ''}. Faltam ${money(summary.remaining)} até ${dm(summary.dueDate)}.`,
     paid: `Paga${lastPayment ? ` em ${dm(lastPayment.date)}` : ''}${payer ? ` com ${payer.name}` : ''}. As compras contam no orçamento de ${thisName}; o pagamento, não.`,
     overdue: `Venceu em ${dm(summary.dueDate)} sem pagamento completo. Faltam ${money(summary.remaining)}.`,
-  }[summary.status];
-  const hasPlanned = detail.planned.length > 0;
+  }[status];
+  const statusMeta = {
+    open: `fecha ${dm(summary.closingDate)} · vence ${dm(summary.dueDate)}`,
+    closed: `fechou ${dm(summary.closingDate)} · vence ${dm(summary.dueDate)}`,
+    partial: `vence ${dm(summary.dueDate)} · falta ${money(summary.remaining)}`,
+    paid: `venceu ${dm(summary.dueDate)}`,
+    overdue: `venceu ${dm(summary.dueDate)} · falta ${money(summary.remaining)}`,
+  }[status];
   const plannedSum = detail.planned.reduce((acc, p) => acc + (p.type === 'expense' ? p.amount_cents : -p.amount_cents), 0);
-  const base = monthOf(today);
+  const base = monthIndex(monthOf(today));
+  const canGo = (delta: number) => Math.abs(monthIndex(addMonths(month, delta)) - base) <= MAX_RANGE;
   const go = (delta: number) => {
-    const next = addMonths(month, delta);
-    if (
-      Math.abs(Number(next.slice(0, 4)) * 12 + Number(next.slice(5, 7)) - (Number(base.slice(0, 4)) * 12 + Number(base.slice(5, 7)))) >
-      MAX_RANGE
-    )
-      return;
+    if (!canGo(delta)) return;
     setDir(delta);
-    setMonth(next);
+    setMonth(addMonths(month, delta));
   };
-  const limit = card.credit_limit_cents !== null ? ` · limite ${money(card.credit_limit_cents)}` : '';
+  const limit = card.credit_limit_cents;
+  const used = Math.max(0, accountBalance(card, data.transactions, data.flows));
+  const openPay = () => pay.open(card.id, month);
+
+  const archive = async () => {
+    try {
+      const undo = await archiveAccount(card.id);
+      toast({ message: 'Cartão arquivado · faturas guardadas', icon: Archive, actionLabel: 'Desfazer', onAction: () => void undo().catch((e) => console.warn('Falha ao desfazer', e)) });
+      router.back();
+    } catch (e) {
+      console.warn('Falha ao arquivar o cartão', e);
+      toast({ message: 'Não foi possível arquivar o cartão.' });
+    }
+  };
+  const menu: OverflowMenuItem[] = [
+    { label: 'Editar cartão', icon: Pencil, onPress: () => router.push({ pathname: '/financas/nova-conta', params: { id: card.id } }) },
+    ...(summary.remaining > 0 && status === 'open' ? [{ label: 'Pagar antes do fechamento', icon: CalendarCheck, onPress: openPay }] : []),
+    { label: hidden ? 'Mostrar valores' : 'Ocultar valores', icon: hidden ? Eye : EyeOff, onPress: toggle },
+    { label: 'Arquivar cartão', icon: Archive, onPress: () => void archive(), separated: true },
+    { label: 'Excluir cartão', icon: Trash2, onPress: () => setDeleting(true), destructive: true },
+  ];
+  const grid: { label: string; value: string; tone: TextTone }[] = [
+    { label: 'Fechamento', value: dm(summary.closingDate), tone: 'primary' },
+    { label: 'Vencimento', value: dm(summary.dueDate), tone: status === 'overdue' ? 'danger' : 'primary' },
+    { label: 'Pago', value: money(summary.paid), tone: summary.paid > 0 ? toneOf<TextTone>('success', 'primary') : 'primary' },
+    status === 'open'
+      ? { label: 'Previstos', value: money(plannedSum), tone: 'tertiary' }
+      : { label: 'Restante', value: money(summary.remaining), tone: summary.remaining > 0 ? (status === 'overdue' ? 'danger' : 'primary') : 'tertiary' },
+  ];
 
   return (
-    <Screen>
-      <BackHeader title={card.name} subtitle={`Fecha dia ${card.closing_day} · vence dia ${card.due_day}${limit}`} fallback="/financas" />
-      <MonthStepper
-        label={invoiceTitle(month)}
-        onPrev={() => go(-1)}
-        onNext={() => go(1)}
-        prevLabel="Fatura anterior"
-        nextLabel="Próxima fatura"
-      />
-      <MonthSlide id={month} direction={dir}>
-        <Reveal>
-          <Card tone="inverse" gap={t.space[1.5]}>
-            <View style={s.inline}>
-              <Tag label={st.label} icon={st.icon} tone={st.tone === 'danger' ? 'danger' : st.tone === 'success' ? 'success' : st.tone === 'warning' ? 'warning' : 'tonal'} />
-            </View>
-            <Text variant="display" tone="inverse" numeric style={s.heroValue}>
-              {money(summary.total - plannedSum)}
-            </Text>
-            {hasPlanned && (
-              <Text tone="inverseMuted" numeric>
-                {`Com os previstos, fecha em ${money(summary.total)}`}
+    <Screen
+      header={<BackHeader title={card.name} subtitle="Cartão de crédito" fallback="/financas" right={<OverflowMenu label={`Mais opções de ${card.name}`} items={menu} />} />}
+      toolbar={<MonthPill label={invoiceTitle(month)} onPrev={canGo(-1) ? () => go(-1) : undefined} onNext={canGo(1) ? () => go(1) : undefined} />}
+      footer={
+        summary.remaining > 0 ? (
+          <Button
+            label={status === 'open' ? 'Pagar antes do fechamento' : `Pagar fatura · ${money(summary.remaining)}`}
+            variant={status === 'open' ? 'secondary' : 'primary'}
+            haptic
+            fullWidth
+            onPress={openPay}
+          />
+        ) : undefined
+      }
+    >
+      <MoneyFade>
+        <MonthSlide id={month} direction={dir}>
+          <Reveal>
+            <View style={s.hero}>
+              <Text variant="small" tone="tertiary">
+                {invoiceTitle(month)}
               </Text>
+              <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit>
+                {money(summary.total)}
+              </Text>
+              <View style={s.status}>
+                <Tag label={INVOICE_STATUS[status].label} tone={INVOICE_TAG_TONE[status]} />
+                <Text variant="caption" tone="tertiary" numeric style={s.flex} numberOfLines={1}>
+                  {statusMeta}
+                </Text>
+              </View>
+            </View>
+
+            <Card>
+              <View style={s.grid}>
+                {grid.map((g) => (
+                  <View key={g.label} style={s.cell}>
+                    <Text variant="micro" tone="tertiary">
+                      {g.label}
+                    </Text>
+                    <Text variant="item" numeric tone={g.tone} style={s.semibold}>
+                      {g.value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </Card>
+
+            {limit !== null && limit > 0 && (
+              <Card gap={s.limit.gap}>
+                <View style={s.limitHead}>
+                  <Text variant="item" style={s.semibold}>
+                    Limite do cartão
+                  </Text>
+                  <Text variant="micro" tone="tertiary" numeric>
+                    {`${money(used)} de ${money(limit)}`}
+                  </Text>
+                </View>
+                <ProgressBar value={Math.min(1, used / limit)} tone="neutral" thickness="budget" label="Limite usado" />
+                <Text variant="micro" tone="tertiary" numeric>
+                  {`Disponível ${money(Math.max(0, limit - used))} · inclui as parcelas futuras`}
+                </Text>
+              </Card>
             )}
-            <View style={s.track}>
-              <ProgressBar value={summary.total > 0 ? summary.paid / summary.total : 0} tone="accent" label="Pago da fatura" />
+
+            <View style={s.block}>
+              <SectionHeader title="Compras e estornos" meta={`${detail.items.length} ${detail.items.length === 1 ? 'item' : 'itens'}`} />
+              {detail.items.length === 0 ? (
+                <Card>
+                  <Text tone="tertiary" style={s.center}>
+                    Nenhuma compra nesta fatura.
+                  </Text>
+                </Card>
+              ) : (
+                <ListGroup>
+                  {detail.items.map((x) => {
+                    const cat = categories.get(x.category_id ?? '');
+                    const refund = x.type !== 'expense';
+                    return (
+                      <FinanceRow
+                        key={x.id}
+                        icon={categoryIcon(cat?.icon)}
+                        hue={categoryHue(cat?.color)}
+                        title={x.description || cat?.name || 'Compra'}
+                        tag={x.installment_index ? { label: `${x.installment_index}/${x.installment_count}`, tone: 'neutral' } : refund ? { label: 'Estorno', tone: 'success' } : null}
+                        meta={x.installment_index ? `Parcela ${x.installment_index} · compra de ${dm(x.date)}` : `${dm(x.date)}${cat ? ` · ${cat.name}` : ''}`}
+                        value={refund ? signed(x.amount_cents) : money(x.amount_cents)}
+                        valueTone={refund ? toneOf('positive', 'default') : 'default'}
+                        onPress={() => txSheet.open(x)}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              )}
             </View>
-            <View style={s.grid}>
-              <Stat label="Pago" value={money(summary.paid)} />
-              <Stat label="Restante" value={money(summary.remaining)} tone={summary.status === 'overdue' ? 'danger' : 'primary'} />
-              <Stat label="Fechamento" value={dm(summary.closingDate)} />
-              <Stat label="Vencimento" value={dm(summary.dueDate)} tone={summary.status === 'overdue' ? 'danger' : 'primary'} />
-            </View>
-            <Text variant="small" tone="inverseMuted" style={s.note}>
-              {note}
-            </Text>
-            {summary.remaining > 0 && summary.status !== 'open' && (
-              <View style={s.payBtn}>
-                <Button label="Pagar fatura" haptic onPress={() => pay.open(card.id, month)} />
+
+            {detail.planned.length > 0 && (
+              <View style={s.block}>
+                <SectionHeader title="Previstos nesta fatura" meta={money(plannedSum)} />
+                <ListGroup>
+                  {detail.planned.map((p) => {
+                    const cat = categories.get(p.category_id ?? '');
+                    return (
+                      <FinanceRow
+                        key={p.key}
+                        icon={categoryIcon(cat?.icon)}
+                        hue={categoryHue(cat?.color)}
+                        title={p.description || cat?.name || 'Previsto'}
+                        tag={{ label: 'Previsto', tone: 'neutral' }}
+                        meta={`${dm(p.date)}${p.recurrenceId ? ' · recorrente' : cat ? ` · ${cat.name}` : ''}`}
+                        value={money(p.amount_cents)}
+                        valueTone="planned"
+                        onPress={() => plannedSheet.open(p)}
+                      />
+                    );
+                  })}
+                </ListGroup>
               </View>
             )}
-            {summary.remaining > 0 && summary.status === 'open' && (
-              <View style={s.payBtn}>
-                <Button label="Pagar antes do fechamento" variant="neutral" onPress={() => pay.open(card.id, month)} />
+
+            {detail.payments.length > 0 && (
+              <View style={s.block}>
+                <SectionHeader title="Pagamentos" />
+                <ListGroup>
+                  {detail.payments.map((p) => (
+                    <FinanceRow
+                      key={p.id}
+                      icon={TRANSFER_ICON}
+                      title="Pagamento da fatura"
+                      meta={`${dm(p.date)} · do ${data.accounts.find((a) => a.id === p.account_id)?.name ?? ''}`}
+                      value={money(p.amount_cents)}
+                      valueTone={toneOf('positive', 'default')}
+                      onPress={() => txSheet.open(p)}
+                    />
+                  ))}
+                </ListGroup>
               </View>
             )}
-          </Card>
-
-          {hasPlanned && (
-            <Block>
-              <BlockHeader title="Previstos nesta fatura" right={money(plannedSum)} />
-              {detail.planned.map((p, i) => (
-                <MoneyRow
-                  key={p.key}
-                  divider={i > 0}
-                  leading={<Disc icon={categoryIcon(categories.get(p.category_id ?? '')?.icon)} muted />}
-                  title={p.description || 'Previsto'}
-                  dim
-                  recurring={!!p.recurrenceId}
-                  meta={`${dm(p.date)} · previsto${p.category_id ? ` · ${categories.get(p.category_id)?.name ?? ''}` : ''}`}
-                  amount={signed(p.type === 'expense' ? -p.amount_cents : p.amount_cents)}
-                  onPress={() => plannedSheet.open(p)}
-                />
-              ))}
-            </Block>
-          )}
-
-          <Block>
-            <BlockHeader title="Compras e estornos" right={`${detail.items.length} ${detail.items.length === 1 ? 'item' : 'itens'}`} />
-            {detail.items.length === 0 && <EmptyState compact message="Nenhuma compra nesta fatura." />}
-            {detail.items.map((x, i) => {
-              const cat = categories.get(x.category_id ?? '');
-              return (
-                <MoneyRow
-                  key={x.id}
-                  divider={i > 0}
-                  leading={<Disc icon={categoryIcon(cat?.icon)} hue={categoryHue(cat?.color)} />}
-                  title={x.description || cat?.name || 'Compra'}
-                  badge={x.installment_index ? `${x.installment_index}/${x.installment_count}` : undefined}
-                  meta={`${dm(x.date)}${cat ? ` · ${cat.name}` : ''}`}
-                  amount={signed(x.type === 'expense' ? -x.amount_cents : x.amount_cents)}
-                  onPress={() => txSheet.open(x)}
-                />
-              );
-            })}
-          </Block>
-
-          {detail.payments.length > 0 && (
-            <Block>
-              <BlockHeader title="Pagamentos" />
-              {detail.payments.map((p, i) => (
-                <MoneyRow
-                  key={p.id}
-                  divider={i > 0}
-                  leading={<Disc icon={ArrowLeftRight} muted />}
-                  title="Pagamento da fatura"
-                  meta={`${dm(p.date)} · do ${data.accounts.find((a) => a.id === p.account_id)?.name ?? ''} · transferência`}
-                  amount={money(p.amount_cents)}
-                  onPress={() => txSheet.open(p)}
-                />
-              ))}
-            </Block>
-          )}
-          <View style={s.danger}>
-            <Button label="Excluir cartão" variant="ghostDanger" onPress={() => setDeleting(true)} />
-          </View>
-        </Reveal>
-      </MonthSlide>
+            <InfoNote>{note}</InfoNote>
+          </Reveal>
+        </MonthSlide>
+      </MoneyFade>
       {pay.element}
       {txSheet.element}
       {plannedSheet.element}
@@ -195,34 +262,15 @@ export function InvoiceScreen() {
   );
 }
 
-function Stat({ label, value, tone = 'primary' }: { label: string; value: string; tone?: 'primary' | 'danger' }) {
-  const s = useStyles();
-  return (
-    <View style={s.stat}>
-      <Text variant="micro" tone="inverseMuted">
-        {label}
-      </Text>
-      <Text variant="item" numeric tone={tone === 'danger' ? 'danger' : 'inverse'}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
-  heroValue: { lineHeight: t.type.display.fontSize + t.space[1] },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
-  semibold: { fontFamily: t.type.label.font },
-  track: { marginTop: t.space[2] + t.space[0.5] },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: t.space[3] + t.space[0.5],
-    marginTop: t.space[3],
-  },
-  stat: { width: '50%', gap: t.space[0.5] },
-  note: { marginTop: t.space[2] + t.space[0.5] },
-  payBtn: { marginTop: t.space[3], flexDirection: 'row' },
-  empty: { paddingVertical: t.space[1] },
-  danger: { flexDirection: 'row', marginLeft: -(t.space[3] + t.space[0.5]) },
+  hero: { gap: t.space[1.5] },
+  status: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[1] },
+  flex: { flex: 1, minWidth: 0 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: t.space[3.5] },
+  cell: { width: '50%', gap: t.space[0.5], paddingRight: t.space[3] },
+  semibold: { fontFamily: t.type.pillLabel.font },
+  limit: { gap: t.space[2.5] },
+  limitHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
+  block: { gap: t.space[3] },
+  center: { textAlign: 'center' },
 }));

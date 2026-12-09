@@ -8,7 +8,8 @@ import { Button, Card, ModuleIcon, ProgressBar, Tag, Text, makeStyles, useTheme,
 
 import { INVOICE_STATUS } from '../status';
 
-const STATUS_TAG: Record<InvoiceStatus, TagTone> = { open: 'tonal', closed: 'warning', partial: 'warning', paid: 'success', overdue: 'danger' };
+/** Tom do selo da situação da fatura (Início e Fatura). */
+export const INVOICE_TAG_TONE: Record<InvoiceStatus, TagTone> = { open: 'tonal', closed: 'warning', partial: 'warning', paid: 'success', overdue: 'danger' };
 
 export interface CardInvoiceBlockProps {
   name: string;
@@ -40,7 +41,7 @@ export function CardInvoiceBlock(p: CardInvoiceBlockProps) {
             {p.meta}
           </Text>
         </View>
-        <Tag label={INVOICE_STATUS[p.status].label} tone={STATUS_TAG[p.status]} />
+        <Tag label={INVOICE_STATUS[p.status].label} tone={INVOICE_TAG_TONE[p.status]} />
       </View>
       <View style={s.values}>
         <View style={s.texts}>
