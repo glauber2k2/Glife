@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { linkedNoteIds, noteLinkChange, type LinkRow } from '../index.ts';
+import { citingNoteIds, linkedNoteIds, noteLinkChange, type LinkRow } from '../index.ts';
 
 const N1 = 'aaaa0000-0000-4000-8000-000000000001';
 const N2 = 'aaaa0000-0000-4000-8000-000000000002';
@@ -30,5 +30,20 @@ describe('notas vinculadas a um item', () => {
       remove: ['l1'],
     });
     expect(noteLinkChange(existing, [N1, N2])).toEqual({ add: [], remove: [] });
+  });
+});
+
+describe('citingNoteIds', () => {
+  const cite = (id: string, source_id: string, extra: Partial<LinkRow> = {}) =>
+    row(id, 'cccc0000-0000-4000-8000-000000000001', { source_type: 'note', source_id, target_type: 'event', relation: 'ref', origin: 'markdown', ...extra });
+
+  it('notas que citam o item no texto, sem repetir e sem as já vinculadas à mão', () => {
+    const backlinks = [cite('l1', N1), cite('l2', N1), cite('l3', N2), cite('l4', N3)];
+    expect(citingNoteIds(backlinks, [N3])).toEqual([N1, N2]);
+  });
+
+  it('ignora vínculos apagados, de outros tipos de origem e os manuais', () => {
+    const backlinks = [cite('l1', N1, { deleted_at: '2026-12-01T00:00:00Z' }), cite('l2', N2, { source_type: 'reminder' }), cite('l3', N3, { origin: 'manual' })];
+    expect(citingNoteIds(backlinks, [])).toEqual([]);
   });
 });

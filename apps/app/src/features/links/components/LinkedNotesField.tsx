@@ -44,6 +44,27 @@ export function LinkedNotesField({ state }: { state: LinkedNotes }) {
           ))}
         </View>
       )}
+      {state.cited.length > 0 && (
+        <View style={s.list}>
+          <Text variant="label" tone="tertiary">
+            Citado nas notas
+          </Text>
+          {state.cited.map((n) => (
+            <Pressable
+              key={n.id}
+              style={s.row}
+              accessibilityRole="link"
+              accessibilityLabel={`Abrir a nota ${n.title}`}
+              onPress={() => void openTarget('note', n.id)}
+            >
+              <Icon icon={FileText} size={t.icon.small} color="textSecondary" />
+              <Text variant="small" numberOfLines={1} style={s.grow}>
+                {n.title || 'Sem título'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View style={s.actions}>
         <Button label="Vincular nota" icon={Link2} variant="secondary" size="sm" onPress={() => setPicking(true)} />
         <Button label="Nova nota" icon={Plus} variant="secondary" size="sm" onPress={() => setCreating(true)} />

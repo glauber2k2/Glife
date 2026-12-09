@@ -29,3 +29,15 @@ export function noteLinkChange(existing: readonly LinkRow[], wanted: readonly st
     remove: manual.filter((l) => !want.has(l.target_ref.toLowerCase())).map((l) => l.id),
   };
 }
+
+/** Notas que citam o item no texto (`[[tipo:id]]` no markdown), sem repetir e sem as já vinculadas à mão. */
+export function citingNoteIds(backlinks: readonly LinkRow[], manual: readonly string[]): string[] {
+  const skip = new Set(manual.map((id) => id.toLowerCase()));
+  const out: string[] = [];
+  for (const l of backlinks) {
+    const id = l.source_id.toLowerCase();
+    if (l.deleted_at !== null || l.source_type !== 'note' || l.origin !== 'markdown' || skip.has(id) || out.includes(id)) continue;
+    out.push(id);
+  }
+  return out;
+}

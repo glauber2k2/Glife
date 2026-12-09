@@ -3,6 +3,9 @@ import { trashCutoff, type NoteFoldersRepository, type NotesRepository } from '@
 import type { SearchSource } from '@glife/domain/search';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 
+import type { KeyValueStorage } from '@/shared/ui/theme/preferenceStore';
+
+import { migrateLegacyLinks } from '../data/legacyLinkMigration';
 import { createLocalNoteFoldersRepository, createLocalNotesRepository } from '../data/localNotesRepository';
 import { createFoldersSearchSource, createNotesSearchSource } from '../data/notesSearch';
 
@@ -15,9 +18,11 @@ interface NotesData {
 
 const NotesDataContext = createContext<NotesData | null>(null);
 const NO_SOURCES: SearchSource[] = [];
+/** Links das notas já no formato `[[tipo:ref]]` neste aparelho (por conta). */
+const LINKS_V2_KEY = 'notes.links.v2';
 
 /** Composto na raiz: o banco local e o dono da sessão. Sem sessão, não há repositório. */
-export function NotesProvider({ db, userId, children }: { db: LocalDb; userId: string | null; children: ReactNode }) {
+export function NotesProvider({ db, userId, storage, children }: { db: LocalDb; userId: string | null; storage?: KeyValueStorage; children: ReactNode }) {
   const value = useMemo(() => {
     if (!userId) return null;
     const notes = createLocalNotesRepository(db, userId);
@@ -28,6 +33,16 @@ export function NotesProvider({ db, userId, children }: { db: LocalDb; userId: s
   useEffect(() => {
     if (value) void value.notes.purgeTrash(trashCutoff()).catch((e) => console.warn('Falha ao limpar a lixeira', e));
   }, [value]);
+  // Uma vez por aparelho e conta: converte os links antigos (`[[Título]]`, `[[Jo 3:16]]`) para `[[tipo:ref]]`.
+  useEffect(() => {
+    if (!value || !storage || !userId) return;
+    const key = `${LINKS_V2_KEY}:${userId}`;
+    void (async () => {
+      if (await storage.getItem(key)) return;
+      await migrateLegacyLinks(value.notes);
+      await storage.setItem(key, '1');
+    })().catch((e) => console.warn('Falha ao converter os links das notas', e));
+  }, [value, storage, userId]);
   return <NotesDataContext.Provider value={value}>{children}</NotesDataContext.Provider>;
 }
 

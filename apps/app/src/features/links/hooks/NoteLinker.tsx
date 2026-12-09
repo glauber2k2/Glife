@@ -1,10 +1,13 @@
 // Notas vinculadas a um item qualquer (lembrete, gasto, refeição…). A feature de notas entrega na raiz como buscar,
 // criar e nomear notas (porta abaixo); quem desenha o campo não conhece as notas. Os vínculos são links manuais
 // `about` do item para a nota (ver `noteLinkChange`), gravados junto com o item.
-import { linkedNoteIds, noteLinkChange, type Link, type SourceType } from '@glife/domain/links';
+import { citingNoteIds, linkedNoteIds, noteLinkChange, type Link, type SourceType } from '@glife/domain/links';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useLinksDataMaybe } from './LinksData';
+
+/** Quantas notas que citam o item a tela mostra. */
+const CITED_LIMIT = 50;
 
 export interface NoteChoice {
   id: string;
@@ -40,6 +43,8 @@ export interface LinkedNote {
 
 export interface LinkedNotes {
   notes: LinkedNote[];
+  /** notas que citam o item no texto (`[[tipo:id]]`): só leitura, não entram no `apply` */
+  cited: LinkedNote[];
   add(note: NoteChoice): void;
   remove(id: string): void;
   /** Liga/desliga para ficar como na tela. Devolve como desfazer (se o resto da gravação falhar). */
@@ -56,6 +61,7 @@ export function useLinkedNotes(type: SourceType, id: string | undefined): Linked
   const links = useLinksDataMaybe()?.links ?? null;
   const port = useNoteLinker();
   const [notes, setNotes] = useState<LinkedNote[]>([]);
+  const [cited, setCited] = useState<LinkedNote[]>([]);
   const [ready, setReady] = useState(!id);
   const touched = useRef(false);
 
@@ -68,6 +74,9 @@ export function useLinkedNotes(type: SourceType, id: string | undefined): Linked
         const loaded = await Promise.all(ids.map(async (n) => ({ id: n, title: await port.title(n).catch(() => null) })));
         // Quem já mexeu na lista antes de ler não perde o que escolheu.
         if (active && !touched.current) setNotes(loaded);
+        const citing = citingNoteIds((await links.backlinks({ type, ref: id }, { limit: CITED_LIMIT })).items, ids);
+        const citedNotes = await Promise.all(citing.map(async (n) => ({ id: n, title: await port.title(n).catch(() => null) })));
+        if (active) setCited(citedNotes.filter((n) => n.title !== null));
       } catch (e) {
         console.warn('Falha ao ler as notas vinculadas', e);
       } finally {
@@ -117,5 +126,5 @@ export function useLinkedNotes(type: SourceType, id: string | undefined): Linked
     [links, notes, type],
   );
 
-  return useMemo(() => ({ notes, add, remove, apply, ready }), [notes, add, remove, apply, ready]);
+  return useMemo(() => ({ notes, cited, add, remove, apply, ready }), [notes, cited, add, remove, apply, ready]);
 }

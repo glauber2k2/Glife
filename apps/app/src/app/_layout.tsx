@@ -193,7 +193,7 @@ function RootStack() {
   return (
     <AppLockProvider key={`${sessionKey}/${state?.userId ?? 'none'}`} lock={appLock} bio={deviceBiometrics} signedOut={stage === 'signed_out'} signOut={signOut}>
     <SyncStatusProvider sync={localSync} labels={syncLabels}>
-      <NotesProvider db={localSync.db} userId={userId}>
+      <NotesProvider db={localSync.db} userId={userId} storage={AsyncStorage}>
         <LinksProvider db={localSync.db} userId={userId}>
           <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} cdi={cdiClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
           <AgendaProvider db={localSync.db} userId={userId}>
