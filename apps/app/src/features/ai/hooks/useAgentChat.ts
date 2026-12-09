@@ -9,7 +9,7 @@ import { localNow } from '@glife/domain/time';
 import type { UIMessage } from 'ai';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { PromptAttachment } from '@/shared/lib/aiPrompt';
+import { aiContext, type PromptAttachment } from '@/shared/lib/aiPrompt';
 import { LatestBox } from '@/shared/lib/latestBox';
 
 import { useAiDataMaybe } from '../AiDataProvider';
@@ -134,7 +134,7 @@ export function useAgentChat(sessionKey: string | null = null) {
   const profile = useMemo(() => (settings && memories ? buildProfile(settings, memories) : null), [settings, memories]);
   useEffect(() => profileBox.set(profile), [profileBox, profile]);
 
-  const transport = useMemo(() => createAgentTransport({ ...agentConnection(), aliases, today, getProfile: profileBox.get }), [aliases, profileBox]);
+  const transport = useMemo(() => createAgentTransport({ ...agentConnection(), aliases, today, getProfile: profileBox.get, getTopic: () => aiContext.get()?.topic ?? null }), [aliases, profileBox]);
 
   // Estado de gravação preso à conversa aberta.
   const save = useMemo(() => new SaveState(opened.id, opened.stored, opened.initial, opened.voice), [opened]);

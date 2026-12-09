@@ -15,6 +15,8 @@ export interface AgentTransportOptions {
   today: () => IsoDate;
   /** Perfil atual (Ajustes do Glife); null enquanto não carregou. */
   getProfile?: () => AiProfile | null;
+  /** Assunto da conversa (ex.: aberta da Bíblia): o servidor junta as instruções de estudo. */
+  getTopic?: () => 'bible' | null;
   fetch?: typeof fetch;
 }
 
@@ -42,12 +44,14 @@ export function createAgentTransport(opts: AgentTransportOptions) {
       const token = await opts.getToken();
       if (!token) throw new Error('Entre de novo: a sessão terminou.');
       const profile = opts.getProfile?.() ?? null;
+      const topic = opts.getTopic?.() ?? null;
       return {
         headers: { Authorization: `Bearer ${token}`, apikey: opts.apikey },
         body: {
           messages: maskMessages(compactAttachmentHistory(messages), opts.aliases),
           today: opts.today(),
           ...(profile ? { profile: maskProfile(profile, opts.aliases) } : {}),
+          ...(topic ? { topic } : {}),
         },
       };
     },

@@ -89,5 +89,16 @@ describe('transporte do Glife IA', () => {
     expect(text(body.messages[0]!, 1).length).toBeLessThan(3_000);
     expect(text(body.messages[2]!, 1)).not.toContain('98765-4321');
   });
+  it('conversa da Bíblia avisa o tópico; sem tópico a chave não vai', async () => {
+    const send = async (getTopic?: () => 'bible' | null) => {
+      const { calls, fetchFn } = capture();
+      const transport = createAgentTransport({ url: 'https://x.test/ai-agent', apikey: 'a', getToken: async () => 't', aliases: createAliasBook(), today: () => '2026-12-08', getTopic, fetch: fetchFn });
+      await transport.sendMessages({ chatId: 'c', messages: [msg('/explicar')], abortSignal: undefined, trigger: 'submit-message', messageId: undefined });
+      return JSON.parse(String(calls[0]!.init.body)) as Record<string, unknown>;
+    };
+    expect((await send(() => 'bible')).topic).toBe('bible');
+    expect('topic' in (await send(() => null))).toBe(false);
+    expect('topic' in (await send())).toBe(false);
+  });
 });
 
