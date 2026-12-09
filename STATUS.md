@@ -1,7 +1,7 @@
 # Status: 2026-12-09
-- Tarefa atual: APK 0.20.0 — editor de notas sem marcações (CodeMirror em componente DOM)
+- Tarefa atual: Finanças pelo protótipo v2 (plano docs/superpowers/plans/2026-12-09-financas-prototipo-v2.md)
 - Branch: main
-- Feito: editor com marcações escondidas, tamanhos, código, marca-texto nas cores da Bíblia, copiar/copiar com markdown; links `[[tipo:ref]]` com chip e sugestões de todos os módulos; conversão única dos links antigos; "Citado nas notas" nos módulos; revisão final corrigida
-- Falta: conferir no aparelho (PENDENCIAS.md); menores adiados: saída logo após digitar numa nota nova, sync com nota aberta, números soltos no tema do editor, `[[` dentro de código
-- Atenção (riscos/decisões): rolagem até o cursor (webview dentro do ScrollView) só conferida em teste web; conversão sobe `updated_at` das notas convertidas; branch `spike/editor-codemirror` pode ser apagada
+- Feito: blocos 1 e 2 — kit de Finanças, Início, Lançamentos, Novo lançamento, Confirmar previsto, Extrato, Revisar do banco, Contas, Nova conta/cartão, Fatura, Pagar fatura, Ajustes de Finanças (/financas/ajustes)
+- Falta: bloco 3 (Recorrentes, Orçamentos, Categorias, Gráficos), bloco 4 (Caixinhas, Compras), limpeza e revisão final
+- Atenção (riscos/decisões): telas sem conferência visual (o navegador embutido não abre o banco local; conferir no Chrome/Android); /ajustes/open-finance redireciona para /financas/ajustes
 - Último commit: ver git log -1
