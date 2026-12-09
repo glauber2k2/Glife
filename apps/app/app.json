@@ -58,7 +58,8 @@
         }
       ],
       "expo-background-task",
-      "./plugins/withWorkManagerKeepRules"
+      "./plugins/withWorkManagerKeepRules",
+      "./plugins/withExactAlarms"
     ],
     "experiments": {
       "typedRoutes": true,
