@@ -414,6 +414,7 @@ export function FinanceHomeScreen() {
         item={fixing}
         accountName={fixing ? accountName(fixing.account_id) : ''}
         recurringLabel={fixing ? ruleLabel(fixing) : undefined}
+        {...(fixing ? visualOf(fixing.category_id) : {})}
         available={fixing ? availableFor(fixing) : null}
         startPaidByOther={fixingOther}
         onPaidByOther={(changes, who) => {

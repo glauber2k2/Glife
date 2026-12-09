@@ -1,13 +1,13 @@
 // Folhas curtas: confirmar previsto (Tela 3), pagar fatura (Tela 4) e escolha com rádio (aplicar/encerrar regra).
-import type { Account, IsoDate, PlannedItem } from '@glife/domain/finance';
-import { ArrowLeftRight, Check, CircleDashed, HandCoins, TriangleAlert } from 'lucide-react-native';
+import { addDays, type Account, type IsoDate, type PlannedItem } from '@glife/domain/finance';
+import { ArrowLeftRight, CircleDashed, HandCoins, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Chip, Icon, Input, Sheet, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Button, Chip, Icon, Input, ModuleIcon, Sheet, Text, makeStyles, useTheme } from '@/shared/ui';
 
 import { accountIcon } from './categories';
-import { dm, lateText, relativeDay } from './format';
+import { dm, relativeDay } from './format';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { DateRow, MoneyField, RadioRow } from './ui';
 
@@ -47,10 +47,13 @@ function PaidByOtherFields({ who, onWho, what }: { who: string; onWho: (v: strin
 
 // ---------- Confirmar previsto ----------
 
+/** Folha "Confirmar previsto" (protótipo v2): o item no topo, o valor pago/recebido, quando foi pago e as saídas. */
 export function ConfirmSheet({
   item,
   accountName,
   recurringLabel,
+  icon,
+  hue,
   available = null,
   today,
   onClose,
@@ -62,6 +65,9 @@ export function ConfirmSheet({
   item: PlannedItem | null;
   accountName: string;
   recurringLabel?: string;
+  /** ícone e matiz da categoria (sem categoria: transferência, neutro) */
+  icon?: LucideIcon;
+  hue?: number;
   /** saldo de hoje da conta de onde sai (null = não se aplica, ex.: cartão ou receita) */
   available?: number | null;
   today: IsoDate;
@@ -77,14 +83,18 @@ export function ConfirmSheet({
   const [last, setLast] = useState(item);
   if (item && item !== last) setLast(item);
   const shown = item ?? last;
+  const late = !!shown && shown.date < today;
+  const subtitle = shown ? `${shown.description || 'Previsto'} · ${late ? `venceu ${dm(shown.date)}` : 'previsto para hoje'} · ${accountName}` : undefined;
   return (
-    <Sheet visible={!!item} onClose={onClose} title={shown?.description || 'Previsto'}>
+    <Sheet visible={!!item} onClose={onClose} title="Confirmar previsto" subtitle={subtitle}>
       {shown && (
         <ConfirmForm
           key={shown.key}
           item={shown}
-          accountName={accountName}
           recurringLabel={recurringLabel}
+          icon={icon ?? ArrowLeftRight}
+          hue={hue}
+          accountName={accountName}
           available={available}
           today={today}
           onConfirm={onConfirm}
@@ -97,10 +107,14 @@ export function ConfirmSheet({
   );
 }
 
+type PaidWhen = 'today' | 'yesterday' | 'planned' | 'other';
+
 function ConfirmForm({
   item,
-  accountName,
   recurringLabel,
+  icon,
+  hue,
+  accountName,
   available,
   today,
   onConfirm,
@@ -109,8 +123,10 @@ function ConfirmForm({
   startPaidByOther,
 }: {
   item: PlannedItem;
-  accountName: string;
   recurringLabel?: string;
+  icon: LucideIcon;
+  hue?: number;
+  accountName: string;
   available: number | null;
   today: IsoDate;
   onConfirm: (changes: { amount_cents: number; date: IsoDate }) => void;
@@ -118,56 +134,74 @@ function ConfirmForm({
   onPaidByOther?: (changes: { amount_cents: number; date: IsoDate }, who: string | null) => void;
   startPaidByOther: boolean;
 }) {
-  const { money, signed } = useMoneyFormat();
+  const { money } = useMoneyFormat();
   const s = useStyles();
-  const t = useTheme();
   const [other, setOther] = useState(startPaidByOther && !!onPaidByOther);
   const [who, setWho] = useState('');
   const [cents, setCents] = useState<number | null>(item.amount_cents);
-  const [date, setDate] = useState<IsoDate>(item.date);
   const late = item.date < today;
-  const sub = `${late ? `Previsto para ${dm(item.date)} · ${lateText(item.date, today).toLowerCase()}` : 'Previsto para hoje'} · ${accountName}${recurringLabel ? ` · ${recurringLabel}` : ''}`;
+  const [when, setWhen] = useState<PaidWhen>('today');
+  const [otherDate, setOtherDate] = useState<IsoDate>(item.date);
+  const date: IsoDate = { today, yesterday: addDays(today, -1), planned: item.date, other: otherDate }[when];
   const value = cents ?? 0;
-  const diff = value - item.amount_cents;
+  const same = value === item.amount_cents;
   const short = !other && item.type !== 'income' && available !== null && value > available;
-  const hint = diff === 0 ? 'Igual ao previsto' : `${signed(diff)} em relação ao previsto (${money(item.amount_cents)})`;
+  const whenOptions: { value: PaidWhen; label: string }[] = [
+    { value: 'today', label: 'Hoje' },
+    { value: 'yesterday', label: 'Ontem' },
+    late ? { value: 'planned', label: `No dia ${dm(item.date)}` } : { value: 'other', label: 'Outra data' },
+  ];
+  const changes = { amount_cents: value, date };
   return (
-    <>
-      <Text variant="small" tone={late ? 'danger' : 'tertiary'} style={s.sub}>
-        {sub}
-      </Text>
+    <View style={s.form}>
+      <View style={s.itemCard}>
+        <ModuleIcon icon={icon} hue={hue} tone={hue === undefined ? 'neutral' : 'module'} />
+        <View style={s.flex}>
+          <Text variant="item" numberOfLines={1}>
+            {item.description || 'Previsto'}
+          </Text>
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            {`${recurringLabel ? `Recorrente · ${recurringLabel.toLowerCase()} · ` : ''}previsto ${money(item.amount_cents)}`}
+          </Text>
+        </View>
+      </View>
       <MoneyField large label={item.type === 'income' ? 'Valor recebido' : 'Valor pago'} cents={cents} onChange={setCents} />
-      <Text variant="caption" tone={diff === 0 ? 'tertiary' : 'accent'} numeric style={s.hint}>
-        {hint}
+      <Text variant="micro" tone={same ? 'tertiary' : 'tonal'} numeric style={s.centerHint}>
+        {same ? 'Igual ao previsto' : `Editado · previsto era ${money(item.amount_cents)}`}
       </Text>
-      <DateRow date={date} hint={relativeDay(date, today)} onChange={setDate} />
+      <View style={s.field}>
+        <Text variant="label" tone="tertiary">
+          Quando foi pago
+        </Text>
+        <View style={s.chips}>
+          {whenOptions.map((o) => (
+            <Chip key={o.value} size="sm" label={o.label} selected={when === o.value} onPress={() => setWhen(o.value)} />
+          ))}
+        </View>
+        {when === 'other' && <DateRow date={otherDate} hint={relativeDay(otherDate, today)} onChange={setOtherDate} />}
+      </View>
       {other && <PaidByOtherFields who={who} onWho={setWho} what="a conta" />}
       {short && <NoFundsNote accountName={accountName} available={available!} cents={value} />}
-      <View style={{ gap: t.space[1] }}>
+      <View style={s.actions}>
         <Button
           label={other ? 'Marcar como pago' : short ? 'Confirmar mesmo assim' : 'Confirmar'}
-          icon={other ? HandCoins : Check}
           fullWidth
           haptic
           disabled={!value}
-          onPress={() =>
-            other && onPaidByOther
-              ? onPaidByOther({ amount_cents: value, date }, who.trim() || null)
-              : onConfirm({ amount_cents: value, date })
-          }
+          onPress={() => (other && onPaidByOther ? onPaidByOther(changes, who.trim() || null) : onConfirm(changes))}
         />
-        {onPaidByOther && (
-          <Button
-            label={other ? 'Saiu de uma conta minha' : 'Outra pessoa pagou'}
-            icon={other ? undefined : HandCoins}
-            variant="subtle"
-            fullWidth
-            onPress={() => setOther((v) => !v)}
-          />
-        )}
-        <Button label="Pular este mês" variant="subtle" fullWidth onPress={onSkip} />
+        <View style={s.row}>
+          <View style={s.flex}>
+            <Button label="Pular este mês" variant="neutral" size="compact" fullWidth onPress={onSkip} />
+          </View>
+          {onPaidByOther && (
+            <View style={s.flex}>
+              <Button label={other ? 'Saiu de conta minha' : 'Outra pessoa pagou'} variant="neutral" size="compact" fullWidth onPress={() => setOther((v) => !v)} />
+            </View>
+          )}
+        </View>
       </View>
-    </>
+    </View>
   );
 }
 
@@ -363,5 +397,11 @@ const useStyles = makeStyles((t) => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   tight: { marginTop: -t.space[1] },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
+  form: { gap: t.space[4.5] },
+  itemCard: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingVertical: t.space[3], paddingHorizontal: t.space[3.5], borderRadius: t.radius.fieldLarge, backgroundColor: t.colors.bg },
+  centerHint: { textAlign: 'center', marginTop: -t.space[3] },
+  field: { gap: t.space[2] },
+  actions: { gap: t.space[2], paddingTop: t.space[1] },
+  row: { flexDirection: 'row', gap: t.space[2] },
 }));
