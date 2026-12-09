@@ -48,7 +48,7 @@ import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboa
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLinkSuggestions, useLinkTitles, useLinksData, useOpenAddress, useOpenTarget, type LinkSuggestion } from '@/features/links';
+import { canSuggest, useLinkSuggestions, useLinkTitles, useLinksData, useOpenAddress, useOpenTarget, type LinkSuggestion } from '@/features/links';
 import { useSyncOnline } from '@/shared/lib/powersync';
 import { useScreenSettled } from '@/shared/navigation/useScreenSettled';
 import {
@@ -311,7 +311,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const fadeOut = reduceMotion ? undefined : FadeOut.duration(t.motion.tap);
   const Footer = Platform.OS === 'web' ? View : KeyboardStickyView;
   const typed = linkQuery?.query.replace(/^[a-z_]+:/, '').trim() ?? '';
-  const canCreate = typed !== '' && !suggestions.some((n) => n.type === 'note' && n.title.toLowerCase() === typed.toLowerCase());
+  const canCreate = canSuggest(typed) && !suggestions.some((n) => n.type === 'note' && n.title.toLowerCase() === typed.toLowerCase());
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right', 'bottom']}>

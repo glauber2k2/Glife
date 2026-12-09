@@ -38,3 +38,32 @@ export function mergeSuggestions(bible: LinkSuggestion | null, groups: readonly 
   }
   return out;
 }
+
+/** Mínimo de letras digitadas depois de `[[` (sem o prefixo "tipo:") para abrir sugestões. */
+export const MIN_QUERY = 2;
+/** Quantas sugestões o editor mostra: só as que mais combinam. */
+export const MAX_SUGGESTIONS = 3;
+
+export const canSuggest = (query: string) => foldText(query.replace(/^[a-z_]+:/, '')).length >= MIN_QUERY;
+
+/** Quanto o título combina com a consulta: igual > começa com > uma palavra começa com > contém > todas as palavras. */
+export function titleScore(title: string, query: string): number {
+  const t = foldText(title);
+  const q = foldText(query);
+  if (!q) return 0;
+  if (t === q) return 100;
+  if (t.startsWith(q)) return 80;
+  if (t.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))) return 60;
+  if (t.includes(q)) return 40;
+  return q.split(/\s+/).every((w) => t.includes(w)) ? 30 : 0;
+}
+
+/** As `limit` sugestões mais próximas: Bíblia (referência exata) primeiro, depois por pontuação e título mais curto. */
+export function bestSuggestions(query: string, bible: LinkSuggestion | null, groups: readonly (readonly LinkSuggestion[])[], limit = MAX_SUGGESTIONS): LinkSuggestion[] {
+  const all = mergeSuggestions(null, groups, Infinity);
+  const ranked = all
+    .map((item, order) => ({ item, order, score: titleScore(item.title, query) }))
+    .sort((a, b) => b.score - a.score || a.item.title.length - b.item.title.length || a.order - b.order)
+    .map((r) => r.item);
+  return (bible ? [bible, ...ranked] : ranked).slice(0, limit);
+}

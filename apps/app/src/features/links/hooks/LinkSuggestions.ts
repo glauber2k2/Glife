@@ -4,11 +4,11 @@ import { formatRef, parseBibleRef, parseOsis } from '@glife/domain/bible';
 import { parseWikilinks } from '@glife/domain/links';
 import { useEffect, useRef, useState } from 'react';
 
-import { bibleSuggestion, mergeSuggestions, type LinkSuggestion } from '../data/linkSuggestions';
+import { bestSuggestions, bibleSuggestion, canSuggest, type LinkSuggestion } from '../data/linkSuggestions';
 import { useTargetSources } from './Targets';
 
-const PER_SOURCE = 3;
-const LIMIT = 8;
+/** Candidatos por módulo: mais do que o mostrado, para escolher os 3 que mais combinam entre todos. */
+const PER_SOURCE = 10;
 const SEARCH_DELAY = 120;
 
 /** Sugestões para o texto digitado depois de `[[` (null: nenhuma consulta aberta). */
@@ -16,7 +16,8 @@ export function useLinkSuggestions(query: string | null, excludeNoteId?: string)
   const sources = useTargetSources();
   const [list, setList] = useState<LinkSuggestion[]>([]);
   useEffect(() => {
-    if (query === null) return;
+    // Menos de 2 letras abre sugestões demais e sem sentido: espera mais texto.
+    if (query === null || !canSuggest(query)) return;
     let active = true;
     // "event:reu" filtra só aquele tipo; sem prefixo, procura em todos.
     const typed = query.match(/^([a-z_]+):(.*)$/);
@@ -32,7 +33,7 @@ export function useLinkSuggestions(query: string | null, excludeNoteId?: string)
           .map((h): LinkSuggestion => ({ type: s.type, ref: h.id, title: h.title, kind: s.kindLabel ?? s.noun }));
       })).then((groups) => {
         const bible = !only || only === 'bible' ? bibleSuggestion(text) : null;
-        if (active) setList(mergeSuggestions(bible, groups, LIMIT));
+        if (active) setList(bestSuggestions(text, bible, groups));
       });
     }, SEARCH_DELAY);
     return () => {
@@ -40,7 +41,7 @@ export function useLinkSuggestions(query: string | null, excludeNoteId?: string)
       clearTimeout(timer);
     };
   }, [query, sources, excludeNoteId]);
-  return query === null ? [] : list;
+  return query === null || !canSuggest(query) ? [] : list;
 }
 
 /** Título da Bíblia por extenso a partir do que está no link ("Mt 14:9" ou OSIS). */
