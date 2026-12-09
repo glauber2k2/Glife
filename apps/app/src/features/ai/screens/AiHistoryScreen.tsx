@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { aiContext } from '@/shared/lib/aiPrompt';
 import { goBackOr } from '@/shared/navigation/backNavigation';
 import { BackHeader, IconButton, ListGroup, ModuleIcon, Screen, SearchField, Section, Tag, Text, makeStyles, usePress, useTheme } from '@/shared/ui';
 
@@ -56,7 +57,11 @@ export function AiHistoryScreen() {
 
   const back = () => goBackOr('/ia' as Href);
   const open = (id: string) => {
-    if (id !== chat.conversationId) void chat.open(id);
+    if (id !== chat.conversationId) {
+      // conversa antiga não herda o assunto (nem o tópico) de outra tela
+      aiContext.set(null);
+      void chat.open(id);
+    }
     back();
   };
 

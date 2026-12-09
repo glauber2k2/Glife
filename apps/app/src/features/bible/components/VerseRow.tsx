@@ -10,7 +10,7 @@ import { Platform, Pressable, View, type TextLayoutEvent, type TextStyle } from 
 import { Icon, Text, makeStyles, useTheme } from '@/shared/ui';
 
 import type { ReadingAdjust } from '../data/readingPrefs';
-import { highlightBands, underlineStrokes, type Rect } from './highlightBands';
+import { highlightBands, underlineStrokes, webBandBox, type Rect } from './highlightBands';
 import { verseTypography } from './readerChrome';
 import { verseSegments } from './verseSegments';
 
@@ -75,11 +75,20 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
   const bands = !WEB && (fill || tone) ? highlightBands(lines, fontSize, lineHeight) : [];
   const strokes = !WEB && lineColor ? underlineStrokes(lines, fontSize, t.size.underline) : [];
 
-  // Web: o fundo do texto cobre só a caixa da letra; o padding vertical a estende até deixar o mesmo respiro.
-  const gap = Math.max(t.reading.highlightGapEm * fontSize, t.reading.highlightGapMin);
-  const webPad = Math.max(0, (lineHeight - gap - t.reading.contentBoxEm * fontSize) / 2);
+  // Web: fundo de cor sólida com a altura da linha menos o respiro, centrado (webBandBox); o padding só estende.
+  const band = webBandBox(fontSize, lineHeight);
   const webBand = (color: string): TextStyle =>
-    ({ backgroundColor: color, paddingTop: webPad, paddingBottom: webPad, borderRadius: t.radius.bandWeb, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }) as TextStyle;
+    ({
+      backgroundImage: `linear-gradient(${color}, ${color})`,
+      backgroundSize: `100% ${band.height}px`,
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+      paddingTop: band.padding,
+      paddingBottom: band.padding,
+      borderRadius: t.radius.bandWeb,
+      boxDecorationBreak: 'clone',
+      WebkitBoxDecorationBreak: 'clone',
+    }) as TextStyle;
 
   const number = reading.verseNumbers ? (
     <Text

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bibleAiContext } from '../src/features/bible/components/bibleAiContext';
+import { bibleAiContext, referenceAiContext } from '../src/features/bible/components/bibleAiContext';
 
 const passage = { book: 'PSA', chapter: 23, translation: { abbr: 'TESTE', name: 'Texto de teste' }, texts: ['Primeiro.', 'Segundo.', '', 'Quarto.'] };
 
@@ -28,5 +28,14 @@ describe('contexto bíblico para pergunta explícita à IA', () => {
     { book: '???' }, { chapter: 0 }, { chapter: 151 }, { texts: [] }, { verses: [3] }, { verses: [-1] },
   ])('recusa contexto ausente ou inválido: %j', (patch) => {
     expect(bibleAiContext({ ...passage, verses: [], ...patch })).toBeNull();
+  });
+});
+
+describe('assunto só com a referência (leitura do plano)', () => {
+  it('leva a referência num anexo para o Glife saber o que estudar', () => {
+    const c = referenceAiContext('Gênesis 1–3');
+    expect(c).toMatchObject({ label: 'Gênesis 1–3', topic: 'bible' });
+    expect(c.attachments).toHaveLength(1);
+    expect(c.attachments[0]!.text).toContain('Gênesis 1–3');
   });
 });

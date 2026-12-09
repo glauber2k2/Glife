@@ -30,11 +30,21 @@ export function highlightBands(
 
 /**
  * Traços do sublinhado, um por linha (Android: o sublinhado nativo tem 1 px e não aceita espessura).
- * Ficam logo abaixo da linha de base do Outfit, que no Android fica centrada na altura da linha.
+ * Ficam logo abaixo da linha de base da Literata, que no Android fica centrada na altura da linha.
  */
 export function underlineStrokes(lines: readonly Rect[], fontSize: number, thickness: number): Rect[] {
   const drop = (reading.baselineBelowMidEm + reading.underlineDropEm) * fontSize;
   return lines
     .filter((l) => l.width > 0)
     .map((l) => ({ x: l.x, y: l.y + l.height / 2 + drop - thickness / 2, width: l.width, height: thickness }));
+}
+
+/**
+ * Web: a faixa é um fundo do texto com a altura da linha menos o respiro, centrado na linha. Quando a caixa da letra é
+ * menor que isso, o padding a estende; quando é maior (Literata em linhas apertadas), o fundo é recortado no tamanho.
+ */
+export function webBandBox(fontSize: number, lineHeight: number): { height: number; padding: number } {
+  const gap = Math.max(reading.highlightGapEm * fontSize, reading.highlightGapMin);
+  const height = Math.max(0, lineHeight - gap);
+  return { height, padding: Math.max(0, (height - reading.contentBoxEm * fontSize) / 2) };
 }

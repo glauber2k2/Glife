@@ -1108,8 +1108,8 @@ export const reading = {
   contentBoxEm: 1.485,
   /** distância do sublinhado até a linha de base, em em (web) */
   underlineOffsetEm: 0.3,
-  /** linha de base do Outfit abaixo do meio da linha, em em (traço do sublinhado no Android) */
-  baselineBelowMidEm: 0.37,
+  /** linha de base da Literata abaixo do meio da linha, em em: (1,177 − 0,308) / 2 (traço do sublinhado no Android) */
+  baselineBelowMidEm: 0.435,
   /** respiro entre a linha de base e o traço do sublinhado, em em (Android) */
   underlineDropEm: 0.16,
 } as const;

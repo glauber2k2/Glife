@@ -13,6 +13,7 @@ import { errorText } from '@/shared/lib/errorText';
 import { openGlifeAi } from '@/shared/navigation/askGlifeAi';
 import { BackHeader, Button, Card, Dialog, EmptyState, IconButton, ListGroup, Screen, SectionHeader, Switch, Text, makeStyles, moduleColors, useTheme, useToast } from '@/shared/ui';
 
+import { referenceAiContext } from '../components/bibleAiContext';
 import { BibleRow } from '../components/BibleRow';
 import { BibleScaffold } from '../components/BibleScaffold';
 import { GlifeTip } from '../components/GlifeTip';
@@ -86,7 +87,7 @@ export function PlanDetailScreen() {
   };
   const askAboutDay = () => {
     if (!cur) return;
-    aiContext.set({ label: cur.label, topic: 'bible', attachments: [] });
+    aiContext.set(referenceAiContext(cur.label));
     openGlifeAi();
   };
   const menuItems: PopMenuItem[] = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { highlightBands, underlineStrokes } from '../src/features/bible/components/highlightBands';
+import { highlightBands, underlineStrokes, webBandBox } from '../src/features/bible/components/highlightBands';
 
 const near = (v: number, want: number) => expect(v).toBeCloseTo(want, 2);
 
@@ -65,8 +65,21 @@ describe('traço do sublinhado por linha (Android)', () => {
       2.75,
     );
     expect(strokes).toHaveLength(1);
-    near(strokes[0]!.y, 18 + 0.53 * 20 - 1.375);
+    near(strokes[0]!.y, 18 + (0.435 + 0.16) * 20 - 1.375); // linha de base da Literata
     expect(strokes[0]!.height).toBe(2.75);
     expect(strokes[0]!.x).toBe(4);
+  });
+});
+
+describe('faixa do marca-texto no web', () => {
+  it('a faixa tem a altura da linha menos o respiro, mesmo com a caixa da letra maior que isso', () => {
+    // Literata 18 px no preset Compacto: caixa da letra 26,7 px, linha 28 px, respiro 7,56 px
+    const compact = webBandBox(18, 28);
+    expect(compact.padding).toBe(0);
+    expect(compact.height).toBeCloseTo(28 - 7.56, 5);
+    // linha ampla: a caixa cresce com padding até a mesma altura
+    const wide = webBandBox(18, 48);
+    expect(wide.height).toBeCloseTo(48 - 7.56, 5);
+    expect(wide.padding).toBeCloseTo((48 - 7.56 - 1.485 * 18) / 2, 5);
   });
 });

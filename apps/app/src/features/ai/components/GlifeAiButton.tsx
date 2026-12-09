@@ -243,6 +243,8 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
             }
             haptic(Haptics.ImpactFeedbackStyle.Light);
             setQuick({ kind: 'asked', from: chatRef.current.messages.length, asked: text });
+            // o assunto da conversa (e o tópico enviado ao servidor) é o da tela de onde se falou
+            aiContext.set(contextRef.current);
             aiPrompts.ask({ text: text.slice(0, AI_MESSAGE_MAX), attachments: contextRef.current?.attachments, voice: true });
           });
           return;

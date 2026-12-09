@@ -172,7 +172,7 @@ describe('NTLH no leitor nativo (bolls.life)', () => {
     expect(fetcher.mock.calls.map((c) => String(c[0]))).toEqual(['https://bolls.life/get-text/NTLH/43/3/', 'https://bolls.life/get-text/NTLH/1/1/', 'https://bolls.life/get-text/NTLH/66/22/']);
   });
 
-  it.each([[ntlh([1, 1])], [[]], [ntlh([177])], [{ verses: [] }]])('recusa capítulo com versículo repetido, vazio ou fora da numeração', async (bad) => {
+  it.each([[ntlh([1, 1])], [[]], [ntlh([177])], [{ verses: [] }], [ntlh([1, 2], () => '<br/>')]])('recusa capítulo com versículo repetido, vazio ou fora da numeração', async (bad) => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json(bad)).mockResolvedValueOnce(json(ntlh([1])));
     const source = createOnlineText(fetcher);
     await expect(source.chapter('online-ntlh', 'JHN', 3)).rejects.toThrow();

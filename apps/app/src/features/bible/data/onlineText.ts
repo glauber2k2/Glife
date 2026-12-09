@@ -124,6 +124,7 @@ export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource
         if (result[verse - 1] !== undefined) throw invalid();
         result[verse - 1] = plainText(record(value).text);
       }
+      if (!result.some(Boolean)) throw invalid();
       return Array.from({ length: result.length }, (_, i) => result[i] ?? '');
     }
     const response = record((await request(`${NVI_API}/verses/nvi/${book.nvi}/${number}`, { signal })).data);

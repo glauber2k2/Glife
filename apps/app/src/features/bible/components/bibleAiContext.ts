@@ -1,7 +1,7 @@
 import { fitAttachments } from '@glife/domain/ai';
 import { getBook } from '@glife/domain/bible';
 
-import type { PromptAttachment } from '@/shared/lib/aiPrompt';
+import type { AiContext, PromptAttachment } from '@/shared/lib/aiPrompt';
 
 import { rangeLabel } from './passageLabel';
 
@@ -28,4 +28,9 @@ export function bibleAiContext(input: {
   const text = `${label} · ${translation.abbr} — ${translation.name}\n\n${numbers.map((n) => `${n}. ${texts[n - 1]}`).join('\n')}`;
   const fitted = fitAttachments([{ name: `${label} (${translation.abbr}).txt`, text }]);
   return { label, translation: translation.abbr, attachments: fitted.kept, notices: fitted.notices };
+}
+
+/** Assunto só com a referência (ex.: a leitura do dia do plano): o anexo diz ao Glife qual trecho estudar. */
+export function referenceAiContext(label: string): AiContext {
+  return { label, topic: 'bible', attachments: [{ name: `${label}.txt`, text: `Trecho em estudo: ${label}. Use o texto bíblico dessa referência.` }] };
 }
