@@ -39,8 +39,9 @@ export function NotesProvider({ db, userId, storage, children }: { db: LocalDb; 
     const key = `${LINKS_V2_KEY}:${userId}`;
     void (async () => {
       if (await storage.getItem(key)) return;
-      await migrateLegacyLinks(value.notes);
-      await storage.setItem(key, '1');
+      // Aparelho sem notas ainda (sync não trouxe): tenta de novo na próxima abertura.
+      const { scanned } = await migrateLegacyLinks(value.notes);
+      if (scanned > 0) await storage.setItem(key, '1');
     })().catch((e) => console.warn('Falha ao converter os links das notas', e));
   }, [value, storage, userId]);
   return <NotesDataContext.Provider value={value}>{children}</NotesDataContext.Provider>;

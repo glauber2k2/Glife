@@ -1,12 +1,18 @@
 // Conversão única dos links antigos das notas (`[[Título]]` → `[[note:<uuid>]]`, `[[Jo 3:16]]` → `[[bible:Jo 3:16]]`).
-// Lê todas as notas, grava só as que mudaram, numa transação (tudo ou nada). Idempotente: pode rodar de novo.
+// Lê todas as notas para montar título → id, relê as que mudam e converte o corpo atual (uma edição feita durante a
+// leitura não se perde), gravando numa transação (tudo ou nada). Idempotente: pode rodar de novo.
 import { convertLegacyWikilinks } from '@glife/domain/links';
 import type { Note, NotesRepository } from '@glife/domain/notes';
 
 const PAGE = 200;
 
-/** Devolve quantas notas mudaram. */
-export async function migrateLegacyLinks(notes: NotesRepository, pageSize = PAGE): Promise<number> {
+export interface LegacyLinkMigration {
+  /** Notas lidas: 0 = o aparelho ainda não tem notas (ex.: antes do primeiro sync), então não marque como feito. */
+  scanned: number;
+  changed: number;
+}
+
+export async function migrateLegacyLinks(notes: NotesRepository, pageSize = PAGE): Promise<LegacyLinkMigration> {
   const all: Note[] = [];
   let cursor: string | null = null;
   do {
@@ -23,10 +29,14 @@ export async function migrateLegacyLinks(notes: NotesRepository, pageSize = PAGE
   }
   const idOf = (title: string) => byTitle.get(title.trim().toLowerCase()) ?? null;
 
-  const changes = all
-    .map((n) => ({ id: n.id, body: convertLegacyWikilinks(n.body_md, idOf), before: n.body_md }))
-    .filter((c) => c.body !== c.before)
-    .map((c) => ({ id: c.id, patch: { body_md: c.body } }));
+  const candidates = all.filter((n) => convertLegacyWikilinks(n.body_md, idOf) !== n.body_md).map((n) => n.id);
+  const changes: { id: string; patch: { body_md: string } }[] = [];
+  for (const id of candidates) {
+    const current = await notes.get(id);
+    if (!current) continue;
+    const body = convertLegacyWikilinks(current.body_md, idOf);
+    if (body !== current.body_md) changes.push({ id, patch: { body_md: body } });
+  }
   if (changes.length) await notes.updateMany(changes);
-  return changes.length;
+  return { scanned: all.length, changed: changes.length };
 }

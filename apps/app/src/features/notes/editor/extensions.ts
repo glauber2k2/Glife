@@ -5,8 +5,9 @@ import { findClusterBreak, StateEffect, StateField, type EditorState, type Exten
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { markdownToPlain, previewPieces, type PreviewLink, type PreviewPiece } from '@glife/domain/links';
 
-/** `tipo:ref` → título, resolvido pelo app (notas, Bíblia, eventos…). */
-export type LinkTitles = Record<string, string>;
+import { linkLabel, type LinkTitles } from './linkLabel';
+
+export type { LinkTitles };
 
 export const setTitles = StateEffect.define<LinkTitles>();
 
@@ -14,16 +15,6 @@ export const titlesField = StateField.define<LinkTitles>({
   create: () => ({}),
   update: (value, tr) => tr.effects.reduce((v, e) => (e.is(setTitles) ? e.value : v), value),
 });
-
-const UUID_RE = /^[0-9a-f]{8}-/i;
-
-export function linkLabel(link: PreviewLink, titles: LinkTitles): string {
-  if (link.label) return link.label;
-  const title = titles[`${link.type}:${link.ref}`];
-  if (title) return title;
-  if (link.type === 'note_title' || link.type === 'bible') return link.ref;
-  return UUID_RE.test(link.ref) ? 'Item não encontrado' : link.ref;
-}
 
 class LinkWidget extends WidgetType {
   constructor(readonly label: string, readonly link: PreviewLink) { super(); }
@@ -121,7 +112,7 @@ export function smartBackspace(view: EditorView): boolean {
 /** Copiar à mão leva o texto limpo (links pelo título). */
 export const plainClipboard: Extension = EditorView.clipboardOutputFilter.of((text, state) => {
   const titles = state.field(titlesField);
-  return markdownToPlain(text, (type, ref) => titles[`${type}:${ref}`]);
+  return markdownToPlain(text, (type, ref) => titles[`${type}:${ref}`] ?? undefined);
 });
 
 export const livePreview: Extension = previewField;

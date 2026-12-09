@@ -49,11 +49,11 @@ function bibleTitle(ref: string): string | null {
   return parsed ? formatRef(parsed, 'name') : null;
 }
 
-/** `tipo:ref` → título de cada link da nota (o editor mostra o chip com ele). */
-export function useLinkTitles(markdown: string): Record<string, string> {
+/** `tipo:ref` → título de cada link da nota (o editor mostra o chip com ele); `null` = o item não existe. */
+export function useLinkTitles(markdown: string): Record<string, string | null> {
   const sources = useTargetSources();
-  const cache = useRef(new Map<string, string>());
-  const [titles, setTitles] = useState<Record<string, string>>({});
+  const cache = useRef(new Map<string, string | null>());
+  const [titles, setTitles] = useState<Record<string, string | null>>({});
   useEffect(() => {
     let active = true;
     const wanted = new Map<string, { type: string; ref: string }>();
@@ -64,15 +64,15 @@ export function useLinkTitles(markdown: string): Record<string, string> {
     for (const l of parseWikilinks(markdown)) if (l.titleFallback && l.target.type === 'bible') wanted.set(`bible:${l.titleFallback}`, { type: 'bible', ref: l.titleFallback });
     const missing = [...wanted].filter(([key]) => !cache.current.has(key));
     void Promise.all(missing.map(async ([key, { type, ref }]) => {
-      const title = type === 'bible' ? bibleTitle(ref) : await sources.find((s) => s.type === type)?.title?.(ref.toLowerCase()).catch(() => null);
-      if (title) cache.current.set(key, title);
+      const source = sources.find((s) => s.type === type);
+      // Sem como perguntar ao módulo, não dá para dizer que não existe: fica sem título (o chip mostra reticências).
+      if (type !== 'bible' && !source?.title) return;
+      const title = type === 'bible' ? bibleTitle(ref) : await source!.title!(ref.toLowerCase()).catch(() => undefined);
+      if (title !== undefined) cache.current.set(key, title ?? null);
     })).then(() => {
       if (!active) return;
-      const next: Record<string, string> = {};
-      for (const key of wanted.keys()) {
-        const title = cache.current.get(key);
-        if (title) next[key] = title;
-      }
+      const next: Record<string, string | null> = {};
+      for (const key of wanted.keys()) if (cache.current.has(key)) next[key] = cache.current.get(key)!;
       setTitles((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     });
     return () => {

@@ -18,8 +18,10 @@ import { livePreview, plainClipboard, setTitles, smartBackspace, titlesField, ty
 /** Comandos do app para o editor (pela ponte do componente DOM: só valores JSON). */
 export interface NoteBodyEditorHandle {
   run(command: EditorCommand): void;
+  /** Troca o `[[…` sob o cursor (recalculado aqui; `from`/`to` só valem se o cursor saiu dele). */
   insertLink(from: number, to: number, text: string): void;
-  replaceAll(markdown: string): void;
+  /** Texto de fora (sync). Com o campo focado só entra com `force` (troca única do texto da lista pelo gravado). */
+  replaceAll(markdown: string, force?: boolean): void;
   insertText(text: string): void;
   focus(): void;
   blur(): void;
@@ -176,12 +178,16 @@ export default function NoteBodyEditor(props: NoteBodyEditorProps) {
     insertLink(from, to, text) {
       const view = viewRef.current;
       if (!view) return;
-      view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, scrollIntoView: true, userEvent: 'input.link' });
+      const sel = view.state.selection.main;
+      // A posição da consulta pode ter mudado com teclas digitadas depois dela: vale a de agora.
+      const now = sel.empty ? linkQueryAt(view.state.doc.toString(), sel.head) : null;
+      const range = now ?? { from, to };
+      view.dispatch({ changes: { from: range.from, to: range.to, insert: text }, selection: { anchor: range.from + text.length }, scrollIntoView: true, userEvent: 'input.link' });
       view.focus();
     },
-    replaceAll(markdown) {
+    replaceAll(markdown, force) {
       const view = viewRef.current;
-      if (!view || view.hasFocus || view.state.doc.toString() === markdown) return;
+      if (!view || (view.hasFocus && !force) || view.state.doc.toString() === markdown) return;
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: markdown }, annotations: [external.of(true), Transaction.addToHistory.of(false)] });
     },
     insertText(text) {

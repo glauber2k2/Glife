@@ -42,7 +42,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -140,6 +140,10 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const geometry = useRef({ scrollY: 0, viewHeight: 0, columnY: 0, paneY: 0 });
   /** O último texto que o editor mandou (ou recebeu): o que vier diferente é de fora (sync). */
   const lastBody = useRef<string | null>(null);
+  /** Última posição do cursor (o foco chega antes do teclado subir: refaz a conta quando ele sobe). */
+  const lastCaret = useRef<{ top: number; bottom: number } | null>(null);
+  /** Já trocou o texto da lista pelo gravado (feito uma vez, mesmo com o campo focado). */
+  const syncedAfterLoad = useRef(false);
 
   const linkTitles = useLinkTitles(body);
   const titles = useMemo(() => ({ ...picked, ...linkTitles }), [picked, linkTitles]);
@@ -161,6 +165,8 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     const hide = Keyboard.addListener('keyboardDidHide', () => {
       setKeyboardHeight(0);
       setColors(false);
+      // Fechar o teclado (botão voltar do Android) encerra a edição, como no editor antigo.
+      editorRef.current?.blur();
     });
     return () => {
       show.remove();
@@ -169,10 +175,15 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   }, []);
 
   // Texto que mudou fora do editor (sync, leitura gravada depois da nota da lista): entra se ninguém está digitando.
+  // A primeira troca, do texto da lista pelo gravado, entra mesmo com o campo focado: o que foi digitado antes
+  // de carregar não é gravado, e gravar a próxima tecla por cima do corpo real perderia o texto dele.
   useEffect(() => {
-    if (!ready || !loaded() || body === lastBody.current || bodyFocused) return;
+    if (!ready || !loaded()) return;
+    const first = !syncedAfterLoad.current;
+    syncedAfterLoad.current = true;
+    if (body === lastBody.current || (bodyFocused && !first)) return;
     lastBody.current = body;
-    editorRef.current?.replaceAll(body);
+    editorRef.current?.replaceAll(body, first);
   }, [body, ready, bodyFocused, loaded]);
 
   const saveNow = (patch: NotePatch) => {
@@ -188,6 +199,14 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   };
 
   const onCaret = async (top: number, bottom: number) => {
+    lastCaret.current = { top, bottom };
+    scrollToCaret();
+  };
+
+  const scrollToCaret = () => {
+    const caret = lastCaret.current;
+    if (!caret) return;
+    const { top, bottom } = caret;
     const g = geometry.current;
     const base = g.columnY + g.paneY;
     const margin = t.space[6];
@@ -196,6 +215,12 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     if (base + bottom + margin > g.scrollY + visible) scrollRef.current?.scrollTo({ y: base + bottom + margin - visible, animated: !reduceMotion });
     else if (base + top - margin < g.scrollY) scrollRef.current?.scrollTo({ y: Math.max(0, base + top - margin), animated: !reduceMotion });
   };
+  const redoCaretScroll = useEffectEvent(scrollToCaret);
+
+  // O teclado subiu (ou mudou de altura) com o corpo focado: refaz a conta com a altura nova.
+  useEffect(() => {
+    if (keyboardHeight > 0 && bodyFocused) redoCaretScroll();
+  }, [keyboardHeight, bodyFocused]);
 
   const insertLink = (type: string, ref: string, label: string) => {
     if (!linkQuery) return;
@@ -221,7 +246,8 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     }
     if (link.target.type === 'bible') openAddress('bible', link.target.ref);
     else if (link.target.type !== 'note_title') await openTarget(link.target.type, link.target.ref);
-  }, [notes, openAddress, openTarget]);
+    else toast({ message: `Nenhuma nota chamada "${link.target.title}".` });
+  }, [notes, openAddress, openTarget, toast]);
 
   const run = (command: EditorCommand) => {
     editorRef.current?.run(command);
@@ -246,7 +272,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   };
 
   const copy = async (markdown: boolean) => {
-    const text = markdown ? body : markdownToPlain(body, (type, ref) => titles[`${type}:${ref}`]);
+    const text = markdown ? body : markdownToPlain(body, (type, ref) => titles[`${type}:${ref}`] ?? undefined);
     await Clipboard.setStringAsync(text);
     setSheet(null);
     toast({ message: markdown ? 'Copiado com markdown.' : 'Texto copiado.' });
@@ -322,7 +348,11 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
         <KeyboardAwareScrollView
           ref={scrollRef}
           style={s.flex}
-          contentContainerStyle={[s.scroll, !!footerHeight && { paddingBottom: footerHeight + t.space[6] }]}
+          contentContainerStyle={[
+            s.scroll,
+            // O corpo é uma webview: o KeyboardAwareScrollView não o vê como campo, então reservamos o espaço do teclado.
+            (!!footerHeight || (bodyFocused && keyboardHeight > 0)) && { paddingBottom: footerHeight + (bodyFocused ? keyboardHeight : 0) + t.space[6] },
+          ]}
           bottomOffset={footerHeight + t.space[4]}
           disableScrollOnKeyboardHide
           keyboardShouldPersistTaps="handled"
