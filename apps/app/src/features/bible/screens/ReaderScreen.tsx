@@ -12,7 +12,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { aiContext, type AiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
-import { askGlifeAi } from '@/shared/navigation/askGlifeAi';
+import { openGlifeAi } from '@/shared/navigation/askGlifeAi';
 import { GlifeAsk } from '@/shared/navigation/GlifeAsk';
 import { BackHeader, Button, EdgeFade, EmptyState, IconButton, ListGroup, SectionHeader, Spinner, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast } from '@/shared/ui';
 
@@ -248,7 +248,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
     if (!c) return;
     setSelected([]);
     aiContext.set(c);
-    askGlifeAi('Explique em palavras simples', c.attachments);
+    openGlifeAi();
   };
   const share = async () => {
     const text = `${name} ${chapter} (${translation.abbr})\n\n${verses.map((x, i) => (x ? `${i + 1} ${x}` : '')).filter(Boolean).join('\n')}`;

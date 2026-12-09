@@ -1,5 +1,5 @@
 // Sugestão do Glife dentro das telas da Bíblia (protótipo, 06/12/2026): cartão tonal com o mascote, o texto e um
-// link sublinhado ("Montar com o Glife", "Pedir resumo").
+// link sublinhado ("Montar com o Glife", "Estudar com o Glife").
 import { View } from 'react-native';
 
 import { Mascot, Text, makeStyles, useTheme } from '@/shared/ui';

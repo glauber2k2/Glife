@@ -10,7 +10,7 @@ import { View } from 'react-native';
 
 import { aiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
-import { askGlifeAi } from '@/shared/navigation/askGlifeAi';
+import { openGlifeAi } from '@/shared/navigation/askGlifeAi';
 import { BackHeader, Button, Card, Dialog, EmptyState, IconButton, ListGroup, Screen, SectionHeader, Switch, Text, makeStyles, moduleColors, useTheme, useToast } from '@/shared/ui';
 
 import { BibleRow } from '../components/BibleRow';
@@ -84,10 +84,10 @@ export function PlanDetailScreen() {
       })
       .catch(fail('recomeçar o plano'));
   };
-  const askSummary = () => {
+  const askAboutDay = () => {
     if (!cur) return;
     aiContext.set({ label: cur.label, topic: 'bible', attachments: [] });
-    askGlifeAi(`Faça um resumo de 1 minuto de ${cur.label} antes de eu ler`);
+    openGlifeAi();
   };
   const menuItems: PopMenuItem[] = [
     { label: 'Editar plano', icon: Pencil, onPress: () => router.push(`/biblia/planos/${plan.id}/editar` as Href) },
@@ -173,7 +173,7 @@ export function PlanDetailScreen() {
         </View>
       )}
 
-      {cur && !view.done && <GlifeTip text={`${streakText}Quer um resumo de 1 minuto de ${cur.label} antes de ler?`} action="Pedir resumo" onAction={askSummary} />}
+      {cur && !view.done && <GlifeTip text={`${streakText}Quer estudar ${cur.label} antes de ler? No Glife, /resumir dá um resumo rápido.`} action="Estudar com o Glife" onAction={askAboutDay} />}
 
       <View style={s.section}>
         {upcoming.length > 0 && <SectionHeader title="Próximos dias" />}

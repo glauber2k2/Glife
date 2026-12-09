@@ -11,3 +11,8 @@ export function askGlifeAi(text: string, attachments?: readonly PromptAttachment
   aiPrompts.ask({ text: text.trim().slice(0, AI_MESSAGE_MAX), attachments });
   router.navigate('/ia');
 }
+
+/** Só abre a conversa (com o assunto que a tela deixou em aiContext), sem mandar pergunta: a pessoa escreve. */
+export function openGlifeAi() {
+  router.navigate('/ia');
+}

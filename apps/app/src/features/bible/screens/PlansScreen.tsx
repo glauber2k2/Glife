@@ -9,7 +9,7 @@ import { Pressable, View } from 'react-native';
 
 import { aiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
-import { askGlifeAi } from '@/shared/navigation/askGlifeAi';
+import { openGlifeAi } from '@/shared/navigation/askGlifeAi';
 import { Button, EmptyState, IconButton, ListGroup, ProgressRing, SectionHeader, SegmentedControl, Text, makeStyles, moduleColors, moduleHue, useTheme, useToast } from '@/shared/ui';
 
 import { BibleRow } from '../components/BibleRow';
@@ -64,7 +64,7 @@ export function PlansScreen() {
   };
   const askPlan = () => {
     aiContext.set({ label: 'Bíblia toda', topic: 'bible', attachments: [] });
-    askGlifeAi('Monte um plano de leitura da Bíblia para mim');
+    openGlifeAi();
   };
 
   return (

@@ -1,6 +1,6 @@
 // Contexto da conversa (protótipo Bíblia, 06/12/2026): o chip no topo diz sobre o que é a conversa e o trecho
 // anexado vai junto só uma vez por conversa.
-import { parseAttachmentPart } from '@glife/domain/ai';
+import { matchBibleCommands, parseAttachmentPart, type BibleCommand } from '@glife/domain/ai';
 
 import type { AiContext, PromptAttachment } from '@/shared/lib/aiPrompt';
 
@@ -22,4 +22,9 @@ export function pendingContextAttachments(context: AiContext | null, messages: r
     }
   }
   return context.attachments.filter((a) => !sent.has(a.name));
+}
+
+/** Comandos "/" sugeridos para o texto do campo: só na conversa da Bíblia. */
+export function chatCommands(context: AiContext | null, text: string): BibleCommand[] {
+  return context?.topic === 'bible' ? matchBibleCommands(text) : [];
 }

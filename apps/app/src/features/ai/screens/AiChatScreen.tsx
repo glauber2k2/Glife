@@ -27,7 +27,8 @@ import { AiCard } from '../components/AiCards';
 import { AttachmentChips, AttachmentTag, useAttachments } from '../components/Attachments';
 import { ChatHeader } from '../components/ChatHeader';
 import { chatDateTag, chatStatus } from '../components/chatLabels';
-import { contextChipLabel, pendingContextAttachments } from '../components/chatContext';
+import { chatCommands, contextChipLabel, pendingContextAttachments } from '../components/chatContext';
+import { CommandSuggestions } from '../components/CommandSuggestions';
 import { Composer, useComposerHold } from '../components/Composer';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { Blink, GlifeAvatar, TypingDots } from '../components/GlifeBubble';
@@ -351,6 +352,7 @@ export function AiChatScreen() {
           {chat.error && <Alert tone="danger">{chat.error}</Alert>}
         </ScrollView>
         <View style={s.footer}>
+          <CommandSuggestions items={chatCommands(context, text)} onPick={(name) => setText(`/${name} `)} />
           <AttachmentChips items={files.items} onRemove={files.remove} />
           <Composer
             text={text}
