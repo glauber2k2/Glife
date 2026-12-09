@@ -8,7 +8,9 @@
 - Texto bíblico em Literata.
 - Nova tradução NTLH (online e para baixar), via bolls.life.
 
-Validação: lint, tipos e testes aprovados (1.128 no app, 947 no domain, 317 no supabase); função `ai-agent` publicada.
+Validação: lint, tipos e testes aprovados (1.128 no app, 947 no domain, 317 no supabase); função `ai-agent` publicada; `assembleRelease` concluído a partir de `7ac7065`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 37, assinatura igual à da 0.18.2 (`fac61745...`). APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `e0858d60b2226b44e906aee46d157ae5a4b16dd978e892eee2a5e58160ffcbec`.
 
 ## 0.18.2 — 2026-12-08
 

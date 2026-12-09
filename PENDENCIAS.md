@@ -2,6 +2,16 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Bíblia: estudo no Glife, comandos "/", Literata e NTLH (08/12/2026) — APK `0.19.0`
+
+- Função `ai-agent` publicada em 08/12. APK `Glife-0.19.0.apk` e ZIP na pasta Glauber (versionCode 37, mesma assinatura).
+- [ ] Instalar o APK `0.19.0` por cima no celular.
+- [ ] Conferir no aparelho (claro/escuro e 360 dp):
+  - Leitor → `Perguntar ao Glife`: abre o chat só com o chip, sem pergunta automática; digitar "/" mostra até 5 comandos e filtra ao digitar ("/de" → `/devocional`); `/explicar` dá o estudo completo.
+  - Plano → `Estudar com o Glife` e `/resumir`: resume a leitura do dia.
+  - Texto bíblico em Literata: pesos da folha `Aa`, grifo e sublinhado sem encostar nas linhas vizinhas.
+  - Traduções → NTLH: ler João 3, buscar "Nicodemos" e baixar para usar offline.
+
 ## Bíblia: entrelinhas no leitor e espaço da barra (07/12/2026) — APK `0.18.1`
 
 - APK `Glife-0.18.1.apk` e `Glife-0.18.1.zip` prontos na pasta Glauber (versionCode 35, mesma assinatura da 0.18.0, sem migrações novas; inclui tudo da 0.18.0).

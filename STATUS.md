@@ -1,7 +1,7 @@
-# Status: 2026-12-08
-- Tarefa atual: APK 0.18.2 gerado (notas mais lisas, Markdown no chat, peso/espaço da letra na Bíblia)
+# Status: 2026-12-09
+- Tarefa atual: APK 0.19.0 gerado (Glife de estudo na Bíblia, comandos "/", Literata, NTLH)
 - Branch: main
-- Feito: versão 0.18.2 (versionCode 36), lint/tipos/testes aprovados, APK assinado com a chave de sempre; APK e ZIP em Desktop/Glauber
-- Falta: instalar no aparelho e conferir entrada na nota, chat com Markdown e folha Aa (PENDENCIAS.md)
-- Atenção (riscos/decisões): se a nota ainda travar, próximo suspeito é a troca "Sem pasta" → nome da pasta e o onLayout do rodapé durante o deslize
+- Feito: contexto de estudo no servidor (`topic: 'bible'`), 8 comandos "/" com até 5 sugestões, sem perguntas automáticas, texto bíblico em Literata, NTLH via bolls.life; revisão final corrigida; `ai-agent` publicada; APK 0.19.0 (versionCode 37) e ZIP em Desktop/Glauber
+- Falta: instalar no aparelho e conferir chat da Bíblia, Literata (grifo/sublinhado) e NTLH (PENDENCIAS.md)
+- Atenção (riscos/decisões): NTLH depende do bolls.life (terceiro); capítulo truncado pelo serviço não é detectável; "Nova conversa" mantém o chip da Bíblia; a Literata embute também os itálicos (~2 MB)
 - Último commit: ver git log -1
