@@ -1,17 +1,18 @@
-// Protótipo "Ajustes → Open Finance" (docs/prototipos/open-finance, tela of-config): conectar um banco do MeuPluggy
+// Ajustes de Finanças → Open Finance (protótipo v2, `is.openFinance`; fluxo de conexão do protótipo of-config): conectar um banco do MeuPluggy
 // (colar o código da conexão, buscar as contas, ligar cada uma a uma conta do Glife, escolher a data inicial), ver o
 // estado, buscar de novo, desconectar e escolher o que o Glife faz sozinho.
 import { addDays, type IsoDate } from '@glife/domain/finance';
 import { PERSONAL_CONNECTIONS_MAX, type BankConnection, type PluggyAccountInfo } from '@glife/domain/openfinance';
 import * as Clipboard from 'expo-clipboard';
-import { BellRing, BrainCircuit, CircleCheck, ClipboardPaste, Landmark, RefreshCw, Search, Unplug } from 'lucide-react-native';
+import { ClipboardPaste, Landmark, List, Plus, RefreshCw, Search, Unplug } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BackHeader, Button, Card, Chip, Dialog, Input, ListGroup, NavRow, ProgressBar, Reveal, Screen, Section, Switch, Tag, Text, makeStyles, useToast } from '@/shared/ui';
+import { BackHeader, Button, Card, Chip, Dialog, Input, ListGroup, ListItem, OverflowMenu, Reveal, Screen, Section, SectionHeader, Switch, Text, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
 
 import { accountIcon } from '../components/categories';
-import { dm, dmy, todayIso } from '../components/format';
+import { dm, todayIso } from '../components/format';
+import { ActionSheetList, FinanceRow, InfoNote, type SheetAction } from '../components/kit';
 import { DateRow } from '../components/ui';
 import { useFinance } from '../hooks/FinanceData';
 import { useOpenFinance } from '../hooks/OpenFinanceData';
@@ -37,6 +38,7 @@ export function OpenFinanceSettingsScreen() {
   const [otherDate, setOtherDate] = useState<IsoDate>(addDays(today, -7));
   const [busy, setBusy] = useState<'find' | 'connect' | 'pull' | 'disconnect' | null>(null);
   const [leaving, setLeaving] = useState<BankConnection | null>(null);
+  const [bankFor, setBankFor] = useState<BankConnection | null>(null);
   if (!of || !data) return <Screen>{null}</Screen>;
 
   const live = of.connections.filter((c) => c.status !== 'disconnected');
@@ -126,9 +128,37 @@ export function OpenFinanceSettingsScreen() {
   const renewSoon = live.find((c) => c.consent_expires_at && daysUntil(c.consent_expires_at) <= RENEW_WARN_DAYS);
   const problem = live.find((c) => c.status === 'error' || c.status === 'expired');
 
+  const pullAll = async () => {
+    for (const c of live) await pull(c);
+  };
+  const menu: OverflowMenuItem[] = [{ label: 'Buscar agora', icon: RefreshCw, onPress: () => void pullAll() }];
+  const bankActions = (c: BankConnection): SheetAction[] => [
+    { label: 'Buscar agora', icon: RefreshCw, onPress: () => (setBankFor(null), void pull(c)) },
+    {
+      label: 'Contas usadas',
+      icon: List,
+      onPress: () => {
+        setBankFor(null);
+        toast({ message: linksText(c) || 'Nenhuma conta ligada' });
+      },
+    },
+    { label: 'Remover integração', icon: Unplug, destructive: true, onPress: () => (setBankFor(null), setLeaving(c)) },
+  ];
+  const linksText = (c: BankConnection) =>
+    of.links
+      .filter((l) => l.connection_id === c.id)
+      .map((l) => `${KIND_LABEL[l.kind]} → ${accounts.find((a) => a.id === l.account_id)?.name ?? 'não ligada'}`)
+      .join(' · ');
+  const kindsText = (c: BankConnection) => {
+    const kinds = new Set(of.links.filter((l) => l.connection_id === c.id && l.account_id).map((l) => (l.kind === 'credit_card' ? 'cartão' : 'conta')));
+    return kinds.size === 2 ? 'Conta e cartão' : kinds.has('cartão') ? 'Cartão' : kinds.has('conta') ? 'Conta' : 'Sem contas ligadas';
+  };
+  const bad = (c: BankConnection) => c.status === 'error' || c.status === 'expired';
+
   return (
-    <Screen>
-      <BackHeader title="Open Finance" fallback="/ajustes" />
+    <Screen
+      header={<BackHeader title="Open Finance" subtitle="Ajustes de Finanças" fallback="/financas" right={live.length > 0 ? <OverflowMenu label="Mais opções do Open Finance" items={menu} /> : undefined} />}
+    >
       <Reveal>
         {problem && (
           <Card>
@@ -144,43 +174,25 @@ export function OpenFinanceSettingsScreen() {
         )}
 
         {live.length > 0 && (
-          <Card>
-            <View style={s.statusRow}>
-              <Tag label={problem ? 'Com problema' : 'Ligado'} tone={problem ? 'warning' : 'success'} icon={CircleCheck} />
-              <Text variant="caption" tone="tertiary" numeric>
-                {live.length} de {PERSONAL_CONNECTIONS_MAX} conexões
-              </Text>
-            </View>
-            <ProgressBar value={live.length / PERSONAL_CONNECTIONS_MAX} tone="accent" thickness="thin" label="Conexões usadas" />
-            <Text variant="small" tone="secondary">
-              {lastSyncLabel(live.map((c) => c.last_sync_at))}. O banco atualiza uma vez por dia.
-            </Text>
-          </Card>
-        )}
-
-        {live.length > 0 && (
-          <Section title="Bancos">
-              {live.map((c) => {
-                const mine = of.links.filter((l) => l.connection_id === c.id);
-                const summary = mine.map((l) => `${KIND_LABEL[l.kind]} → ${accounts.find((a) => a.id === l.account_id)?.name ?? 'não ligada'}`).join(' · ');
-                return (
-                  <Card key={c.id}>
-                    <NavRow
-                      icon={Landmark}
-                      label={c.bank_name}
-                      wrapMeta
-                      divider={false}
-                      meta={`${summary || 'Sem contas ligadas'}${c.consent_expires_at ? ` · autorização até ${dmy(c.consent_expires_at.slice(0, 10) as IsoDate)}` : ''}`}
-                    />
-                    <Button label="Buscar agora" icon={RefreshCw} size="sm" variant="secondary" fullWidth loading={busy === 'pull'} disabled={busy !== null} onPress={() => void pull(c)} />
-                    <Button label="Remover integração" accessibilityLabel={`Remover integração com ${c.bank_name}`} icon={Unplug} variant="neutral" size="sm" fullWidth disabled={busy !== null} onPress={() => setLeaving(c)} />
-                  </Card>
-                );
-              })}
+          <View style={s.block}>
+            <SectionHeader title="Bancos" meta={`${live.length} de ${PERSONAL_CONNECTIONS_MAX} conexões`} />
+            <ListGroup>
+              {live.map((c) => (
+                <FinanceRow
+                  key={c.id}
+                  icon={Landmark}
+                  title={c.bank_name}
+                  tag={bad(c) ? { label: 'Com problema', tone: 'danger' } : { label: 'Ligado', tone: 'success' }}
+                  meta={bad(c) ? (c.status_detail ?? 'Pede nova autorização') : `${kindsText(c)} · ${lastSyncLabel([c.last_sync_at])}`}
+                  onMore={() => setBankFor(c)}
+                  moreLabel={`Opções de ${c.bank_name}`}
+                />
+              ))}
+            </ListGroup>
             {!adding && live.length < PERSONAL_CONNECTIONS_MAX && (
-              <Button label="Adicionar outro banco" variant="ghost" onPress={() => setAdding(true)} />
+              <Button label="Adicionar outro banco" icon={Plus} variant="secondary" fullWidth onPress={() => setAdding(true)} />
             )}
-          </Section>
+          </View>
         )}
 
         {showConnect && (
@@ -277,31 +289,47 @@ export function OpenFinanceSettingsScreen() {
           </Section>
         )}
 
-        <Section title="O que o Glife faz sozinho">
+        <View style={s.block}>
+          <SectionHeader title="O que o Glife faz sozinho" />
           <ListGroup>
-            <NavRow
-              icon={BellRing}
-              label="Avisar movimentações novas"
-              meta="Confere algumas vezes ao dia"
+            <ListItem
+              title="Avisar movimentações novas"
+              subtitle="Confere algumas vezes ao dia"
               trailing={<Switch label="Avisar movimentações novas" value={of.prefs.notify} onChange={(v) => of.setPrefs({ ...of.prefs, notify: v })} />}
             />
-            <NavRow
-              icon={CircleCheck}
-              label="Marcar previstos como pagos"
-              meta="Só com valor exato e um único previsto compatível"
+            <ListItem
+              title="Marcar previstos como pagos"
+              subtitle="Só com valor exato e um único previsto compatível"
               trailing={<Switch label="Marcar previstos como pagos" value={of.prefs.autoPay} onChange={(v) => of.setPrefs({ ...of.prefs, autoPay: v })} />}
             />
-            <NavRow
-              icon={BrainCircuit}
-              label="Lembrar categoria por estabelecimento"
-              meta="Aprende com o que você corrige"
+            <ListItem
+              title="Lembrar categoria por estabelecimento"
+              subtitle="Aprende com o que você corrige"
+              separator={false}
               trailing={<Switch label="Lembrar categoria por estabelecimento" value={of.prefs.learn} onChange={(v) => of.setPrefs({ ...of.prefs, learn: v })} />}
             />
           </ListGroup>
-        </Section>
-
+        </View>
+        <InfoNote>A conexão é só de leitura: o Glife não move dinheiro. A chave da integração fica só no servidor.</InfoNote>
+        {live.length === 1 && (
+          <Button
+            label="Remover integração"
+            accessibilityLabel={`Remover integração com ${live[0]!.bank_name}`}
+            variant="ghostDanger"
+            fullWidth
+            disabled={busy !== null}
+            onPress={() => setLeaving(live[0]!)}
+          />
+        )}
       </Reveal>
 
+      <ActionSheetList
+        visible={!!bankFor}
+        title={bankFor?.bank_name ?? ''}
+        subtitle={bankFor ? `${bad(bankFor) ? 'Com problema' : 'Ligado'} · ${kindsText(bankFor).toLowerCase()}` : undefined}
+        actions={bankFor ? bankActions(bankFor) : []}
+        onClose={() => setBankFor(null)}
+      />
       <Dialog
         visible={!!leaving}
         onClose={() => { if (busy !== 'disconnect') setLeaving(null); }}
@@ -329,5 +357,6 @@ const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', gap: t.space[2], flexWrap: 'wrap', alignItems: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
+  block: { gap: t.space[3] },
   linkBlock: { gap: t.space[1.5], paddingVertical: t.space[2] },
 }));

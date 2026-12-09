@@ -12,5 +12,5 @@ export function OpenFinanceSettingsRow() {
   const live = of.connections.filter((c) => c.status !== 'disconnected');
   const problem = live.some((c) => c.status === 'error' || c.status === 'expired');
   const meta = live.length === 0 ? 'Traga as compras do banco' : problem ? 'Uma conexão pede atenção' : `${live.map((c) => c.bank_name).join(', ')} · ligado`;
-  return <NavRow icon={Landmark} label="Open Finance" meta={meta} onPress={() => router.push('/ajustes/open-finance')} />;
+  return <NavRow icon={Landmark} label="Open Finance" meta={meta} onPress={() => router.push('/financas/ajustes')} />;
 }

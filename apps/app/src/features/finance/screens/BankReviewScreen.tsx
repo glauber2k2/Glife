@@ -108,7 +108,7 @@ export function BankReviewScreen() {
   };
   const menu: OverflowMenuItem[] = [
     { label: 'Buscar agora', icon: RefreshCw, onPress: () => void pullAll() },
-    { label: 'Ajustes do Open Finance', icon: SlidersHorizontal, onPress: () => router.push('/ajustes/open-finance') },
+    { label: 'Ajustes do Open Finance', icon: SlidersHorizontal, onPress: () => router.push('/financas/ajustes') },
   ];
   const signedOf = (imp: BankImport) => signed(imp.direction === 'debit' ? -imp.amount_cents : imp.amount_cents);
   const visualOf = (categoryId: string | null | undefined) => {

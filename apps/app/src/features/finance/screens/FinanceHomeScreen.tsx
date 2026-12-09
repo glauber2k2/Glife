@@ -137,7 +137,7 @@ export function FinanceHomeScreen() {
     { label: 'Investimentos', icon: TrendingUp, onPress: () => router.push('/financas/investimentos') },
     { label: 'Categorias', icon: Shapes, onPress: () => router.push('/financas/categorias'), separated: true },
     { label: 'Revisar do banco', icon: RefreshCw, onPress: () => router.push('/financas/revisar') },
-    { label: 'Ajustes de Finanças', icon: SlidersHorizontal, onPress: () => router.push('/ajustes/open-finance'), separated: true },
+    { label: 'Ajustes de Finanças', icon: SlidersHorizontal, onPress: () => router.push('/financas/ajustes'), separated: true },
   ];
   const header = <BackHeader title="Finanças" subtitle="Início" backLabel="Início" fallback="/" right={<OverflowMenu label="Mais opções de Finanças" items={menuItems} />} />;
 
