@@ -2,6 +2,19 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Notas: editor sem marcações, cores e links entre módulos (09/12/2026) — APK `0.20.0`
+
+- APK `Glife-0.20.0.apk` e ZIP na pasta Glauber (versionCode 40, mesma assinatura; sem migração de banco).
+- Ao abrir a primeira vez, os links antigos das notas viram `[[note:…]]`/`[[bible:…]]` (uma vez por aparelho).
+- [ ] Instalar o APK `0.20.0` por cima no celular (pode apagar o `Glife-0.19.1-teste-editor`).
+- [ ] Conferir no aparelho (claro/escuro e 360 dp):
+  - Escrever `*assim*` e `**assim**`: formata ao fechar, sem mostrar os símbolos; apagar não deixa `**` soltos.
+  - Barra de formatação: Título/Subtítulo/Seção, código (bloco e em linha), marca-texto nas 5 cores da Bíblia.
+  - Tocar numa linha da metade de baixo: o teclado não cobre o cursor (inclusive nas últimas linhas da nota).
+  - `[[` mostra sugestões de notas, Bíblia, agenda, finanças e dieta; o chip mostra o título e abre o item.
+  - "…" → Copiar texto / Copiar com markdown; copiar à mão sai sem marcações.
+  - Num lembrete/gasto citado numa nota: aparece "Citado nas notas".
+
 ## Bíblia: estudo no Glife, comandos "/", Literata e NTLH (08/12/2026) — APK `0.19.0`
 
 - Função `ai-agent` publicada em 08/12. APK `Glife-0.19.0.apk` e ZIP na pasta Glauber (versionCode 37, mesma assinatura).
