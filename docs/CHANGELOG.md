@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.1 — 2026-12-09
+
+- Avisos: alarmes exatos no Android (USE_EXACT_ALARM/SCHEDULE_EXACT_ALARM), para o Doze não atrasar os lembretes.
+- Toast: flutua sozinho acima da barra de abas, da barra de seleção das notas e do CTA do rodapé (some a opção `aboveTabBar`).
+
 ## 0.19.0 — 2026-12-08
 
 - Glife AI na Bíblia: conversa aberta da Bíblia vira estudo e devocional centrado em Cristo (mensagem central, contexto da época e do capítulo, aplicações práticas), com instruções fixas no servidor (`topic: 'bible'`).
