@@ -54,6 +54,10 @@ const TYPES = [
 export interface NewEntryPreset {
   repeat?: boolean;
   planned?: boolean;
+  /** abre já num tipo (ex.: "Transferir" do extrato) */
+  type?: TxType;
+  /** conta de origem já escolhida */
+  accountId?: string;
   /** Veio da fila do banco: valores iniciais, selos "do banco"/"Editado", "Lembrar a categoria" e "Descartar". */
   bank?: BankPreset;
 }
@@ -122,12 +126,16 @@ function EntryForm({ onClose, today, preset }: Props) {
   const pf = bank?.prefill;
   const yesterday = addDays(today, -1);
   const tomorrow = addDays(today, 1);
-  const [type, setType] = useState<TxType>(pf?.type ?? 'expense');
+  const [type, setType] = useState<TxType>(pf?.type ?? preset?.type ?? 'expense');
   const [cents, setCents] = useState(pf?.cents ?? 0);
   const [desc, setDesc] = useState(pf?.description ?? '');
-  const [catId, setCatId] = useState<string | null>(() => (pf ? pf.categoryId : (categories.find((c) => c.kind === 'expense')?.id ?? null)));
-  const [acctId, setAcctId] = useState<string | null>(() => pf?.accountId ?? everyday[0]?.id ?? banks[0]?.id ?? null);
-  const [toId, setToId] = useState<string | null>(null);
+  const [catId, setCatId] = useState<string | null>(() =>
+    pf ? pf.categoryId : preset?.type === 'transfer' ? null : (categories.find((c) => c.kind === (preset?.type === 'income' ? 'income' : 'expense'))?.id ?? null),
+  );
+  const [acctId, setAcctId] = useState<string | null>(() => pf?.accountId ?? preset?.accountId ?? everyday[0]?.id ?? banks[0]?.id ?? null);
+  const [toId, setToId] = useState<string | null>(() =>
+    preset?.type === 'transfer' ? (accounts.find((a) => a.id !== (preset.accountId ?? everyday[0]?.id))?.id ?? null) : null,
+  );
   const [parc, setParc] = useState(pf?.installments ?? 1);
   // O banco informa o valor de cada parcela.
   const [amountMode, setAmountMode] = useState<InstallmentAmountMode>(pf && pf.installments > 1 ? 'installment' : 'total');

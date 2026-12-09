@@ -1,17 +1,17 @@
-// Protótipo "Para revisar" (docs/prototipos/open-finance, tela of-revisar): a fila do que veio do banco e ainda não
-// virou lançamento. Nada aqui mexe em saldo, fatura ou orçamento até confirmar.
+// Revisar do banco (protótipo v2, `is.revisar`): a fila do que veio do banco e ainda não virou lançamento. Nada aqui mexe em saldo, fatura ou orçamento até confirmar.
 import { addDays, plannedItems, type IsoDate, type PlannedItem, type Transaction } from '@glife/domain/finance';
 import { findExistingInstallment, matchPlanned, prefillFromImport, type BankAccountLink, type BankImport, type EntryPrefill } from '@glife/domain/openfinance';
-import { Check, CircleHelp, Info, Pencil, Sparkles } from 'lucide-react-native';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { Check, CircleCheck, CircleHelp, RefreshCw, SlidersHorizontal, Undo2, type LucideIcon } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { AIInsight, BackHeader, Button, EmptyState, IconButton, ProgressBar, Reveal, Screen, Tag, Text, makeStyles, useToast } from '@/shared/ui';
+import { BackHeader, Button, Card, ListGroup, ModuleIcon, OverflowMenu, Reveal, Screen, SectionHeader, Text, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
 
 import { categoryHue, categoryIcon } from '../components/categories';
 import { dm, relativeDay, todayIso } from '../components/format';
 import { NewEntrySheet } from '../components/NewEntrySheet';
-import { Block, BlockHeader, Disc, MoneyRow } from '../components/ui';
+import { ActionSheetList, FinanceRow, InfoNote } from '../components/kit';
 import { useFinance } from '../hooks/FinanceData';
 import { useOccurrences } from '../hooks/useFlows';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
@@ -43,12 +43,8 @@ export function BankReviewScreen() {
   const occurrences = useOccurrences(addDays(today, 10));
   const actions = useBankImportActions();
   const [open, setOpen] = useState<Row | null>(null);
+  const [undoing, setUndoing] = useState<BankImport | null>(null);
   const [busy, setBusy] = useState(false);
-  // Quantas havia ao abrir: a barra mostra o progresso desta revisão.
-  const [start, setStart] = useState<number | null>(null);
-  const loadedCount = of?.loaded ? of.pending.length : null;
-  // Ajuste durante a renderização (padrão do React para estado derivado de props), sem efeito em cascata.
-  if (loadedCount !== null && (start === null || loadedCount > start)) setStart(loadedCount);
   if (!of || !data) return <Screen>{null}</Screen>;
 
   const bankName = of.connections.find((c) => c.status !== 'disconnected')?.bank_name ?? 'banco';
@@ -66,17 +62,11 @@ export function BankReviewScreen() {
       installment: accountId ? findExistingInstallment(imp, accountId, data.transactions) : null,
     };
   });
-  const initial = Math.max(start ?? rows.length, rows.length);
   const installments = rows.filter((r) => r.installment);
   const suggested = rows.filter((r) => r.suggestion && !r.installment);
   const queue = rows.filter((r) => !r.suggestion && !r.installment);
   // Parcela 2 de N em diante nunca entra no lote rápido: sem a 1ª lançada aqui, pede revisão.
   const ready = queue.filter((r) => r.prefill.categoryId && r.accountId && !((r.imp.installment_index ?? 1) > 1));
-  const total = rows.reduce((sum, r) => sum + (r.imp.direction === 'debit' ? -r.imp.amount_cents : r.imp.amount_cents), 0);
-
-  const byDay = new Map<IsoDate, Row[]>();
-  for (const r of queue) byDay.set(r.imp.date, [...(byDay.get(r.imp.date) ?? []), r]);
-  const dayTitle = (d: IsoDate) => relativeDay(d, today) ?? dm(d);
 
   const undoAuto = async (imp: BankImport) => {
     const tx = data.transactions.find((x) => x.id === imp.transaction_id) ?? null;
@@ -99,182 +89,178 @@ export function BankReviewScreen() {
     }
   };
 
-  const quick = (r: Row) => {
-    if (!r.prefill.categoryId || !r.accountId || (r.imp.installment_index ?? 1) > 1) {
-      setOpen(r);
-      return;
-    }
-    void actions.launchMany([{ imp: r.imp, form: formFromPrefill(r.prefill, r.accountId) }]);
-  };
   const bulk = async () => {
     setBusy(true);
     await actions.launchMany(ready.map((r) => ({ imp: r.imp, form: formFromPrefill(r.prefill, r.accountId!) })));
     setBusy(false);
   };
 
+  const pullAll = async () => {
+    if (!of.client) return;
+    const live = of.connections.filter((c) => c.status !== 'disconnected');
+    try {
+      let imported = 0;
+      for (const c of live) imported += (await of.client.pull(c.id)).imported;
+      toast({ message: imported ? `${imported} novas para revisar` : 'Nada novo do banco por enquanto' });
+    } catch (e) {
+      toast({ message: e instanceof Error ? e.message : 'Não deu para buscar agora.' });
+    }
+  };
+  const menu: OverflowMenuItem[] = [
+    { label: 'Buscar agora', icon: RefreshCw, onPress: () => void pullAll() },
+    { label: 'Ajustes do Open Finance', icon: SlidersHorizontal, onPress: () => router.push('/ajustes/open-finance') },
+  ];
+  const signedOf = (imp: BankImport) => signed(imp.direction === 'debit' ? -imp.amount_cents : imp.amount_cents);
+  const visualOf = (categoryId: string | null | undefined) => {
+    const c = categoryId ? data.categories.find((x) => x.id === categoryId) : undefined;
+    return { icon: c ? categoryIcon(c.icon) : CircleHelp, hue: c ? categoryHue(c.color) : undefined, name: c?.name ?? null };
+  };
+  const sameValue = suggested.every((r) => r.suggestion!.amount_cents === r.imp.amount_cents);
+  const newest = [...queue].sort((a, b) => (a.imp.date < b.imp.date ? 1 : a.imp.date > b.imp.date ? -1 : 0));
+
   return (
-    <Screen>
-      <BackHeader
-        title="Para revisar"
-        subtitle={`${bankName} · ${lastSyncLabel(of.connections.map((c) => c.last_sync_at))}`}
-        fallback="/financas"
-        right={<IconButton icon={Info} label="Como funciona" onPress={() => toast({ message: 'O banco atualiza uma vez por dia. Nada entra no saldo até você confirmar.' })} />}
-      />
+    <Screen
+      header={
+        <BackHeader
+          title="Revisar do banco"
+          subtitle={`${bankName} · ${lastSyncLabel(of.connections.map((c) => c.last_sync_at))}`}
+          fallback="/financas"
+          right={<OverflowMenu label="Mais opções de Revisar" items={menu} />}
+        />
+      }
+      footer={
+        ready.length > 0 ? (
+          <Button
+            label={`Lançar ${ready.length} ${ready.length === 1 ? 'movimentação' : 'movimentações'}`}
+            haptic
+            fullWidth
+            loading={busy}
+            onPress={() => void bulk()}
+          />
+        ) : undefined
+      }
+    >
       <Reveal>
-        {rows.length === 0 ? (
-          <Block>
-            <EmptyState
-              title="Tudo revisado"
-              message={`O que veio do ${bankName} já está em Finanças. A próxima atualização do banco chega em até um dia.`}
-              mood="feliz"
-            />
-          </Block>
-        ) : (
-          <View style={s.hero}>
-            <View style={s.heroTop}>
-              <View style={s.flex}>
-                <Text variant="caption" tone="inverseMuted">
-                  Esperando você
-                </Text>
-                <View style={s.countRow}>
-                  <Text variant="display" tone="inverseAccent" numeric>
-                    {rows.length}
-                  </Text>
-                  <Text variant="small" tone="inverseMuted">
-                    {rows.length === 1 ? 'movimentação' : 'movimentações'}
-                  </Text>
-                </View>
-              </View>
-              <Tag label={bankName} tone="neutral" />
+        {rows.length === 0 && (
+          <Card>
+            <View style={s.done}>
+              <ModuleIcon icon={CircleCheck} tone="tonal" />
+              <Text variant="emphasis">Tudo revisado</Text>
+              <Text variant="small" tone="tertiary" style={s.center}>
+                Quando o banco mandar algo novo, eu aviso.
+              </Text>
             </View>
-            <ProgressBar value={initial ? (initial - rows.length) / initial : 0} tone="accent" thickness="thin" label="Revisadas" />
-            <Text variant="caption" tone="inverseMuted" numeric>
-              {initial - rows.length} de {initial} revisadas · {signed(total)} no total
-            </Text>
-            {ready.length > 0 && (
-              <View style={s.heroAction}>
-                <Button
-                  label={`Lançar ${ready.length === 1 ? 'a' : `as ${ready.length}`} com sugestão`}
-                  icon={Sparkles}
-                  size="sm"
-                  variant="inverse"
-                  loading={busy}
-                  onPress={() => void bulk()}
-                />
-              </View>
-            )}
-          </View>
+          </Card>
         )}
 
         {installments.length > 0 && (
-          <Block>
-            <BlockHeader title="Parcela já lançada" />
-            {installments.map((r, i) => (
-              <View key={r.imp.id} style={[s.item, i > 0 && s.divider]}>
-                <MoneyRow
-                  leading={<Disc icon={Check} />}
+          <View style={s.block}>
+            <SectionHeader title="Parcela já lançada" meta={`${installments.length}`} />
+            <ListGroup>
+              {installments.map((r) => (
+                <ReviewRow
+                  key={r.imp.id}
+                  icon={Check}
                   title={`${r.installment!.description || r.prefill.description} · ${r.imp.installment_index} de ${r.imp.installment_count}`}
-                  meta={<Raw text={r.imp.description_raw} sub={sourceOf(bankName, r.link, r.imp.date)} />}
-                  amount={signed(-r.imp.amount_cents)}
-                />
-                <AIInsight text={`Você já lançou esta compra em ${r.imp.installment_count} parcelas. Esta é a ${r.imp.installment_index}ª, que já está na fatura.`} />
-                <View style={s.actions}>
-                  <Button label="É essa" icon={Check} size="sm" onPress={() => void actions.linkExisting(r.imp, r.installment!.id, r.prefill.description)} />
+                  meta={`Já na fatura · ${sourceOf(bankName, r.link, r.imp.date)}`}
+                  value={signed(-r.imp.amount_cents)}
+                >
+                  <Button label="É essa" size="sm" variant="secondary" onPress={() => void actions.linkExisting(r.imp, r.installment!.id, r.prefill.description)} />
                   <Button label="Não é" size="sm" variant="neutral" onPress={() => setOpen(r)} />
-                </View>
-              </View>
-            ))}
-          </Block>
+                </ReviewRow>
+              ))}
+            </ListGroup>
+          </View>
         )}
 
         {suggested.length > 0 && (
-          <Block>
-            <BlockHeader title="Parece um previsto" />
-            {suggested.map((r, i) => (
-              <View key={r.imp.id} style={[s.item, i > 0 && s.divider]}>
-                <MoneyRow
-                  leading={<Disc icon={categoryIcon(data.categories.find((c) => c.id === r.suggestion!.category_id)?.icon)} hue={categoryHue(data.categories.find((c) => c.id === r.suggestion!.category_id)?.color)} />}
-                  title={`${r.suggestion!.description || 'Previsto'}?`}
-                  meta={<Raw text={r.imp.description_raw} sub={sourceOf(bankName, r.link, r.imp.date)} />}
-                  amount={signed(r.imp.direction === 'debit' ? -r.imp.amount_cents : r.imp.amount_cents)}
-                  amountSub={{ text: `${money(r.suggestion!.amount_cents)} previsto`, tone: 'tertiary' }}
-                />
-                <AIInsight
-                  text={
-                    r.suggestion!.amount_cents === r.imp.amount_cents
-                      ? `Parece ${r.suggestion!.description || 'um previsto'}, para ${dm(r.suggestion!.date)}. Há mais de um parecido, então perguntei antes.`
-                      : `Parece ${r.suggestion!.description || 'um previsto'}, para ${dm(r.suggestion!.date)}. Veio ${money(Math.abs(r.imp.amount_cents - r.suggestion!.amount_cents))} ${r.imp.amount_cents > r.suggestion!.amount_cents ? 'a mais' : 'a menos'}, então não marquei sozinho.`
-                  }
-                />
-                <View style={s.actions}>
-                  <Button label="É esse, marcar pago" icon={Check} size="sm" onPress={() => void actions.confirmPlanned(r.imp, r.suggestion!)} />
-                  <Button label="Não é" size="sm" variant="neutral" onPress={() => setOpen(r)} />
-                </View>
-              </View>
-            ))}
-          </Block>
+          <View style={s.block}>
+            <SectionHeader title="Parece um previsto" meta={sameValue ? 'igual ao valor' : `${suggested.length} ${suggested.length === 1 ? 'item' : 'itens'}`} />
+            <ListGroup>
+              {suggested.map((r) => {
+                const sug = r.suggestion!;
+                const diff = r.imp.amount_cents - sug.amount_cents;
+                const v = visualOf(sug.category_id);
+                return (
+                  <ReviewRow
+                    key={r.imp.id}
+                    icon={v.icon}
+                    hue={v.hue}
+                    title={`${sug.description || 'Previsto'}?`}
+                    meta={`${diff === 0 ? 'Igual ao previsto' : `${money(Math.abs(diff))} ${diff > 0 ? 'a mais' : 'a menos'} que o previsto`} · ${dm(r.imp.date)}`}
+                    value={signedOf(r.imp)}
+                  >
+                    <Button label="É esse, marcar pago" size="sm" variant="secondary" onPress={() => void actions.confirmPlanned(r.imp, sug)} />
+                    <Button label="Não é" size="sm" variant="neutral" onPress={() => setOpen(r)} />
+                  </ReviewRow>
+                );
+              })}
+            </ListGroup>
+          </View>
         )}
 
-        {[...byDay.entries()].map(([day, list]) => (
-          <Block key={day}>
-            <BlockHeader title={dayTitle(day)} />
-            {list.map((r, i) => {
-              const cat = data.categories.find((c) => c.id === r.prefill.categoryId);
-              return (
-                <View key={r.imp.id} style={[s.item, i > 0 && s.divider]}>
-                  <MoneyRow
-                    leading={cat ? <Disc icon={categoryIcon(cat.icon)} hue={categoryHue(cat.color)} /> : <Disc icon={CircleHelp} muted />}
+        {newest.length > 0 && (
+          <View style={s.block}>
+            <SectionHeader title="Para revisar" meta={`${newest.length} ${newest.length === 1 ? 'nova' : 'novas'}`} />
+            <ListGroup>
+              {newest.map((r) => {
+                const v = visualOf(r.prefill.categoryId);
+                return (
+                  <ReviewRow
+                    key={r.imp.id}
+                    icon={v.icon}
+                    hue={v.hue}
                     title={r.prefill.description}
-                    meta={<Raw text={r.imp.description_raw} sub={sourceOf(bankName, r.link, r.imp.date) + (r.imp.installment_count ? ` · ${r.imp.installment_index} de ${r.imp.installment_count}` : '')} />}
-                    amount={signed(r.imp.direction === 'debit' ? -r.imp.amount_cents : r.imp.amount_cents)}
-                    amountSub={cat ? { text: cat.name, tone: 'tertiary' } : { text: 'Sem categoria', tone: 'warning' }}
+                    meta={`${dm(r.imp.date)} · ${r.imp.description_raw}${r.imp.installment_count ? ` · ${r.imp.installment_index} de ${r.imp.installment_count}` : ''}`}
+                    value={signedOf(r.imp)}
                     onPress={() => setOpen(r)}
-                  />
-                  <View style={s.actions}>
-                    <Button
-                      label={cat && r.accountId ? 'Lançar' : 'Completar'}
-                      icon={cat && r.accountId ? Check : Pencil}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => quick(r)}
-                    />
+                    hint={v.name && r.accountId ? `Vai como ${v.name}` : 'Sem categoria · toque para completar'}
+                  >
                     <Button label="Descartar" size="sm" variant="neutral" onPress={() => void actions.discard(r.imp, r.prefill.description)} />
-                  </View>
-                </View>
-              );
-            })}
-          </Block>
-        ))}
+                  </ReviewRow>
+                );
+              })}
+            </ListGroup>
+          </View>
+        )}
+
         {of.recentAuto.length > 0 && (
-          <Block>
-            <BlockHeader title="Pagos automaticamente · 7 dias" />
-            {of.recentAuto.map((imp, i) => {
-              const tx = data.transactions.find((x) => x.id === imp.transaction_id);
-              const link = of.links.find((l) => l.id === imp.link_id) ?? null;
-              return (
-                <MoneyRow
-                  key={imp.id}
-                  divider={i > 0}
-                  leading={<Disc icon={Check} hue={categoryHue(data.categories.find((c) => c.id === tx?.category_id)?.color)} />}
-                  title={tx?.description || 'Previsto'}
-                  meta={`${sourceOf(bankName, link, imp.date)} · igual ao previsto`}
-                  amount={signed(imp.direction === 'debit' ? -imp.amount_cents : imp.amount_cents)}
-                  trailing={<Button label="Desfazer" size="sm" variant="ghost" onPress={() => void undoAuto(imp)} />}
-                />
-              );
-            })}
-            <Text variant="caption" tone="tertiary">
-              Marco como pago só quando o valor é exatamente o previsto e existe um único previsto compatível na mesma conta.
-            </Text>
-          </Block>
+          <View style={s.block}>
+            <SectionHeader title="Pagos automaticamente · 7 dias" meta="Desfazer em ⋯" />
+            <ListGroup>
+              {of.recentAuto.map((imp) => {
+                const tx = data.transactions.find((x) => x.id === imp.transaction_id);
+                const link = of.links.find((l) => l.id === imp.link_id) ?? null;
+                const v = visualOf(tx?.category_id);
+                return (
+                  <FinanceRow
+                    key={imp.id}
+                    icon={v.icon}
+                    hue={v.hue}
+                    title={tx?.description || 'Previsto'}
+                    meta={`${sourceOf(bankName, link, imp.date)} · igual ao previsto`}
+                    value={signedOf(imp)}
+                    valueTone="muted"
+                    onMore={() => setUndoing(imp)}
+                  />
+                );
+              })}
+            </ListGroup>
+          </View>
         )}
-        {rows.length > 0 && (
-          <Text variant="caption" tone="tertiary" style={s.footnote}>
-            Pagamento da fatura e transferência entre suas contas: descarte, ou deixe o Glife reconhecer quando houver previsto.
-          </Text>
-        )}
+        <InfoNote>
+          Marco como pago sozinho só quando o valor é exatamente o previsto e há um único previsto parecido na mesma conta. Pagamento de
+          fatura e transferência entre suas contas: descarte, ou deixe o Glife reconhecer quando houver previsto.
+        </InfoNote>
       </Reveal>
 
+      <ActionSheetList
+        visible={!!undoing}
+        title="Pago automaticamente"
+        subtitle={undoing ? `${signedOf(undoing)} · ${dm(undoing.date)}` : undefined}
+        actions={[{ label: 'Desfazer e revisar', icon: Undo2, onPress: () => { const imp = undoing; setUndoing(null); if (imp) void undoAuto(imp); } }]}
+        onClose={() => setUndoing(null)}
+      />
       <NewEntrySheet
         visible={!!open}
         onClose={() => setOpen(null)}
@@ -302,15 +288,60 @@ export function BankReviewScreen() {
   );
 }
 
-function Raw({ text, sub }: { text: string; sub: string }) {
+/** Linha de revisão (protótipo v2): ícone, título, meta e valor; embaixo, recuado, a dica e os botões. */
+function ReviewRow({
+  icon,
+  hue,
+  title,
+  meta,
+  value,
+  hint,
+  onPress,
+  children,
+}: {
+  icon: LucideIcon;
+  hue?: number;
+  title: string;
+  meta: string;
+  value: string;
+  hint?: string;
+  onPress?: () => void;
+  children: ReactNode;
+}) {
+  const s = useStyles();
+  const top = (
+    <View style={s.rowTop}>
+      <ModuleIcon icon={icon} hue={hue} tone={hue === undefined ? 'neutral' : 'module'} />
+      <View style={s.flex}>
+        <Text variant="item" numberOfLines={1}>
+          {title}
+        </Text>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          {meta}
+        </Text>
+      </View>
+      <Text variant="amount" numeric>
+        {value}
+      </Text>
+    </View>
+  );
   return (
-    <View>
-      <Text variant="mono" tone="tertiary" numberOfLines={1}>
-        {text}
-      </Text>
-      <Text variant="caption" tone="tertiary" numberOfLines={1}>
-        {sub}
-      </Text>
+    <View style={s.row}>
+      {onPress ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}>
+          {top}
+        </Pressable>
+      ) : (
+        top
+      )}
+      <View style={s.rowBottom}>
+        {hint ? (
+          <Text variant="micro" tone="tertiary" style={s.flex} numberOfLines={2}>
+            {hint}
+          </Text>
+        ) : null}
+        {children}
+      </View>
     </View>
   );
 }
@@ -327,18 +358,11 @@ export function lastSyncLabel(stamps: readonly (string | null)[], now: Date = ne
 }
 
 const useStyles = makeStyles((t) => ({
-  flex: { flex: 1 },
-  hero: {
-    backgroundColor: t.colors.inverse,
-    borderRadius: t.radius.card,
-    padding: t.space[5],
-    gap: t.space[3],
-  },
-  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] },
-  countRow: { flexDirection: 'row', alignItems: 'baseline', gap: t.space[2] },
-  heroAction: { flexDirection: 'row' },
-  item: { gap: t.space[2], paddingVertical: t.space[2] },
-  divider: { borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },
-  actions: { flexDirection: 'row', gap: t.space[2], flexWrap: 'wrap', paddingLeft: t.size.moduleIcon + t.space[3] },
-  footnote: { paddingHorizontal: t.space[1] },
+  flex: { flex: 1, minWidth: 0, gap: t.space[0.5] },
+  block: { gap: t.space[3] },
+  center: { textAlign: 'center' },
+  done: { alignItems: 'center', gap: t.space[2], paddingVertical: t.space[4] },
+  row: { gap: t.space[2.5], paddingVertical: t.space[3.5] },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
+  rowBottom: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingLeft: t.size.rowInsetIcon, flexWrap: 'wrap' },
 }));
