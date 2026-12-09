@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 — 2026-12-08
+
+- Glife AI na Bíblia: conversa aberta da Bíblia vira estudo e devocional centrado em Cristo (mensagem central, contexto da época e do capítulo, aplicações práticas), com instruções fixas no servidor (`topic: 'bible'`).
+- Comandos "/" no chat da Bíblia (/explicar, /resumir, /contexto, /cristo, /aplicar, /devocional, /palavras, /perguntas), até 5 sugestões filtradas acima do campo.
+- Leitor, plano e planos só abrem o chat com o trecho, sem perguntas automáticas.
+- Texto bíblico em Literata.
+- Nova tradução NTLH (online e para baixar), via bolls.life.
+
+Validação: lint, tipos e testes aprovados (1.128 no app, 947 no domain, 317 no supabase); função `ai-agent` publicada.
+
 ## 0.18.2 — 2026-12-08
 
 - Notas: o editor abre já desenhado com a nota da lista e as ligações do fim da nota só carregam quando a transição assenta (menos travadinhas ao abrir).
