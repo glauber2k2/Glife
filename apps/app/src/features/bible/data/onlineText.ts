@@ -1,5 +1,6 @@
 // Capítulos exibidos pelo leitor nativo. Não empacota textos integrais nem abre páginas externas.
-// BKJ: REST público da edição Fiel 1611. NVI: serviço público ABíbliaDigital (terceiro).
+// BKJ: REST público da edição Fiel 1611. NVI: serviço público ABíbliaDigital (terceiro). NTLH: serviço público bolls.life
+// (terceiro; livros numerados de 1 a 66 na ordem de BIBLE_BOOKS).
 import { BIBLE_BOOKS, getBook, normalizeText, type BibleTextSource, type IndexedVerse, type SearchScope, type Translation } from '@glife/domain/bible';
 
 import { requestJson } from './requestJson';
@@ -7,6 +8,7 @@ import { DOWNLOADABLE_TRANSLATIONS } from './translationCatalog';
 
 const BKJ_API = 'https://bkjfiel.com.br/wp-json/wp/v2/versiculos';
 const NVI_API = 'https://abibliadigital.api.br/api';
+const BOLLS_API = 'https://bolls.life';
 const MAX_VERSE = 176;
 const CACHE_CHAPTERS = 8;
 
@@ -20,6 +22,8 @@ const BOOKS = BIBLE_BOOKS.map((b) => ({
 const BY_CODE = new Map(BOOKS.map((b) => [b.code, b]));
 const BY_NVI = new Map(BOOKS.map((b) => [b.nvi, b]));
 const BY_BKJ = new Map(BOOKS.map((b) => [b.bkj, b]));
+/** número do livro no bolls.life (1 = Gênesis … 66 = Apocalipse) */
+const BOLLS_NUMBER = new Map(BOOKS.map((b, i) => [b.code, i + 1]));
 const invalid = () => new Error('A fonte da tradução respondeu com texto ou referência inválida. Tente novamente.');
 const record = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
@@ -111,6 +115,17 @@ export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource
       if (result.some((v) => !v)) throw invalid();
       return result;
     }
+    if (id === 'online-ntlh') {
+      const values = rows((await request(`${BOLLS_API}/get-text/NTLH/${BOLLS_NUMBER.get(code)}/${number}/`, { signal })).data);
+      if (!values.length) throw invalid();
+      const result: string[] = [];
+      for (const value of values) {
+        const verse = positive(record(value).verse, MAX_VERSE);
+        if (result[verse - 1] !== undefined) throw invalid();
+        result[verse - 1] = plainText(record(value).text);
+      }
+      return Array.from({ length: result.length }, (_, i) => result[i] ?? '');
+    }
     const response = record((await request(`${NVI_API}/verses/nvi/${book.nvi}/${number}`, { signal })).data);
     const fromBook = record(response.book);
     const fromChapter = record(response.chapter);
@@ -159,6 +174,17 @@ export function createOnlineText(fetcher: typeof fetch = fetch): BibleTextSource
       if (!term) return [];
       if (id === 'online-bkj') {
         return (await bkjRows({ search: term, 'search_columns[]': 'post_content' }, 400, { ...options, limit: 200 })).verses.slice(0, 200);
+      }
+      if (id === 'online-ntlh') {
+        const query = new URLSearchParams({ search: term, match_case: 'false', match_whole: 'false', page: '1', limit: '200' });
+        const response = record((await request(`${BOLLS_API}/v2/find/NTLH?${query}`, { signal: options?.signal })).data);
+        return rows(response.results)
+          .map((value) => {
+            const row = record(value);
+            const book = BOOKS[positive(row.book, BOOKS.length) - 1]!;
+            return indexed(book.code, positive(row.chapter, book.chapters), positive(row.verse, MAX_VERSE), plainText(row.text));
+          })
+          .filter((v) => !options?.scope || options.scope === 'all' || getBook(v.book)?.testament === options.scope);
       }
       const response = record((await request(`${NVI_API}/verses/search`, { method: 'POST', signal: options?.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 'nvi', search: term }) })).data);
       if (response.version !== undefined && response.version !== 'nvi') throw invalid();

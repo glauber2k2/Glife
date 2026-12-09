@@ -14,10 +14,10 @@ const bkj = (slug: string, verse: number, text = `Texto de teste ${verse}`) => (
 afterEach(() => vi.useRealTimers());
 
 describe('BKJ e NVI no leitor nativo', () => {
-  it('oferece as duas traduções em português sem abrir navegador ou buscar texto antecipadamente', async () => {
+  it('oferece as três traduções em português sem abrir navegador ou buscar texto antecipadamente', async () => {
     const fetcher = vi.fn<typeof fetch>();
     const list = await createOnlineText(fetcher).translations();
-    expect(list.map((t) => [t.id, t.abbr, t.source])).toEqual([['online-bkj', 'BKJ', 'online'], ['online-nvi', 'NVI', 'online']]);
+    expect(list.map((t) => [t.id, t.abbr, t.source])).toEqual([['online-bkj', 'BKJ', 'online'], ['online-nvi', 'NVI', 'online'], ['online-ntlh', 'NTLH', 'online']]);
     expect(list.every((t) => t.credit && t.name)).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -156,5 +156,45 @@ describe('BKJ e NVI no leitor nativo', () => {
     });
     await expect(createOnlineText(fetcher).search!('online-bkj', 'teste', { signal: controller.signal })).rejects.toThrow();
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('NTLH no leitor nativo (bolls.life)', () => {
+  const ntlh = (verses: number[], text = (v: number) => `Texto ${v}`) => verses.map((v, i) => ({ pk: 100 + i, verse: v, text: text(v) }));
+
+  it('lê o capítulo pelo número do livro, limpa <br> e guarda as lacunas', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => json(ntlh([1, 2, 4], (v) => (v === 2 ? 'Uma noite<br/>ele foi' : `Texto ${v}`))));
+    const source = createOnlineText(fetcher);
+    expect(await source.chapter('online-ntlh', 'JHN', 3)).toEqual(['Texto 1', 'Uma noite ele foi', '', 'Texto 4']);
+    expect(String(fetcher.mock.calls[0]![0])).toBe('https://bolls.life/get-text/NTLH/43/3/');
+    await source.chapter('online-ntlh', 'GEN', 1);
+    await source.chapter('online-ntlh', 'REV', 22);
+    expect(fetcher.mock.calls.map((c) => String(c[0]))).toEqual(['https://bolls.life/get-text/NTLH/43/3/', 'https://bolls.life/get-text/NTLH/1/1/', 'https://bolls.life/get-text/NTLH/66/22/']);
+  });
+
+  it.each([[ntlh([1, 1])], [[]], [ntlh([177])], [{ verses: [] }]])('recusa capítulo com versículo repetido, vazio ou fora da numeração', async (bad) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json(bad)).mockResolvedValueOnce(json(ntlh([1])));
+    const source = createOnlineText(fetcher);
+    await expect(source.chapter('online-ntlh', 'JHN', 3)).rejects.toThrow();
+    await expect(source.chapter('online-ntlh', 'JHN', 3)).resolves.toEqual(['Texto 1']);
+  });
+
+  it('pesquisa e devolve a referência certa sem a marcação <mark>', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => json({ exact_matches: 1, total: 2, results: [
+      { pk: 1, translation: 'NTLH', book: 43, chapter: 3, verse: 1, text: 'um fariseu chamado <mark>Nicodemos</mark>' },
+      { pk: 2, translation: 'NTLH', book: 1, chapter: 1, verse: 1, text: 'No começo <mark>Deus</mark>' },
+    ] }));
+    const source = createOnlineText(fetcher);
+    const found = await source.search!('online-ntlh', 'Nicodemos%');
+    expect(found?.map((v) => [v.ref, v.text])).toEqual([['JHN.3.1', 'um fariseu chamado Nicodemos'], ['GEN.1.1', 'No começo Deus']]);
+    const url = new URL(String(fetcher.mock.calls[0]![0]));
+    expect(url.origin + url.pathname).toBe('https://bolls.life/v2/find/NTLH');
+    expect(url.searchParams.get('search')).toBe('Nicodemos');
+    expect((await source.search!('online-ntlh', 'Nicodemos', { scope: 'NT' }))?.map((v) => v.ref)).toEqual(['JHN.3.1']);
+  });
+
+  it('recusa resultado de busca com livro fora da Bíblia', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ results: [{ book: 67, chapter: 1, verse: 1, text: 'x' }] }));
+    await expect(createOnlineText(fetcher).search!('online-ntlh', 'xx')).rejects.toThrow();
   });
 });
