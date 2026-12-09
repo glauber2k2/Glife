@@ -21,5 +21,7 @@ export const aiRequestSchema = z.looseObject({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   profile: aiProfileSchema.optional(),
+  /** conversa aberta a partir da Bíblia: o servidor junta as instruções de estudo */
+  topic: z.enum(['bible']).optional(),
 });
 export type AiRequest = z.infer<typeof aiRequestSchema>;

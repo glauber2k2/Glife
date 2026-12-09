@@ -4,6 +4,7 @@
 // Logs só com código/motivo, nunca conteúdo da conversa.
 import {
   AI_TOOLS,
+  BIBLE_STUDY_INSTRUCTIONS,
   costMicroUsd,
   profileMessage,
   redactPersonalData,
@@ -34,6 +35,8 @@ export type { AiBudget } from './budget.ts';
 const MAX_STEPS = 8;
 const TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_TOKENS = 2000;
+/** estudo bíblico (/explicar) pede respostas mais longas */
+const MAX_OUTPUT_TOKENS_BIBLE = 4000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -152,12 +155,16 @@ export function createHandler(deps: { verify: VerifyJwt; budget: AiBudget; model
     } catch {
       return json({ error: 'Conversa em formato inválido.' }, 400);
     }
+    const bible = parsed.data.topic === 'bible';
+    const maxOutputTokens = bible ? MAX_OUTPUT_TOKENS_BIBLE : MAX_OUTPUT_TOKENS;
+    // Bloco fixo (não depende do usuário): vai antes do perfil e da data.
+    if (bible) messages.push({ role: 'system', content: BIBLE_STUDY_INSTRUCTIONS });
     const profile = parsed.data.profile ? profileMessage(parsed.data.profile) : null;
     if (profile) messages.push({ role: 'system', content: redactPersonalData(profile) });
     if (parsed.data.today) messages.push({ role: 'system', content: todayMessage(parsed.data.today) });
 
     // Reserva atômica de uma estimativa pelo lado caro (cada caractere como um token, horário de pico).
-    const estimate = costMicroUsd({ cacheHitTokens: 0, cacheMissTokens: text.length, outputTokens: MAX_OUTPUT_TOKENS }, 'peak');
+    const estimate = costMicroUsd({ cacheHitTokens: 0, cacheMissTokens: text.length, outputTokens: maxOutputTokens }, 'peak');
     let reservation: string | null;
     try {
       reservation = await deps.budget.reserve(auth.userId, estimate);
@@ -175,7 +182,7 @@ export function createHandler(deps: { verify: VerifyJwt; budget: AiBudget; model
       allowSystemInMessages: true,
       tools,
       stopWhen: isStepCount(MAX_STEPS),
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      maxOutputTokens,
       timeout: TIMEOUT_MS,
       abortSignal: req.signal,
       providerOptions: MODEL_PROVIDER_OPTIONS,

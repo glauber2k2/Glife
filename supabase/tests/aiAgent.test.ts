@@ -1,7 +1,7 @@
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AI_TOOLS, type AiUsage } from '../../packages/domain/src/ai/index.ts';
+import { AI_TOOLS, BIBLE_STUDY_INSTRUCTIONS, type AiUsage } from '../../packages/domain/src/ai/index.ts';
 import { buildToolSet, createHandler, createUsageMeter, type AiBudget } from '../functions/ai-agent/handler.ts';
 import { MAX_BODY } from '../functions/ai-agent/request.ts';
 
@@ -197,5 +197,33 @@ describe('ai-agent: reserva e acerto do teto', () => {
     const meter = createUsageMeter({ settle: async (...a) => void settled.push(a), reserve: async () => 'x' }, 'user-1', 'res-9', () => new Date());
     await meter.abort();
     expect(settled).toEqual([]);
+  });
+});
+
+describe('ai-agent: estudo da Bíblia', () => {
+  it('com o tópico Bíblia o modelo recebe as instruções de estudo e pode responder mais longo', async () => {
+    const { handler, model } = setup();
+    const res = await handler(post({ messages: [userMsg('/explicar')], topic: 'bible' }));
+    expect(res.status).toBe(200);
+    await res.text();
+    const call = model.doStreamCalls[0]!;
+    expect(JSON.stringify(call.prompt)).toContain(JSON.stringify(BIBLE_STUDY_INSTRUCTIONS).slice(1, 80));
+    expect(call.maxOutputTokens).toBe(4000);
+  });
+
+  it('sem tópico nada muda', async () => {
+    const { handler, model } = setup();
+    const res = await handler(post({ messages: [userMsg('oi')] }));
+    await res.text();
+    const call = model.doStreamCalls[0]!;
+    expect(JSON.stringify(call.prompt)).not.toContain('estudo da Bíblia');
+    expect(call.maxOutputTokens).toBe(2000);
+  });
+
+  it('tópico desconhecido responde 400 sem chamar o modelo', async () => {
+    const { handler, model } = setup();
+    const res = await handler(post({ messages: [userMsg('oi')], topic: 'finance' }));
+    expect(res.status).toBe(400);
+    expect(model.doStreamCalls).toHaveLength(0);
   });
 });
