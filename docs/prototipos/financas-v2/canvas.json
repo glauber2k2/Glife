@@ -1,0 +1,319 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T12:00:00Z"
+ },
+ "title": "Glife — Finanças (protótipo)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Início de Finanças",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "NovoLancamento.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Novo lançamento (folha)",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "ConfirmarPrevisto.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Confirmar previsto (folha)",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Extrato.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Extrato da conta",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Revisar.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Revisar do banco",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Contas.dc.html": {
+   "x": 0,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Contas e cartões",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "NovaConta.dc.html": {
+   "x": 470,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Nova conta",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "NovoCartao.dc.html": {
+   "x": 940,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Novo cartão",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Fatura.dc.html": {
+   "x": 1410,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Fatura do cartão",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "PagarFatura.dc.html": {
+   "x": 1880,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Pagar fatura (folha)",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "OpenFinance.dc.html": {
+   "x": 2350,
+   "y": 1000,
+   "w": 390,
+   "h": 844,
+   "title": "Open Finance",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Recorrentes.dc.html": {
+   "x": 0,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Recorrentes",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Recorrencia.dc.html": {
+   "x": 470,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Recorrência",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Orcamentos.dc.html": {
+   "x": 940,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Orçamentos",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Categorias.dc.html": {
+   "x": 1410,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Categorias",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Categoria.dc.html": {
+   "x": 1880,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Categoria",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Graficos.dc.html": {
+   "x": 2350,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Gráficos",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "GraficoCategoria.dc.html": {
+   "x": 2820,
+   "y": 2000,
+   "w": 390,
+   "h": 844,
+   "title": "Gráfico da categoria",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Caixinhas.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Caixinhas e reserva",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "GuardarCaixinha.dc.html": {
+   "x": 470,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Guardar na caixinha (folha)",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "NovaCaixinha.dc.html": {
+   "x": 940,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Nova caixinha",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Compras.dc.html": {
+   "x": 1410,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Compras",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "ListaCompras.dc.html": {
+   "x": 1880,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Lista de compras",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Comprei.dc.html": {
+   "x": 2350,
+   "y": 3000,
+   "w": 390,
+   "h": 844,
+   "title": "Comprei (folha)",
+   "is_interactive": true,
+   "radius": 28
+  },
+  "Lancamentos.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Lançamentos (linha do tempo)",
+   "is_interactive": true,
+   "radius": 28
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Lancamentos.dc.html",
+  "NovoLancamento.dc.html",
+  "ConfirmarPrevisto.dc.html",
+  "Extrato.dc.html",
+  "Revisar.dc.html",
+  "Contas.dc.html",
+  "NovaConta.dc.html",
+  "NovoCartao.dc.html",
+  "Fatura.dc.html",
+  "PagarFatura.dc.html",
+  "OpenFinance.dc.html",
+  "Recorrentes.dc.html",
+  "Recorrencia.dc.html",
+  "Orcamentos.dc.html",
+  "Categorias.dc.html",
+  "Categoria.dc.html",
+  "Graficos.dc.html",
+  "GraficoCategoria.dc.html",
+  "Caixinhas.dc.html",
+  "GuardarCaixinha.dc.html",
+  "NovaCaixinha.dc.html",
+  "Compras.dc.html",
+  "ListaCompras.dc.html",
+  "Comprei.dc.html"
+ ],
+ "notes": {
+  "linha1": {
+   "x": 2350,
+   "y": 0,
+   "w": 320,
+   "text": "Visão geral. Toque em tudo: o Início é navegável e leva a todas as outras telas. Saldo hoje só muda quando um previsto é confirmado; o Esperado soma os previstos até o fim do mês. O olho no topo esconde os valores; a seta do mês troca o período.",
+   "fill": "blue"
+  },
+  "linha2": {
+   "x": 2820,
+   "y": 1000,
+   "w": 320,
+   "text": "Contas e cartões. Compra no dia do fechamento ou depois cai na próxima fatura; a fatura leva o nome do mês do vencimento. Parcela = uma por fatura. Pagar fatura é transferência (não conta no orçamento). Cartão novo já em uso: trazer o valor atual ou começar do zero, com os parcelamentos.",
+   "fill": "blue"
+  },
+  "linha3": {
+   "x": 3290,
+   "y": 2000,
+   "w": 320,
+   "text": "Planejamento. Editar recorrência ou orçamento pergunta \"a partir de quando\": meses passados não mudam; orçamento 0 a partir de um mês remove. Compra no cartão conta no orçamento do mês em que a fatura é paga. Barras: cinza = gasto, listrado = previsto, vermelho = passou.",
+   "fill": "blue"
+  },
+  "linha4": {
+   "x": 2820,
+   "y": 3000,
+   "w": 320,
+   "text": "Caixinhas e compras. Guardar e resgatar são transferências; rendimento é estimativa bruta pela taxa anual. Em \"Comprei\", os itens marcados viram um gasto e saem da lista (menos os \"Sempre na lista\").",
+   "fill": "blue"
+  },
+  "padrao": {
+   "x": 3650,
+   "y": 0,
+   "w": 340,
+   "fill": "yellow",
+   "text": "Padrão único em todas as telas: cabeçalho fixo (voltar · título e subtítulo · ⋯); o ⋯ do cabeçalho abre sempre o mesmo menu suspenso; o ⋯ de uma linha abre uma folha de ações. Listas em cartão branco r24 com divisórias recuadas; seções com o mesmo título e ação à direita; uma só ação principal fixa no rodapé; ações rápidas em folha que sobe de baixo. Margem 20, 24 entre blocos, cobalto só em ações e itens ativos, cor do módulo só nos blocos de ícone. Valores digitados pelo teclado do aparelho."
+  },
+  "dados": {
+   "x": 3650,
+   "y": 1000,
+   "w": 340,
+   "fill": "gray",
+   "text": "Dados de exemplo fictícios (hoje = 04/12). Investimentos, no Planejamento, abre o protótipo próprio já existente. Ações com desfazer no aviso."
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Glife Design System",
+   "namespace": "glife",
+   "artifact": "https://claude.ai/artifact/KFJHrLCFgrfpJAvvsAw7Yh",
+   "version": "1795665862-f5d2",
+   "copiedAt": "2026-12-05T12:00:00Z"
+  }
+ ]
+}
