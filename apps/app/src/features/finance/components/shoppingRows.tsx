@@ -1,11 +1,11 @@
-// Linhas de Compras: lista (tela de listas) e item com caixa de marcar e risco animado (tela da lista).
+// Linha de item de Compras: caixa redonda de marcar e risco animado (tela da lista).
 import { itemTotal, type ShoppingItem } from '@glife/domain/finance';
-import { Check, ChevronRight, Repeat, ShoppingBasket } from 'lucide-react-native';
+import { Check, Repeat } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import { Icon, ModuleIcon, Text, makeStyles, resolveSpring, useInListGroup, useReduceMotion, useTheme } from '@/shared/ui';
+import { Icon, Text, makeStyles, resolveSpring, useInListGroup, useReduceMotion, useTheme } from '@/shared/ui';
 
 
 import type { MoneyFormat } from './format';
@@ -103,11 +103,9 @@ export function ItemRow({
               </Text>
             </Struck>
           </View>
-          {total !== null && (
-            <Text numeric style={s.medium} tone={checked ? 'tertiary' : 'primary'}>
-              {money(total)}
-            </Text>
-          )}
+          <Text numeric style={s.medium} tone={checked || total === null ? 'tertiary' : 'primary'}>
+            {total === null ? 'Sem preço' : money(total)}
+          </Text>
         </View>
         <View style={s.metaLine}>
           <Text variant="caption" tone={meta.invite ? 'accent' : 'tertiary'} numeric>
@@ -127,50 +125,6 @@ export function ItemRow({
   );
 }
 
-export function ListRow({
-  name,
-  total,
-  status,
-  statusTone,
-  last,
-  onPress,
-}: {
-  name: string;
-  total: string;
-  status: string;
-  statusTone: 'tertiary' | 'success';
-  last: string;
-  onPress: () => void;
-}) {
-  const s = useStyles();
-  const inGroup = useInListGroup();
-  const t = useTheme();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.listRow, !inGroup && s.rowDivider, pressed && s.pressed]}>
-      <ModuleIcon icon={ShoppingBasket} module="shopping" />
-      <View style={s.listBody}>
-        <View style={s.itemLine}>
-          <Text variant="item" style={s.flex} numberOfLines={1}>
-            {name}
-          </Text>
-          <Text variant="amount" numeric>
-            {total}
-          </Text>
-        </View>
-        <View style={s.itemLine}>
-          <Text variant="caption" tone={statusTone} style={s.flex}>
-            {status}
-          </Text>
-          <Text variant="caption" tone="tertiary">
-            {last}
-          </Text>
-        </View>
-      </View>
-      <Icon icon={ChevronRight} size={t.icon.small + t.space[0.5]} color="textQuaternary" />
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   medium: { fontFamily: t.type.chip.font },
@@ -179,7 +133,7 @@ const useStyles = makeStyles((t) => ({
   box: {
     width: t.size.checkbox,
     height: t.size.checkbox,
-    borderRadius: t.radius.checkbox,
+    borderRadius: t.radius.full,
     borderWidth: t.size.radioBorder,
     borderColor: t.colors.border,
     alignItems: 'center',
@@ -208,12 +162,4 @@ const useStyles = makeStyles((t) => ({
   itemName: { flex: 1, minWidth: 0, flexDirection: 'row' },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexWrap: 'wrap' },
   always: { flexDirection: 'row', alignItems: 'center', gap: t.space[1] },
-  listRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[3] + t.space[0.5],
-    minHeight: t.size.navRow,
-    paddingVertical: t.space[3],
-  },
-  listBody: { flex: 1, minWidth: 0, gap: t.space[1] },
 }));

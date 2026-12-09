@@ -1,23 +1,25 @@
-// Compras, tela 2: os itens de uma lista. Adicionar no topo (nome e Enter); pendentes em cima e, ao marcar, o risco
-// corre e o item desce para "No carrinho" depois de 650 ms. Rodapé com o total do carrinho e "Comprei" (folha).
-import { SHOPPING_ITEM_NAME_MAX, cartOf, type ShoppingItem } from '@glife/domain/finance';
+// Lista de compras (protótipo v2, `is.lista`): adicionar no topo; "Falta comprar" em cima e, ao marcar, o risco corre
+// e o item desce para "No carrinho" depois de 650 ms. Rodapé "Comprei · total" abre a folha da compra.
+import { SHOPPING_ITEM_NAME_MAX, cartOf, listSummary, type ShoppingItem } from '@glife/domain/finance';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CornerDownLeft, Ellipsis, Plus, Repeat, ShoppingBag } from 'lucide-react-native';
+import { Pencil, Plus, RotateCcw, Shapes, ShoppingBag, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   BackHeader,
   Button,
+  Card,
   EmptyState,
-  Icon,
   IconButton,
   Input,
   ListGroup,
+  OverflowMenu,
   Screen,
+  SectionHeader,
   Text,
+  type OverflowMenuItem,
   makeStyles,
   riseIn,
   useReduceMotion,
@@ -40,7 +42,6 @@ export function ShoppingListScreen() {
   const s = useStyles();
   const t = useTheme();
   const toast = useToast();
-  const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const today = todayIso();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,7 +49,6 @@ export function ShoppingListScreen() {
   const snap = useShopping();
 
   const [text, setText] = useState('');
-  const [focused, setFocused] = useState(false);
   /** marcados há pouco: continuam em "Faltam" até o risco terminar */
   const [settling, setSettling] = useState<string[]>([]);
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -153,113 +153,95 @@ export function ShoppingListScreen() {
     });
   };
 
+  const uncheckAll = async () => {
+    try {
+      const ids = await repos.shopping.uncheckAll(list.id);
+      if (!ids.length) return;
+      toast({
+        message: ids.length === 1 ? '1 item fora do carrinho' : `${ids.length} itens fora do carrinho`,
+        actionLabel: 'Desfazer',
+        onAction: () => void Promise.all(ids.map((x) => repos.shopping.updateItem(x, { in_cart: true }))).catch(warn('Falha ao desfazer')),
+      });
+    } catch (e) {
+      warn('Falha ao desmarcar os itens')(e);
+      toast({ message: 'Não foi possível desmarcar os itens.' });
+    }
+  };
+  const menu: OverflowMenuItem[] = [
+    { label: 'Renomear lista', icon: Pencil, onPress: () => setSettings(true) },
+    { label: 'Categoria do gasto', icon: Shapes, onPress: () => setSettings(true) },
+    ...(inCart.length > 0 ? [{ label: 'Desmarcar tudo', icon: RotateCcw, onPress: () => void uncheckAll() }] : []),
+    { label: 'Excluir lista', icon: Trash2, onPress: () => void removeList(), separated: true, destructive: true },
+  ];
+  const todoSum = listSummary(pending.filter((i) => !i.in_cart));
+  const cartText = `${cart.approx ? '≈ ' : ''}${money(cart.totalCents)}`;
+  const row = (item: ShoppingItem, i: number, checked: boolean) => (
+    <Animated.View key={item.id} layout={layout} entering={entering(i)}>
+      <ItemRow item={item} checked={checked} onToggle={() => toggle(item)} onEdit={() => setEditFor(item.id)} onMenu={() => setMenuFor(item.id)} />
+    </Animated.View>
+  );
+
   return (
-    <View style={s.root}>
-      <Screen>
-        <View style={s.head}>
-          <BackHeader
-            title={list.name}
-            fallback="/financas/compras"
-            right={<IconButton icon={Ellipsis} label="Ajustes da lista" onPress={() => setSettings(true)} />}
-          />
-          <View style={s.subRow}>
-            <Text variant="small" tone="tertiary" style={s.flex} numberOfLines={1}>
-              {eyebrow}
-            </Text>
-            {items.some((i) => i.always) && (
-              <View style={s.inline}>
-                <Icon icon={Repeat} size={t.icon.tiny} color="textTertiary" />
-                <Text variant="caption" tone="tertiary">
-                  Recorrente
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        <Input
-          label="Adicionar item"
-          value={text}
-          onChangeText={setText}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onSubmitEditing={add}
-          submitBehavior="submit"
-          returnKeyType="done"
-          maxLength={SHOPPING_ITEM_NAME_MAX}
-          trailing={
-            text.trim() ? (
-              <IconButton icon={CornerDownLeft} label="Adicionar" variant="accent" size={t.size.iconButtonSmall} onPress={add} />
-            ) : (
-              <Icon icon={Plus} size={t.icon.size} color={focused ? 'accentInk' : 'textTertiary'} />
-            )
-          }
+    <Screen
+      header={
+        <BackHeader
+          title={list.name}
+          subtitle={eyebrow}
+          fallback="/financas/compras"
+          right={<OverflowMenu label="Mais opções da lista" items={menu} />}
         />
+      }
+      footer={
+        <Button
+          label={cart.count ? `Comprei · ${cartText}` : 'Comprei'}
+          icon={ShoppingBag}
+          haptic
+          fullWidth
+          disabled={cart.count === 0}
+          onPress={() => setBuying(true)}
+        />
+      }
+    >
+      <View style={s.addRow}>
+        <View style={s.flex}>
+          <Input
+            label="Adicionar item"
+            value={text}
+            onChangeText={setText}
+            placeholder="Adicionar item…"
+            onSubmitEditing={add}
+            submitBehavior="submit"
+            returnKeyType="done"
+            maxLength={SHOPPING_ITEM_NAME_MAX}
+          />
+        </View>
+        <IconButton icon={Plus} label="Adicionar" variant="accent" onPress={add} />
+      </View>
 
-        {items.length === 0 ? (
-          <EmptyState title="Lista vazia" message="Itens adicionados aparecem aqui. Digite acima e toque em Enter." />
-        ) : (
-          <View style={s.lists}>
-            <View style={s.header}>
-              <Text variant="heading">Faltam</Text>
-              <Text variant="small" tone="tertiary" numeric>
-                {String(pending.filter((i) => !i.in_cart).length)}
-              </Text>
-            </View>
-            {pending.length === 0 && <EmptyState compact message="Tudo no carrinho." />}
-            {pending.length > 0 && (
-            <ListGroup>
-            {pending.map((item, i) => (
-              <Animated.View key={item.id} layout={layout} entering={entering(i)}>
-                <ItemRow
-                  item={item}
-                  checked={item.in_cart}
-                  onToggle={() => toggle(item)}
-                  onEdit={() => setEditFor(item.id)}
-                  onMenu={() => setMenuFor(item.id)}
-                />
-              </Animated.View>
-            ))}
-            </ListGroup>
-            )}
-            {inCart.length > 0 && (
-              <Animated.View layout={layout} style={[s.header, s.cartHeader]}>
-                <Text variant="heading">No carrinho</Text>
-                <Text variant="small" tone="tertiary" numeric>
-                  {String(inCart.length)}
+      {items.length === 0 ? (
+        <EmptyState title="Lista vazia" message="Digite acima e toque em + para adicionar." mood="feliz" />
+      ) : (
+        <>
+          <View style={s.block}>
+            <SectionHeader title="Falta comprar" meta={todoSum.priced ? `${todoSum.approx ? '≈ ' : ''}${money(todoSum.totalCents)}` : todoSum.count ? undefined : 'nada faltando'} />
+            {pending.length === 0 ? (
+              <Card>
+                <Text variant="small" tone="tertiary">
+                  Tudo no carrinho.
                 </Text>
-              </Animated.View>
-            )}
-            {inCart.length > 0 && (
-            <ListGroup>
-            {inCart.map((item, i) => (
-              <Animated.View key={item.id} layout={layout} entering={entering(pending.length + i)}>
-                <ItemRow
-                  item={item}
-                  checked
-                  onToggle={() => toggle(item)}
-                  onEdit={() => setEditFor(item.id)}
-                  onMenu={() => setMenuFor(item.id)}
-                />
-              </Animated.View>
-            ))}
-            </ListGroup>
+              </Card>
+            ) : (
+              <ListGroup>{pending.map((item, i) => row(item, i, item.in_cart))}</ListGroup>
             )}
           </View>
-        )}
-      </Screen>
-
-      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, t.space[3]) + t.space[3] }]}>
-        <View style={s.footerText}>
-          <Text variant="caption" tone="tertiary">
-            {cart.count === 0 ? 'Carrinho vazio' : cart.count === 1 ? '1 item no carrinho' : `${cart.count} itens no carrinho`}
-          </Text>
-          <Text variant="title2" numeric>
-            {`${cart.approx ? '≈ ' : ''}${money(cart.totalCents)}`}
-          </Text>
-        </View>
-        <Button label="Comprei" icon={ShoppingBag} haptic selfAlign="center" disabled={cart.count === 0} onPress={() => setBuying(true)} />
-      </View>
+          {inCart.length > 0 && (
+            <Animated.View layout={layout} style={s.block}>
+              <SectionHeader title="No carrinho" meta={cartText} />
+              <ListGroup>{inCart.map((item, i) => row(item, pending.length + i, true))}</ListGroup>
+            </Animated.View>
+          )}
+        </>
+      )}
 
       <PurchaseSheet list={buying ? list : null} items={items} today={today} onClose={() => setBuying(false)} onDone={purchased} />
       <ItemMenuSheet
@@ -305,34 +287,12 @@ export function ShoppingListScreen() {
         }}
         onDelete={() => void removeList()}
       />
-    </View>
+    </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  root: { flex: 1, backgroundColor: t.colors.bg },
   flex: { flex: 1, minWidth: 0 },
-  light: { fontFamily: t.type.title.font },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: t.space[1] },
-  head: { gap: t.space[2] },
-  subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[2] },
-  lists: { gap: t.space[3] },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  cartHeader: { paddingTop: t.space[3] },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[4],
-    paddingTop: t.space[3] + t.space[0.5],
-    paddingHorizontal: t.layout.gutter,
-    borderTopLeftRadius: t.radius.sheet,
-    borderTopRightRadius: t.radius.sheet,
-    backgroundColor: t.colors.card,
-    boxShadow: t.colors.shadow.level3,
-  },
-  footerText: { flex: 1, minWidth: 0, gap: t.space[0.5] },
+  addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: t.space[3] },
+  block: { gap: t.space[3] },
 }));

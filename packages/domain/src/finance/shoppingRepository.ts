@@ -51,6 +51,8 @@ export interface ShoppingRepository {
   restoreList(id: string, itemIds: readonly string[]): Promise<void>;
   addItem(listId: string, name: string): Promise<ShoppingItem>;
   updateItem(id: string, patch: ShoppingItemPatch): Promise<ShoppingItem>;
+  /** Tira do carrinho todos os itens da lista numa transação só. Devolve os ids desmarcados (para desfazer). */
+  uncheckAll(listId: string): Promise<string[]>;
   /** Vai para outra lista, fora do carrinho. */
   moveItem(id: string, toListId: string): Promise<ShoppingItem>;
   removeItem(id: string): Promise<void>;
@@ -170,6 +172,15 @@ export function createShoppingRepository({ store, userId, clock, buildTransactio
           const item = applyShoppingItemPatch(await alive(db, 'shopping_items', id), changes, clock);
           await db.put('shopping_items', item);
           return item;
+        }),
+      ),
+    uncheckAll: (listId) =>
+      guard(() =>
+        store.transaction(async (db) => {
+          await aliveList(db, listId);
+          const items = (await db.listAlive('shopping_items')).filter((i) => i.list_id === listId && i.in_cart);
+          for (const i of items) await db.put('shopping_items', applyShoppingItemPatch(i, { in_cart: false }, clock));
+          return items.map((i) => i.id);
         }),
       ),
     moveItem: (id, toListId) =>

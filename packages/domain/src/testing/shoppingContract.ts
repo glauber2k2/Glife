@@ -63,6 +63,20 @@ export function shoppingRepositoryContract(name: string, make: () => Promise<Fin
       expect((await f.shopping.snapshot()).items.map((i) => i.id)).toEqual([item.id]);
     });
 
+    it('desmarcar tudo tira do carrinho só os itens da lista e devolve os ids para desfazer', async () => {
+      const { f, list } = await setup(make);
+      const farmacia = await f.shopping.createList({ name: 'Farmácia' });
+      const a = await f.shopping.addItem(list.id, 'Arroz');
+      const b = await f.shopping.addItem(list.id, 'Feijão');
+      const c = await f.shopping.addItem(farmacia.id, 'Dipirona');
+      for (const i of [a, c]) await f.shopping.updateItem(i.id, { in_cart: true });
+      const ids = await f.shopping.uncheckAll(list.id);
+      expect(ids).toEqual([a.id]);
+      const snap = await f.shopping.snapshot();
+      expect(snap.items.filter((i) => i.in_cart).map((i) => i.id)).toEqual([c.id]);
+      expect(snap.items.find((i) => i.id === b.id)?.in_cart).toBe(false);
+    });
+
     it('Comprei na conta: grava o gasto, tira os comprados, volta os "sempre" e desfaz tudo junto', async () => {
       const { f, list, cc, mercado } = await setup(make);
       const leite = await f.shopping.addItem(list.id, 'Leite');

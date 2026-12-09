@@ -136,7 +136,7 @@ function PurchaseForm({ list, items, today, onDone, onClose }: Props & { list: S
   }
 
   const ready = rows.length > 0 && cart.length > 0 && !tiny && !saving;
-  const label = short && !forced ? 'Registrar mesmo assim' : `Registrar ${money(value)}`;
+  const label = short && !forced ? 'Registrar mesmo assim' : value ? `Registrar compra · ${money(value)}` : 'Registrar compra';
 
   const save = async () => {
     if (short && !forced) {
@@ -162,7 +162,7 @@ function PurchaseForm({ list, items, today, onDone, onClose }: Props & { list: S
       <View style={s.header}>
         <Text variant="heading">Comprei</Text>
         <Text variant="caption" tone="tertiary" numeric>
-          {`${cart.length} ${cart.length === 1 ? 'item' : 'itens'} · ${list.name}`}
+          {`${list.name} · ${cart.length} ${cart.length === 1 ? 'item' : 'itens'} no carrinho`}
         </Text>
       </View>
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -182,6 +182,9 @@ function PurchaseForm({ list, items, today, onDone, onClose }: Props & { list: S
           <Text tone="tertiary">Cadastre uma conta em Finanças para registrar a compra.</Text>
         ) : (
           <>
+            <Text variant="label" tone="tertiary">
+              De onde saiu o dinheiro
+            </Text>
             {banks.length > 0 && cards.length > 0 && (
               <SegmentedControl
                 label="De onde saiu o dinheiro"
@@ -231,7 +234,7 @@ function PurchaseForm({ list, items, today, onDone, onClose }: Props & { list: S
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.parcs} style={s.parcScroll}>
               {PARCS.map((n) => (
-                <Chip key={n} size="sm" numeric label={`${n}×`} selected={parc === n} onPress={() => setParc(n)} />
+                <Chip key={n} size="sm" numeric label={n === 1 ? 'À vista' : `${n}×`} selected={parc === n} onPress={() => setParc(n)} />
               ))}
             </ScrollView>
             <View style={s.note}>
@@ -283,7 +286,7 @@ function PurchaseForm({ list, items, today, onDone, onClose }: Props & { list: S
             label="O que acontece com os itens comprados"
             options={[
               { value: 'remove', label: 'Saem da lista' },
-              { value: 'keep', label: 'Voltam aos pendentes' },
+              { value: 'keep', label: 'Voltam a faltar' },
             ]}
             value={after}
             onChange={setAfter}

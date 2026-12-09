@@ -1,61 +1,32 @@
-// Compras, tela 1: as listas (nome, quantos itens faltam, total estimado e a última compra). O + abre o campo de
-// lista nova no topo; criar leva direto para a lista.
+// Compras (protótipo v2, `is.compras`): as listas com a categoria do gasto, quantos itens faltam e o total estimado.
+// "Nova lista" abre a folha do nome; criar leva direto para a lista.
 import { SHOPPING_LIST_NAME_MAX, listSummary } from '@glife/domain/finance';
 import { router } from 'expo-router';
-import { ListPlus, Plus } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Plus, ShoppingBasket } from 'lucide-react-native';
+import { useState } from 'react';
 
-import { BackHeader, Button, EmptyState, Icon, IconButton, Input, ListGroup, Reveal, Screen, makeStyles, useTheme, useToast } from '@/shared/ui';
+import { BackHeader, Button, EmptyState, Input, ListGroup, Reveal, Screen, Sheet, Text, useToast } from '@/shared/ui';
 
-import { dm, todayIso } from '../components/format';
-import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { ListRow } from '../components/shoppingRows';
+import { categoryHue, categoryIcon } from '../components/categories';
+import { FinanceRow, InfoNote } from '../components/kit';
 import { useFinance } from '../hooks/FinanceData';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { suggestCategory, useShopping } from '../hooks/useShopping';
 
 export function ShoppingListsScreen() {
   const { money } = useMoneyFormat();
-  const s = useStyles();
-  const t = useTheme();
   const toast = useToast();
-  const today = todayIso();
   const { repos, data } = useFinance();
   const snap = useShopping();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const rows = useMemo(
-    () =>
-      (snap?.lists ?? []).map((l) => {
-        const sum = listSummary(snap!.items.filter((i) => i.list_id === l.id));
-        return {
-          list: l,
-          total: sum.priced ? `${sum.approx ? '≈ ' : ''}${money(sum.totalCents)}` : '',
-          status:
-            sum.count === 0
-              ? 'Vazia'
-              : sum.pending === 0
-                ? 'Tudo no carrinho'
-                : sum.pending === 1
-                  ? '1 item falta'
-                  : `${sum.pending} itens faltam`,
-          done: sum.count > 0 && sum.pending === 0,
-          last: !l.last_purchase_date
-            ? 'Nunca comprada'
-            : l.last_purchase_date === today
-              ? 'Comprado hoje'
-              : `Última compra ${dm(l.last_purchase_date)}`,
-        };
-      }),
-    [snap, today, money],
-  );
-
+  const categories = new Map((data?.categories ?? []).map((c) => [c.id, c]));
   const create = async () => {
     const n = name.trim();
     if (!n) {
-      setCreating(false);
+      toast({ message: 'Dê um nome para a lista' });
       return;
     }
     setBusy(true);
@@ -71,63 +42,65 @@ export function ShoppingListsScreen() {
       setBusy(false);
     }
   };
-
   const startNew = () => {
     setName('');
     setCreating(true);
   };
 
   return (
-    <Screen>
-      <BackHeader title="Compras" fallback="/financas" right={<IconButton icon={Plus} label="Nova lista" onPress={startNew} />} />
-
-      {creating && (
+    <Screen
+      header={<BackHeader title="Compras" subtitle="Finanças" fallback="/financas" />}
+      footer={<Button label="Nova lista" icon={Plus} haptic fullWidth onPress={startNew} />}
+    >
+      {snap && (
         <Reveal>
-          <View style={s.newRow}>
-            <View style={s.flex}>
-              <Input
-                label="Nome da lista"
-                value={name}
-                onChangeText={setName}
-                autoFocus
-                maxLength={SHOPPING_LIST_NAME_MAX}
-                returnKeyType="done"
-                onSubmitEditing={() => void create()}
-                trailing={<Icon icon={ListPlus} size={t.icon.size - t.space[0.5]} color="accentInk" />}
-              />
-            </View>
-            <Button label="Criar" size="sm" selfAlign="center" loading={busy} onPress={() => void create()} />
-          </View>
+          {snap.lists.length === 0 ? (
+            <EmptyState title="Nenhuma lista ainda" message="Monte a lista do mercado, da farmácia ou da casa." mood="feliz" />
+          ) : (
+            <ListGroup>
+              {snap.lists.map((l) => {
+                const items = snap.items.filter((i) => i.list_id === l.id);
+                const sum = listSummary(items);
+                const cat = l.category_id ? categories.get(l.category_id) : undefined;
+                const status =
+                  sum.count === 0
+                    ? 'Vazia'
+                    : `${sum.count} ${sum.count === 1 ? 'item' : 'itens'} · ${sum.pending === 0 ? 'tudo no carrinho' : sum.pending === 1 ? 'falta 1' : `faltam ${sum.pending}`}`;
+                return (
+                  <FinanceRow
+                    key={l.id}
+                    icon={cat ? categoryIcon(cat.icon) : ShoppingBasket}
+                    hue={cat ? categoryHue(cat.color) : undefined}
+                    title={l.name}
+                    meta={status}
+                    value={sum.priced ? `${sum.approx ? '≈ ' : ''}${money(sum.totalCents)}` : undefined}
+                    chevron
+                    onPress={() => router.push({ pathname: '/financas/compra/[id]', params: { id: l.id } })}
+                  />
+                );
+              })}
+            </ListGroup>
+          )}
+          <InfoNote>Ao comprar, a lista vira um gasto com um toque: valor, conta e categoria já vêm preenchidos.</InfoNote>
         </Reveal>
       )}
 
-      {snap && snap.lists.length === 0 && !creating ? (
-        <EmptyState
-          title="Nenhuma lista ainda"
-          message="Monte a lista do mercado, da farmácia ou da casa. Ao comprar, vira gasto com um toque."
-          actionLabel="Criar lista"
-          onAction={startNew}
+      <Sheet visible={creating} onClose={() => setCreating(false)} title="Nova lista">
+        <Input
+          label="Nome da lista"
+          value={name}
+          onChangeText={setName}
+          autoFocus
+          placeholder="Ex.: Mercado"
+          maxLength={SHOPPING_LIST_NAME_MAX}
+          returnKeyType="done"
+          onSubmitEditing={() => void create()}
         />
-      ) : (
-        <ListGroup>
-            {rows.map((r) => (
-              <ListRow
-                key={r.list.id}
-                name={r.list.name}
-                total={r.total}
-                status={r.status}
-                statusTone={r.done ? 'success' : 'tertiary'}
-                last={r.last}
-                onPress={() => router.push({ pathname: '/financas/compra/[id]', params: { id: r.list.id } })}
-              />
-            ))}
-        </ListGroup>
-      )}
+        <Text variant="small" tone="tertiary">
+          Com o nome de uma categoria, o gasto já vai para ela.
+        </Text>
+        <Button label="Criar lista" fullWidth haptic loading={busy} disabled={!name.trim()} onPress={() => void create()} />
+      </Sheet>
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  flex: { flex: 1, minWidth: 0 },
-  newRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
-}));
