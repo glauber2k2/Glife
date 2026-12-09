@@ -20,6 +20,7 @@ export { NavRow, type NavRowProps } from './NavRow';
 export { Switch, type SwitchProps } from './Switch';
 export { Slider, type SliderProps } from './Slider';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
+export { SceneFocusProvider, useToastClearance } from './toastClearance';
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './SegmentedControl';
 export { BackHeader, CreateHeader, type BackHeaderProps, type CreateHeaderProps } from './BackHeader';
 export { EdgeFade } from './EdgeFade';

@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, Text, makeStyles, usePress, useReduceMotion, useTheme } from '@/shared/ui';
+import { Icon, Text, makeStyles, usePress, useReduceMotion, useTheme, useToastClearance } from '@/shared/ui';
 
 export type BulkAction = 'move' | 'tags' | 'pin' | 'export' | 'trash';
 
@@ -31,6 +31,7 @@ export function SelectionBar({
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  useToastClearance(t.layout.tabBarBottom + insets.bottom + t.size.tabBar);
   return (
     <Animated.View
       pointerEvents="box-none"

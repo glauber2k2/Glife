@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, Text, makeStyles, usePress, useReduceMotion, useTheme } from '@/shared/ui';
+import { Icon, Text, makeStyles, usePress, useReduceMotion, useTheme, useToastClearance } from '@/shared/ui';
 
 import { CreateSheet, PlusButton } from './CreateSheet';
 import { getTabIndicatorX, isTabBarHidden } from './navigationMotion';
@@ -34,7 +34,9 @@ export function TabBar({ state, descriptors, navigateToTab, center }: BottomTabB
   const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState<number>(0);
   // A tela pode esconder as abas (ex.: seleção múltipla nas Notas) com `tabBarStyle: { display: 'none' }`.
-  if (isTabBarHidden(descriptors[state.routes[state.index]?.key ?? '']?.options)) return null;
+  const hidden = isTabBarHidden(descriptors[state.routes[state.index]?.key ?? '']?.options);
+  useToastClearance(t.layout.tabBarBottom + insets.bottom + t.size.tabBar, !hidden);
+  if (hidden) return null;
 
   const tabs = state.routes.map((route, index) => {
     const focused = state.index === index;

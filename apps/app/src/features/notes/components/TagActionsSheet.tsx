@@ -61,7 +61,7 @@ export function TagActionsSheet({
         const renamed = await tags.rename(current.id, name);
         onClose();
         onChanged();
-        if (renamed.name !== current.name) toast({ message: 'Tag renomeada', icon: TagIcon, aboveTabBar: true });
+        if (renamed.name !== current.name) toast({ message: 'Tag renomeada', icon: TagIcon });
       } catch (e) {
         if (isRepositoryError(e, 'conflict')) {
           setError(`Já existe #${name.trim().replace(/^#+/, '')}. Para unir as duas, use “Juntar com outra tag”.`);
@@ -75,7 +75,6 @@ export function TagActionsSheet({
       message: isRepositoryError(e, 'conflict')
         ? 'Não deu para desfazer: já existe outra tag com esse nome.'
         : `Não deu para desfazer: ${errorText(e)}`,
-      aboveTabBar: true,
     });
     onChanged();
   };
@@ -89,12 +88,11 @@ export function TagActionsSheet({
         toast({
           message: `#${from.name} juntou-se a #${into.name}`,
           icon: Merge,
-          aboveTabBar: true,
           actionLabel: 'Desfazer',
           onAction: () => void tags.unmerge(receipt).then(() => onChanged(), (e: unknown) => undoFailed(e)),
         });
       } catch (e) {
-        toast({ message: `Não foi possível juntar: ${errorText(e)}`, aboveTabBar: true });
+        toast({ message: `Não foi possível juntar: ${errorText(e)}` });
       }
     });
 
@@ -114,12 +112,11 @@ export function TagActionsSheet({
         toast({
           message: 'Tag excluída · os itens ficaram',
           icon: Trash2,
-          aboveTabBar: true,
           actionLabel: 'Desfazer',
           onAction: () => void undo().then(() => onChanged(), (e: unknown) => undoFailed(e)),
         });
       } catch (e) {
-        toast({ message: `Não foi possível excluir: ${errorText(e)}`, aboveTabBar: true });
+        toast({ message: `Não foi possível excluir: ${errorText(e)}` });
       }
     });
 

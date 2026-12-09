@@ -8,6 +8,8 @@ import { Text } from './Text';
 import { resolveSpring } from './motion';
 import { makeStyles, useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
+import { ClearanceContext } from './toastClearance';
+import { setClearance, toastBottom, type Clearances } from './toastPlacement';
 
 export interface ToastOptions {
   message: string;
@@ -15,8 +17,6 @@ export interface ToastOptions {
   /** ação de uma palavra, ex.: "Desfazer" */
   actionLabel?: string;
   onAction?: () => void;
-  /** acima da barra de abas (listas) ou junto ao fundo (editor) */
-  aboveTabBar?: boolean;
 }
 
 const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
@@ -28,6 +28,8 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<(ToastOptions & { key: number }) | null>(null);
+  const [bars, setBars] = useState<Clearances<symbol>>(() => new Map());
+  const registerBar = useCallback((id: symbol, top: number | null) => setBars((prev) => setClearance(prev, id, top)), []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const t = useTheme();
 
@@ -48,9 +50,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={show}>
-      {children}
+      <ClearanceContext.Provider value={registerBar}>{children}</ClearanceContext.Provider>
       <ToastView
         toast={toast}
+        bars={bars}
         onAction={() => {
           toast?.onAction?.();
           dismiss();
@@ -60,7 +63,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function ToastView({ toast, onAction }: { toast: (ToastOptions & { key: number }) | null; onAction: () => void }) {
+function ToastView({
+  toast,
+  bars,
+  onAction,
+}: {
+  toast: (ToastOptions & { key: number }) | null;
+  bars: Clearances<symbol>;
+  onAction: () => void;
+}) {
   const s = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -83,7 +94,7 @@ function ToastView({ toast, onAction }: { toast: (ToastOptions & { key: number }
 
   const current = toast ?? shown;
   if (!current) return null;
-  const bottom = insets.bottom + (current.aboveTabBar ? t.size.tabBar + t.layout.tabBarBottom + t.space[4] : t.space[7]);
+  const bottom = toastBottom(bars, insets.bottom, { gap: t.space[4], fallback: t.space[7] });
 
   return (
     // Toques controlados por uma View comum: no web, pointerEvents no Animated.View não é confiável.

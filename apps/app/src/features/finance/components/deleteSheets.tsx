@@ -19,20 +19,20 @@ import { RadioRow } from './ui';
 // ---------- Lançamento ----------
 
 /** `open(tx)` mostra o lançamento com a opção de excluir; o elemento vai uma vez na tela. */
-export function useTransactionSheet(opts: { aboveTabBar?: boolean } = {}): { open: (tx: Transaction) => void; element: ReactNode } {
+export function useTransactionSheet(): { open: (tx: Transaction) => void; element: ReactNode } {
   const [tx, setTx] = useState<Transaction | null>(null);
   const [last, setLast] = useState<Transaction | null>(null);
   if (tx && tx !== last) setLast(tx);
   const shown = tx ?? last;
   const element = (
     <Sheet visible={!!tx} onClose={() => setTx(null)} title={shown ? shown.description || 'Lançamento' : undefined}>
-      {shown && <TransactionDetail key={shown.id} tx={shown} onDone={() => setTx(null)} aboveTabBar={opts.aboveTabBar} />}
+      {shown && <TransactionDetail key={shown.id} tx={shown} onDone={() => setTx(null)} />}
     </Sheet>
   );
   return { open: setTx, element };
 }
 
-function TransactionDetail({ tx, onDone, aboveTabBar }: { tx: Transaction; onDone: () => void; aboveTabBar?: boolean }) {
+function TransactionDetail({ tx, onDone }: { tx: Transaction; onDone: () => void }) {
   const { money } = useMoneyFormat();
   const s = useStyles();
   const t = useTheme();
@@ -69,12 +69,11 @@ function TransactionDetail({ tx, onDone, aboveTabBar }: { tx: Transaction; onDon
       toast({
         message: ids.length > 1 ? `${ids.length} parcelas excluídas` : 'Lançamento excluído',
         actionLabel: 'Desfazer',
-        aboveTabBar,
         onAction: () => void undo().catch((e) => console.warn('Falha ao desfazer', e)),
       });
     } catch (e) {
       console.warn('Falha ao excluir o lançamento', e);
-      toast({ message: 'Não foi possível excluir.', aboveTabBar });
+      toast({ message: 'Não foi possível excluir.' });
     } finally {
       setBusy(false);
     }
@@ -234,7 +233,7 @@ export function DeleteAccountSheet({ account, open, onClose }: { account: Accoun
     try {
       await deleteAccount(account.id);
       onClose();
-      toast({ message: isCard ? 'Cartão excluído' : 'Conta excluída', aboveTabBar: true });
+      toast({ message: isCard ? 'Cartão excluído' : 'Conta excluída' });
       router.dismissTo('/financas');
     } catch (e) {
       console.warn(`Falha ao excluir ${noun}`, e);

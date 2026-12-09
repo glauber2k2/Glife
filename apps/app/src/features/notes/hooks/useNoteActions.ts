@@ -58,7 +58,6 @@ export function useTrashActions() {
           icon: Trash2,
           actionLabel: 'Desfazer',
           onAction: () => void notes.restore(id),
-          aboveTabBar: true,
         });
       },
       [notes, toast],

@@ -59,7 +59,7 @@ export function useBulkNoteActions(onChanged?: () => void) {
   const fail = useCallback(
     (what: string, e: unknown) => {
       console.warn(`Falha ao ${what} em lote`, e);
-      toast({ message: `Não foi possível ${what}: ${errorText(e)}`, aboveTabBar: true });
+      toast({ message: `Não foi possível ${what}: ${errorText(e)}` });
       return false;
     },
     [toast],
@@ -77,7 +77,6 @@ export function useBulkNoteActions(onChanged?: () => void) {
       toast({
         message: target ? plural(n, 'fixada', 'fixadas') : plural(n, 'desafixada', 'desafixadas'),
         icon: target ? Pin : PinOff,
-        aboveTabBar: true,
         actionLabel: 'Desfazer',
         onAction: () =>
           void notes.updateMany(selected.map((x) => ({ id: x.id, patch: { pinned: x.pinned } }))).then(onChanged, (e: unknown) => fail('desfazer', e)),
@@ -97,7 +96,6 @@ export function useBulkNoteActions(onChanged?: () => void) {
       toast({
         message: folder ? `Movidas para ${folder.name}` : 'Fora das pastas',
         icon: Folder,
-        aboveTabBar: true,
         actionLabel: 'Desfazer',
         onAction: () =>
           void notes.updateMany(selected.map((x) => ({ id: x.id, patch: { folder_id: x.folder_id } }))).then(onChanged, (e: unknown) => fail('desfazer', e)),
@@ -118,7 +116,6 @@ export function useBulkNoteActions(onChanged?: () => void) {
       toast({
         message: `${plural(ids.length, 'movida', 'movidas')} para a lixeira`,
         icon: Trash2,
-        aboveTabBar: true,
         actionLabel: 'Desfazer',
         onAction: () => void notes.restoreMany(ids).then(onChanged, (e: unknown) => fail('desfazer', e)),
       });
@@ -135,7 +132,7 @@ export function useBulkNoteActions(onChanged?: () => void) {
       } catch (e) {
         return fail('exportar', e);
       }
-      toast({ message: selected.length === 1 ? 'Arquivo .md pronto' : `${selected.length} notas num arquivo .md`, icon: FileDown, aboveTabBar: true });
+      toast({ message: selected.length === 1 ? 'Arquivo .md pronto' : `${selected.length} notas num arquivo .md`, icon: FileDown });
       return true;
     },
     [toast, fail],
@@ -156,7 +153,6 @@ export function useBulkNoteActions(onChanged?: () => void) {
       toast({
         message: 'Tags atualizadas',
         icon: TagIcon,
-        aboveTabBar: true,
         actionLabel: 'Desfazer',
         onAction: () => void tags.replaceMany(before).then(onChanged, (e: unknown) => fail('desfazer', e)),
       });

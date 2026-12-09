@@ -217,12 +217,12 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
           setQuick(null);
           setHeard('');
           setSince(Date.now());
-          session.current = voice.start(setHeard, (message) => toast({ message, aboveTabBar: true })).then((r) => {
+          session.current = voice.start(setHeard, (message) => toast({ message })).then((r) => {
             if (r.session) return r.session;
             // sem voz: volta ao repouso e abre a conversa para digitar
             current.current = IDLE;
             setState(IDLE);
-            toast({ message: r.status === 'denied' ? 'Sem acesso ao microfone. Digite o pedido.' : 'Pedido por voz indisponível aqui. Digite o pedido.', aboveTabBar: true });
+            toast({ message: r.status === 'denied' ? 'Sem acesso ao microfone. Digite o pedido.' : 'Pedido por voz indisponível aqui. Digite o pedido.' });
             openChat();
             return null;
           });
@@ -356,7 +356,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   const undo = useCallback(
     (entry: AiActionEntry) => {
       void chatRef.current.undo(entry).then((r) => {
-        if (!r.ok) toast({ message: r.reason ?? 'Não deu para desfazer.', aboveTabBar: true });
+        if (!r.ok) toast({ message: r.reason ?? 'Não deu para desfazer.' });
       });
     },
     [toast],
@@ -364,7 +364,7 @@ export function GlifeAiButton({ placement = 'bottom', shape = 'fab', subtitle, c
   const redo = useCallback(
     (entry: AiActionEntry) => {
       void chatRef.current.redo(entry).then((r) => {
-        if (!r.ok) toast({ message: r.reason ?? 'Não deu para refazer.', aboveTabBar: true });
+        if (!r.ok) toast({ message: r.reason ?? 'Não deu para refazer.' });
       });
     },
     [toast],

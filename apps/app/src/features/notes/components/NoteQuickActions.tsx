@@ -115,7 +115,6 @@ export function FolderMenu({
       toast({
         message: mode === 'trash' && notesInside > 0 ? 'Pasta excluída; notas na lixeira' : 'Pasta excluída',
         icon: Trash2,
-        aboveTabBar: true,
       });
       onDeleted();
     } catch (e) {

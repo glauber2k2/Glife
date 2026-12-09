@@ -66,13 +66,12 @@ export function usePlannedActions(today: IsoDate) {
                 ? `${name} marcado como pago por ${paidBy.who?.trim() || 'outra pessoa'}`
                 : `${name} confirmado`,
           actionLabel: 'Desfazer',
-          aboveTabBar: true,
           onAction: () => void undo().catch((e) => console.warn('Falha ao desfazer', e)),
         });
         return true;
       } catch (e) {
         console.warn('Falha ao atualizar o previsto', e);
-        toast({ message: 'Não foi possível salvar.', aboveTabBar: true });
+        toast({ message: 'Não foi possível salvar.' });
         return false;
       }
     },
@@ -91,7 +90,6 @@ export function usePlannedActions(today: IsoDate) {
 /** Folha "Pagar fatura": `open(cardId, mês)` abre; o elemento vai uma vez na tela. */
 export function usePayInvoice(
   today: IsoDate,
-  aboveTabBar = false,
 ): {
   open: (cardId: string, month: Month) => void;
   element: ReactNode;
@@ -137,11 +135,10 @@ export function usePayInvoice(
             message: paidBy
               ? `Fatura marcada como paga por ${paidBy.who?.trim() || 'outra pessoa'}`
               : `Pagamento de ${money(cents)} registrado`,
-            aboveTabBar,
           });
         } catch (e) {
           console.warn('Falha ao pagar a fatura', e);
-          toast({ message: 'Não foi possível registrar o pagamento.', aboveTabBar });
+          toast({ message: 'Não foi possível registrar o pagamento.' });
         }
       }}
     />

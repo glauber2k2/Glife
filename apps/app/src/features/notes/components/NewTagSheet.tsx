@@ -29,7 +29,7 @@ export function NewTagSheet({ visible, onClose, onCreated }: { visible: boolean;
       const { tag, created } = await tags.create(name);
       onClose();
       onCreated();
-      toast({ message: created ? `#${tag.name} criada` : `#${tag.name} já existia`, icon: TagIcon, aboveTabBar: true });
+      toast({ message: created ? `#${tag.name} criada` : `#${tag.name} já existia`, icon: TagIcon });
     } catch (e) {
       setError(isRepositoryError(e, 'validation') ? 'Dê um nome à tag, numa linha só.' : errorText(e));
     } finally {

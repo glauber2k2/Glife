@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackHeader, CreateHeader } from './BackHeader';
 import { EdgeFade } from './EdgeFade';
 import { Text } from './Text';
+import { useToastClearance } from './toastClearance';
 import { makeStyles, useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
 
@@ -70,6 +71,8 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
   const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
   const bottomInset = web ? t.space[0] : insets.bottom;
   const Footer = keyboardFooter && Platform.OS !== 'web' ? KeyboardStickyView : View;
+  // O aviso flutua acima do CTA (o topo visível dele fica abaixo do respiro de cima do rodapé).
+  useToastClearance(footerHeight - t.space[4], !!footer);
 
   // Cabeçalho de detalhe/criação escrito como primeiro filho sobe para a moldura fixa.
   let frameHeader = header;

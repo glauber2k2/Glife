@@ -111,8 +111,8 @@ export function FinanceHomeScreen() {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const planned = usePlannedActions(today);
   const availableFor = useAvailableFor();
-  const pay = usePayInvoice(today, true);
-  const txSheet = useTransactionSheet({});
+  const pay = usePayInvoice(today);
+  const txSheet = useTransactionSheet();
 
   const saldo = useCountUp(overview?.balanceToday ?? 0);
   const esperado = useCountUp(overview?.expected ?? 0);

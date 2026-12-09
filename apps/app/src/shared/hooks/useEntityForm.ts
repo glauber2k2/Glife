@@ -101,7 +101,7 @@ export function useEntityForm<E, F, D>(o: EntityFormOptions<E, F, D>) {
     try {
       await o.remove(removedId);
       router.back();
-      toast({ message: o.removedMessage, actionLabel: 'Desfazer', onAction: () => void o.restore(removedId), aboveTabBar: false });
+      toast({ message: o.removedMessage, actionLabel: 'Desfazer', onAction: () => void o.restore(removedId) });
     } catch (e) {
       toast({ message: errorText(e) });
     }

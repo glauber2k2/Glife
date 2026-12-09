@@ -72,8 +72,6 @@ type Props = {
   onClose: () => void;
   today: IsoDate;
   preset?: NewEntryPreset;
-  /** o toast sobe acima da barra de abas (lançado do Início) */
-  aboveTabBar?: boolean;
 };
 
 /** Cada abertura começa do zero: o formulário remonta com uma chave nova. */
@@ -91,7 +89,7 @@ export function NewEntrySheet(props: Props) {
   );
 }
 
-function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
+function EntryForm({ onClose, today, preset }: Props) {
   const { money } = useMoneyFormat();
   const s = useStyles();
   const t = useTheme();
@@ -238,7 +236,6 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
       }
       onClose();
       toast({
-        aboveTabBar,
         message:
           firstPlanned || repeat
             ? 'Previsto agendado'
@@ -250,7 +247,7 @@ function EntryForm({ onClose, today, preset, aboveTabBar }: Props) {
       });
     } catch (e) {
       console.warn('Falha ao salvar o lançamento', e);
-      toast({ message: 'Não foi possível salvar. Confira os campos.', aboveTabBar });
+      toast({ message: 'Não foi possível salvar. Confira os campos.' });
     } finally {
       setSaving(false);
     }
