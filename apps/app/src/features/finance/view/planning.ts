@@ -1,6 +1,6 @@
 // Textos de recorrência e de orçamento (protótipo v2): frequência legível, valor médio por mês e a nota de cada
 // categoria do orçamento. Regras puras; a tela só escolhe onde mostrar.
-import type { Frequency, IsoDate } from '@glife/domain/finance';
+import { upcomingDates, type Frequency, type IsoDate, type Recurrence } from '@glife/domain/finance';
 
 import { dm } from '../components/format';
 
@@ -30,4 +30,10 @@ export function budgetNote(p: { spent: number; planned: number; limit: number },
   if (projected > p.limit) return { text: `Com os previstos passa ${fmt(projected - p.limit)}`, tone: 'warning' };
   if (p.planned > 0) return { text: `${fmt(p.planned)} previstos · sobram ${fmt(p.limit - projected)}`, tone: 'secondary' };
   return { text: `Sobram ${fmt(p.limit - p.spent)}`, tone: 'secondary' };
+}
+
+/** "Após N vezes": a data da N-ésima ocorrência a partir de `from` vira o fim da regra (null: N < 1). */
+export function endAfterCount(rule: Pick<Recurrence, 'frequency' | 'interval_count' | 'start_date'>, from: IsoDate, n: number): IsoDate | null {
+  if (n < 1) return null;
+  return upcomingDates({ ...rule, end_date: null }, from, n).at(-1) ?? null;
 }

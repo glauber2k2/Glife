@@ -299,6 +299,12 @@ export function useFinanceActions() {
       await refresh();
     }
 
+    /** Exclui a regra e os previstos dela (confirmados ficam no extrato). */
+    async function removeRule(rule: Recurrence) {
+      await repos.recurrences.remove(rule.id);
+      await refresh();
+    }
+
     /**
      * Exclui lançamentos (uma parcela ou a compra inteira) e devolve como desfazer. Ocorrência de recorrência não é
      * apagada: vira "pulada", senão a regra a recalcularia e ela voltaria como prevista (sem como excluir).
@@ -497,6 +503,7 @@ export function useFinanceActions() {
       setBudget,
       changeRule,
       endRule,
+      removeRule,
       invoiceToPay,
     };
   }, [repos, data, refresh]);

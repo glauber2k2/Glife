@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { money } from '../src/features/finance/components/format';
-import { budgetNote, frequencyText, perMonth } from '../src/features/finance/view/planning';
+import { budgetNote, endAfterCount, frequencyText, perMonth } from '../src/features/finance/view/planning';
 
 const brl = (c: number) => money(c).replace(/ /g, ' ');
 
@@ -25,4 +25,16 @@ describe('budgetNote', () => {
   it('sobra', () => expect(budgetNote({ spent: 81240, planned: 0, limit: 100000 }, brl)).toEqual({ text: 'Sobram R$ 187,60', tone: 'secondary' }));
   it('com os previstos passa', () => expect(budgetNote({ spent: 30000, planned: 20000, limit: 40000 }, brl)).toEqual({ text: 'Com os previstos passa R$ 100,00', tone: 'warning' }));
   it('previstos e sobra', () => expect(budgetNote({ spent: 10000, planned: 5000, limit: 40000 }, brl).text).toBe('R$ 50,00 previstos · sobram R$ 250,00'));
+});
+
+describe('endAfterCount', () => {
+  it('mensal: a 3ª ocorrência a partir de 05/12 é 05/02', () => {
+    expect(endAfterCount({ frequency: 'monthly', interval_count: 1, start_date: '2026-10-05' }, '2026-12-01', 3)).toBe('2027-02-05');
+  });
+  it('semanal a cada 2: a 2ª é 14 dias depois da 1ª', () => {
+    expect(endAfterCount({ frequency: 'weekly', interval_count: 2, start_date: '2026-12-03' }, '2026-12-01', 2)).toBe('2026-12-17');
+  });
+  it('menos de 1 vez não define fim', () => {
+    expect(endAfterCount({ frequency: 'monthly', interval_count: 1, start_date: '2026-10-05' }, '2026-12-01', 0)).toBeNull();
+  });
 });

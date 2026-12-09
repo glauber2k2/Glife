@@ -152,6 +152,8 @@ export interface RecurrencesRepository {
   end(id: string, endDate: IsoDate): Promise<Recurrence>;
   /** "Este e os próximos": encerra na véspera de `from` e cria a nova regra, juntas. */
   split(id: string, from: IsoDate, changes: Partial<RecurrenceDraft>): Promise<{ ended: Recurrence; next: Recurrence }>;
+  /** Exclui a regra (vai para a lixeira) e os previstos gravados dela; o que já foi confirmado ou pulado fica. */
+  remove(id: string): Promise<void>;
 }
 
 export interface BudgetsRepository {
@@ -620,6 +622,16 @@ export function createFinanceRepositories(store: FinanceStore, userId: string, c
         }),
       ),
     end: (id, endDate) => recurrences.update(id, { end_date: endDate }),
+    remove: (id) =>
+      guard(() =>
+        store.transaction(async (db) => {
+          const rule = await alive(db, 'recurrences', id);
+          for (const row of await db.transactionsForRecurrences([rule.id])) {
+            if (row.deleted_at === null && row.status === 'planned') await db.put('transactions', softDelete(row, clock));
+          }
+          await db.put('recurrences', softDelete(rule, clock));
+        }),
+      ),
     split: (id, from, changes) =>
       guard(() =>
         store.transaction(async (db) => {
