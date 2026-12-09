@@ -47,7 +47,7 @@ export interface SectionHeaderProps {
   /** link à direita ("Ver tudo") */
   actionLabel?: string;
   onAction?: () => void;
-  /** texto discreto à direita quando não há ação (ex.: total do dia) */
+  /** texto discreto à direita (ex.: total do dia); com ação, vem antes do link */
   meta?: string;
 }
 
@@ -62,6 +62,11 @@ export function SectionHeader({ title, actionLabel, onAction, meta, accessory }:
       </Text>
       <View style={s.headerActions}>
       {accessory}
+      {meta ? (
+        <Text variant="small" tone="tertiary" numeric numberOfLines={1} style={s.meta}>
+          {meta}
+        </Text>
+      ) : null}
       {actionLabel && onAction && (
         <Pressable accessibilityRole="button" onPress={onAction} hitSlop={t.touch.hitSlop + t.space[1]}>
           <Text variant="small" tone="accent" style={s.link}>
@@ -69,11 +74,6 @@ export function SectionHeader({ title, actionLabel, onAction, meta, accessory }:
           </Text>
         </Pressable>
       )}
-      {!(actionLabel && onAction) && meta ? (
-        <Text variant="small" tone="tertiary" numeric>
-          {meta}
-        </Text>
-      ) : null}
       </View>
     </View>
   );
@@ -129,7 +129,8 @@ const useStyles = makeStyles((t) => ({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.space[3] },
   headerHeading: { alignItems: 'baseline' },
   headerAccessory: { alignItems: 'center' },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 0 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 1, minWidth: 0 },
+  meta: { flexShrink: 1 },
   title: { flexShrink: 1 },
   body: { gap: t.space[3] },
   link: { fontFamily: t.type.chip.font },

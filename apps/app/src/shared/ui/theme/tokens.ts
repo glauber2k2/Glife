@@ -413,6 +413,8 @@ export const typeScale = {
   rowTag: { fontSize: 11.5, lineHeight: 14, font: fonts.sans.semibold, letterSpacing: 0 },
   /** Finanças: número de cartão de fatura e totais de bloco (28/32) */
   cardValue: { fontSize: 28, lineHeight: 32, font: fonts.sans.bold, letterSpacing: -1 },
+  /** Finanças: título do dia na linha do tempo (14/20, 600) */
+  dayTitle: { fontSize: 14, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   /** Finanças: rótulo do seletor de mês em pílula (15/20, 600) */
   pillLabel: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   /** Finanças: par de números (Entradas · Saídas) */

@@ -3,3 +3,5 @@ export { ActionSheetList, type SheetAction } from './ActionSheetList';
 export { BudgetRow, type BudgetRowProps } from './BudgetRow';
 export { HeroBalance, InfoNote, MonthPill, StatPair, useCountedMoney, type Stat } from './blocks';
 export { FinanceRow, type FinanceRowProps, type RowTag, type RowValueTone } from './FinanceRow';
+export { CardInvoiceBlock, type CardInvoiceBlockProps } from './CardInvoiceBlock';
+export { PendingRow, type PendingRowProps } from './PendingRow';

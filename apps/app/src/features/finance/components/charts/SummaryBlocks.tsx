@@ -1,73 +1,14 @@
-// Entradas para Gráficos: o bloco-resumo "Últimos 6 meses" em Finanças (miniatura das barras, sem toque) e
-// "Mês até agora" em Hoje (saldo disponível e projeção do mês).
-import { chartPeriod, monthBuckets } from '@glife/domain/finance';
+// Entradas para Gráficos: "Mês até agora" em Hoje (saldo disponível e projeção do mês).
 import { router } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Card, Icon, SectionHeader, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Card, SectionHeader, Text, makeStyles, useTheme } from '@/shared/ui';
 
 import { useFinanceMaybe } from '../../hooks/FinanceData';
 import { useChartsSource } from '../../hooks/useCharts';
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { MoneyEyeButton } from '../MoneyEyeButton';
-import { Block } from '../ui';
-import { BarChart } from './BarChart';
-import { monthLower } from './chartFormat';
 import { homeBalances } from './homeBalances';
-import { flowAria, flowSlots } from './slots';
-
-function Header({ title }: { title: string }) {
-  const s = useStyles();
-  const t = useTheme();
-  return (
-    <View style={s.header}>
-      <Text variant="label" tone="tertiary">
-        {title}
-      </Text>
-      <View style={s.link}>
-        <Text variant="small" tone="accent" style={s.semibold}>
-          Gráficos
-        </Text>
-        <Icon icon={ChevronRight} size={t.icon.small} color="accentInk" />
-      </View>
-    </View>
-  );
-}
-
-/** Finanças: miniatura de 6 meses (56 px) e o saldo do mês; o bloco inteiro abre Gráficos em 6 meses. */
-export function ChartsSummaryBlock() {
-  const fmt = useMoneyFormat();
-  const { signed } = fmt;
-  const s = useStyles();
-  const t = useTheme();
-  const src = useChartsSource();
-  if (!src) return null;
-  const buckets = monthBuckets(src.entries, chartPeriod('6m', src.thisMonth).months);
-  const now = buckets[buckets.length - 1]!;
-  const net = now.income.confirmed - now.expense.confirmed;
-  return (
-    <Block>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${flowAria('Últimos 6 meses de entradas e saídas', 'Últimos 6 meses', buckets, true, fmt)} Saldo de ${monthLower(src.thisMonth)} ${signed(net)}. Abrir gráficos.`}
-        onPress={() => router.push({ pathname: '/financas/graficos', params: { modo: '6m', de: 'Finanças' } })}
-        style={({ pressed }) => [s.press, pressed && s.pressed]}
-      >
-        <Header title="Últimos 6 meses" />
-        <View style={s.mini} pointerEvents="none">
-          <BarChart slots={flowSlots(buckets, src.today, fmt)} barWidth={t.size.barThin} plotHeight={t.size.chartBarsMini} accessibilityLabel="" mini resetKey="mini" />
-        </View>
-        <View style={s.line}>
-          <Text variant="chip" tone="secondary" style={s.regular}>{`Saldo de ${monthLower(src.thisMonth)}`}</Text>
-          <Text variant="chip" tone={fmt.toneOf(net < 0 ? 'danger' : 'success', 'tertiary')} numeric style={s.semibold}>
-            {signed(net)}
-          </Text>
-        </View>
-      </Pressable>
-    </Block>
-  );
-}
 
 /** Início: tocar no cartão abre Finanças; o link abre Gráficos do mês. */
 export function MonthSoFarBlock() {

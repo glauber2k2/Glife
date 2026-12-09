@@ -38,3 +38,4 @@ export { ReservesScreen } from './screens/ReservesScreen';
 export { ReserveFormScreen } from './screens/ReserveFormScreen';
 export { TodayFinanceSummary, type TodayFinance } from './components/TodayFinanceSummary';
 export { useFinanceAiTools } from './ai/useFinanceAiTools';
+export { TimelineScreen } from './screens/TimelineScreen';

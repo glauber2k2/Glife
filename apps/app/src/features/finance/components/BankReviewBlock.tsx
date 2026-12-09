@@ -1,57 +1,41 @@
-// Bloco de entrada da fila do banco (protótipo of-entrada): aparece em Finanças, acima de "A confirmar", e no Hoje.
-// Some sozinho com a fila vazia.
+// Cartão de entrada da fila do banco (protótipo v2, Início): "N movimentações do banco para revisar". Aparece em
+// Finanças (mês atual) e no Hoje; some sozinho com a fila vazia.
 import { router } from 'expo-router';
-import { ChevronRight, Landmark, Sparkles } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { ChevronRight, RefreshCw } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { Icon, Tag, Text, makeStyles, useTheme, usePress } from '@/shared/ui';
+import { Card, Icon, ModuleIcon, Text, makeStyles, useTheme } from '@/shared/ui';
 
 import { useFinanceMaybe } from '../hooks/FinanceData';
 import { useOpenFinance } from '../hooks/OpenFinanceData';
 import { lastSyncLabel } from '../screens/BankReviewScreen';
 import { reviewSummary } from './bankReviewSummary';
-import { Block, Disc } from './ui';
 
 export function BankReviewBlock() {
   const of = useOpenFinance();
   const fin = useFinanceMaybe();
   const s = useStyles();
   const t = useTheme();
-  const press = usePress(false);
   if (!of || !fin?.data) return null;
   const sum = reviewSummary({ pending: of.pending, connections: of.connections, rules: of.rules, categories: fin.data.categories });
   if (!sum) return null;
+  const title = `${sum.count} ${sum.count === 1 ? 'movimentação do banco' : 'movimentações do banco'} para revisar`;
+  const meta = `${sum.bankName} · ${lastSyncLabel([sum.lastSync])}${sum.withSuggestion > 0 ? ` · ${sum.withSuggestion} com sugestão` : ''}`;
   return (
-    <Block>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${sum.count} do ${sum.bankName} para revisar`}
-        onPress={() => router.push('/financas/revisar')}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-      >
-        <Animated.View style={press.style}>
-        <View style={s.row}>
-          <Disc icon={Landmark} />
-          <View style={s.text}>
-            <Text variant="emphasis">
-              {sum.count} do {sum.bankName} para revisar
-            </Text>
-            <Text variant="caption" tone="tertiary">
-              {lastSyncLabel([sum.lastSync])}
-            </Text>
-          </View>
-          <Icon icon={ChevronRight} size={t.icon.small} color="textQuaternary" />
+    <Card padding="tight" accessibilityLabel={title} onPress={() => router.push('/financas/revisar')}>
+      <View style={s.row}>
+        <ModuleIcon icon={RefreshCw} tone="tonal" />
+        <View style={s.text}>
+          <Text variant="item" numberOfLines={2}>
+            {title}
+          </Text>
+          <Text variant="caption" tone="tertiary" numberOfLines={1}>
+            {meta}
+          </Text>
         </View>
-        {sum.withSuggestion > 0 && (
-          <View style={s.tags}>
-            <Tag label={`${sum.withSuggestion} com sugestão`} tone="tonal" icon={Sparkles} />
-          </View>
-        )}
-        </Animated.View>
-      </Pressable>
-    </Block>
+        <Icon icon={ChevronRight} size={t.icon.small + t.space[0.5]} color="textQuaternary" />
+      </View>
+    </Card>
   );
 }
 
@@ -59,7 +43,6 @@ export function BankReviewBlock() {
 export const TodayBankReviewBlock = BankReviewBlock;
 
 const useStyles = makeStyles((t) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.moduleIcon, paddingVertical: t.space[2] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
   text: { flex: 1, minWidth: 0, gap: t.space[0.5] },
-  tags: { flexDirection: 'row', gap: t.space[2], flexWrap: 'wrap', paddingBottom: t.space[2] },
 }));

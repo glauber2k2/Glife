@@ -51,16 +51,16 @@ export function buildTimeline<T>(input: {
   return blocks;
 }
 
-export interface HomeSummary<T = unknown> {
+export interface HomeSummary<P = unknown> {
   doneNet: number;
   doneCount: number;
   plannedNet: number;
   plannedCount: number;
-  next: TimelineEntry<T> | null;
+  next: TimelineEntry<P> | null;
 }
 
 /** O cartão Entradas · Saídas do Início: quanto já entrou/saiu no mês, quanto ainda vem e o próximo previsto. */
-export function homeSummary<T>(input: { done: readonly TimelineEntry<T>[]; planned: readonly TimelineEntry<T>[]; today: IsoDate }): HomeSummary<T> {
+export function homeSummary<D, P>(input: { done: readonly TimelineEntry<D>[]; planned: readonly TimelineEntry<P>[]; today: IsoDate }): HomeSummary<P> {
   const future = input.planned.filter((x) => x.date > input.today).sort((a, b) => a.date.localeCompare(b.date));
   return {
     doneNet: net(input.done),
@@ -69,4 +69,31 @@ export function homeSummary<T>(input: { done: readonly TimelineEntry<T>[]; plann
     plannedCount: future.length,
     next: future[0] ?? null,
   };
+}
+
+type Signed = { type: 'expense' | 'income' | 'transfer'; amount_cents: number };
+const signedCents = (x: Signed) => (x.type === 'income' ? x.amount_cents : x.type === 'expense' ? -x.amount_cents : 0);
+
+/**
+ * Lançados (confirmados, vivos) e previstos de um mês, prontos para `buildTimeline`/`homeSummary`. Transferência vale
+ * 0 e vem marcada: mexe no saldo das contas, mas não é gasto nem receita.
+ */
+export function monthEntries<
+  T extends Signed & { id: string; date: IsoDate; status: string; deleted_at: string | null },
+  P extends Signed & { key: string; date: IsoDate },
+>(input: { month: string; transactions: readonly T[]; planned: readonly P[] }): { done: TimelineEntry<T>[]; planned: TimelineEntry<P>[] } {
+  const inMonth = (d: IsoDate) => d.slice(0, 7) === input.month;
+  return {
+    done: input.transactions
+      .filter((x) => x.deleted_at === null && x.status === 'confirmed' && inMonth(x.date))
+      .map((x) => ({ id: x.id, date: x.date, cents: signedCents(x), transfer: x.type === 'transfer', ref: x })),
+    planned: input.planned
+      .filter((x) => inMonth(x.date))
+      .map((x) => ({ id: x.key, date: x.date, cents: signedCents(x), transfer: x.type === 'transfer', ref: x })),
+  };
+}
+
+/** Quanto entrou e quanto saiu (positivo), sem transferências. */
+export function inOut(xs: readonly TimelineEntry[]): { inflow: number; outflow: number } {
+  return xs.reduce((a, x) => (x.transfer ? a : x.cents >= 0 ? { ...a, inflow: a.inflow + x.cents } : { ...a, outflow: a.outflow - x.cents }), { inflow: 0, outflow: 0 });
 }
