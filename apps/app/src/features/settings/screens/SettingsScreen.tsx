@@ -131,7 +131,7 @@ function DesignSystemDemo() {
         <Text variant="title">Título 32</Text>
         <Text variant="heading">Título de seção 20</Text>
         <Text>Corpo 16 em Outfit, para toda a interface.</Text>
-        <Text variant="scripture">Porque Deus amou o mundo de tal maneira… (Outfit 19, leitura bíblica)</Text>
+        <Text variant="scripture">Porque Deus amou o mundo de tal maneira… (Literata 18, leitura bíblica)</Text>
         <View style={s.row}>
           {(['yellow', 'green', 'blue', 'pink', 'orange'] as const).map((c) => (
             <View key={c} style={[s.swatch, { backgroundColor: t.colors.highlight[c] }]} />

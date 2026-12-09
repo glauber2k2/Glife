@@ -1,4 +1,5 @@
 import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
+import { Literata_200ExtraLight, Literata_300Light, Literata_400Regular, Literata_500Medium, Literata_600SemiBold } from '@expo-google-fonts/literata';
 import { Outfit_200ExtraLight, Outfit_300Light, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider as NavigationThemeProvider, usePathname } from 'expo-router';
@@ -311,6 +312,11 @@ export default function RootLayout() {
     Outfit_500Medium,
     Outfit_600SemiBold,
     Outfit_700Bold,
+    Literata_200ExtraLight,
+    Literata_300Light,
+    Literata_400Regular,
+    Literata_500Medium,
+    Literata_600SemiBold,
     DMMono_400Regular,
     DMMono_500Medium,
   });

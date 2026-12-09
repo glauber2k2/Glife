@@ -319,6 +319,14 @@ export const fonts = {
     bold: 'Outfit_700Bold',
   },
   mono: { regular: 'DMMono_400Regular', medium: 'DMMono_500Medium' },
+  /** só o texto bíblico do leitor (usuário, 08/12/2026) */
+  serif: {
+    extraLight: 'Literata_200ExtraLight',
+    light: 'Literata_300Light',
+    regular: 'Literata_400Regular',
+    medium: 'Literata_500Medium',
+    semibold: 'Literata_600SemiBold',
+  },
 } as const;
 
 export interface TypeStyle {
@@ -406,7 +414,7 @@ export const typeScale = {
   amount: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   readingTitle: { fontSize: 24, lineHeight: 30, font: fonts.sans.medium, letterSpacing: -0.4 },
   /** texto bíblico no padrão (o leitor aplica tamanho, entrelinhas e letras das preferências) */
-  scripture: { fontSize: 18, lineHeight: 32, font: fonts.sans.regular, letterSpacing: -0.1 },
+  scripture: { fontSize: 18, lineHeight: 32, font: fonts.serif.regular, letterSpacing: -0.1 },
   /** número grande do capítulo no leitor */
   chapterNumber: { fontSize: 104, lineHeight: 104, font: fonts.sans.extraLight, letterSpacing: -5 },
   /** "Romanos · Capítulo" acima do número do capítulo (DM Mono) */
@@ -1081,13 +1089,13 @@ export const reading = {
   versePad: 4,
   /** em % do tamanho da letra */
   letterSpacing: { min: -2, max: 10, step: 1, default: 0 },
-  /** "Peso da letra" na folha Aa: da mais fina à mais forte (Outfit) */
+  /** "Peso da letra" na folha Aa: da mais fina à mais forte (Literata) */
   fontWeights: [
-    { label: 'Fina', value: 200, font: fonts.sans.extraLight },
-    { label: 'Leve', value: 300, font: fonts.sans.light },
-    { label: 'Normal', value: 400, font: fonts.sans.regular },
-    { label: 'Média', value: 500, font: fonts.sans.medium },
-    { label: 'Forte', value: 600, font: fonts.sans.semibold },
+    { label: 'Fina', value: 200, font: fonts.serif.extraLight },
+    { label: 'Leve', value: 300, font: fonts.serif.light },
+    { label: 'Normal', value: 400, font: fonts.serif.regular },
+    { label: 'Média', value: 500, font: fonts.serif.medium },
+    { label: 'Forte', value: 600, font: fonts.serif.semibold },
   ],
   fontWeightDefault: 400,
   highlightGapEm: 0.42,
@@ -1096,8 +1104,8 @@ export const reading = {
   bandOverhangEm: 0.14,
   /** coluna do número do versículo, em em */
   numberColumnEm: 1.5,
-  /** caixa do texto do Outfit (ascendente + descendente), em em: base do grifo no web */
-  contentBoxEm: 1.26,
+  /** caixa do texto da Literata (ascendente 1,177 + descendente 0,308), em em: base do grifo no web */
+  contentBoxEm: 1.485,
   /** distância do sublinhado até a linha de base, em em (web) */
   underlineOffsetEm: 0.3,
   /** linha de base do Outfit abaixo do meio da linha, em em (traço do sublinhado no Android) */

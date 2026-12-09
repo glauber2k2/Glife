@@ -10,7 +10,7 @@ export interface ReadingAdjust {
   lineHeight: number;
   /** em % do tamanho da letra */
   letterSpacing: number;
-  /** peso da Outfit no texto (200 a 600) */
+  /** peso da Literata no texto (200 a 600) */
   fontWeight: number;
   verseNumbers: boolean;
 }

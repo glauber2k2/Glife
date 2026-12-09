@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { fonts, palettes, planHues, reading, typeScale } from '../src/shared/ui/theme/tokens';
 
 describe('tokens da leitura bíblica (Bíblia v2)', () => {
-  it('nenhuma variante de texto usa Literata: Outfit em tudo', () => {
-    for (const [name, style] of Object.entries(typeScale)) expect(style.font, name).not.toMatch(/^Literata/);
-    expect(typeScale.scripture.font).toBe(fonts.sans.regular);
+  it('texto bíblico em Literata (usuário, 08/12/2026); o resto, inclusive o número do capítulo, em Outfit', () => {
+    for (const [name, style] of Object.entries(typeScale)) if (name !== 'scripture') expect(style.font, name).not.toMatch(/^Literata/);
+    expect(typeScale.scripture.font).toBe(fonts.serif.regular);
     expect(typeScale.chapterNumber.font).toBe(fonts.sans.extraLight);
+    expect(reading.fontWeights.map((w) => w.font)).toEqual(['Literata_200ExtraLight', 'Literata_300Light', 'Literata_400Regular', 'Literata_500Medium', 'Literata_600SemiBold']);
   });
 
   it('sobretom da seleção, papel e tinta nos dois temas', () => {

@@ -5,6 +5,7 @@
   "dependencies": {
     "@ai-sdk/react": "4.0.134",
     "@expo-google-fonts/dm-mono": "^0.4.2",
+    "@expo-google-fonts/literata": "^0.4.3",
     "@expo-google-fonts/outfit": "^0.4.3",
     "@glife/domain": "workspace:*",
     "@noble/hashes": "^2.4.0",
