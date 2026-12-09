@@ -5,6 +5,10 @@
 - Avisos: alarmes exatos no Android (USE_EXACT_ALARM/SCHEDULE_EXACT_ALARM), para o Doze não atrasar os lembretes.
 - Toast: flutua sozinho acima da barra de abas, da barra de seleção das notas e do CTA do rodapé (some a opção `aboveTabBar`).
 
+Validação: lint, tipos e testes aprovados (1.136 no app, 947 no domain, 317 no supabase); `assembleRelease` concluído a partir de `a4e86ce`. APK arm64-v8a, pacote `app.glife.pessoal`, versionCode 38, assinatura igual à da 0.19.0 (`fac61745...`). APK e ZIP na pasta Glauber. Instalação e teste no aparelho pendentes.
+
+APK SHA-256: `bd0892c191f8e4c0530f66532743a3cd30a910c78a0531b74b2b12eba19a066f`.
+
 ## 0.19.0 — 2026-12-08
 
 - Glife AI na Bíblia: conversa aberta da Bíblia vira estudo e devocional centrado em Cristo (mensagem central, contexto da época e do capítulo, aplicações práticas), com instruções fixas no servidor (`topic: 'bible'`).
