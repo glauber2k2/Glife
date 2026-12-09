@@ -17,6 +17,15 @@ export function useNotesTargetSource(): TargetSource | null {
       href: async (id) => `/nota/${id}`,
       restore: async (id) => void (await notes.restore(id)),
       trashHref: '/lixeira',
+      kindLabel: 'Nota',
+      title: async (id) => {
+        const note = await notes.get(id).catch(() => null);
+        return note && note.deleted_at === null ? note.title || 'Sem título' : null;
+      },
+      search: async (query, limit) => {
+        const page = await notes.list({ search: query.trim() || undefined }, { limit });
+        return page.items.map((n) => ({ id: n.id, title: n.title || 'Sem título' }));
+      },
     };
   }, [notes]);
 }

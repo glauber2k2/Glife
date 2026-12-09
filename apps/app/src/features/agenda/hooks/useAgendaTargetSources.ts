@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { TargetSource } from '@/features/links';
+import { matchByTitle, type TargetSource } from '@/features/links';
 
 import { useAgendaMaybe } from './AgendaData';
 
@@ -19,6 +19,7 @@ export function useAgendaTargetSources(): TargetSource[] {
         restore: (id) => repo.restoreEvent(id),
         kindLabel: 'Evento',
         title: async (id) => (await repo.getEvent(id).catch(() => null))?.title ?? null,
+        search: async (query, limit) => matchByTitle((await repo.snapshot()).events, query, (e) => e.title, limit),
       },
       {
         type: 'reminder',
@@ -29,6 +30,7 @@ export function useAgendaTargetSources(): TargetSource[] {
         restore: (id) => repo.restoreReminder(id),
         kindLabel: 'Lembrete',
         title: async (id) => (await repo.getReminder(id).catch(() => null))?.title ?? null,
+        search: async (query, limit) => matchByTitle((await repo.snapshot()).reminders, query, (r) => r.title, limit),
       },
     ];
   }, [repo]);

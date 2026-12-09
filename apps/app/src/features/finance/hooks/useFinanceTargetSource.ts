@@ -1,8 +1,12 @@
 import { useMemo } from 'react';
 
-import type { TargetSource } from '@/features/links';
+import { matchByTitle, type TargetSource } from '@/features/links';
 
 import { useFinanceMaybe } from './FinanceData';
+
+/** Lançamentos sugeridos no `[[`: os dos últimos 12 meses (os mais recentes primeiro). */
+const TX_SEARCH_DAYS = 365;
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Lançamentos (abrem o extrato da conta) e ativos como alvo de vínculos e avisos; vazio sem sessão. */
 export function useFinanceTargetSources(): TargetSource[] {
@@ -23,6 +27,12 @@ export function useFinanceTargetSources(): TargetSource[] {
         const tx = await repos.transactions.get(id);
         return tx && tx.deleted_at === null ? tx.description || 'Lançamento' : null;
       },
+      search: async (query, limit) => {
+        const to = new Date();
+        const from = new Date(to.getTime() - TX_SEARCH_DAYS * 86_400_000);
+        const list = (await repos.transactions.listRange({ from: isoDay(from), to: isoDay(to) })).filter((t) => t.deleted_at === null).reverse();
+        return matchByTitle(list, query, (t) => t.description, limit).map((t) => ({ id: t.id, title: t.description || 'Lançamento' }));
+      },
     };
     const asset: TargetSource = {
       type: 'asset',
@@ -32,6 +42,7 @@ export function useFinanceTargetSources(): TargetSource[] {
       href: async (id) => `/financas/investimento/${id}`,
       kindLabel: 'Investimento',
       title: async (id) => (await repos.investments.snapshot()).assets.find((a) => a.id === id)?.name ?? null,
+      search: async (query, limit) => matchByTitle((await repos.investments.snapshot()).assets, query, (a) => a.name, limit).map((a) => ({ id: a.id, title: a.name })),
     };
     return [tx, asset];
   }, [repos]);

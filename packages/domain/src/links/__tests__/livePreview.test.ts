@@ -58,6 +58,10 @@ describe('previewPieces', () => {
     expect(previewPieces('== sem fechar')).toEqual([]);
   });
 
+  it('negrito e itálico juntos (***x***) escondem as seis marcas', () => {
+    expect(brief(previewPieces('***x***'))).toEqual(['hide[0,3]', 'style:bold[3,4]', 'style:italic[3,4]', 'hide[4,7]']);
+  });
+
   it('lista: o marcador vira bolinha (trecho atômico)', () => {
     expect(brief(previewPieces('- item'))).toEqual(['bullet[0,2]']);
   });

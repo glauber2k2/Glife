@@ -73,6 +73,20 @@ function inline(text: string, base: number, out: PreviewPiece[]) {
         continue;
       }
     }
+    // ***x***: negrito e itálico no mesmo trecho (o itálico aplicado dentro de um negrito).
+    const both = rest.match(/^\*\*\*([^*\n]+)\*\*\*/);
+    if (both && tight(both[1]!)) {
+      const end = at + both[0].length;
+      out.push(
+        { from: at, to: at + 3, kind: 'hide' },
+        { from: at + 3, to: end - 3, kind: 'style', style: 'bold' },
+        { from: at + 3, to: end - 3, kind: 'style', style: 'italic' },
+      );
+      inline(both[1]!, at + 3, out);
+      out.push({ from: end - 3, to: end, kind: 'hide' });
+      i += both[0].length;
+      continue;
+    }
     const wrap = WRAPS.find((w) => rest.startsWith(w.mark) && !(w.mark === '*' && rest.startsWith('**')));
     if (wrap) {
       const open = wrap.mark.length;

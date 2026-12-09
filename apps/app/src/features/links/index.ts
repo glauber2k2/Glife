@@ -17,3 +17,5 @@ export { NotFoundScreen } from './screens/NotFoundScreen';
 export { LinkedNotesField } from './components/LinkedNotesField';
 export { NoteLinkerProvider, useLinkedNotes, useNoteLinker, type LinkedNote, type LinkedNotes, type NoteChoice, type NoteLinkerPort } from './hooks/NoteLinker';
 export { EventLinkerProvider, useEventLinker, type EventChoice, type EventLinkerPort } from './hooks/EventLinker';
+export { bibleSuggestion, foldText, matchByTitle, mergeSuggestions, type LinkSuggestion } from './data/linkSuggestions';
+export { rememberLinkTitle, useLinkSuggestions, useLinkTitles } from './hooks/LinkSuggestions';

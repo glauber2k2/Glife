@@ -1,0 +1,88 @@
+// Sugestões do `[[` e títulos dos links de uma nota, a partir das fontes que cada módulo registra (registro aberto:
+// links não conhece os módulos). Títulos ficam em cache por sessão da tela para o chip não piscar a cada tecla.
+import { formatRef, parseBibleRef, parseOsis } from '@glife/domain/bible';
+import { parseWikilinks } from '@glife/domain/links';
+import { useEffect, useRef, useState } from 'react';
+
+import { bibleSuggestion, mergeSuggestions, type LinkSuggestion } from '../data/linkSuggestions';
+import { useTargetSources } from './Targets';
+
+const PER_SOURCE = 3;
+const LIMIT = 8;
+const SEARCH_DELAY = 120;
+
+/** Sugestões para o texto digitado depois de `[[` (null: nenhuma consulta aberta). */
+export function useLinkSuggestions(query: string | null, excludeNoteId?: string): LinkSuggestion[] {
+  const sources = useTargetSources();
+  const [list, setList] = useState<LinkSuggestion[]>([]);
+  useEffect(() => {
+    if (query === null) return;
+    let active = true;
+    // "event:reu" filtra só aquele tipo; sem prefixo, procura em todos.
+    const typed = query.match(/^([a-z_]+):(.*)$/);
+    const only = typed && sources.some((s) => s.type === typed[1]) ? typed[1] : null;
+    const text = only ? typed![2]! : query;
+    const timer = setTimeout(() => {
+      const searchable = sources.filter((s) => s.search && (!only || s.type === only));
+      void Promise.all(searchable.map(async (s) => {
+        const hits = await s.search!(text, PER_SOURCE + 1).catch(() => []);
+        return hits
+          .filter((h) => !(s.type === 'note' && h.id === excludeNoteId))
+          .slice(0, PER_SOURCE)
+          .map((h): LinkSuggestion => ({ type: s.type, ref: h.id, title: h.title, kind: s.kindLabel ?? s.noun }));
+      })).then((groups) => {
+        const bible = !only || only === 'bible' ? bibleSuggestion(text) : null;
+        if (active) setList(mergeSuggestions(bible, groups, LIMIT));
+      });
+    }, SEARCH_DELAY);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, sources, excludeNoteId]);
+  return query === null ? [] : list;
+}
+
+/** Título da Bíblia por extenso a partir do que está no link ("Mt 14:9" ou OSIS). */
+function bibleTitle(ref: string): string | null {
+  const parsed = parseOsis(ref) ?? parseBibleRef(ref);
+  return parsed ? formatRef(parsed, 'name') : null;
+}
+
+/** `tipo:ref` → título de cada link da nota (o editor mostra o chip com ele). */
+export function useLinkTitles(markdown: string): Record<string, string> {
+  const sources = useTargetSources();
+  const cache = useRef(new Map<string, string>());
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let active = true;
+    const wanted = new Map<string, { type: string; ref: string }>();
+    for (const m of markdown.matchAll(/\[\[([a-z_]+):([^[\]|\n]+?)(?:\|[^[\]\n]*)?\]\]/g)) {
+      wanted.set(`${m[1]}:${m[2]!.trim()}`, { type: m[1]!, ref: m[2]!.trim() });
+    }
+    // Formato antigo [[Jo 3:16]] também mostra o nome por extenso.
+    for (const l of parseWikilinks(markdown)) if (l.titleFallback && l.target.type === 'bible') wanted.set(`bible:${l.titleFallback}`, { type: 'bible', ref: l.titleFallback });
+    const missing = [...wanted].filter(([key]) => !cache.current.has(key));
+    void Promise.all(missing.map(async ([key, { type, ref }]) => {
+      const title = type === 'bible' ? bibleTitle(ref) : await sources.find((s) => s.type === type)?.title?.(ref.toLowerCase()).catch(() => null);
+      if (title) cache.current.set(key, title);
+    })).then(() => {
+      if (!active) return;
+      const next: Record<string, string> = {};
+      for (const key of wanted.keys()) {
+        const title = cache.current.get(key);
+        if (title) next[key] = title;
+      }
+      setTitles((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    });
+    return () => {
+      active = false;
+    };
+  }, [markdown, sources]);
+  return titles;
+}
+
+/** Guarda um título já conhecido (ex.: o item escolhido na sugestão) para o chip aparecer na hora. */
+export function rememberLinkTitle(titles: Record<string, string>, type: string, ref: string, title: string): Record<string, string> {
+  return { ...titles, [`${type}:${ref}`]: title };
+}
