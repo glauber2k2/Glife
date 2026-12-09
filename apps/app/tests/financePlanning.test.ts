@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+
+import { money } from '../src/features/finance/components/format';
+import { budgetNote, frequencyText, perMonth } from '../src/features/finance/view/planning';
+
+const brl = (c: number) => money(c).replace(/ /g, ' ');
+
+describe('frequencyText', () => {
+  it('mensal com dia', () => expect(frequencyText('monthly', 1, { day: 10 })).toBe('Mensal · dia 10'));
+  it('intervalo de semanas', () => expect(frequencyText('weekly', 2)).toBe('A cada 2 semanas'));
+  it('semanal simples', () => expect(frequencyText('weekly', 1)).toBe('Semanal'));
+  it('anual com data', () => expect(frequencyText('yearly', 1, { next: '2027-02-15' })).toBe('Anual · 15/02'));
+  it('a cada 3 meses', () => expect(frequencyText('monthly', 3, { day: 5 })).toBe('A cada 3 meses · dia 5'));
+});
+
+describe('perMonth', () => {
+  it('mensal é o próprio valor', () => expect(perMonth(1000, 'monthly', 1)).toBe(1000));
+  it('semanal vira média do mês', () => expect(perMonth(1200, 'weekly', 1)).toBe(5200));
+  it('anual dividido por 12', () => expect(perMonth(12000, 'yearly', 1)).toBe(1000));
+  it('a cada 2 meses pela metade', () => expect(perMonth(1000, 'monthly', 2)).toBe(500));
+});
+
+describe('budgetNote', () => {
+  it('passou do limite', () => expect(budgetNote({ spent: 48690, planned: 0, limit: 40000 }, brl)).toEqual({ text: 'Passou R$ 86,90 do limite', tone: 'danger' }));
+  it('sobra', () => expect(budgetNote({ spent: 81240, planned: 0, limit: 100000 }, brl)).toEqual({ text: 'Sobram R$ 187,60', tone: 'secondary' }));
+  it('com os previstos passa', () => expect(budgetNote({ spent: 30000, planned: 20000, limit: 40000 }, brl)).toEqual({ text: 'Com os previstos passa R$ 100,00', tone: 'warning' }));
+  it('previstos e sobra', () => expect(budgetNote({ spent: 10000, planned: 5000, limit: 40000 }, brl).text).toBe('R$ 50,00 previstos · sobram R$ 250,00'));
+});
