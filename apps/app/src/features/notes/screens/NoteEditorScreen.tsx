@@ -1,13 +1,21 @@
-import { parseWikilinks } from '@glife/domain/links';
-import { NOTE_BODY_MAX, NOTE_TITLE_MAX, folderPath, type Note, type NoteFolder, type NotePatch } from '@glife/domain/notes';
+import { HIGHLIGHT_COLORS, type HighlightColor } from '@glife/domain/bible';
+import type { EntityType } from '@glife/domain/core';
+import { markdownToPlain, parseWikilinks } from '@glife/domain/links';
+import { NOTE_BODY_MAX, NOTE_TITLE_MAX, folderPath, type NoteFolder, type NotePatch } from '@glife/domain/notes';
 import type { Tag as TagModel } from '@glife/domain/tags';
+import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
+  Bell,
+  BookOpen,
   Bold,
+  CalendarDays,
   Check,
   ChevronLeft,
+  ClipboardCopy,
   Code,
   CloudOff,
+  Copy,
   Ellipsis,
   FileText,
   Folder,
@@ -15,6 +23,7 @@ import {
   FolderPlus,
   Heading1,
   Heading2,
+  Heading3,
   Highlighter,
   Italic,
   KeyboardOff,
@@ -22,27 +31,24 @@ import {
   Pin,
   PinOff,
   Plus,
+  Receipt,
+  SquareCode,
   Strikethrough,
   TextQuote,
   Trash2,
+  TrendingUp,
   Underline,
+  Utensils,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useReducer, useRef, useState, type ComponentRef } from 'react';
-import {
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLinksData, useOpenAddress, useOpenTarget } from '@/features/links';
+import { useLinkSuggestions, useLinkTitles, useLinksData, useOpenAddress, useOpenTarget, type LinkSuggestion } from '@/features/links';
 import { useSyncOnline } from '@/shared/lib/powersync';
 import { useScreenSettled } from '@/shared/navigation/useScreenSettled';
 import {
@@ -60,31 +66,35 @@ import {
   noFocusRing,
   useReduceMotion,
   useTheme,
+  useToast,
 } from '@/shared/ui';
 
 import { FolderNameSheet } from '../components/FolderNameSheet';
 import { FolderPicker } from '../components/FolderPicker';
-import { INLINE_MARKS } from '@/shared/lib/markdown';
-import { applyInputText, blockAtOffset, editInputSource, inputText, replaceBlock, sourceOffset, type BlockSession, type SourceEdit } from '../components/documentBlocks';
-import { NoteDocument } from '../components/NoteDocument';
 import { NoteLinks } from '../components/NoteLinks';
-import {
-  applyWikilink,
-  insertAt,
-  prefixLines,
-  toggleHeading,
-  toggleWrap,
-  wikilinkQuery,
-  type Edit,
-  type Selection,
-} from '../components/textEdits';
+import type { EditorCommand, LinkQuery } from '../editor/commands';
+import NoteBodyEditor, { type NoteBodyEditorHandle } from '../editor/NoteBodyEditor';
+import { useEditorLook } from '../editor/useEditorLook';
 import { useNoteDraft } from '../hooks/useNoteDraft';
-import { cursorIn, editorSelectionReducer, initialEditorSelection } from '../hooks/editorSelection';
 import { useNotesData } from '../hooks/NotesData';
 import { goBack, openNote, useTrashActions } from '../hooks/useNoteActions';
 
 const BAR_TITLE_AFTER = 70;
 type SheetKind = 'mais' | 'pasta' | 'tags' | null;
+
+const COLOR_NAMES: Record<HighlightColor, string> = { yellow: 'amarelo', green: 'verde', blue: 'azul', pink: 'rosa', orange: 'laranja' };
+
+const KIND_ICONS: Partial<Record<EntityType, LucideIcon>> = {
+  note: FileText,
+  bible: BookOpen,
+  event: CalendarDays,
+  reminder: Bell,
+  tx: Receipt,
+  asset: TrendingUp,
+  meal: Utensils,
+  meal_plan: Utensils,
+};
+
 export function NoteEditorScreen() {
   const { id, nova } = useLocalSearchParams<{ id: string; nova?: string }>();
   return <Editor key={id} id={id} isNew={!!nova} />;
@@ -93,6 +103,8 @@ export function NoteEditorScreen() {
 function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const s = useStyles();
   const t = useTheme();
+  const look = useEditorLook();
+  const toast = useToast();
   const reduceMotion = useReduceMotion();
   const { notes, folders } = useNotesData();
   const openAddress = useOpenAddress();
@@ -102,62 +114,42 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const online = useSyncOnline();
   const settled = useScreenSettled();
 
-  const { note, loaded, schedule, currentBody, flush, state, linkVersion, markRemoved, readError, retryRead } = useNoteDraft(notes, links, id, isNew);
+  const { note, loaded, schedule, flush, state, linkVersion, markRemoved, readError, retryRead } = useNoteDraft(notes, links, id, isNew);
   const title = note?.title ?? '';
   const body = note?.body_md ?? '';
-  const [sourceMode, setSourceMode] = useState(false);
-  const [session, setSession] = useState<BlockSession | null>(null);
+  const [raw, setRaw] = useState(false);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [newFolder, setNewFolder] = useState(false);
   const [folderList, setFolderList] = useState<NoteFolder[]>([]);
   const [noteTags, setNoteTags] = useState<TagModel[]>([]);
   const [tagDraft, setTagDraft] = useState('');
   const [scrolled, setScrolled] = useState(false);
-  // Seleção crua do campo (o evento nativo pode chegar antes do texto novo); só é limitada ao texto ao usar.
-  const [cursor, dispatchCursor] = useReducer(editorSelectionReducer, initialEditorSelection);
   const [bodyFocused, setBodyFocused] = useState(false);
-  const [keyboard, setKeyboard] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
-  const [suggestions, setSuggestions] = useState<Note[]>([]);
+  const [linkQuery, setLinkQuery] = useState<LinkQuery | null>(null);
+  const [colors, setColors] = useState(false);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  /** Texto com que o editor nasceu: até ele montar, acompanha a nota; depois, o de fora só entra por `replaceAll`. */
+  const [startBody, setStartBody] = useState<string | null>(null);
+  const ready = startBody !== null;
 
-  const editVersion = useRef(0);
-  const pageRef = useRef<ComponentRef<typeof View>>(null);
-  const bodyRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clearBlur = useCallback(() => {
-    if (blurTimer.current) clearTimeout(blurTimer.current);
-    blurTimer.current = null;
-  }, []);
-  const finishBlock = useCallback(() => {
-    editVersion.current++;
-    bodyRef.current?.blur();
-    clearBlur();
-    setSession(null);
-    setBodyFocused(false);
-  }, [clearBlur]);
-  useEffect(() => clearBlur, [clearBlur]);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !session) return;
-    const page = pageRef.current as unknown as HTMLElement;
-    page.addEventListener('wheel', finishBlock, { passive: true });
-    let touchY = 0;
-    const touchStart = (event: TouchEvent) => { touchY = event.touches[0]!.clientY; };
-    const touchMove = (event: TouchEvent) => {
-      if (Math.abs(event.touches[0]!.clientY - touchY) > t.space[2]) finishBlock();
-    };
-    page.addEventListener('touchstart', touchStart, { passive: true });
-    page.addEventListener('touchmove', touchMove, { passive: true });
-    return () => {
-      page.removeEventListener('wheel', finishBlock);
-      page.removeEventListener('touchstart', touchStart);
-      page.removeEventListener('touchmove', touchMove);
-    };
-  }, [session, finishBlock, t.space]);
+  const editorRef = useRef<NoteBodyEditorHandle>(null);
+  const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  // Onde o editor está na rolagem e o que está à vista: para o cursor nunca ficar atrás do teclado.
+  const geometry = useRef({ scrollY: 0, viewHeight: 0, columnY: 0, paneY: 0 });
+  /** O último texto que o editor mandou (ou recebeu): o que vier diferente é de fora (sync). */
+  const lastBody = useRef<string | null>(null);
+
+  const linkTitles = useLinkTitles(body);
+  const titles = useMemo(() => ({ ...picked, ...linkTitles }), [picked, linkTitles]);
+  const suggestions = useLinkSuggestions(linkQuery?.query ?? null, id);
+
   useFocusEffect(useCallback(() => () => {
-    finishBlock();
-    setSourceMode(false);
+    editorRef.current?.blur();
+    setRaw(false);
     void flush();
-  }, [finishBlock, flush]));
+  }, [flush]));
 
   useEffect(() => tags.watchForEntity({ type: 'note', id }, setNoteTags), [tags, id]);
   useEffect(() => {
@@ -165,64 +157,58 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   }, [folders, sheet]);
 
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => { setKeyboard(false); finishBlock(); });
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+      setColors(false);
+    });
     return () => {
       show.remove();
       hide.remove();
     };
-  }, [finishBlock]);
+  }, []);
+
+  // Texto que mudou fora do editor (sync, leitura gravada depois da nota da lista): entra se ninguém está digitando.
+  useEffect(() => {
+    if (!ready || !loaded() || body === lastBody.current || bodyFocused) return;
+    lastBody.current = body;
+    editorRef.current?.replaceAll(body);
+  }, [body, ready, bodyFocused, loaded]);
 
   const saveNow = (patch: NotePatch) => {
     schedule(patch);
     return flush();
   };
 
-  const range = session
-    ? { start: session.blocks[session.index]!.start, end: body.length - session.tailLength }
-    : { start: 0, end: body.length };
-  const raw = body.slice(range.start, range.end);
-  const value = inputText(raw);
-  const selection = cursorIn(value, cursor);
-  const forcedSelection = cursor.forced && cursorIn(value, { raw: cursor.forced });
-
-  // ---------- [[ sugestões ----------
-  const query = bodyFocused ? wikilinkQuery(value, selection.start) : null;
-  const q = query?.query ?? null;
-  useEffect(() => {
-    let active = true;
-    if (q === null) return;
-    void notes.list({ search: q.trim() || undefined }, { limit: 6 }).then((page) => {
-      if (active) setSuggestions(page.items.filter((n) => n.id !== id && n.title.trim()).slice(0, 5));
-    });
-    return () => {
-      active = false;
-    };
-  }, [notes, q, id]);
-
-  // ---------- edições ----------
-  const writeBody = (result: string) => {
-    if (result.length > NOTE_BODY_MAX) return false;
-    editVersion.current++;
-    schedule({ body_md: result });
-    return true;
-  };
-  const updateBody = (next: string, caretAfter?: number) => writeBody(replaceBlock(body, range, applyInputText(raw, next, caretAfter)));
-
-  const applyEdit = (edit: SourceEdit) => {
-    if (writeBody(replaceBlock(body, range, edit.raw))) dispatchCursor({ type: 'edit', edit: edit.input });
+  const onBodyChange = async (markdown: string) => {
+    // A nota da lista só desenha; gravar espera a leitura do aparelho (senão salvaria por cima de um corpo parcial).
+    if (!loaded() || markdown.length > NOTE_BODY_MAX) return;
+    lastBody.current = markdown;
+    schedule({ body_md: markdown });
   };
 
-  const pickSuggestion = async (titleToLink: string, create = false) => {
-    if (!query) return;
-    clearBlur();
-    bodyRef.current?.focus();
-    if (create) {
-      const version = editVersion.current;
-      await notes.create({ title: titleToLink });
-      if (editVersion.current !== version) return;
-    }
-    applyEdit(editInputSource(raw, selection, (text, sel) => applyWikilink(text, sourceOffset(text, query.start), sel.start, titleToLink)));
+  const onCaret = async (top: number, bottom: number) => {
+    const g = geometry.current;
+    const base = g.columnY + g.paneY;
+    const margin = t.space[6];
+    const visible = g.viewHeight - keyboardHeight - footerHeight;
+    if (visible <= 0) return;
+    if (base + bottom + margin > g.scrollY + visible) scrollRef.current?.scrollTo({ y: base + bottom + margin - visible, animated: !reduceMotion });
+    else if (base + top - margin < g.scrollY) scrollRef.current?.scrollTo({ y: Math.max(0, base + top - margin), animated: !reduceMotion });
+  };
+
+  const insertLink = (type: string, ref: string, label: string) => {
+    if (!linkQuery) return;
+    setPicked((prev) => ({ ...prev, [`${type}:${ref}`]: label }));
+    editorRef.current?.insertLink(linkQuery.from, linkQuery.to, `[[${type}:${ref}]]`);
+    setLinkQuery(null);
+  };
+
+  const pickSuggestion = (sug: LinkSuggestion) => insertLink(sug.type, sug.ref, sug.title);
+
+  const createAndLink = async (newTitle: string) => {
+    const created = await notes.create({ title: newTitle });
+    insertLink('note', created.id, created.title || newTitle);
   };
 
   const openWikilink = useCallback(async (target: string) => {
@@ -237,25 +223,33 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     else if (link.target.type !== 'note_title') await openTarget(link.target.type, link.target.ref);
   }, [notes, openAddress, openTarget]);
 
-  const startBlock = useCallback((offset: number) => {
-    // A nota da lista só desenha; editar espera a leitura gravada (o bloco sairia de um corpo vazio).
-    if (!loaded()) return;
-    editVersion.current++;
-    clearBlur();
-    dispatchCursor({ type: 'native', selection: { start: 0, end: 0 } });
-    setSession(blockAtOffset(currentBody(), offset));
-  }, [clearBlur, currentBody, loaded]);
+  const run = (command: EditorCommand) => {
+    editorRef.current?.run(command);
+    setColors(false);
+  };
 
-  const toggleSource = () => {
-    finishBlock();
+  const finishEditing = () => {
+    editorRef.current?.blur();
     Keyboard.dismiss();
-    setSourceMode(!sourceMode);
+    setColors(false);
+  };
+
+  const toggleRaw = () => {
+    finishEditing();
+    setRaw(!raw);
     void flush();
   };
 
   const openSheet = (kind: SheetKind) => {
-    Keyboard.dismiss();
+    finishEditing();
     setSheet(kind);
+  };
+
+  const copy = async (markdown: boolean) => {
+    const text = markdown ? body : markdownToPlain(body, (type, ref) => titles[`${type}:${ref}`]);
+    await Clipboard.setStringAsync(text);
+    setSheet(null);
+    toast({ message: markdown ? 'Copiado com markdown.' : 'Texto copiado.' });
   };
 
   const addTag = async () => {
@@ -286,17 +280,16 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   }
 
   const folderName = note.folder_id ? folderPath(folderList, note.folder_id) || 'Sem pasta' : 'Sem pasta';
-  const showFormatBar = Platform.OS === 'android' && keyboard && bodyFocused;
+  const showFormatBar = Platform.OS === 'android' && keyboardHeight > 0 && bodyFocused && !raw;
   const fadeIn = reduceMotion ? undefined : FadeIn.duration(t.motion.standard);
   const fadeOut = reduceMotion ? undefined : FadeOut.duration(t.motion.tap);
   const Footer = Platform.OS === 'web' ? View : KeyboardStickyView;
-  const trimmedQuery = query?.query.trim() ?? '';
-  const shown = query ? suggestions : [];
-  const canCreate = trimmedQuery !== '' && !shown.some((n) => n.title.toLowerCase() === trimmedQuery.toLowerCase());
+  const typed = linkQuery?.query.replace(/^[a-z_]+:/, '').trim() ?? '';
+  const canCreate = typed !== '' && !suggestions.some((n) => n.type === 'note' && n.title.toLowerCase() === typed.toLowerCase());
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={s.flex} ref={pageRef}>
+      <View style={s.flex}>
         {/* Barra (TopBar do Cobalto): voltar, estado de salvamento (ou o título ao rolar), fixar e mais ações */}
         <View style={[s.barWrap, scrolled && s.barLine]}>
           <View style={[s.column, s.bar]}>
@@ -314,8 +307,8 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
                 </Animated.View>
               )}
             </View>
-            {session && <IconButton icon={Check} label="Concluir edição" variant="ghost" onPress={finishBlock} />}
-            <IconButton icon={Code} label={sourceMode ? 'Fechar Markdown integral' : 'Editar Markdown integral'} variant={sourceMode ? 'tonal' : 'ghost'} onPress={toggleSource} />
+            {bodyFocused && <IconButton icon={Check} label="Concluir edição" variant="ghost" onPress={finishEditing} />}
+            <IconButton icon={Code} label={raw ? 'Fechar Markdown integral' : 'Editar Markdown integral'} variant={raw ? 'tonal' : 'ghost'} onPress={toggleRaw} />
             <IconButton
               icon={note.pinned ? Pin : PinOff}
               label={note.pinned ? 'Desafixar' : 'Fixar'}
@@ -327,19 +320,22 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
         </View>
 
         <KeyboardAwareScrollView
+          ref={scrollRef}
           style={s.flex}
           contentContainerStyle={[s.scroll, !!footerHeight && { paddingBottom: footerHeight + t.space[6] }]}
           bottomOffset={footerHeight + t.space[4]}
           disableScrollOnKeyboardHide
-          onScrollBeginDrag={() => { if (session) finishBlock(); }}
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={16}
+          onLayout={(e) => { geometry.current.viewHeight = e.nativeEvent.layout.height; }}
           onScroll={(e) => {
-            const past = e.nativeEvent.contentOffset.y > BAR_TITLE_AFTER;
+            const y = e.nativeEvent.contentOffset.y;
+            geometry.current.scrollY = y;
+            const past = y > BAR_TITLE_AFTER;
             if (past !== scrolled) setScrolled(past);
           }}
         >
-          <View style={s.column}>
+          <View style={s.column} onLayout={(e) => { geometry.current.columnY = e.nativeEvent.layout.y; }}>
             <TextInput
               value={title}
               onChangeText={(v) => {
@@ -354,10 +350,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
               multiline
               submitBehavior="blurAndSubmit"
               returnKeyType="next"
-              onSubmitEditing={() => {
-                if (sourceMode || session) bodyRef.current?.focus();
-                else startBlock(0);
-              }}
+              onSubmitEditing={() => editorRef.current?.focus()}
               maxLength={NOTE_TITLE_MAX}
               style={[s.title, noFocusRing]}
             />
@@ -371,35 +364,29 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
               <Pill size="sm" icon={Plus} label="Tag" tone="tertiary" onPress={() => openSheet('tags')} />
             </View>
 
-            <View style={s.pane}>
-              <NoteDocument
-                body={body}
-                value={value}
-                sourceMode={sourceMode}
-                session={session}
-                onBegin={startBlock}
-                onWikilink={openWikilink}
-                inputRef={bodyRef}
-                inputProps={{
-                  onChange: (event) => {
-                    // Os dois eventos nativos (mudança/seleção) podem chegar em ordens diferentes.
-                    // Leia a posição junto da mudança, diretamente do textarea no React Native Web.
-                    const caret = Platform.OS === 'web'
-                      ? (event.currentTarget as unknown as HTMLTextAreaElement).selectionStart
-                      : event.nativeEvent.selection?.start;
-                    updateBody(event.nativeEvent.text, caret);
-                    dispatchCursor({ type: 'text' });
-                  },
-                  selection: forcedSelection,
-                  onSelectionChange: ({ nativeEvent }) => dispatchCursor({ type: 'native', selection: nativeEvent.selection }),
-                  onFocus: () => { clearBlur(); setBodyFocused(true); },
-                  onBlur: () => {
-                    clearBlur();
-                    // Ao tocar uma sugestão no web, o blur chega antes do clique.
-                    blurTimer.current = setTimeout(() => { setBodyFocused(false); setSession(null); }, t.motion.standard);
-                  },
-                  onKeyPress: ({ nativeEvent }) => { if (nativeEvent.key === 'Escape') finishBlock(); },
+            <View style={s.pane} onLayout={(e) => { geometry.current.paneY = e.nativeEvent.layout.y; }}>
+              <NoteBodyEditor
+                ref={editorRef}
+                initial={startBody ?? body}
+                raw={raw}
+                titles={titles}
+                palette={look.palette}
+                type={look.type}
+                placeholder="Comece a escrever."
+                maxLength={NOTE_BODY_MAX}
+                onReady={async (markdown) => {
+                  lastBody.current = markdown;
+                  setStartBody(markdown);
                 }}
+                onChange={onBodyChange}
+                onFocusChange={async (focused) => setBodyFocused(focused)}
+                onLinkQuery={async (q) => setLinkQuery(q)}
+                onOpenLink={async (type, ref) => {
+                  finishEditing();
+                  await openWikilink(type === 'note_title' ? ref : `${type}:${ref}`);
+                }}
+                onCaret={onCaret}
+                dom={look.dom}
               />
               {/* Fim da nota, fora da primeira dobra: consultas e seções só depois do deslize. */}
               {settled && <NoteLinks noteId={id} version={linkVersion} />}
@@ -408,40 +395,44 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
         </KeyboardAwareScrollView>
 
         <Footer style={s.footer} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
-          {query && (
+          {linkQuery && (
             <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(t.motion.tap)} style={s.suggestWrap}>
               <View style={s.suggest}>
                 <Text variant="label" tone="tertiary" style={s.suggestLabel}>
                   Ligar a
                 </Text>
-                {shown.map((n, i) => (
+                {suggestions.map((sug, i) => (
                   <Pressable
-                    key={n.id}
+                    key={`${sug.type}:${sug.ref}`}
                     accessibilityRole="button"
-                    onPress={() => void pickSuggestion(n.title)}
+                    accessibilityLabel={`${sug.kind}: ${sug.title}`}
+                    onPress={() => pickSuggestion(sug)}
                     style={({ pressed }) => [s.suggestRow, (i === 0 || pressed) && s.soft]}
                   >
-                    <Icon icon={FileText} size={t.icon.small} color="textSecondary" />
+                    <Icon icon={KIND_ICONS[sug.type] ?? FileText} size={t.icon.small} color="textSecondary" />
                     <Text variant="body" numberOfLines={1} style={s.suggestTitle}>
-                      {n.title}
+                      {sug.title}
+                    </Text>
+                    <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                      {sug.kind}
                     </Text>
                   </Pressable>
                 ))}
                 {canCreate && (
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => void pickSuggestion(trimmedQuery, true)}
+                    onPress={() => void createAndLink(typed)}
                     style={({ pressed }) => [s.suggestRow, s.suggestCreate, pressed && s.soft]}
                   >
                     <Icon icon={Plus} size={t.icon.small} color="accentInk" />
                     <Text variant="body" tone="accent" numberOfLines={1} style={s.suggestTitle}>
-                      {`Nova nota: “${trimmedQuery}”`}
+                      {`Nova nota: “${typed}”`}
                     </Text>
                   </Pressable>
                 )}
-                {!shown.length && !canCreate && (
+                {!suggestions.length && !canCreate && (
                   <Text variant="small" tone="tertiary" style={s.suggestLabel}>
-                    Digite o título de uma nota.
+                    Digite o nome de uma nota, evento, lançamento ou uma passagem (Jo 3:16).
                   </Text>
                 )}
               </View>
@@ -452,21 +443,44 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
             <View style={s.formatBar}>
               {/* Rola na horizontal: em 360 dp os botões não cabem todos; "fechar teclado" fica sempre à vista. */}
               <ScrollView horizontal style={s.flex} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={s.formatScroll}>
-                {formatActions(raw, selection).map((a) => (
-                  <IconButton key={a.label} icon={a.icon} label={a.label} variant="ghost" size={t.touch.minTarget} onPress={() => applyEdit(a.edit())} />
-                ))}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Ligar a outra nota"
-                  onPress={() => applyEdit(editInputSource(raw, selection, (text, sel) => insertAt(text, sel, '[[')))}
-                  style={({ pressed }) => [s.linkButton, query && s.linkButtonActive, pressed && s.soft]}
-                >
-                  <Text variant="chip" tone={query ? 'accent' : 'primary'}>
-                    {'[[ ]]'}
-                  </Text>
-                </Pressable>
+                {colors ? (
+                  <>
+                    <IconButton icon={ChevronLeft} label="Voltar à formatação" variant="ghost" size={t.touch.minTarget} onPress={() => setColors(false)} />
+                    {HIGHLIGHT_COLORS.map((c) => (
+                      <Pressable
+                        key={c}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Marca-texto ${COLOR_NAMES[c]}`}
+                        onPress={() => run(`highlight:${c}`)}
+                        style={s.swatchHit}
+                      >
+                        <View style={[s.swatch, { backgroundColor: t.colors.highlightSwatch[c], borderColor: t.colors.highlightSwatchLine[c] }]} />
+                      </Pressable>
+                    ))}
+                    <IconButton icon={X} label="Tirar marca-texto" variant="ghost" size={t.touch.minTarget} onPress={() => run('unhighlight')} />
+                  </>
+                ) : (
+                  <>
+                    {FORMAT_ACTIONS.map((a) => (
+                      <IconButton key={a.label} icon={a.icon} label={a.label} variant="ghost" size={t.touch.minTarget} onPress={() => run(a.command)} />
+                    ))}
+                    <IconButton icon={Highlighter} label="Marca-texto" variant="ghost" size={t.touch.minTarget} onPress={() => setColors(true)} />
+                    <IconButton icon={List} label="Lista" variant="ghost" size={t.touch.minTarget} onPress={() => run('list')} />
+                    <IconButton icon={TextQuote} label="Citação" variant="ghost" size={t.touch.minTarget} onPress={() => run('quote')} />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Ligar a uma nota ou outro item"
+                      onPress={() => editorRef.current?.insertText('[[')}
+                      style={({ pressed }) => [s.linkButton, linkQuery && s.linkButtonActive, pressed && s.soft]}
+                    >
+                      <Text variant="chip" tone={linkQuery ? 'accent' : 'primary'}>
+                        {'[[ ]]'}
+                      </Text>
+                    </Pressable>
+                  </>
+                )}
               </ScrollView>
-              <IconButton icon={KeyboardOff} label="Fechar teclado" variant="ghost" size={t.touch.minTarget} onPress={finishBlock} />
+              <IconButton icon={KeyboardOff} label="Fechar teclado" variant="ghost" size={t.touch.minTarget} onPress={finishEditing} />
             </View>
           )}
         </Footer>
@@ -475,6 +489,8 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
       {/* Folhas */}
       <Sheet visible={sheet === 'mais'} onClose={() => setSheet(null)}>
         <ListGroup>
+          <NavRow icon={Copy} label="Copiar texto" onPress={() => void copy(false)} />
+          <NavRow icon={ClipboardCopy} label="Copiar com markdown" onPress={() => void copy(true)} />
           <NavRow icon={FolderInput} label="Mover para pasta" meta={folderName} onPress={() => setSheet('pasta')} />
           <NavRow danger icon={Trash2} label="Mover para a lixeira" onPress={() => void trash()} />
         </ListGroup>
@@ -556,22 +572,17 @@ function SaveStatus({ state, online, retry }: { state: 'saved' | 'pending' | 'er
   );
 }
 
-/** Botões da barra de formatação, na ordem: título, subtítulo, estilos de trecho, lista e citação. */
-function formatActions(body: string, selection: Selection): { label: string; icon: LucideIcon; edit: () => SourceEdit }[] {
-  const edit = (transform: (text: string, sel: Selection) => Edit) => () => editInputSource(body, selection, transform);
-  const wrap = (mark: string) => edit((text, sel) => toggleWrap(text, sel, mark));
-  return [
-    { label: 'Título', icon: Heading1, edit: edit((text, sel) => toggleHeading(text, sel, 1)) },
-    { label: 'Subtítulo', icon: Heading2, edit: edit((text, sel) => toggleHeading(text, sel, 2)) },
-    { label: 'Negrito', icon: Bold, edit: wrap(INLINE_MARKS.bold) },
-    { label: 'Itálico', icon: Italic, edit: wrap(INLINE_MARKS.italic) },
-    { label: 'Sublinhado', icon: Underline, edit: wrap(INLINE_MARKS.underline) },
-    { label: 'Tachado', icon: Strikethrough, edit: wrap(INLINE_MARKS.strike) },
-    { label: 'Marca-texto', icon: Highlighter, edit: wrap(INLINE_MARKS.highlight) },
-    { label: 'Lista', icon: List, edit: edit((text, sel) => prefixLines(text, sel, '- ')) },
-    { label: 'Citação', icon: TextQuote, edit: edit((text, sel) => prefixLines(text, sel, '> ')) },
-  ];
-}
+/** Botões da barra, na ordem: tamanhos de texto, estilos de trecho e código (marca-texto, lista e citação vêm depois). */
+const FORMAT_ACTIONS: { label: string; icon: LucideIcon; command: EditorCommand }[] = [
+  { label: 'Título', icon: Heading1, command: 'h1' },
+  { label: 'Subtítulo', icon: Heading2, command: 'h2' },
+  { label: 'Seção', icon: Heading3, command: 'h3' },
+  { label: 'Negrito', icon: Bold, command: 'bold' },
+  { label: 'Itálico', icon: Italic, command: 'italic' },
+  { label: 'Sublinhado', icon: Underline, command: 'underline' },
+  { label: 'Tachado', icon: Strikethrough, command: 'strike' },
+  { label: 'Código', icon: SquareCode, command: 'code' },
+];
 
 const useStyles = makeStyles((t) => {
   return {
@@ -623,6 +634,7 @@ const useStyles = makeStyles((t) => {
       alignItems: 'center',
       gap: t.space[3],
       minHeight: t.size.navRow,
+      paddingVertical: t.space[2],
       marginHorizontal: t.space[1.5],
       paddingHorizontal: t.space[2] + t.space[0.5],
       borderRadius: t.space[3],
@@ -640,6 +652,8 @@ const useStyles = makeStyles((t) => {
       backgroundColor: t.colors.card,
     },
     formatScroll: { flexDirection: 'row', alignItems: 'center', gap: t.space[0.5], paddingLeft: t.space[3], paddingRight: t.space[2] },
+    swatchHit: { width: t.touch.minTarget, height: t.touch.minTarget, alignItems: 'center', justifyContent: 'center' },
+    swatch: { width: t.size.markLine + t.space[2], height: t.size.markLine + t.space[2], borderRadius: t.radius.full, borderWidth: t.hairline * 2 },
     linkButton: {
       height: t.size.pill + t.space[1],
       justifyContent: 'center',

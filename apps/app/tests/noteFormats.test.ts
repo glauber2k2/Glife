@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { noteExcerpt } from '../src/features/notes/components/excerpt';
 import { parseInline, parseMarkdown } from '../src/shared/lib/markdown';
-import { toggleHeading, toggleWrap } from '../src/features/notes/components/textEdits';
 
 describe('formatos de trecho no markdown', () => {
   it('lê itálico, sublinhado, tachado e marca-texto sem confundir com negrito', () => {
@@ -27,26 +26,10 @@ describe('formatos de trecho no markdown', () => {
   it('a prévia da lista tira as marcações novas', () => {
     expect(noteExcerpt('++sub++ ==marca== ~~fora~~')).toBe('sub marca fora');
   });
-});
 
-describe('barra de formatação: estilos e títulos', () => {
-  it('envolve e tira a marcação', () => {
-    expect(toggleWrap('um dois', { start: 3, end: 7 }, '==')).toEqual({ text: 'um ==dois==', selection: { start: 5, end: 9 } });
-    expect(toggleWrap('um ==dois==', { start: 5, end: 9 }, '==')).toEqual({ text: 'um dois', selection: { start: 3, end: 7 } });
-  });
-
-  it('itálico dentro de negrito acrescenta, não desfaz o negrito', () => {
-    expect(toggleWrap('**x**', { start: 2, end: 3 }, '*').text).toBe('***x***');
-    expect(toggleWrap('*x*', { start: 1, end: 2 }, '*').text).toBe('x');
-  });
-
-  it('título liga, troca de nível e desliga', () => {
-    expect(toggleHeading('Linha', { start: 2, end: 2 }, 1)).toEqual({ text: '# Linha', selection: { start: 4, end: 4 } });
-    expect(toggleHeading('# Linha', { start: 4, end: 4 }, 2)).toEqual({ text: '## Linha', selection: { start: 5, end: 5 } });
-    expect(toggleHeading('## Linha', { start: 5, end: 5 }, 2)).toEqual({ text: 'Linha', selection: { start: 2, end: 2 } });
-  });
-
-  it('só mexe na linha do cursor', () => {
-    expect(toggleHeading('a\nb\nc', { start: 2, end: 3 }, 1).text).toBe('a\n# b\nc');
+  it('a prévia mostra links pelo nome: passagem por extenso, rótulo, ou o tipo do item', () => {
+    const id = 'aaaa0000-0000-4000-8000-000000000001';
+    expect(noteExcerpt(`ver [[bible:Mt 14:9]], [[note:${id}|ata]] e [[event:${id}]]`)).toBe('ver Mateus 14:9, ata e evento');
+    expect(noteExcerpt('=={green}verde== `cod` [[Antiga]]')).toBe('verde cod Antiga');
   });
 });
