@@ -4,7 +4,7 @@
 //   [[Jo 3:16]]                     → referência bíblica
 //   ![[media:e5f6…]]                → imagem embutida
 // Links dentro de blocos de código (``` ou `inline`) são ignorados.
-import { parseBibleRef, toOsis } from '../bible/index.ts';
+import { formatRef, parseBibleRef, parseOsis, toOsis } from '../bible/index.ts';
 import { maskMarkdownCode } from './markdownCode.ts';
 import { isEntityType, isValidRef, type EntityAddress } from './uri.ts';
 
@@ -84,9 +84,37 @@ export function parseWikilinks(markdown: string): Wikilink[] {
   return out;
 }
 
-/** Gera o texto de um link para inserir no markdown (usado pelo autocomplete `[[`). */
+/** Gera o texto de um link para inserir no markdown: `[[note:<uuid>]]`, `[[bible:Mt 14:9]]`, `[[event:<uuid>]]`. */
 export function formatWikilink(target: WikilinkTarget, opts: { label?: string; embed?: boolean } = {}): string {
-  const inner = target.type === 'note_title' ? target.title : `${target.type}:${target.ref}`;
+  let inner: string;
+  if (target.type === 'note_title') inner = target.title;
+  else if (target.type === 'bible') {
+    const ref = parseOsis(target.ref);
+    inner = `bible:${ref ? formatRef(ref) : target.ref}`;
+  } else inner = `${target.type}:${target.ref}`;
   const label = opts.label ? `|${opts.label}` : '';
   return `${opts.embed ? '!' : ''}[[${inner}${label}]]`;
+}
+
+/**
+ * Conversão única do formato antigo: `[[Título]]` → `[[note:<uuid>]]` (só se a nota existir) e `[[Jo 3:16]]` →
+ * `[[bible:Jo 3:16]]` (uma nota com esse título exato tem prioridade). Links tipados, imagens e código ficam como estão.
+ * Idempotente.
+ */
+export function convertLegacyWikilinks(markdown: string, noteIdByTitle: (title: string) => string | null): string {
+  let out = markdown;
+  for (const link of parseWikilinks(markdown).reverse()) {
+    if (link.relation === 'embed') continue;
+    const label = link.label ? `|${link.label}` : '';
+    let inner: string | null = null;
+    if (link.target.type === 'note_title') {
+      const id = noteIdByTitle(link.target.title);
+      if (id) inner = `note:${id}`;
+    } else if (link.titleFallback !== undefined) {
+      const id = noteIdByTitle(link.titleFallback);
+      inner = id ? `note:${id}` : `${link.target.type}:${link.titleFallback}`;
+    }
+    if (inner) out = out.slice(0, link.start) + `[[${inner}${label}]]` + out.slice(link.end);
+  }
+  return out;
 }
