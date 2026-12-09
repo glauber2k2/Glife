@@ -27,3 +27,4 @@ export {
   type SourceType,
 } from './repository.ts';
 export { NOTE_LINK_RELATION, isManualNoteLink, linkedNoteIds, noteLinkChange, type NoteLinkChange } from './noteLinks.ts';
+export { markdownToPlain, previewPieces, type PreviewLink, type PreviewPiece, type PreviewStyle } from './livePreview.ts';
