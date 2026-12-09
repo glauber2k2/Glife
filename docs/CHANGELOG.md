@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0 — 2026-12-09
+
+- Finanças refeitas pelo protótipo v2 (`docs/prototipos/financas-v2.md`): Início, Lançamentos, Novo lançamento, Confirmar previsto, Extrato, Revisar do banco, Contas, Nova conta/cartão, Fatura, Pagar fatura, Ajustes de Finanças (`/financas/ajustes`), Recorrentes e editor, Orçamentos, Categorias, Gráficos, Caixinhas, Compras.
+- Novas ações: excluir recorrência, "Após N vezes", mudar limite e copiar orçamentos do mês anterior, Guardar/Resgatar/Rendimento em folha, "Desmarcar tudo" na lista de compras (com desfazer).
+- Sem migração de banco.
+
+Validação: lint, tipos e testes aprovados (1.154 no app, 974 no domain, 317 no supabase). Conferência visual pendente (PENDENCIAS.md).
+
 ## 0.19.1 — 2026-12-09
 
 - Avisos: alarmes exatos no Android (USE_EXACT_ALARM/SCHEDULE_EXACT_ALARM), para o Doze não atrasar os lembretes.

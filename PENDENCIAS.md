@@ -2,8 +2,9 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Finanças: telas do protótipo v2 (09/12/2026) — sem APK ainda
+## Finanças: telas do protótipo v2 (09/12/2026) — APK `0.21.0`
 
+- [ ] Instalar o APK `0.21.0` por cima no celular (versionCode 41, mesma assinatura; sem migração de banco).
 - Todas as telas de Finanças foram refeitas pelo protótipo v2 (`docs/prototipos/financas-v2.md`); não houve conferência
   visual (o navegador embutido não abre o banco local).
 - [ ] Conferir no Chrome (`pnpm web`) e no aparelho, claro/escuro e 360 dp: Início, Lançamentos, Extrato, Contas, Fatura,
