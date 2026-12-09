@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { money } from '../src/features/finance/components/format';
-import { budgetNote, endAfterCount, frequencyText, perMonth } from '../src/features/finance/view/planning';
+import { budgetNote, budgetsToCopy, endAfterCount, frequencyText, perMonth } from '../src/features/finance/view/planning';
 
 const brl = (c: number) => money(c).replace(/ /g, ' ');
 
@@ -36,5 +36,20 @@ describe('endAfterCount', () => {
   });
   it('menos de 1 vez não define fim', () => {
     expect(endAfterCount({ frequency: 'monthly', interval_count: 1, start_date: '2026-10-05' }, '2026-12-01', 0)).toBeNull();
+  });
+});
+
+describe('budgetsToCopy', () => {
+  const b = (category_id: string, starts_month: string, amount_cents: number) =>
+    ({ id: `${category_id}${starts_month}`, category_id, starts_month, amount_cents, deleted_at: null }) as never;
+  it('copia o que o mês anterior tinha e este não tem igual', () => {
+    const budgets = [b('a', '2026-10', 50_000), b('a', '2026-12', 60_000), b('b', '2026-11', 20_000), b('c', '2026-11', 10_000), b('c', '2026-12', 0)];
+    expect(budgetsToCopy(['a', 'b', 'c', 'd'], '2026-12', budgets)).toEqual([
+      { categoryId: 'a', cents: 50_000 },
+      { categoryId: 'c', cents: 10_000 },
+    ]);
+  });
+  it('nada a copiar quando o mês anterior não tinha orçamento', () => {
+    expect(budgetsToCopy(['a'], '2026-12', [])).toEqual([]);
   });
 });

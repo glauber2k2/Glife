@@ -83,6 +83,6 @@ describe('formulário de categoria', () => {
     const money = (c: number) => `R$ ${c / 100}`;
     expect(categoryMeta('income', 100, money)).toBe('Receita');
     expect(categoryMeta('expense', null, money)).toBe('Sem orçamento');
-    expect(categoryMeta('expense', 150000, money)).toBe('Orçamento R$ 1500');
+    expect(categoryMeta('expense', 150000, money)).toBe('Orçamento de R$ 1500 por mês');
   });
 });

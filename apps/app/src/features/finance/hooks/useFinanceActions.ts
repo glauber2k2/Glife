@@ -419,6 +419,23 @@ export function useFinanceActions() {
       return undoAll;
     }
 
+    /** Muda o limite de várias categorias de `month` em diante, tudo ou nada; o desfazer volta todas. */
+    async function changeBudgets(items: readonly { categoryId: string; cents: number }[], month: Month): Promise<Undo> {
+      const done: Undo[] = [];
+      const undoAll = async () => {
+        for (const undo of [...done].reverse()) await undo().catch(() => undefined);
+        await refresh();
+      };
+      try {
+        for (const it of items) done.push(await applyBudget(it.categoryId, month, it.cents));
+      } catch (e) {
+        await undoAll();
+        throw e;
+      }
+      await refresh();
+      return undoAll;
+    }
+
     async function archiveCategory(id: string): Promise<Undo> {
       await repos.categories.archive(id);
       await refresh();
@@ -504,6 +521,7 @@ export function useFinanceActions() {
       changeRule,
       endRule,
       removeRule,
+      changeBudgets,
       invoiceToPay,
     };
   }, [repos, data, refresh]);

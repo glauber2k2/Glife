@@ -1,6 +1,6 @@
 // Textos de recorrência e de orçamento (protótipo v2): frequência legível, valor médio por mês e a nota de cada
 // categoria do orçamento. Regras puras; a tela só escolhe onde mostrar.
-import { upcomingDates, type Frequency, type IsoDate, type Recurrence } from '@glife/domain/finance';
+import { addMonths, budgetFor, upcomingDates, type Budget, type Frequency, type IsoDate, type Month, type Recurrence } from '@glife/domain/finance';
 
 import { dm } from '../components/format';
 
@@ -36,4 +36,14 @@ export function budgetNote(p: { spent: number; planned: number; limit: number },
 export function endAfterCount(rule: Pick<Recurrence, 'frequency' | 'interval_count' | 'start_date'>, from: IsoDate, n: number): IsoDate | null {
   if (n < 1) return null;
   return upcomingDates({ ...rule, end_date: null }, from, n).at(-1) ?? null;
+}
+
+/** "Copiar do mês anterior": o limite que cada categoria tinha no mês anterior, onde este mês está diferente. */
+export function budgetsToCopy(categoryIds: readonly string[], month: Month, budgets: readonly Budget[]): { categoryId: string; cents: number }[] {
+  const prev = addMonths(month, -1);
+  return categoryIds.flatMap((categoryId) => {
+    const before = budgetFor(categoryId, prev, budgets);
+    if (!before) return [];
+    return budgetFor(categoryId, month, budgets) === before ? [] : [{ categoryId, cents: before }];
+  });
 }

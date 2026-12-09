@@ -1,229 +1,210 @@
-// Tela 7 do protótipo: Orçamentos. Valor mensal editável na própria linha; barra com gasto, previsto e o traço do
-// limite quando estoura; categorias sem orçamento no fim, com "Definir".
-import { addMonths, lastDayOf, monthOf, monthOverview, type BudgetRow, type Month } from '@glife/domain/finance';
-import { useLocalSearchParams } from 'expo-router';
-import { CreditCard, TriangleAlert } from 'lucide-react-native';
+// Orçamentos (protótipo v2, `is.orcamentos`): gasto do mês (ou previsto, num mês futuro) contra o total orçado, barra
+// única com Gasto · Previsto · Passou do limite, as categorias com orçamento e as sem orçamento ("Definir").
+import { addMonths, lastDayOf, monthOf, monthOverview, type BudgetRow as Row, type Category, type Month } from '@glife/domain/finance';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ChartColumn, Pencil, Repeat, Shapes } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Alert, BackHeader, Button, EmptyState, ModuleIcon, ProgressBar, Reveal, Screen, Tag, Text, makeStyles, noFocusRing, useTheme, useToast } from '@/shared/ui';
+import { MoneyFade } from '@/shared/lib/MoneyVisibility';
+import { BackHeader, Card, ListGroup, OverflowMenu, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
 
+import { BudgetLimitSheet } from '../components/BudgetLimitSheet';
 import { categoryHue, categoryIcon } from '../components/categories';
-import { MONEY_MASK, digitsToCents, money as rawMoney, monthName, todayIso } from '../components/format';
-import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { Block, BlockHeader, BudgetBar, Disc, MonthSlide, MonthStepper } from '../components/ui';
+import { failureReason } from '../components/errors';
+import { monthName, todayIso } from '../components/format';
+import { ActionSheetList, BudgetRow, FinanceRow, InfoNote, MonthPill } from '../components/kit';
+import { MonthSlide } from '../components/ui';
 import { useFinance } from '../hooks/FinanceData';
 import { useFinanceActions } from '../hooks/useFinanceActions';
 import { useOccurrences } from '../hooks/useFlows';
+import { useMoneyFormat } from '../hooks/useMoneyFormat';
+import { budgetNote, budgetsToCopy } from '../view/planning';
 
 const monthOk = (m: unknown): m is Month => typeof m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function BudgetsScreen() {
-  const { money, balance } = useMoneyFormat();
+  const { money } = useMoneyFormat();
   const s = useStyles();
+  const toast = useToast();
   const today = todayIso();
+  const current = monthOf(today);
   const params = useLocalSearchParams<{ mes?: string }>();
-  const [month, setMonth] = useState<Month>(monthOk(params.mes) ? params.mes : monthOf(today));
+  const [month, setMonth] = useState<Month>(monthOk(params.mes) ? params.mes : current);
   const [dir, setDir] = useState(1);
   const { data } = useFinance();
+  const { changeBudgets } = useFinanceActions();
   const occurrences = useOccurrences(lastDayOf(addMonths(month, 1)));
   const overview = useMemo(() => (data ? monthOverview(data, occurrences, today, month) : null), [data, occurrences, today, month]);
-  const [defining, setDefining] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [limitFor, setLimitFor] = useState<{ category: Category; current: number | null } | null>(null);
 
-  if (!overview) return <Screen>{null}</Screen>;
+  if (!data || !overview) return <Screen>{null}</Screen>;
   const name = monthName(month, today);
-  const withBudget = overview.budgets.filter((b) => b.budget !== null || defining.has(b.category.id));
-  const without = overview.budgets.filter((b) => b.budget === null && !defining.has(b.category.id));
-  const spent = overview.budgets.reduce((acc, b) => acc + b.spent, 0);
-  const planned = overview.budgets.reduce((acc, b) => acc + b.planned, 0);
-  const total = withBudget.reduce((acc, b) => acc + (b.budget ?? 0), 0);
+  const future = month > current;
+  const withBudget = overview.budgets.filter((b) => b.budget !== null && b.budget > 0);
+  const without = overview.budgets.filter((b) => !(b.budget !== null && b.budget > 0));
+  const total = withBudget.reduce((acc, b) => acc + b.budget!, 0);
+  const spent = withBudget.reduce((acc, b) => acc + b.spent, 0);
+  const planned = withBudget.reduce((acc, b) => acc + b.planned, 0);
+  const overCount = withBudget.filter((b) => b.spent > b.budget!).length;
+  const caption = future ? `Previsto para ${name}` : month < current ? `Gasto em ${name} · mês fechado` : `Gasto em ${name} até hoje`;
   const go = (delta: number) => {
     setDir(delta);
     setMonth((m) => addMonths(m, delta));
   };
 
+  const copyPrevious = async () => {
+    const items = budgetsToCopy(
+      overview.budgets.map((b) => b.category.id),
+      month,
+      data.budgets,
+    );
+    if (items.length === 0) return toast({ message: `${cap(name)} já está igual ao mês anterior` });
+    try {
+      const undo = await changeBudgets(items, month);
+      toast({ message: `${items.length} ${items.length === 1 ? 'orçamento copiado' : 'orçamentos copiados'}`, actionLabel: 'Desfazer', onAction: () => void undo() });
+    } catch (e) {
+      console.warn('Falha ao copiar os orçamentos', e);
+      toast({ message: `Não foi possível copiar: ${failureReason(e)}` });
+    }
+  };
+  const menu: OverflowMenuItem[] = [
+    { label: 'Copiar do mês anterior', icon: Repeat, onPress: () => void copyPrevious() },
+    { label: 'Categorias', icon: Shapes, onPress: () => router.push('/financas/categorias') },
+  ];
+
   return (
-    <Screen>
-      <BackHeader title="Orçamentos" fallback="/financas" />
-      <View style={s.stepper}>
-        <MonthStepper label={name} onPrev={() => go(-1)} onNext={() => go(1)} />
-      </View>
-      <MonthSlide id={month} direction={dir}>
-        <Reveal>
-          <View style={s.hero}>
-            <Text variant="small" tone="tertiary">
-              {`Gasto em ${name}`}
-            </Text>
-            <Text variant="big" numeric>
-              {balance(spent)}
-            </Text>
-            <Text variant="small" tone="tertiary" numeric>
-              {`mais ${money(planned)} previsto · orçamento ${money(total)}`}
-            </Text>
-            {total > 0 && <ProgressBar value={spent / total} planned={planned / total} tone={spent > total ? 'danger' : 'neutral'} thickness="thick" />}
-            <Alert tone="neutral" icon={CreditCard}>
-              Compras no cartão contam no mês em que a fatura vence. Pagamento de fatura não entra aqui.
-            </Alert>
-          </View>
-
-          <Block>
-            <BlockHeader title="Por categoria" right="orçamento mensal" />
-            {withBudget.length === 0 && <EmptyState compact message="Nenhuma categoria com orçamento. Use “Definir” abaixo." />}
-            {withBudget.map((b, i) => (
-              <BudgetLine key={b.category.id} b={b} month={month} index={i} divider={i > 0} />
-            ))}
-          </Block>
-
-          {without.length > 0 && (
-            <Block>
-              <BlockHeader title="Sem orçamento" />
-              {without.map((b, i) => {
-                const meta =
-                  [b.spent ? `${money(b.spent)} gasto` : '', b.planned ? `${money(b.planned)} previsto` : ''].filter(Boolean).join(' · ') ||
-                  'Nada no mês';
-                return (
-                  <View key={b.category.id} style={[s.none, i > 0 && s.divider]}>
-                    <Disc icon={categoryIcon(b.category.icon)} hue={categoryHue(b.category.color)} muted />
-                    <View style={s.flex}>
-                      <Text variant="item">{b.category.name}</Text>
-                      <Text variant="caption" tone="tertiary" numeric>
-                        {meta}
-                      </Text>
-                    </View>
-                    <Button
-                      selfAlign="center"
-                      label="Definir"
-                      variant="secondary"
-                      size="sm"
-                      onPress={() => setDefining((d) => new Set(d).add(b.category.id))}
-                    />
+    <Screen
+      header={<BackHeader title="Orçamentos" subtitle="Finanças" fallback="/financas" right={<OverflowMenu label="Mais opções de Orçamentos" items={menu} />} />}
+      toolbar={<MonthPill label={cap(name)} onPrev={() => go(-1)} onNext={() => go(1)} />}
+    >
+      <MoneyFade>
+        <MonthSlide id={month} direction={dir}>
+          <Reveal>
+            <View style={s.hero}>
+              <Text variant="small" tone="tertiary">
+                {caption}
+              </Text>
+              <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit>
+                {money(future ? planned : spent)}
+              </Text>
+              <Text variant="small" tone="tertiary" numeric>
+                {`de ${money(total)} orçados${planned && !future ? ` · ${money(planned)} ainda previstos` : ''}`}
+              </Text>
+              {total > 0 && (
+                <View style={s.bar}>
+                  <ProgressBar value={spent / total} planned={planned / total} tone={spent > total ? 'danger' : 'neutral'} thickness="md" label="Gasto do orçamento" />
+                  <View style={s.legend}>
+                    <Legend tone="neutral" label="Gasto" />
+                    <Legend tone="planned" label="Previsto" />
+                    <Legend tone="danger" label="Passou do limite" />
                   </View>
-                );
-              })}
-            </Block>
-          )}
-        </Reveal>
-      </MonthSlide>
+                </View>
+              )}
+            </View>
+
+            <View style={s.block}>
+              <SectionHeader title="Por categoria" meta={withBudget.length ? (overCount ? `${overCount} passou do limite` : 'tudo dentro') : undefined} />
+              {withBudget.length === 0 ? (
+                <Card>
+                  <Text tone="tertiary" style={s.center}>
+                    Nenhuma categoria com orçamento. Use “Definir” abaixo.
+                  </Text>
+                </Card>
+              ) : (
+                <ListGroup inset={0}>
+                  {withBudget.map((b) => {
+                    const limit = b.budget!;
+                    const note = budgetNote({ spent: b.spent, planned: b.planned, limit }, money);
+                    return (
+                      <BudgetRow
+                        key={b.category.id}
+                        icon={categoryIcon(b.category.icon)}
+                        hue={categoryHue(b.category.color)}
+                        name={b.category.name}
+                        spent={money(b.spent)}
+                        of={money(limit)}
+                        over={b.spent > limit}
+                        spentRatio={b.spent / limit}
+                        plannedRatio={b.planned / limit}
+                        note={note.text}
+                        noteTone={note.tone}
+                        onPress={() => setEditing(b)}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              )}
+            </View>
+
+            {without.length > 0 && (
+              <View style={s.block}>
+                <SectionHeader title="Sem orçamento" />
+                <ListGroup>
+                  {without.map((b) => (
+                    <FinanceRow
+                      key={b.category.id}
+                      icon={categoryIcon(b.category.icon)}
+                      hue={categoryHue(b.category.color)}
+                      title={b.category.name}
+                      meta={b.spent ? `${money(b.spent)} gastos no mês` : 'Nada gasto no mês'}
+                      action={{ label: 'Definir', onPress: () => setLimitFor({ category: b.category, current: null }) }}
+                    />
+                  ))}
+                </ListGroup>
+              </View>
+            )}
+            <InfoNote>Compras no cartão contam no mês em que a fatura vence. Pagamento de fatura não entra no orçamento.</InfoNote>
+          </Reveal>
+        </MonthSlide>
+      </MoneyFade>
+
+      <ActionSheetList
+        visible={!!editing}
+        title={editing?.category.name ?? ''}
+        subtitle={editing ? `${money(editing.spent)} de ${money(editing.budget ?? 0)} em ${name}` : undefined}
+        actions={
+          editing
+            ? [
+                { label: 'Mudar limite', icon: Pencil, onPress: () => (setEditing(null), setLimitFor({ category: editing.category, current: editing.budget })) },
+                {
+                  label: 'Ver gráfico',
+                  icon: ChartColumn,
+                  onPress: () => (setEditing(null), router.push({ pathname: '/financas/grafico/[categoria]', params: { categoria: editing.category.id } })),
+                },
+              ]
+            : []
+        }
+        onClose={() => setEditing(null)}
+      />
+      <BudgetLimitSheet category={limitFor?.category ?? null} current={limitFor?.current ?? null} month={month} onClose={() => setLimitFor(null)} />
     </Screen>
   );
 }
 
-function BudgetLine({ b, month, index, divider }: { b: BudgetRow; month: Month; index: number; divider: boolean }) {
-  const { money, balance, hidden, toneOf } = useMoneyFormat();
-  const s = useStyles();
-  const t = useTheme();
-  const toast = useToast();
-  const { setBudget } = useFinanceActions();
-  const [text, setText] = useState(b.budget !== null ? rawMoney(b.budget) : '');
-  const [focused, setFocused] = useState(false);
-  const typed = digitsToCents(text);
-  const budget = focused ? typed || b.budget : b.budget;
-  const over = budget !== null && b.spent > budget;
-  const rest = budget !== null ? budget - b.spent - b.planned : 0;
-  const commit = async () => {
-    setFocused(false);
-    if (!typed || typed === b.budget) {
-      setText(b.budget !== null ? rawMoney(b.budget) : '');
-      return;
-    }
-    try {
-      await setBudget(b.category.id, month, typed);
-      setText(rawMoney(typed));
-    } catch (e) {
-      console.warn('Falha ao salvar o orçamento', e);
-      toast({ message: 'Não foi possível salvar o orçamento.' });
-    }
-  };
-  return (
-    <View style={[s.line, divider && s.divider]}>
-      <View style={s.lineTop}>
-        <ModuleIcon icon={categoryIcon(b.category.icon)} module="finance" hue={categoryHue(b.category.color)} size="sm" />
-        <Text variant="item" style={s.flex}>
-          {b.category.name}
-        </Text>
-        <TextInput
-          accessibilityLabel={`Orçamento mensal de ${b.category.name}`}
-          value={hidden && !focused && text ? MONEY_MASK : text}
-          placeholder="R$ 0,00"
-          placeholderTextColor={t.colors.textQuaternary}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          onFocus={() => setFocused(true)}
-          onChangeText={(v) => setText(digitsToCents(v) ? rawMoney(digitsToCents(v)) : '')}
-          onBlur={() => void commit()}
-          onSubmitEditing={() => void commit()}
-          style={[s.input, focused && s.inputFocused, noFocusRing]}
-        />
-      </View>
-      <BudgetBar spent={b.spent} planned={b.planned} budget={budget} index={index} />
-      <View style={s.stats}>
-        <Stat label="Gasto" value={money(b.spent)} />
-        <Stat label="Previsto" value={money(b.planned)} tone="secondary" />
-        <Stat label="Restante" value={budget !== null ? balance(rest) : '—'} tone={toneOf(rest < 0 ? 'danger' : 'primary', 'primary')} end />
-      </View>
-      {over && budget !== null && (
-        <Tag tone="danger" icon={TriangleAlert} label={`${money(b.spent - budget)} acima do orçamento`} />
-      )}
-    </View>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  tone = 'primary',
-  end,
-}: {
-  label: string;
-  value: string;
-  tone?: 'primary' | 'secondary' | 'danger';
-  end?: boolean;
-}) {
+function Legend({ tone, label }: { tone: 'neutral' | 'planned' | 'danger'; label: string }) {
   const s = useStyles();
   return (
-    <View style={[s.stat, end && s.statEnd]}>
+    <View style={s.legendItem}>
+      <View style={[s.dot, tone === 'neutral' ? s.dotNeutral : tone === 'planned' ? s.dotPlanned : s.dotDanger]} />
       <Text variant="micro" tone="tertiary">
         {label}
-      </Text>
-      <Text variant="small" tone={tone} numeric style={s.medium}>
-        {value}
       </Text>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  stepper: { alignItems: 'center' },
   hero: { gap: t.space[1.5] },
-  flex: { flex: 1, minWidth: 0 },
-  medium: { fontFamily: t.type.chip.font },
-  divider: { borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },
-  line: {
-    gap: t.space[2] + t.space[0.5],
-    paddingVertical: t.space[3] + t.space[0.5],
-  },
-  lineTop: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
-  input: {
-    width: t.size.budgetInputWidth,
-    height: t.size.budgetInputHeight,
-    backgroundColor: t.colors.bg,
-    borderRadius: t.radius.field - t.space[1],
-    paddingHorizontal: t.space[3],
-    color: t.colors.text,
-    fontFamily: t.type.chip.font,
-    fontSize: t.type.chip.fontSize,
-    textAlign: 'right',
-    fontVariant: ['tabular-nums'],
-  },
-  inputFocused: { boxShadow: `0px 0px 0px ${t.field.ring}px ${t.colors.accent}` },
-  stats: { flexDirection: 'row' },
-  stat: { flex: 1 },
-  statEnd: { alignItems: 'flex-end' },
-  none: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[3],
-    minHeight: t.size.field + t.space[0.5],
-    paddingVertical: t.space[2],
-  },
+  bar: { gap: t.space[2.5], marginTop: t.space[2] },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
+  dot: { width: t.size.legendDot, height: t.size.legendDot, borderRadius: t.radius.full },
+  dotNeutral: { backgroundColor: t.colors.textSecondary },
+  dotPlanned: { backgroundColor: t.colors.planned },
+  dotDanger: { backgroundColor: t.colors.dangerStrong },
+  block: { gap: t.space[3] },
+  center: { textAlign: 'center' },
 }));

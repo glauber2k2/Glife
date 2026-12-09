@@ -1,33 +1,19 @@
-// Categorias (protótipo `categorias`): Gastos e Receitas em abas, cada uma com cor, ícone e o orçamento do mês.
+// Categorias (protótipo v2, `is.categorias`): Gastos e Receitas em abas, cada uma com cor, ícone e o orçamento do mês.
 // A ordem aqui é a ordem dos chips no Novo lançamento ("Ordenar": subir/descer). Arquivada some das escolhas, mas
 // os lançamentos antigos continuam com ela ("Reativar").
 import { budgetFor, monthOf, type Category, type CategoryKind } from '@glife/domain/finance';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowUpDown, Check, ChevronRight, Plus } from 'lucide-react-native';
+import { ArrowUpDown, Check, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import {
-  BackHeader,
-  Button,
-  EmptyState,
-  Icon,
-  IconButton,
-  ListGroup,
-  ListItem,
-  Reveal,
-  Screen,
-  Section,
-  SegmentedControl,
-  makeStyles,
-  useTheme,
-  useToast,
-} from '@/shared/ui';
+import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, SegmentedControl, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
 
 import { categoryHue, categoryIcon } from '../components/categories';
 import { categoryMeta } from '../components/categoryForm';
 import { failureReason } from '../components/errors';
 import { todayIso } from '../components/format';
+import { FinanceRow, InfoNote } from '../components/kit';
 import { OrderArrows } from '../components/ui';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { useFinance } from '../hooks/FinanceData';
@@ -42,7 +28,6 @@ const TABS = [
 export function CategoriesScreen() {
   const { money } = useMoneyFormat();
   const s = useStyles();
-  const t = useTheme();
   const toast = useToast();
   const params = useLocalSearchParams<{ tipo?: string }>();
   const month = monthOf(todayIso());
@@ -92,77 +77,69 @@ export function CategoriesScreen() {
     }
   };
 
+  const menu: OverflowMenuItem[] =
+    active.length > 1 ? [{ label: ordering ? 'Terminar de ordenar' : 'Ordenar categorias', icon: ordering ? Check : ArrowUpDown, onPress: toggleOrdering }] : [];
+
   return (
-    <Screen>
-      <BackHeader title="Categorias" fallback="/financas" right={<IconButton icon={Plus} label="Nova categoria" onPress={create} />} />
-      <View style={s.tools}>
-        <SegmentedControl label="Tipo de categoria" options={TABS} value={kind} onChange={changeKind} />
-        {active.length > 1 && (
-          <Button
-            selfAlign="center"
-            label={ordering ? 'Pronto' : 'Ordenar'}
-            icon={ordering ? Check : ArrowUpDown}
-            variant="secondary"
-            size="sm"
-            onPress={toggleOrdering}
-          />
-        )}
-      </View>
+    <Screen
+      header={
+        <BackHeader
+          title="Categorias"
+          subtitle="Finanças"
+          fallback="/financas"
+          right={menu.length ? <OverflowMenu label="Mais opções de Categorias" items={menu} /> : undefined}
+        />
+      }
+      toolbar={<SegmentedControl label="Tipo de categoria" options={TABS} value={kind} onChange={changeKind} />}
+      footer={<Button label="Nova categoria" icon={Plus} haptic fullWidth onPress={create} />}
+    >
       <Reveal key={kind}>
         {active.length === 0 ? (
-          <EmptyState
-            title={`Nenhuma categoria de ${kindWord}`}
-            message="Crie uma para usar nos lançamentos."
-            actionLabel="Nova categoria"
-            onAction={create}
-          />
+          <EmptyState title={`Nenhuma categoria de ${kindWord}`} message="Crie uma para usar nos lançamentos." mood="feliz" />
         ) : (
           <ListGroup>
             {active.map((c, i) => (
-              <ListItem
+              <FinanceRow
                 key={c.id}
-                animated
                 icon={categoryIcon(c.icon)}
                 hue={categoryHue(c.color)}
                 title={c.name}
-                subtitle={categoryMeta(c.kind, budgetFor(c.id, month, data.budgets), money)}
+                meta={categoryMeta(c.kind, budgetFor(c.id, month, data.budgets), money)}
+                chevron={!ordering}
+                trailing={ordering ? <OrderArrows name={c.name} first={i === 0} last={i === active.length - 1} onMove={(d) => order.move(active, c.id, d)} /> : undefined}
                 onPress={ordering ? undefined : () => edit(c)}
-                trailing={
-                  ordering ? (
-                    <OrderArrows name={c.name} first={i === 0} last={i === active.length - 1} onMove={(d) => order.move(active, c.id, d)} />
-                  ) : (
-                    <Icon icon={ChevronRight} size={t.icon.small + t.space[0.5]} color="textQuaternary" />
-                  )
-                }
               />
             ))}
           </ListGroup>
         )}
 
         {archived.length > 0 && (
-          <Section title="Arquivadas">
+          <View style={s.block}>
+            <SectionHeader title="Arquivadas" />
             <ListGroup>
               {archived.map((c) => {
                 const n = uses.get(c.id) ?? 0;
                 return (
-                  <ListItem
+                  <FinanceRow
                     key={c.id}
                     icon={categoryIcon(c.icon)}
+                    hue={categoryHue(c.color)}
                     title={c.name}
-                    subtitle={n ? `${n} ${n === 1 ? 'lançamento' : 'lançamentos'}` : 'Sem lançamentos'}
+                    meta={`Arquivada · ${n ? `${n} ${n === 1 ? 'lançamento' : 'lançamentos'}` : 'sem lançamentos'}`}
+                    action={{ label: 'Reativar', onPress: () => void reactivate(c) }}
                     onPress={() => edit(c)}
-                    trailing={<Button selfAlign="center" label="Reativar" variant="secondary" size="sm" onPress={() => void reactivate(c)} />}
                   />
                 );
               })}
             </ListGroup>
-          </Section>
+          </View>
         )}
+        <InfoNote>Arquivar tira a categoria das escolhas, mas os lançamentos antigos continuam com ela.</InfoNote>
       </Reveal>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
+  block: { gap: t.space[3] },
 }));

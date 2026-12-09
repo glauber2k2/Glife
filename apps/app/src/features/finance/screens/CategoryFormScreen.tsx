@@ -1,25 +1,29 @@
-// Editar categoria (protótipo `categoria-editar`): nome, tipo, ícone (grade de 8 por linha), cor e orçamento mensal.
+// Categoria (protótipo v2, `is.categoria`): prévia, nome, tipo, cor (8 bolinhas), ícone (grade de 6) e orçamento mensal.
 // A prévia mostra o chip como vai aparecer nos lançamentos e pula com uma mola curta ao trocar ícone ou cor.
 // Orçamento a partir do mês atual; zero tira a categoria do bloco de orçamento. Arquivar em vez de excluir.
 import { budgetFor, monthOf, type Category, type CategoryColor, type CategoryKind } from '@glife/domain/finance';
-import { useLocalSearchParams } from 'expo-router';
-import { Archive, CreditCard } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Archive, ArchiveRestore, ChartColumn, Check, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import {
-  Alert,
   BackHeader,
   Button,
+  Card,
   EmptyState,
   Icon,
+  IconButton,
   Input,
   ModuleIcon,
+  OverflowMenu,
   Reveal,
   Screen,
+  SectionHeader,
   SegmentedControl,
   Text,
+  type OverflowMenuItem,
   makeStyles,
   moduleColors,
   resolveSpring,
@@ -41,6 +45,7 @@ import {
 } from '../components/categoryForm';
 import { failureReason } from '../components/errors';
 import { todayIso } from '../components/format';
+import { InfoNote } from '../components/kit';
 import { MoneyField } from '../components/ui';
 import { useFinance } from '../hooks/FinanceData';
 import { useFinanceActions } from '../hooks/useFinanceActions';
@@ -89,9 +94,6 @@ function CategoryEditor({ category, initialKind }: { category: Category | null; 
   const [form, setForm] = useState<CategoryForm>(() => (category ? categoryFormFrom(category, currentBudget) : emptyCategoryForm(initialKind)));
   const [saving, setSaving] = useState(false);
   const set = (patch: Partial<CategoryForm>) => setForm((f) => ({ ...f, ...patch }));
-  // Célula de ~35 × 36 dp em 360 dp: a área de toque cresce até 44 nos dois sentidos.
-  const slopY = (t.touch.minTarget - t.size.iconButtonSmall) / 2;
-  const iconSlop = { top: slopY, bottom: slopY, left: slopY + t.hairline, right: slopY + t.hairline };
 
   // Tipo fixo quando já há lançamentos ou recorrências: mudar deixaria o histórico incoerente.
   const used =
@@ -150,114 +152,128 @@ function CategoryEditor({ category, initialKind }: { category: Category | null; 
     }
   };
 
+  const menu: OverflowMenuItem[] = category
+    ? [
+        {
+          label: 'Ver gráfico',
+          icon: ChartColumn,
+          onPress: () => router.push({ pathname: '/financas/grafico/[categoria]', params: { categoria: category.id } }),
+        },
+        category.archived
+          ? { label: 'Reativar categoria', icon: ArchiveRestore, onPress: () => void reactivate(), separated: true }
+          : { label: 'Arquivar categoria', icon: Archive, onPress: () => void archive(), separated: true, destructive: true },
+      ]
+    : [];
+  const strongOf = (color: CategoryColor) => moduleColors(categoryHue(color)!, t.scheme);
+
   return (
     <Screen
-      header={<BackHeader title={category ? 'Categoria' : 'Nova categoria'} fallback="/financas/categorias" />}
+      header={
+        <BackHeader
+          title={category ? 'Editar categoria' : 'Nova categoria'}
+          subtitle="Categoria"
+          left={<IconButton icon={X} label="Fechar" onPress={back} />}
+          right={menu.length ? <OverflowMenu label="Mais opções da categoria" items={menu} /> : undefined}
+        />
+      }
       footer={<Button label="Salvar" fullWidth haptic loading={saving} disabled={!form.name.trim()} onPress={() => void save()} />}
     >
       <Reveal>
-        <Preview name={form.name.trim() || 'Viagens'} icon={form.icon} color={form.color} />
-        <Input label="Nome" value={form.name} onChangeText={(name) => set({ name })} placeholder="Ex.: Viagens" maxLength={CATEGORY_NAME_LIMIT} />
+        <Preview name={form.name.trim() || 'Nome da categoria'} kind={form.kind} icon={form.icon} color={form.color} />
 
-        <View style={s.field}>
-          <Text variant="label" tone="tertiary">
-            Tipo
-          </Text>
-          {used ? (
-            <Text variant="small" tone="secondary">
-              {`${form.kind === 'income' ? 'Receita' : 'Gasto'} · já tem lançamentos, o tipo não muda.`}
-            </Text>
-          ) : (
-            <SegmentedControl label="Tipo" options={KINDS} value={form.kind} onChange={(kind) => set({ kind })} fullWidth shape="block" />
-          )}
+        <Card>
+          <View style={s.form}>
+            <Input label="Nome" value={form.name} onChangeText={(name) => set({ name })} placeholder="Ex.: Viagens" maxLength={CATEGORY_NAME_LIMIT} />
+            <View style={s.field}>
+              <Text variant="label" tone="secondary">
+                Tipo
+              </Text>
+              {used ? (
+                <Text variant="small" tone="secondary">
+                  {`${form.kind === 'income' ? 'Receita' : 'Gasto'} · já tem lançamentos, o tipo não muda.`}
+                </Text>
+              ) : (
+                <SegmentedControl label="Tipo" options={KINDS} value={form.kind} onChange={(kind) => set({ kind })} />
+              )}
+            </View>
+          </View>
+        </Card>
+
+        <View style={s.block}>
+          <SectionHeader title="Cor" />
+          <Card>
+            <View style={s.colors}>
+              {CATEGORY_COLOR_CHOICES.map((color) => {
+                const on = form.color === color;
+                const c = strongOf(color);
+                return (
+                  <View key={color} style={s.colorCell}>
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={`Cor ${COLOR_NAMES[color]}`}
+                      onPress={() => set({ color })}
+                      style={({ pressed }) => [
+                        s.dot,
+                        { backgroundColor: c.strong, boxShadow: `0px 0px 0px ${t.field.ring}px ${t.colors.card}, 0px 0px 0px ${t.field.ring * 2}px ${on ? c.strong : 'transparent'}` },
+                        pressed && s.pressed,
+                      ]}
+                    >
+                      <View style={!on && s.hidden}>
+                        <Icon icon={Check} size={t.icon.tiny} color="onAccent" />
+                      </View>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          </Card>
         </View>
 
-        <View style={s.field}>
-          <Text variant="label" tone="tertiary">
-            Ícone
-          </Text>
-          <View style={s.grid}>
-            {[CATEGORY_ICON_CHOICES.slice(0, 8), CATEGORY_ICON_CHOICES.slice(8)].map((row, r) => (
-              <View key={r} style={s.gridRow}>
-                {row.map((name) => {
-                  const on = form.icon === name;
-                  return (
+        <View style={s.block}>
+          <SectionHeader title="Ícone" />
+          <Card>
+            <View style={s.icons}>
+              {CATEGORY_ICON_CHOICES.map((name) => {
+                const on = form.icon === name;
+                const c = strongOf(form.color);
+                return (
+                  <View key={name} style={s.iconCell}>
                     <Pressable
-                      key={name}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: on }}
                       accessibilityLabel={`Ícone ${CATEGORY_ICON_NAMES[name]}`}
-                      hitSlop={iconSlop}
                       onPress={() => set({ icon: name })}
-                      style={({ pressed }) => [s.iconCell, on && s.iconOn, pressed && s.pressed]}
+                      style={({ pressed }) => [s.iconBtn, { backgroundColor: on ? c.soft : t.colors.bg }, pressed && s.pressed]}
                     >
-                      <Icon icon={categoryIcon(name)} size={t.icon.small + t.space[0.5]} color={on ? 'tonalInk' : 'textSecondary'} />
+                      <Icon icon={categoryIcon(name)} size={t.icon.small + t.space[0.5]} color="textSecondary" rawColor={on ? c.strong : undefined} />
                     </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <View style={s.field}>
-          <Text variant="label" tone="tertiary">
-            Cor
-          </Text>
-          <View style={s.swatches}>
-            {CATEGORY_COLOR_CHOICES.map((color) => {
-              const on = form.color === color;
-              const c = moduleColors(categoryHue(color)!, t.scheme);
-              return (
-                <Pressable
-                  key={color}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={`Cor ${COLOR_NAMES[color]}`}
-                  onPress={() => set({ color })}
-                  style={({ pressed }) => [
-                    s.swatch,
-                    { backgroundColor: c.soft, boxShadow: on ? `inset 0px 0px 0px ${t.field.ring}px ${c.strong}` : undefined },
-                    pressed && s.pressed,
-                  ]}
-                />
-              );
-            })}
-          </View>
+                  </View>
+                );
+              })}
+            </View>
+          </Card>
         </View>
 
         {form.kind === 'expense' && (
-          <View style={s.field}>
+          <Card>
             <MoneyField
               label="Orçamento mensal"
               cents={form.budgetCents}
               onChange={(budgetCents) => set({ budgetCents })}
               hint="Opcional, vale a partir deste mês. Zero tira a categoria do orçamento."
             />
-            <Alert tone="neutral" icon={CreditCard}>
-              Compra no cartão conta no mês em que a fatura vence.
-            </Alert>
-          </View>
+          </Card>
         )}
 
-        {category?.archived && (
-          <Alert tone="neutral" icon={Archive} actionLabel="Reativar" onAction={() => void reactivate()}>
-            Categoria arquivada: fora das escolhas, mas os lançamentos antigos continuam com ela.
-          </Alert>
-        )}
-
-        {category && !category.archived && (
-          <View style={s.archive}>
-            <Button label="Arquivar categoria" icon={Archive} variant="ghost" onPress={() => void archive()} />
-          </View>
-        )}
+        {category?.archived && <InfoNote>Categoria arquivada: fora das escolhas, mas os lançamentos antigos continuam com ela.</InfoNote>}
       </Reveal>
     </Screen>
   );
 }
 
-/** Chip de prévia: ícone e cor pulam com uma mola curta ao mudar. */
-function Preview({ name, icon, color }: { name: string; icon: string; color: CategoryColor }) {
+/** Prévia: bloco grande de ícone, nome e tipo; ícone e cor pulam com uma mola curta ao mudar. */
+function Preview({ name, kind, icon, color }: { name: string; kind: CategoryKind; icon: string; color: CategoryColor }) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -274,47 +290,34 @@ function Preview({ name, icon, color }: { name: string; icon: string; color: Cat
   }, [icon, color, reduceMotion, scale, t.pressScale.pop, t.pressScale.rest, t.motion.press]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
-    <View style={s.previewWrap} accessibilityLabel={`Prévia: ${name}`}>
-      <View style={s.preview}>
+    <Card>
+      <View style={s.preview} accessibilityLabel={`Prévia: ${name}`}>
         <Animated.View style={style}>
-          <ModuleIcon icon={categoryIcon(icon)} module="finance" hue={categoryHue(color)} size="sm" />
+          <ModuleIcon icon={categoryIcon(icon)} module="finance" hue={categoryHue(color)} size="lg" />
         </Animated.View>
-        <Text variant="emphasis" numberOfLines={1} style={s.previewName}>
+        <Text variant="title" numberOfLines={1} style={s.center}>
           {name}
         </Text>
+        <Text variant="micro" tone="tertiary">
+          {kind === 'income' ? 'Categoria de receita' : 'Categoria de gasto'}
+        </Text>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  field: { gap: t.space[2.5] },
-  grid: { gap: t.space[1.5] },
-  gridRow: { flexDirection: 'row', gap: t.space[1.5] },
-  iconCell: {
-    flex: 1,
-    height: t.size.iconButtonSmall,
-    borderRadius: t.radius.icon,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.card,
-  },
-  iconOn: { backgroundColor: t.colors.tonal },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
-  swatch: { width: t.size.iconButtonSmall, height: t.size.iconButtonSmall, borderRadius: t.radius.icon },
+  form: { gap: t.space[4] },
+  field: { gap: t.space[2] },
+  block: { gap: t.space[3] },
+  colors: { flexDirection: 'row', marginHorizontal: -t.space[1] },
+  colorCell: { flex: 1, aspectRatio: 1, padding: t.space[1] },
+  dot: { flex: 1, borderRadius: t.radius.full, alignItems: 'center', justifyContent: 'center' },
+  icons: { flexDirection: 'row', flexWrap: 'wrap', margin: -t.space[1] },
+  iconCell: { width: `${100 / 6}%`, aspectRatio: 1, padding: t.space[1] },
+  iconBtn: { flex: 1, borderRadius: t.radius.icon, alignItems: 'center', justifyContent: 'center' },
+  hidden: { opacity: 0 },
   pressed: { opacity: t.opacity.pressed },
-  previewWrap: { alignItems: 'center' },
-  preview: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space[2.5],
-    maxWidth: '100%',
-    minHeight: t.size.buttonMedium,
-    paddingLeft: t.space[1.5],
-    paddingRight: t.space[4],
-    borderRadius: t.radius.full,
-    backgroundColor: t.colors.card,
-  },
-  previewName: { flexShrink: 1 },
-  archive: { flexDirection: 'row', marginLeft: -(t.space[3] + t.space[0.5]) },
+  preview: { alignItems: 'center', gap: t.space[2.5], paddingVertical: t.space[1] },
+  center: { textAlign: 'center' },
 }));

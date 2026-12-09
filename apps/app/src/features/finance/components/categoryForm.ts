@@ -64,7 +64,7 @@ export function readCategoryForm(f: CategoryForm): { ok: true; value: CategoryFo
 /** Linha da lista: "Receita", "Orçamento R$ 1.500,00" ou "Sem orçamento". */
 export function categoryMeta(kind: CategoryKind, budgetCents: number | null, money: (c: number) => string): string {
   if (kind === 'income') return 'Receita';
-  return budgetCents ? `Orçamento ${money(budgetCents)}` : 'Sem orçamento';
+  return budgetCents ? `Orçamento de ${money(budgetCents)} por mês` : 'Sem orçamento';
 }
 
 /** Nome falado de cada ícone da grade (leitor de tela). */
