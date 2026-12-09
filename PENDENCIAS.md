@@ -2,6 +2,15 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Finanças: telas do protótipo v2 (09/12/2026) — sem APK ainda
+
+- Todas as telas de Finanças foram refeitas pelo protótipo v2 (`docs/prototipos/financas-v2.md`); não houve conferência
+  visual (o navegador embutido não abre o banco local).
+- [ ] Conferir no Chrome (`pnpm web`) e no aparelho, claro/escuro e 360 dp: Início, Lançamentos, Extrato, Contas, Fatura,
+  Recorrentes, Orçamentos, Categorias, Gráficos, Caixinhas e Compras.
+- [ ] Testar as ações novas: Orçamentos → "Copiar do mês anterior" e "Mudar limite"; Caixinhas → Guardar/Resgatar;
+  Lista → "Desmarcar tudo" (com Desfazer); Recorrente → Excluir.
+
 ## Notas: editor sem marcações, cores e links entre módulos (09/12/2026) — APK `0.20.0`
 
 - APK `Glife-0.20.0.apk` e ZIP na pasta Glauber (versionCode 40, mesma assinatura; sem migração de banco).
