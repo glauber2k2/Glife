@@ -58,14 +58,6 @@ export function digitsToCents(text: string): number {
   return digits ? Number(digits) : 0;
 }
 
-/** Valor digitado com sinal opcional ("-1.000,00" → −100000). */
-export function signedDigitsToCents(text: string): number {
-  const t = text.trim();
-  const negative = t.startsWith('-') || t.startsWith(MINUS);
-  const v = digitsToCents(t);
-  return negative ? -v : v;
-}
-
 /** Data de hoje no fuso do aparelho. */
 export const todayIso = (now: Date = new Date()): IsoDate => localDateOf(now.toISOString())!;
 
@@ -99,9 +91,6 @@ export function monthName(month: Month, today: IsoDate): string {
   const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1]!;
   return Math.abs(monthIndexOf(month) - monthIndexOf(monthOf(today))) > 11 ? `${name} de ${month.slice(0, 4)}` : name;
 }
-
-/** Três letras do mês ("dez") a partir da data. */
-export const monthShort = (d: IsoDate) => MONTH_NAMES[Number(d.slice(5, 7)) - 1]!.slice(0, 3);
 
 export const daysBetween = (a: IsoDate, b: IsoDate) =>
   Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);

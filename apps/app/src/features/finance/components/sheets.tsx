@@ -375,8 +375,6 @@ export function ChoiceSheet<T extends string>({
 }
 
 const useStyles = makeStyles((t) => ({
-  sub: { marginTop: -t.space[2] },
-  hint: { marginTop: -t.space[1.5], paddingLeft: t.field.paddingX },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   tight: { marginTop: -t.space[1] },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] },

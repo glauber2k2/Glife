@@ -355,7 +355,6 @@ const daysUntil = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: t.space[2], flexWrap: 'wrap', alignItems: 'center' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   block: { gap: t.space[3] },
   linkBlock: { gap: t.space[1.5], paddingVertical: t.space[2] },

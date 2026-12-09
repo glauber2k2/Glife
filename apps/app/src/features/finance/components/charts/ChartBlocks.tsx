@@ -203,7 +203,6 @@ const useStyles = makeStyles((t) => ({
   regular: { fontFamily: t.type.body.font },
   medium: { fontFamily: t.type.chip.font },
   semibold: { fontFamily: t.type.button.font },
-  light: { fontFamily: t.type.title.font },
   amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: t.space[2], rowGap: t.space[1] },
   chart: { marginTop: t.space[1] },
   legend: { gap: t.space[2] + t.space[0.5], marginTop: t.layout.blockGap },

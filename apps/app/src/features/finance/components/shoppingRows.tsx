@@ -126,7 +126,6 @@ export function ItemRow({
 }
 
 const useStyles = makeStyles((t) => ({
-  flex: { flex: 1, minWidth: 0 },
   medium: { fontFamily: t.type.chip.font },
   pressed: { opacity: t.opacity.pressed },
   rowDivider: { borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },

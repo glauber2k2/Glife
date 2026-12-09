@@ -609,7 +609,6 @@ const useStyles = makeStyles((t) => ({
   group: { gap: t.space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   inline: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
-  pair: { flexDirection: 'row', gap: t.space[3] },
   flex: { flex: 1, minWidth: 0 },
   picked: { borderWidth: t.size.selectedRing, borderColor: t.colors.accent },
   total: { alignItems: 'center', paddingVertical: t.space[5] },

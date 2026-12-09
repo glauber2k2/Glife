@@ -42,13 +42,6 @@ export function MonthSoFarBlock() {
 
 const useStyles = makeStyles((t) => ({
   balance: { gap: t.space[0.5] },
-  regular: { fontFamily: t.type.body.font },
-  semibold: { fontFamily: t.type.button.font },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.space[3] },
-  link: { flexDirection: 'row', alignItems: 'center', gap: t.space[0.5] },
-  press: { gap: t.space[3] },
-  pressed: { opacity: t.opacity.pressed },
-  mini: { marginTop: t.space[1] },
   line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: t.space[3], rowGap: t.space[1] },
   section: { gap: t.space[3] },
   amount: { fontSize: t.type.title.fontSize + t.space[0.5], lineHeight: t.type.title.lineHeight + t.space[0.5] },
