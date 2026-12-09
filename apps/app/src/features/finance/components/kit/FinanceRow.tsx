@@ -1,6 +1,7 @@
 // Linha padrão das listas de Finanças (protótipo v2, `rowify`): bloco de ícone 40 na cor da categoria, título 15/500,
 // etiqueta pequena + meta 13, valor tabular à direita com uma linha de apoio, e na ponta chevron, ação tonal ou "…".
 import { ChevronRight, Ellipsis, type LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -31,6 +32,8 @@ export interface FinanceRowProps {
   /** "…" da linha: abre uma folha de ações */
   onMore?: (() => void) | null;
   moreLabel?: string;
+  /** controle próprio na ponta (ex.: setas de ordenar), no lugar do "…" */
+  trailing?: ReactNode;
   onPress?: () => void;
 }
 
@@ -96,6 +99,7 @@ export function FinanceRow(p: FinanceRowProps) {
         <View style={s.grow}>{body}</View>
       )}
       {p.action && <Button label={p.action.label} variant="secondary" size="sm" selfAlign="center" onPress={p.action.onPress} />}
+      {p.trailing}
       {p.onMore && <IconButton icon={Ellipsis} label={p.moreLabel ?? 'Mais opções'} variant="ghost" size={t.size.iconButtonSmall} onPress={p.onMore} />}
     </View>
   );

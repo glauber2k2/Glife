@@ -1,33 +1,30 @@
-// Contas e cartões (protótipo `contas`): total das contas (cartão não soma: a fatura é dívida), saldo de cada conta,
-// fatura atual de cada cartão, modo "Ordenar" (subir/descer), "…" com ajustar saldo, editar e arquivar, e as
-// arquivadas no fim (extrato guardado, "Reativar").
+// Contas e cartões (protótipo v2, `is.contas`): Em contas · Faturas a pagar, saldo de cada conta, fatura atual de
+// cada cartão, "…" com ver extrato, editar, ajustar saldo e arquivar, as arquivadas ("Reativar") e o modo "Ordenar".
 import { accountBalance, addMonths, lastDayOf, monthOf, monthOverview, type Account } from '@glife/domain/finance';
 import { router } from 'expo-router';
-import { ArrowUpDown, Archive, Check, CreditCard, Ellipsis, Plus } from 'lucide-react-native';
-import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowUpDown, Archive, Check, CreditCard, Eye, EyeOff, Pencil, Plus, Receipt, Scale } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { MoneyFade } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Button, EmptyState, IconButton, ListGroup, ListItem, Reveal, Screen, Section, Text, makeStyles, moduleHue, useTheme, useToast } from '@/shared/ui';
+import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
+import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
 
-import { AccountActionsSheet } from '../components/AccountActionsSheet';
 import { BalanceAdjustSheet } from '../components/BalanceAdjustSheet';
 import { ACCOUNT_KIND_LABEL, accountIcon } from '../components/categories';
 import { failureReason } from '../components/errors';
-import { dm, todayIso } from '../components/format';
-import { MoneyEyeButton } from '../components/MoneyEyeButton';
+import { todayIso } from '../components/format';
+import { ActionSheetList, FinanceRow, InfoNote, StatPair, type SheetAction } from '../components/kit';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { INVOICE_STATUS } from '../components/status';
-import { Disc, FlashRow, MoneyRow, OrderArrows, useCountUp } from '../components/ui';
+import { FlashRow, OrderArrows } from '../components/ui';
 import { useFinance } from '../hooks/FinanceData';
 import { useFinanceActions } from '../hooks/useFinanceActions';
 import { invoiceTitle, useOccurrences } from '../hooks/useFlows';
 import { useOrdering } from '../hooks/useOrdering';
 
 export function AccountsScreen() {
-  const { money } = useMoneyFormat();
+  const { money, balance, toneOf } = useMoneyFormat();
+  const { hidden, toggle: toggleHidden } = useMoneyVisibility();
   const s = useStyles();
-  const t = useTheme();
   const toast = useToast();
   const today = todayIso();
   const month = monthOf(today);
@@ -98,139 +95,127 @@ export function AccountsScreen() {
       ? router.push({ pathname: '/financas/fatura/[id]', params: { id: a.id } })
       : router.push({ pathname: '/financas/conta/[id]', params: { id: a.id } });
 
-  const trailing = (a: Account, list: Account[], i: number) =>
-    ordering ? (
-      <OrderArrows name={a.name} first={i === 0} last={i === list.length - 1} onMove={(d) => order.move(list, a.id, d)} />
-    ) : (
-      <IconButton
-        icon={Ellipsis}
-        label={`Opções de ${a.name}`}
-        variant="ghost"
-        size={t.size.iconButtonSmall}
-        color="textSecondary"
-        onPress={() => setMenuFor(a)}
-      />
-    );
+  const arrows = (a: Account, list: Account[], i: number) =>
+    ordering ? <OrderArrows name={a.name} first={i === 0} last={i === list.length - 1} onMove={(d) => order.move(list, a.id, d)} /> : undefined;
+  const actionsOf = (a: Account): SheetAction[] => {
+    const card = a.kind === 'credit_card';
+    return [
+      { label: card ? 'Ver fatura' : 'Ver extrato', icon: Receipt, onPress: () => (setMenuFor(null), open(a)) },
+      { label: card ? 'Editar cartão' : 'Editar conta', icon: Pencil, onPress: () => (setMenuFor(null), router.push({ pathname: '/financas/nova-conta', params: { id: a.id } })) },
+      ...(card ? [] : [{ label: 'Ajustar saldo', icon: Scale, onPress: () => (setMenuFor(null), setAdjusting(a)) }]),
+      { label: card ? 'Arquivar cartão' : 'Arquivar conta', icon: Archive, onPress: () => void archive(a) },
+    ];
+  };
+  const toPay = overview.cards.reduce((sum, c) => sum + (c.summary.status === 'paid' ? 0 : c.summary.remaining), 0);
+  const menu: OverflowMenuItem[] = [
+    { label: hidden ? 'Mostrar valores' : 'Ocultar valores', icon: hidden ? Eye : EyeOff, onPress: toggleHidden },
+    ...(canOrder ? [{ label: ordering ? 'Terminar de ordenar' : 'Ordenar contas', icon: ordering ? Check : ArrowUpDown, onPress: toggleOrdering }] : []),
+  ];
 
   return (
-    <Screen>
-      <BackHeader
-        title="Contas e cartões"
-        fallback="/financas"
-        right={
-          <>
-            <MoneyEyeButton />
-            <IconButton icon={Plus} label="Nova conta" onPress={() => router.push('/financas/nova-conta')} />
-          </>
-        }
-      />
-<MoneyFade>
-      <Reveal>
-        {live.length === 0 ? (
-          <EmptyState
-            title="Nenhuma conta ainda"
-            message="Adicione a conta corrente ou o cartão que você mais usa."
-            actionLabel="Adicionar conta"
-            mood="feliz"
-            onAction={() => router.push('/financas/nova-conta')}
-          />
-        ) : (
-          <View style={s.hero}>
-            <Text variant="small" tone="tertiary">
-              Total nas contas
-            </Text>
-            <Total cents={total} />
-            {canOrder && (
-              <View style={s.tools}>
-                <Button
-                  selfAlign="center"
-                  label={ordering ? 'Pronto' : 'Ordenar'}
-                  icon={ordering ? Check : ArrowUpDown}
-                  variant="secondary"
-                  size="sm"
-                  onPress={toggleOrdering}
-                />
-              </View>
-            )}
-          </View>
-        )}
+    <Screen
+      header={<BackHeader title="Contas e cartões" subtitle="Finanças" fallback="/financas" right={<OverflowMenu label="Mais opções de Contas" items={menu} />} />}
+      footer={<Button label="Nova conta" icon={Plus} haptic fullWidth onPress={() => router.push('/financas/nova-conta')} />}
+    >
+      <MoneyFade>
+        <Reveal>
+          {live.length === 0 ? (
+            <EmptyState
+              title="Nenhuma conta ainda"
+              message="Adicione a conta corrente ou o cartão que você mais usa."
+              actionLabel="Adicionar conta"
+              mood="feliz"
+              onAction={() => router.push('/financas/nova-conta')}
+            />
+          ) : (
+            <StatPair
+              items={[
+                { label: 'Em contas', dot: 'positive', value: balance(total), sub: `${banks.length} ${banks.length === 1 ? 'conta' : 'contas'}` },
+                { label: 'Faturas a pagar', dot: 'neutral', value: money(toPay), sub: `${cards.length} ${cards.length === 1 ? 'cartão' : 'cartões'}` },
+              ]}
+            />
+          )}
 
-        {banks.length > 0 && (
-          <Section title="Contas">
-            <ListGroup inset={t.size.rowInsetIcon}>
-              {banks.map((a, i) => (
-                <FlashRow key={a.id} flash={flash.id === a.id ? flash.n : 0}>
-                  <AccountLine
-                    account={a}
-                    cents={balanceOf(a)}
-                    trailing={trailing(a, banks, i)}
-                    onPress={ordering ? undefined : () => open(a)}
+          {banks.length > 0 && (
+            <View style={s.block}>
+              <SectionHeader title="Contas" />
+              <ListGroup>
+                {banks.map((a, i) => {
+                  const v = balanceOf(a);
+                  return (
+                    <FlashRow key={a.id} flash={flash.id === a.id ? flash.n : 0}>
+                      <FinanceRow
+                        icon={accountIcon(a.kind)}
+                        title={a.name}
+                        meta={ACCOUNT_KIND_LABEL[a.kind]}
+                        value={balance(v)}
+                        valueTone={toneOf(v < 0 ? 'danger' : 'default', 'default')}
+                        trailing={arrows(a, banks, i)}
+                        onMore={ordering ? null : () => setMenuFor(a)}
+                        moreLabel={`Opções de ${a.name}`}
+                        onPress={ordering ? undefined : () => open(a)}
+                      />
+                    </FlashRow>
+                  );
+                })}
+              </ListGroup>
+            </View>
+          )}
+
+          {cards.length > 0 && (
+            <View style={s.block}>
+              <SectionHeader title="Cartões" />
+              <ListGroup>
+                {cards.map((c, i) => {
+                  const info = cardInfo.get(c.id);
+                  return (
+                    <FinanceRow
+                      key={c.id}
+                      icon={CreditCard}
+                      title={c.name}
+                      meta={`Fecha dia ${c.closing_day} · vence dia ${c.due_day}`}
+                      value={money(info ? info.summary.remaining : 0)}
+                      sub={info ? invoiceTitle(info.invoiceMonth).toLowerCase() : undefined}
+                      trailing={arrows(c, cards, i)}
+                      onMore={ordering ? null : () => setMenuFor(c)}
+                      moreLabel={`Opções de ${c.name}`}
+                      onPress={ordering ? undefined : () => open(c)}
+                    />
+                  );
+                })}
+              </ListGroup>
+            </View>
+          )}
+
+          {archived.length > 0 && (
+            <View style={s.block}>
+              <SectionHeader title="Arquivadas" />
+              <ListGroup>
+                {archived.map((a) => (
+                  <FinanceRow
+                    key={a.id}
+                    icon={accountIcon(a.kind)}
+                    title={a.name}
+                    meta={a.kind === 'credit_card' ? 'Arquivado · faturas guardadas' : 'Arquivada · extrato guardado'}
+                    action={{ label: 'Reativar', onPress: () => void reactivate(a) }}
+                    onPress={() => open(a)}
                   />
-                </FlashRow>
-              ))}
-            </ListGroup>
-          </Section>
-        )}
+                ))}
+              </ListGroup>
+            </View>
+          )}
+          {live.length > 0 && (
+            <InfoNote>Arquivar tira a conta das escolhas e do saldo, mas guarda o extrato e as faturas. Excluir apaga tudo e vai para a lixeira.</InfoNote>
+          )}
+        </Reveal>
+      </MoneyFade>
 
-        {cards.length > 0 && (
-          <Section title="Cartões">
-            <ListGroup inset={t.size.rowInsetIcon}>
-              {cards.map((c, i) => {
-                const info = cardInfo.get(c.id);
-                const st = info ? INVOICE_STATUS[info.summary.status] : null;
-                const amount = info
-                  ? info.summary.status === 'partial' || info.summary.status === 'overdue'
-                    ? info.summary.remaining
-                    : info.summary.total
-                  : 0;
-                return (
-                  <MoneyRow
-                    key={c.id}
-                    leading={<Disc icon={CreditCard} />}
-                    title={c.name}
-                    meta={info && st ? `${invoiceTitle(info.invoiceMonth)} · ${st.label.toLowerCase()} · vence ${dm(info.summary.dueDate)}` : 'Cartão de crédito'}
-                    amount={money(amount)}
-                    amountSub={c.credit_limit_cents !== null ? { text: `limite ${money(c.credit_limit_cents)}` } : undefined}
-                    trailing={trailing(c, cards, i)}
-                    onPress={ordering ? undefined : () => open(c)}
-                  />
-                );
-              })}
-            </ListGroup>
-          </Section>
-        )}
-
-        {archived.length > 0 && (
-          <Section title="Arquivadas">
-            <ListGroup>
-              {archived.map((a) => (
-                <ListItem
-                  key={a.id}
-                  icon={accountIcon(a.kind)}
-                  title={a.name}
-                  subtitle={a.kind === 'credit_card' ? 'Arquivado · faturas guardadas' : 'Arquivada · extrato guardado'}
-                  onPress={() => open(a)}
-                  trailing={<Button selfAlign="center" label="Reativar" variant="secondary" size="sm" onPress={() => void reactivate(a)} />}
-                />
-              ))}
-            </ListGroup>
-          </Section>
-        )}
-      </Reveal>
-</MoneyFade>
-
-      <AccountActionsSheet
-        account={menuFor}
+      <ActionSheetList
+        visible={!!menuFor}
+        title={menuFor?.name ?? ''}
+        subtitle={menuFor ? (menuFor.kind === 'credit_card' ? 'Cartão de crédito' : `${ACCOUNT_KIND_LABEL[menuFor.kind]} · ${balance(balanceOf(menuFor))}`) : undefined}
+        actions={menuFor ? actionsOf(menuFor) : []}
         onClose={() => setMenuFor(null)}
-        onAdjust={(a) => {
-          setMenuFor(null);
-          setAdjusting(a);
-        }}
-        onEdit={(a) => {
-          setMenuFor(null);
-          router.push({ pathname: '/financas/nova-conta', params: { id: a.id } });
-        }}
-        onArchive={(a) => void archive(a)}
       />
       <BalanceAdjustSheet
         account={adjusting}
@@ -242,35 +227,6 @@ export function AccountsScreen() {
   );
 }
 
-/** Total que conta até o valor novo. */
-function Total({ cents }: { cents: number }) {
-  const { balance } = useMoneyFormat();
-  const shown = useCountUp(cents);
-  return (
-    <Text variant="big" numeric accessibilityLabel={`Total nas contas ${balance(cents)}`}>
-      {balance(shown)}
-    </Text>
-  );
-}
-
-/** Conta com o saldo que conta até o valor novo (ajuste de saldo). */
-function AccountLine({ account, cents, trailing, onPress }: { account: Account; cents: number; trailing: ReactNode; onPress?: () => void }) {
-  const { balance } = useMoneyFormat();
-  const shown = useCountUp(cents);
-  return (
-    <MoneyRow
-      leading={<Disc icon={accountIcon(account.kind)} hue={moduleHue.investments} />}
-      title={account.name}
-      meta={ACCOUNT_KIND_LABEL[account.kind]}
-      amount={balance(shown)}
-      accessibilityLabel={`${account.name}, saldo ${balance(cents)}`}
-      trailing={trailing}
-      onPress={onPress}
-    />
-  );
-}
-
 const useStyles = makeStyles((t) => ({
-  hero: { gap: t.space[1] },
-  tools: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: t.space[2] },
+  block: { gap: t.space[3] },
 }));

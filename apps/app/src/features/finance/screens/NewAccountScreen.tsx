@@ -1,4 +1,4 @@
-// /financas/nova-conta: sem `?id=` abre o assistente "Nova conta ou cartão" (AccountWizardScreen); com `?id=` vira
+// /financas/nova-conta: sem `?id=` abre "Nova conta" (AccountCreateScreen); com `?id=` vira
 // "Editar conta" (Contas e cartões → …): conta pede nome e saldo inicial; cartão, dias de fechamento e vencimento,
 // limite e conta pagadora. O tipo não muda na edição.
 import type { Account } from '@glife/domain/finance';
@@ -14,12 +14,12 @@ import { failureReason as reasonOf } from '../components/errors';
 import { DayField, MoneyField } from '../components/ui';
 import { useFinance } from '../hooks/FinanceData';
 import { useFinanceActions } from '../hooks/useFinanceActions';
-import { AccountWizardScreen } from './AccountWizardScreen';
+import { AccountCreateScreen } from './AccountCreateScreen';
 
 export function NewAccountScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { data } = useFinance();
-  if (!id) return <AccountWizardScreen />;
+  if (!id) return <AccountCreateScreen />;
   if (!data) return <Screen>{null}</Screen>;
   const account = data.accounts.find((a) => a.id === id && a.deleted_at === null) ?? null;
   if (!account) {
@@ -84,13 +84,7 @@ function AccountForm({ account }: { account: Account }) {
   };
 
   return (
-    <Screen>
-      <View>
-        <BackHeader left={<IconButton icon={X} label="Voltar" onPress={back} />} />
-        <Text variant="title" accessibilityRole="header" style={s.title}>
-          {isCard ? 'Editar cartão' : 'Editar conta'}
-        </Text>
-      </View>
+    <Screen header={<BackHeader title={isCard ? 'Editar cartão' : 'Editar conta'} subtitle="Contas e cartões" left={<IconButton icon={X} label="Fechar" onPress={back} />} />}>
 
       <Reveal>
         <View style={s.group}>
@@ -156,7 +150,6 @@ function AccountForm({ account }: { account: Account }) {
 }
 
 const useStyles = makeStyles((t) => ({
-  title: { paddingTop: t.space[4] },
   group: { gap: t.space[3] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   actions: { flexDirection: 'row', marginTop: t.space[3] },
