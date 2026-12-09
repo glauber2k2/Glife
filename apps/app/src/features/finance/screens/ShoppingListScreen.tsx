@@ -160,7 +160,7 @@ export function ShoppingListScreen() {
       toast({
         message: ids.length === 1 ? '1 item fora do carrinho' : `${ids.length} itens fora do carrinho`,
         actionLabel: 'Desfazer',
-        onAction: () => void Promise.all(ids.map((x) => repos.shopping.updateItem(x, { in_cart: true }))).catch(warn('Falha ao desfazer')),
+        onAction: () => void repos.shopping.recheck(ids).catch(warn('Falha ao desfazer')),
       });
     } catch (e) {
       warn('Falha ao desmarcar os itens')(e);

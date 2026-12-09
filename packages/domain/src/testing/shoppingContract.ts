@@ -75,6 +75,9 @@ export function shoppingRepositoryContract(name: string, make: () => Promise<Fin
       const snap = await f.shopping.snapshot();
       expect(snap.items.filter((i) => i.in_cart).map((i) => i.id)).toEqual([c.id]);
       expect(snap.items.find((i) => i.id === b.id)?.in_cart).toBe(false);
+      await f.shopping.recheck(ids);
+      const again = await f.shopping.snapshot();
+      expect(again.items.filter((i) => i.in_cart).map((i) => i.id).sort()).toEqual([a.id, c.id].sort());
     });
 
     it('Comprei na conta: grava o gasto, tira os comprados, volta os "sempre" e desfaz tudo junto', async () => {
