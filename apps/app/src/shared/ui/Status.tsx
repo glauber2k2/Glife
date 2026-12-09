@@ -21,6 +21,8 @@ export interface TagProps {
   large?: boolean;
   /** 26 px (cabeçalho de gráfico) */
   medium?: boolean;
+  /** 20 px, dentro de uma linha de lista ("Previsto", "3/10") */
+  small?: boolean;
 }
 
 const tagFg: Record<TagTone, { text: TextTone; icon: IconColor }> = {
@@ -34,13 +36,13 @@ const tagFg: Record<TagTone, { text: TextTone; icon: IconColor }> = {
 };
 
 /** Etiqueta de estado (24 px, pílula): "Paga", "Atrasado", "Ativo". */
-export function Tag({ label, tone = 'neutral', icon, large, medium }: TagProps) {
+export function Tag({ label, tone = 'neutral', icon, large, medium, small }: TagProps) {
   const s = useStyles();
   const t = useTheme();
   return (
-    <View style={[s.tag, large && s.tagLarge, medium && s.tagMedium, s[`tag_${tone}`]]}>
+    <View style={[s.tag, large && s.tagLarge, medium && s.tagMedium, small && s.tagSmall, s[`tag_${tone}`]]}>
       {icon && <Icon icon={icon} size={t.icon.tiny - t.hairline} color={tagFg[tone].icon} />}
-      <Text variant="tag" tone={tagFg[tone].text} numberOfLines={1} style={[large && s.tagLargeText, medium && s.tagMediumText]}>
+      <Text variant={small ? 'rowTag' : 'tag'} tone={tagFg[tone].text} numberOfLines={1} style={[large && s.tagLargeText, medium && s.tagMediumText]}>
         {label}
       </Text>
     </View>
@@ -104,8 +106,8 @@ export interface ProgressBarProps {
   /** 0 a 1 do previsto, listrado depois do realizado */
   planned?: number;
   tone?: 'neutral' | 'accent' | 'danger' | 'success';
-  /** thin 4 · md 8 · thick 10 */
-  thickness?: 'thin' | 'md' | 'thick';
+  /** thin 4 · budget 6 · md 8 · thick 10 */
+  thickness?: 'thin' | 'budget' | 'md' | 'thick';
   label?: string;
 }
 
@@ -128,7 +130,7 @@ export function ProgressBar({ value, planned = 0, tone = 'neutral', thickness = 
     grow.set(reduceMotion ? 1 : withTiming(1, { duration: t.motion.grow, easing: Easing.bezier(a, b, c, d) }));
   }, [grow, reduceMotion, t, a, b, c, d, value]);
   const growStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: grow.get() }] }));
-  const height = { thin: t.size.trackThin, md: t.size.track, thick: t.size.trackThick }[thickness];
+  const height = { thin: t.size.trackThin, budget: t.size.trackBudget, md: t.size.track, thick: t.size.trackThick }[thickness];
   const fill = { neutral: t.colors.textSecondary, accent: t.colors.accent, danger: t.colors.dangerStrong, success: t.colors.success }[tone];
   return (
     <View
@@ -338,6 +340,7 @@ const useStyles = makeStyles((t) => ({
   },
   tagLarge: { height: t.size.tagLarge, paddingHorizontal: t.space[2.5] },
   tagMedium: { height: t.size.tagMedium, paddingHorizontal: t.space[2.5] },
+  tagSmall: { height: t.size.tagSmall, paddingHorizontal: t.space[2] - t.hairline },
   tagMediumText: { fontSize: t.type.note.fontSize },
   tagLargeText: { fontSize: t.type.caption.fontSize },
   tag_neutral: { backgroundColor: t.colors.bg },

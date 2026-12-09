@@ -409,6 +409,14 @@ export const typeScale = {
   label: { fontSize: 12, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0.5, textTransform: 'uppercase' },
   micro: { fontSize: 12, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
   tag: { fontSize: 12, lineHeight: 16, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** etiqueta pequena (20 px) dentro de uma linha de lista: "Previsto", "3/10" */
+  rowTag: { fontSize: 11.5, lineHeight: 14, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** Finanças: número de cartão de fatura e totais de bloco (28/32) */
+  cardValue: { fontSize: 28, lineHeight: 32, font: fonts.sans.bold, letterSpacing: -1 },
+  /** Finanças: rótulo do seletor de mês em pílula (15/20, 600) */
+  pillLabel: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
+  /** Finanças: par de números (Entradas · Saídas) */
+  statValue: { fontSize: 18, lineHeight: 24, font: fonts.sans.bold, letterSpacing: -0.4 },
   tab: { fontSize: 11, lineHeight: 14, font: fonts.sans.medium, letterSpacing: 0 },
   /** valor em linha de lista */
   amount: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
@@ -537,6 +545,8 @@ export const size = {
   chipInverse: 30,
   linkChip: 26,
   tag: 24,
+  /** etiqueta dentro de uma linha de lista */
+  tagSmall: 20,
   tagMedium: 26,
   tagLarge: 28,
   /** barra de abas flutuante */
@@ -577,6 +587,12 @@ export const size = {
   track: 8,
   trackThin: 4,
   trackThick: 10,
+  /** barra de orçamento e de limite do cartão (Finanças) */
+  trackBudget: 6,
+  /** linha de lista de Finanças (ícone 40, título, meta e valor): 68 */
+  financeRow: 68,
+  /** ponto da legenda dos números (Entradas · Saídas) */
+  legendDot: 8,
   /** bloco de ícone do módulo: 40 (lista), 32 (pequeno), 56 (destaque), 60 de altura no atalho */
   moduleIcon: 40,
   moduleIconSmall: 32,
