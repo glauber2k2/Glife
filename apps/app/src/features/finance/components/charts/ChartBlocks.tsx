@@ -4,12 +4,11 @@ import { flowTotals, type FlowBucket, type SeriesPoint } from '@glife/domain/fin
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Text, makeStyles, useTheme, type TextTone } from '@/shared/ui';
-
+import { Card, SectionHeader, Text, makeStyles, useTheme, type TextTone } from '@/shared/ui';
 
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import type { MoneyFormat } from '../format';
-import { Block, BlockHeader, useCountUp } from '../ui';
+import { useCountUp } from '../ui';
 import { BarChart } from './BarChart';
 import { CategoryRows, type CategoryRow } from './CategoryRows';
 import { dayMonth, outflow } from './chartFormat';
@@ -17,6 +16,17 @@ import { LineChart } from './LineChart';
 import { flowAria, flowSlots } from './slots';
 
 // ---------- Peças ----------
+
+/** Seção do protótipo v2: título (com meta e ação) fora do cartão e o conteúdo dentro. */
+export function ChartSection(p: { title: string; meta?: string; actionLabel?: string; onAction?: () => void; gap?: number; children: ReactNode }) {
+  const s = useStyles();
+  return (
+    <View style={s.section}>
+      <SectionHeader title={p.title} meta={p.meta} actionLabel={p.actionLabel} onAction={p.onAction} />
+      <Card gap={p.gap}>{p.children}</Card>
+    </View>
+  );
+}
 
 /** "R$ 1.450,00" grande, contando até o novo valor; `size` escolhe a escala (28 nos blocos, 40/44 no topo). */
 export function BigAmount({ value, size = 'title2', after }: { value: number; size?: 'title2' | 'display' | 'big'; after?: string }) {
@@ -88,8 +98,7 @@ export function FlowBlock(p: { buckets: FlowBucket[]; barWidth: number; today: s
   const net = totals.income.confirmed - totals.expense.confirmed;
   const planned = totals.income.planned + totals.expense.planned > 0;
   return (
-    <Block>
-      <BlockHeader title="Entradas e saídas" />
+    <ChartSection title="Entradas e saídas" meta={has ? 'Toque numa barra' : undefined}>
       {has ? (
         <>
           <View style={s.chart}>
@@ -118,7 +127,7 @@ export function FlowBlock(p: { buckets: FlowBucket[]; barWidth: number; today: s
       ) : (
         <Empty>Nenhum lançamento neste período.</Empty>
       )}
-    </Block>
+    </ChartSection>
   );
 }
 
@@ -128,10 +137,9 @@ export function WhereBlock({ rows, onOpen }: { rows: CategoryRow[]; onOpen: (key
   const { money } = useMoneyFormat();
   const total = rows.reduce((a, r) => a + r.total, 0);
   return (
-    <Block>
-      <BlockHeader title="Para onde foi" right={total > 0 ? money(total) : undefined} />
+    <ChartSection title="Para onde foi" meta={total > 0 ? money(total) : undefined}>
       {rows.length > 0 ? <CategoryRows rows={rows} onOpen={onOpen} /> : <Empty>Nenhum gasto neste período.</Empty>}
-    </Block>
+    </ChartSection>
   );
 }
 
@@ -161,6 +169,7 @@ export function LineBlock(p: {
   /** linha abaixo do valor (esperado; variação no período) */
   sub?: { text: string; tone?: TextTone; strong?: boolean } | null;
   resetKey: string;
+  action?: { label: string; onPress: () => void };
   children?: ReactNode;
 }) {
   const { balance } = useMoneyFormat();
@@ -168,8 +177,7 @@ export function LineBlock(p: {
   const real = p.points.filter((x) => !x.future);
   const now = real.find((x) => x.today) ?? real[real.length - 1];
   return (
-    <Block>
-      <BlockHeader title={p.title} right={p.right} />
+    <ChartSection title={p.title} meta={p.right} actionLabel={p.action?.label} onAction={p.action?.onPress}>
       {p.points.length > 1 && now ? (
         <>
           <View style={s.lineHero}>
@@ -185,18 +193,19 @@ export function LineBlock(p: {
       ) : (
         <Empty>{p.emptyText}</Empty>
       )}
-    </Block>
+    </ChartSection>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  section: { gap: t.space[3] },
   grow: { flex: 1, minWidth: 0 },
   regular: { fontFamily: t.type.body.font },
   medium: { fontFamily: t.type.chip.font },
   semibold: { fontFamily: t.type.button.font },
   light: { fontFamily: t.type.title.font },
   amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: t.space[2], rowGap: t.space[1] },
-  chart: { marginTop: t.space[2] },
+  chart: { marginTop: t.space[1] },
   legend: { gap: t.space[2] + t.space[0.5], marginTop: t.layout.blockGap },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] + t.space[0.5] },
   swatch: { width: t.size.legendSwatch, height: t.size.legendSwatch, borderRadius: t.size.barRadius },
@@ -207,5 +216,5 @@ const useStyles = makeStyles((t) => ({
   trackSpent: { backgroundColor: t.colors.textSecondary },
   trackPlanned: { backgroundColor: t.colors.planned },
   empty: { paddingTop: t.space[3] },
-  lineHero: { gap: t.space[1], marginTop: t.space[2] },
+  lineHero: { gap: t.space[1] },
 }));
