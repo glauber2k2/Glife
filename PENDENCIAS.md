@@ -11,6 +11,8 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
   Recorrentes, Orçamentos, Categorias, Gráficos, Caixinhas e Compras.
 - [ ] Testar as ações novas: Orçamentos → "Copiar do mês anterior" e "Mudar limite"; Caixinhas → Guardar/Resgatar;
   Lista → "Desmarcar tudo" (com Desfazer); Recorrente → Excluir.
+- [ ] Decidir (opcional): "Ordenar listas" (Compras) e "Ordenar caixinhas" do protótipo ficaram de fora; as duas precisam
+  guardar a ordem no banco (migração nova). Hoje as listas seguem o nome e as caixinhas a ordem das contas.
 
 ## Notas: editor sem marcações, cores e links entre módulos (09/12/2026) — APK `0.20.0`
 
