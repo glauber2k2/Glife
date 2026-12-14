@@ -24,6 +24,12 @@ export function assetCode(asset: CodedAsset): string | null {
 /** Título do ativo nas telas: o código quando houver, senão o nome. */
 export const assetTitle = (asset: CodedAsset & { name: string }) => assetCode(asset) ?? asset.name;
 
+/** Nome que acompanha o código (subtítulo, linha de cima); null sem código ou quando o nome é o próprio código. */
+export function assetSubName(asset: CodedAsset & { name: string }): string | null {
+  const code = assetCode(asset);
+  return code && asset.name.trim().toUpperCase() !== code ? asset.name : null;
+}
+
 /** "+9,16%" · "−19,69%". */
 export const pctSigned = (ratio: number) => `${ratio < 0 ? MINUS : '+'}${fixed(ratio * 100, 2)}%`;
 

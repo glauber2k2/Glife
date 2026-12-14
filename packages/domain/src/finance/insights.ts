@@ -40,6 +40,8 @@ export interface AssetInsightContext {
   targets: Targets | null;
   movements: readonly InvestmentMovement[];
   money: (cents: number) => string;
+  /** Como a tela chama o ativo (ex.: o código "PETR4"); padrão: o nome. */
+  titleOf?: (asset: InvestmentAsset) => string;
 }
 export interface PortfolioInsightContext {
   portfolio: Portfolio;
@@ -47,7 +49,11 @@ export interface PortfolioInsightContext {
   reserve?: EmergencyReserve | null;
   targets: Targets | null;
   money: (cents: number) => string;
+  /** Como a tela chama o ativo (ex.: o código "PETR4"); padrão: o nome. */
+  titleOf?: (asset: InvestmentAsset) => string;
 }
+
+const byName = (asset: InvestmentAsset) => asset.name;
 
 const SIMULATED_CENTS = 100_000; // R$ 1.000
 const NO_DATA = "Ainda sem dados suficientes: as estatísticas de mercado aparecem com 20 pregões de histórico.";
@@ -77,7 +83,7 @@ function avgCents(position: AssetPosition): number | null {
 
 export function assetInsight(q: AssetQuestion, c: AssetInsightContext): InsightBlock[] {
   const { asset, position: pos, stats: s, money } = c;
-  const name = asset.name;
+  const name = (c.titleOf ?? byName)(asset);
   const group = groupOf(asset.kind);
   const priceCents = asset.last_price_e8 !== null ? asset.last_price_e8 / 1e6 : null;
 
@@ -204,6 +210,7 @@ export function reserveHeadline(r: EmergencyReserve, money: (cents: number) => s
 
 export function portfolioInsight(q: PortfolioQuestion, c: PortfolioInsightContext): InsightBlock[] {
   const { portfolio: p, money } = c;
+  const title = c.titleOf ?? byName;
   const ranked = rankBySinceBuy(p);
   const count = ranked.length;
   if (q === "carteira") {
@@ -216,13 +223,13 @@ export function portfolioInsight(q: PortfolioQuestion, c: PortfolioInsightContex
       { kind: "allocation", before: shares(p), ...(c.targets ? { targets: c.targets } : {}) },
     ];
     if (count > 1)
-      out.push({ kind: "text", text: `O destaque é ${ranked[0]!.asset.name} (${pctS(ranked[0]!.pct)}); quem mais pesa contra é ${ranked.at(-1)!.asset.name} (${pctS(ranked.at(-1)!.pct)}).` });
+      out.push({ kind: "text", text: `O destaque é ${title(ranked[0]!.asset)} (${pctS(ranked[0]!.pct)}); quem mais pesa contra é ${title(ranked.at(-1)!.asset)} (${pctS(ranked.at(-1)!.pct)}).` });
     return tail(out);
   }
   if (q === "melhor") {
     return tail([
       { kind: "heading", text: "Desde que você comprou" },
-      { kind: "numbers", items: ranked.slice(0, 6).map((r) => ({ label: r.asset.name, value: pctS(r.pct), tone: r.pct < 0 ? ("bad" as const) : ("ok" as const) })) },
+      { kind: "numbers", items: ranked.slice(0, 6).map((r) => ({ label: title(r.asset), value: pctS(r.pct), tone: r.pct < 0 ? ("bad" as const) : ("ok" as const) })) },
       { kind: "text", text: "Ativos com pouco tempo de carteira ainda não tiveram tempo de render." },
     ]);
   }

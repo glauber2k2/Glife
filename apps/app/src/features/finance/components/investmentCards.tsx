@@ -207,7 +207,7 @@ export function InsightSheet({ visible, initial, portfolio, targets, reserve, on
             <Chip key={q} label={label} size="sm" selected={question === q} onPress={() => setQuestion(q)} />
           ))}
         </View>
-        <InsightBlocks blocks={portfolioInsight(question, { portfolio, targets, money, reserve })} />
+        <InsightBlocks blocks={portfolioInsight(question, { portfolio, targets, money, reserve, titleOf: assetTitle })} />
         {children}
       </ScrollView>
     </Sheet>

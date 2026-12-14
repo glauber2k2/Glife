@@ -114,3 +114,17 @@ describe('ranking e manchete da carteira', () => {
     expect(portfolioHeadline(p, exact)).toBeNull();
   });
 });
+
+describe('título do ativo nas leituras', () => {
+  it('usa titleOf quando a tela passa um (código no lugar do nome)', () => {
+    const { weg, ms, p } = scenario();
+    const titleOf = (a: InvestmentAsset) => a.quote_symbol?.toUpperCase() ?? a.name;
+    const all = [
+      ...texts(portfolioInsight('carteira', { portfolio: p, targets: null, money, titleOf })),
+      ...texts(portfolioInsight('melhor', { portfolio: p, targets: null, money, titleOf })),
+      ...texts(assetInsight('desde', { ...ctx(weg, ms, p), titleOf })),
+    ].join(' ');
+    expect(all).toContain('WEGE3');
+    expect(all).not.toMatch(/\bWEG\b/);
+  });
+});

@@ -37,7 +37,7 @@ import { InvestLineChart } from '../components/charts/InvestLineChart';
 import { signedPct, tickPct } from '../components/charts/chartFormat';
 import { MONTH_NAMES, dm, dmy, todayIso } from '../components/format';
 import { InsightSheet, RankingSheet, TargetsSheet } from '../components/investmentCards';
-import { KIND_NAMES, assetCode, assetTitle, maturityText, ofName, pctSigned, shareText, unitsText } from '../components/investmentFormat';
+import { KIND_NAMES, assetSubName, assetTitle, maturityText, ofName, pctSigned, shareText, unitsText } from '../components/investmentFormat';
 import { EventRow, HoldingRow, InvestList } from '../components/investmentList';
 import { ChartHeader, DistributionCard, Grown, PickAssetSheet, StatPairs, type FlowAction } from '../components/investmentOverview';
 import { PERIODS, PERIOD_POINTS, periodText, sortAssets } from '../components/investmentPanel';
@@ -58,7 +58,7 @@ function subOf({ asset, position }: PositionedAsset, notFound: ReadonlySet<strin
 }
 
 /** Com o código no título, o nome abre o subtítulo ("Petrobras PN · 100 cotas"). */
-const withName = (asset: PositionedAsset['asset'], parts: string[]) => [assetCode(asset) ? asset.name : '', ...parts].filter(Boolean).join(' · ');
+const withName = (asset: PositionedAsset['asset'], parts: string[]) => [assetSubName(asset) ?? '', ...parts].filter(Boolean).join(' · ');
 
 function subDetail({ asset, position }: PositionedAsset, notFound: ReadonlySet<string>): string[] {
   const source = quoteSourceOf(asset.kind);

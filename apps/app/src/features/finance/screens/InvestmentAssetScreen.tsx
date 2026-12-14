@@ -64,7 +64,7 @@ import { AssetInsightPanel, AssetStatsGrid, useApplyLinkedNow } from "../compone
 import { InvestLineChart } from "../components/charts/InvestLineChart";
 import { signedPct, tickMoney } from "../components/charts/chartFormat";
 import { MONEY_MASK, dm, dmy, todayIso } from "../components/format";
-import { KIND_NAMES, assetCode, assetTitle, dayTime, maturityText, ofName, pctSigned, shareText, unitsText } from "../components/investmentFormat";
+import { KIND_NAMES, assetSubName, assetTitle, dayTime, maturityText, ofName, pctSigned, shareText, unitsText } from "../components/investmentFormat";
 import { EventRow, InvestList } from "../components/investmentList";
 import { ChartHeader, Grown } from "../components/investmentOverview";
 import { PERIODS, PERIOD_POINTS, periodText } from "../components/investmentPanel";
@@ -188,7 +188,7 @@ export function InvestmentAssetScreen() {
   const title = assetTitle(asset);
   const eyebrow = [
     asset.kind === "crypto" ? "Criptomoeda" : KIND_NAMES[asset.kind],
-    assetCode(asset) ? asset.name : "",
+    assetSubName(asset) ?? "",
     source === "brapi" ? "B3" : asset.institution,
     pos.closed ? "Encerrado" : "",
   ]
@@ -609,7 +609,7 @@ export function InvestmentAssetScreen() {
               assetName={title}
               linked={linked}
               today={today}
-              answer={(q) => assetInsight(q, { asset, position: pos, stats, portfolio: p, targets: snap.targets, movements, money })}
+              answer={(q) => assetInsight(q, { asset, position: pos, stats, portfolio: p, targets: snap.targets, movements, money, titleOf: assetTitle })}
             />
           )}
         </ScrollView>

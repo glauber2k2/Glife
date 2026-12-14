@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assetCode, assetTitle, maturityText, ofName, dayTime, parseQuantity, pctSigned, quantityText, shareText, unitsText } from '../src/features/finance/components/investmentFormat';
+import { assetCode, assetSubName, assetTitle, maturityText, ofName, dayTime, parseQuantity, pctSigned, quantityText, shareText, unitsText } from '../src/features/finance/components/investmentFormat';
 
 describe('textos de investimento', () => {
   it('percentual com sinal e duas casas', () => {
@@ -84,4 +84,12 @@ describe('código e título do ativo', () => {
     expect(assetTitle({ kind: 'crypto', quote_symbol: 'pepe', name: 'Pepe' })).toBe('Pepe');
     expect(assetTitle({ kind: 'treasury', quote_symbol: null, name: 'Tesouro Selic 2029' })).toBe('Tesouro Selic 2029');
   });
+});
+
+describe('nome abaixo do código', () => {
+  it.each([
+    ['stocks', 'PETR4', 'Petrobras PN', 'Petrobras PN'],
+    ['stocks', 'PETR4', 'petr4', null],
+    ['treasury', null, 'Tesouro Selic', null],
+  ] as const)('%s %s %s → %s', (kind, quote_symbol, name, sub) => expect(assetSubName({ kind, quote_symbol, name })).toBe(sub));
 });
