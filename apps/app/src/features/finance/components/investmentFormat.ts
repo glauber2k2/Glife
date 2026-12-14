@@ -12,6 +12,18 @@ function fixed(value: number, decimals: number): string {
   return frac ? `${group(int!)},${frac}` : group(int!);
 }
 
+type CodedAsset = { kind: AssetKind; quote_symbol: string | null };
+
+/** Código que identifica o ativo: "PETR4", "MXRF11", "BTC"; null em renda fixa e afins e em cripto sem sigla conhecida. */
+export function assetCode(asset: CodedAsset): string | null {
+  if (asset.kind === 'crypto') return coinTicker(asset.quote_symbol) || null;
+  if (asset.kind !== 'stocks' && asset.kind !== 'reits') return null;
+  return asset.quote_symbol?.trim().toUpperCase() || null;
+}
+
+/** Título do ativo nas telas: o código quando houver, senão o nome. */
+export const assetTitle = (asset: CodedAsset & { name: string }) => assetCode(asset) ?? asset.name;
+
 /** "+9,16%" · "−19,69%". */
 export const pctSigned = (ratio: number) => `${ratio < 0 ? MINUS : '+'}${fixed(ratio * 100, 2)}%`;
 

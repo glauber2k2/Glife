@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maturityText, ofName, dayTime, parseQuantity, pctSigned, quantityText, shareText, unitsText } from '../src/features/finance/components/investmentFormat';
+import { assetCode, assetTitle, maturityText, ofName, dayTime, parseQuantity, pctSigned, quantityText, shareText, unitsText } from '../src/features/finance/components/investmentFormat';
 
 describe('textos de investimento', () => {
   it('percentual com sinal e duas casas', () => {
@@ -66,4 +66,22 @@ describe('quantidade com a unidade', () => {
 
 it('"do" ou "da" conforme o começo do nome', () => {
   expect(['CDB Nubank', 'LCI Caixa', 'Conta corrente', 'Itaú'].map(ofName)).toEqual(['do CDB Nubank', 'da LCI Caixa', 'da Conta corrente', 'do Itaú']);
+});
+
+describe('código e título do ativo', () => {
+  it.each([
+    ['stocks', ' petr4 ', 'PETR4'],
+    ['reits', 'MXRF11', 'MXRF11'],
+    ['crypto', 'bitcoin', 'BTC'],
+    ['crypto', 'pepe', null],
+    ['fixed_income', 'X', null],
+    ['stocks', null, null],
+    ['stocks', '  ', null],
+  ] as const)('%s %s → %s', (kind, quote_symbol, code) => expect(assetCode({ kind, quote_symbol })).toBe(code));
+
+  it('título é o código; sem código, o nome', () => {
+    expect(assetTitle({ kind: 'stocks', quote_symbol: 'PETR4', name: 'Petrobras PN' })).toBe('PETR4');
+    expect(assetTitle({ kind: 'crypto', quote_symbol: 'pepe', name: 'Pepe' })).toBe('Pepe');
+    expect(assetTitle({ kind: 'treasury', quote_symbol: null, name: 'Tesouro Selic 2029' })).toBe('Tesouro Selic 2029');
+  });
 });
