@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.22.0 — 2026-12-14
+
+- Investimentos: o código do ativo (PETR4, MXRF11, BTC) é o título em todas as telas (lista, detalhe, visão geral, ranking, folhas, lembretes, leituras e vínculos); o nome vai para o subtítulo. Sem código (renda fixa, Tesouro, fundos, poupança, cripto fora de BTC/ETH/SOL/USDT), fica o nome.
+- Busca de vínculo acha o ativo pelo código.
+- Sem migração de banco.
+
+Validação: lint, tipos e testes aprovados (1.165 no app, 975 no domain, 317 no supabase). Conferência visual pendente.
+
 ## 0.21.0 — 2026-12-09
 
 - Finanças refeitas pelo protótipo v2 (`docs/prototipos/financas-v2.md`): Início, Lançamentos, Novo lançamento, Confirmar previsto, Extrato, Revisar do banco, Contas, Nova conta/cartão, Fatura, Pagar fatura, Ajustes de Finanças (`/financas/ajustes`), Recorrentes e editor, Orçamentos, Categorias, Gráficos, Caixinhas, Compras.
