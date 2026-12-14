@@ -21,7 +21,7 @@ import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { useMarketRank } from '../hooks/useMarket';
 import { RankBars, type RankRow } from './charts/RankBars';
 import { InsightBlocks } from './InsightBlocks';
-import { pctSigned } from './investmentFormat';
+import { assetTitle, pctSigned } from './investmentFormat';
 import { MARKET_METRICS, MARKET_TYPES_UI, marketQuery, readTargetsForm, targetsToForm, type MarketMetric, type TargetsForm } from './investmentPanel';
 import { resultTone } from './investmentRows';
 
@@ -78,7 +78,7 @@ function RankingCard({ portfolio: p, onOpenAsset, onOpenMarket }: { portfolio: P
     () =>
       rankBySinceBuy(p).map((r) => ({
         key: r.asset.id,
-        title: r.asset.name,
+        title: assetTitle(r.asset),
         subtitle: signed(r.result),
         value: r.pct,
         label: pctSigned(r.pct),

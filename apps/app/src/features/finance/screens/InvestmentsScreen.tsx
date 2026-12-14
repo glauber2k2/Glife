@@ -37,7 +37,7 @@ import { InvestLineChart } from '../components/charts/InvestLineChart';
 import { signedPct, tickPct } from '../components/charts/chartFormat';
 import { MONTH_NAMES, dm, dmy, todayIso } from '../components/format';
 import { InsightSheet, RankingSheet, TargetsSheet } from '../components/investmentCards';
-import { KIND_NAMES, maturityText, ofName, pctSigned, shareText, unitsText } from '../components/investmentFormat';
+import { KIND_NAMES, assetCode, assetTitle, maturityText, ofName, pctSigned, shareText, unitsText } from '../components/investmentFormat';
 import { EventRow, HoldingRow, InvestList } from '../components/investmentList';
 import { ChartHeader, DistributionCard, Grown, PickAssetSheet, StatPairs, type FlowAction } from '../components/investmentOverview';
 import { PERIODS, PERIOD_POINTS, periodText, sortAssets } from '../components/investmentPanel';
@@ -54,10 +54,17 @@ const newAsset = (kind?: AssetKind) => router.push(kind ? { pathname: '/financas
 
 /** Problema da cotação quando houver; senão tipo e o que identifica o ativo (taxa, quantidade ou instituição). */
 function subOf({ asset, position }: PositionedAsset, notFound: ReadonlySet<string>): string {
+  return withName(asset, subDetail({ asset, position }, notFound));
+}
+
+/** Com o código no título, o nome abre o subtítulo ("Petrobras PN · 100 cotas"). */
+const withName = (asset: PositionedAsset['asset'], parts: string[]) => [assetCode(asset) ? asset.name : '', ...parts].filter(Boolean).join(' · ');
+
+function subDetail({ asset, position }: PositionedAsset, notFound: ReadonlySet<string>): string[] {
   const source = quoteSourceOf(asset.kind);
-  if (source && asset.quote_symbol && notFound.has(keyOf({ source, symbol: asset.quote_symbol }))) return 'código não encontrado';
-  if (isAutoQuoted(asset.kind) && !position.hasPrice) return 'sem cotação';
-  return [KIND_NAMES[asset.kind], asset.rate_label ?? (position.units ? unitsText(position.units, asset) : asset.institution)].filter(Boolean).join(' · ');
+  if (source && asset.quote_symbol && notFound.has(keyOf({ source, symbol: asset.quote_symbol }))) return ['código não encontrado'];
+  if (isAutoQuoted(asset.kind) && !position.hasPrice) return ['sem cotação'];
+  return [KIND_NAMES[asset.kind], asset.rate_label ?? (position.units ? unitsText(position.units, asset) : asset.institution ?? '')];
 }
 
 interface UpcomingEvent {
@@ -149,9 +156,9 @@ export function InvestmentsScreen() {
   const events: UpcomingEvent[] = [
     ...open.flatMap(({ asset }) => {
       const d = expectedDividend(asset, snap.movements, today);
-      return d ? [{ key: `d-${asset.id}`, date: d.date, amount: d.amount, title: `Provento ${ofName(asset.name)}`, sub: `${dm(d.date)} · estimado, ${unitsText(d.units, asset)}`, assetId: asset.id }] : [];
+      return d ? [{ key: `d-${asset.id}`, date: d.date, amount: d.amount, title: `Provento ${ofName(assetTitle(asset))}`, sub: `${dm(d.date)} · estimado, ${unitsText(d.units, asset)}`, assetId: asset.id }] : [];
     }),
-    ...upcomingMaturities(p, today).map((m) => ({ key: `v-${m.asset.id}`, date: m.date, amount: null, title: `Vencimento ${ofName(m.asset.name)}`, sub: `${dmy(m.date)} · ${maturityText(m.days)}`, assetId: m.asset.id })),
+    ...upcomingMaturities(p, today).map((m) => ({ key: `v-${m.asset.id}`, date: m.date, amount: null, title: `Vencimento ${ofName(assetTitle(m.asset))}`, sub: `${dmy(m.date)} · ${maturityText(m.days)}`, assetId: m.asset.id })),
   ].sort((a, b) => (a.date < b.date ? -1 : 1));
 
   const concentrated = portfolioHeadline(p, snap.targets);
@@ -264,7 +271,7 @@ export function InvestmentsScreen() {
                       <HoldingRow
                         icon={KIND_ICONS[x.asset.kind]}
                         hue={assetHue[x.asset.kind]}
-                        name={x.asset.name}
+                        name={assetTitle(x.asset)}
                         sub={subOf(x, notFound)}
                         share={p.total > 0 ? x.position.current / p.total : 0}
                         width={x.position.current / largest}
@@ -286,8 +293,8 @@ export function InvestmentsScreen() {
                 <AssetRow
                   key={x.asset.id}
                   closed
-                  name={x.asset.name}
-                  sub={[x.asset.institution, x.position.lastDate ? `encerrado em ${dmy(x.position.lastDate)}` : ''].filter(Boolean).join(' · ')}
+                  name={assetTitle(x.asset)}
+                  sub={withName(x.asset, [x.asset.institution ?? '', x.position.lastDate ? `encerrado em ${dmy(x.position.lastDate)}` : ''])}
                   value={money(0)}
                   pct={signed(x.position.result)}
                   pctTone={toneOf(resultTone(x.position.result), 'tertiary')}

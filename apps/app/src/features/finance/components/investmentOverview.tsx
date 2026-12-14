@@ -13,7 +13,7 @@ import { compactMoney } from './charts/chartFormat';
 import { Donut } from './charts/Donut';
 import { nextSelection } from './charts/investGeometry';
 import { MONEY_MASK } from './format';
-import { shareText } from './investmentFormat';
+import { assetTitle, shareText } from './investmentFormat';
 import { useCountUp } from './ui';
 
 // ---------- Números que sobem juntos ----------
@@ -176,7 +176,7 @@ export function PickAssetSheet({ action, assets, onClose, onPick, onNew }: { act
       <ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent}>
         <ListGroup>
           {assets.map(({ asset, position }) => (
-            <NavRow key={asset.id} icon={KIND_ICONS[asset.kind]} hue={assetHue[asset.kind]} iconSize="md" label={asset.name} meta={money(position.current)} onPress={() => onPick(asset.id, last)} />
+            <NavRow key={asset.id} icon={KIND_ICONS[asset.kind]} hue={assetHue[asset.kind]} iconSize="md" label={assetTitle(asset)} meta={money(position.current)} onPress={() => onPick(asset.id, last)} />
           ))}
           {buying && <NavRow icon={Plus} iconSize="md" accent label="Novo ativo" onPress={onNew} />}
         </ListGroup>
