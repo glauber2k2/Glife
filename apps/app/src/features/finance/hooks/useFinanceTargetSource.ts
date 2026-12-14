@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { matchByTitle, type TargetSource } from '@/features/links';
 
 import { useFinanceMaybe } from './FinanceData';
+import { assetCode, assetTitle } from '../components/investmentFormat';
 
 /** Lançamentos sugeridos no `[[`: os dos últimos 12 meses (os mais recentes primeiro). */
 const TX_SEARCH_DAYS = 365;
@@ -41,8 +42,12 @@ export function useFinanceTargetSources(): TargetSource[] {
       routePrefix: '/financas/investimento/',
       href: async (id) => `/financas/investimento/${id}`,
       kindLabel: 'Investimento',
-      title: async (id) => (await repos.investments.snapshot()).assets.find((a) => a.id === id)?.name ?? null,
-      search: async (query, limit) => matchByTitle((await repos.investments.snapshot()).assets, query, (a) => a.name, limit).map((a) => ({ id: a.id, title: a.name })),
+      title: async (id) => {
+        const found = (await repos.investments.snapshot()).assets.find((a) => a.id === id);
+        return found ? assetTitle(found) : null;
+      },
+      search: async (query, limit) =>
+        matchByTitle((await repos.investments.snapshot()).assets, query, (a) => `${assetCode(a) ?? ''} ${a.name}`.trim(), limit).map((a) => ({ id: a.id, title: assetTitle(a) })),
     };
     return [tx, asset];
   }, [repos]);

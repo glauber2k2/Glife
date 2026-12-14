@@ -18,7 +18,7 @@ import { Button, Chip, Input, ListGroup, ListItem, Radio, SegmentedControl, Shee
 
 import { dm, relativeDay } from './format';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { dayTime, parseQuantity, pctSigned, quantityText } from './investmentFormat';
+import { assetTitle, dayTime, parseQuantity, pctSigned, quantityText } from './investmentFormat';
 import { totalAtPrice } from './symbolSearch';
 import { MOVEMENT_LABELS, resultTone } from './investmentRows';
 import { DateRow, MoneyField } from './ui';
@@ -53,7 +53,7 @@ export function MovementSheet(p: MovementSheetProps) {
     ? (p.editing ? 'Editar dividendo' : 'Registrar dividendo')
     : (p.editing ? 'Editar movimento' : 'Novo movimento');
   return (
-    <Sheet visible={p.visible} onClose={p.onClose} title={title} subtitle={p.asset.name}>
+    <Sheet visible={p.visible} onClose={p.onClose} title={title} subtitle={assetTitle(p.asset)}>
       {p.visible && (
         <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scrollContent}>
           <MovementForm key={p.editing?.id ?? p.initialKind} {...p} dividend={dividend} />

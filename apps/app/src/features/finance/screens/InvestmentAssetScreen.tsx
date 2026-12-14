@@ -64,7 +64,7 @@ import { AssetInsightPanel, AssetStatsGrid, useApplyLinkedNow } from "../compone
 import { InvestLineChart } from "../components/charts/InvestLineChart";
 import { signedPct, tickMoney } from "../components/charts/chartFormat";
 import { MONEY_MASK, dm, dmy, todayIso } from "../components/format";
-import { KIND_NAMES, dayTime, maturityText, ofName, pctSigned, shareText, unitsText } from "../components/investmentFormat";
+import { KIND_NAMES, assetCode, assetTitle, dayTime, maturityText, ofName, pctSigned, shareText, unitsText } from "../components/investmentFormat";
 import { EventRow, InvestList } from "../components/investmentList";
 import { ChartHeader, Grown } from "../components/investmentOverview";
 import { PERIODS, PERIOD_POINTS, periodText } from "../components/investmentPanel";
@@ -185,8 +185,10 @@ export function InvestmentAssetScreen() {
 
   const auto = isAutoQuoted(asset.kind);
   const source = quoteSourceOf(asset.kind);
+  const title = assetTitle(asset);
   const eyebrow = [
     asset.kind === "crypto" ? "Criptomoeda" : KIND_NAMES[asset.kind],
+    assetCode(asset) ? asset.name : "",
     source === "brapi" ? "B3" : asset.institution,
     pos.closed ? "Encerrado" : "",
   ]
@@ -279,7 +281,7 @@ export function InvestmentAssetScreen() {
   const next = expectedDividend(asset, movements, today);
   const daysLeft = asset.maturity_date ? Math.round((Date.parse(asset.maturity_date) - Date.parse(today)) / 86_400_000) : 0;
   const headline = assetHeadline({
-    name: asset.name,
+    name: title,
     kind: asset.kind,
     rate: asset.rate_label,
     maturity: asset.maturity_date,
@@ -428,7 +430,7 @@ export function InvestmentAssetScreen() {
     <Screen
       header={
         <BackHeader
-          title={asset.name}
+          title={title}
           subtitle={eyebrow}
           backLabel="Investimentos"
           fallback="/financas/investimentos"
@@ -449,7 +451,7 @@ export function InvestmentAssetScreen() {
               <Icon icon={KIND_ICONS[asset.kind]} size={t.icon.size - t.space[0.5]} rawColor={iconColors.strong} />
             </View>
             <Text variant="small" tone="tertiary" numberOfLines={1} style={s.shrink}>
-              {`Seu saldo em ${asset.name}`}
+              {`Seu saldo em ${title}`}
             </Text>
           </View>
           <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Seu saldo ${money(pos.current)}`}>
@@ -598,13 +600,13 @@ export function InvestmentAssetScreen() {
         </View>
       </Reveal>
 
-      <Sheet visible={panel !== null} onClose={() => setPanel(null)} title={panel === "stats" ? "Estatísticas" : panel === "links" ? "Vínculos" : "Leitura dos números"} subtitle={asset.name}>
+      <Sheet visible={panel !== null} onClose={() => setPanel(null)} title={panel === "stats" ? "Estatísticas" : panel === "links" ? "Vínculos" : "Leitura dos números"} subtitle={title}>
         <ScrollView style={s.sheetScroll}>
           {panel === "links" && <LinkedNotesField state={linked} />}
           {panel === "stats" && <AssetStatsGrid stats={stats} money={money} auto={auto} />}
           {panel === "reading" && p && (
             <AssetInsightPanel
-              assetName={asset.name}
+              assetName={title}
               linked={linked}
               today={today}
               answer={(q) => assetInsight(q, { asset, position: pos, stats, portfolio: p, targets: snap.targets, movements, money })}
@@ -629,7 +631,7 @@ export function InvestmentAssetScreen() {
       <Sheet
         visible={menu}
         onClose={() => setMenu(false)}
-        title={asset.name}
+        title={title}
         subtitle={`${money(pos.current)} · ${movements.length === 1 ? "1 movimento" : `${movements.length} movimentos`}`}
       >
         <Reveal>
