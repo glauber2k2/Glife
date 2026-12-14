@@ -1,7 +1,7 @@
 import { QTY_SCALE } from '@glife/domain/finance';
 import { describe, expect, it } from 'vitest';
 
-import { highlightParts, initialSuggestions, kindForMarketType, moveActive, totalAtPrice, typedSymbol, typesForKind } from '../src/features/finance/components/symbolSearch';
+import { highlightParts, initialSuggestions, ownedAsset, kindForMarketType, moveActive, totalAtPrice, typedSymbol, typesForKind } from '../src/features/finance/components/symbolSearch';
 
 describe('destaque do trecho digitado', () => {
   it('acha sem acento e sem caixa, mantendo o texto original', () => {
@@ -98,4 +98,21 @@ describe('sugestões ao tocar na busca, antes de digitar', () => {
     expect(initialSuggestions('treasury', mine)).toEqual([]);
     expect(initialSuggestions('stocks', []).map((g) => g.title)).toEqual(['Mais buscados']);
   });
+});
+
+describe('ativo que você já tem', () => {
+  const mine = [
+    { id: 'a', kind: 'reits', quote_symbol: 'PMLL11', deleted_at: null },
+    { id: 'b', kind: 'crypto', quote_symbol: 'bitcoin', deleted_at: null },
+    { id: 'c', kind: 'stocks', quote_symbol: 'PETR4', deleted_at: '2026-12-01T00:00:00Z' },
+    { id: 'd', kind: 'fixed_income', quote_symbol: null, deleted_at: null },
+  ] as const;
+  it.each([
+    ['brapi', 'pmll11', 'a'],
+    ['brapi', ' PMLL11 ', 'a'],
+    ['coingecko', 'bitcoin', 'b'],
+    ['brapi', 'bitcoin', null],
+    ['brapi', 'PETR4', null],
+    ['brapi', '', null],
+  ] as const)('%s %s → %s', (source, symbol, id) => expect(ownedAsset(mine, source, symbol)?.id ?? null).toBe(id));
 });

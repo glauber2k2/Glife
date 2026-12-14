@@ -1,6 +1,6 @@
 // Regras puras da busca de ativo com sugestões: destaque do trecho (sem acento e sem caixa), setas do teclado,
 // tipo de mercado de cada tipo de ativo e o total de um aporte pelo preço de hoje.
-import { unitsValue, type AssetKind } from '@glife/domain/finance';
+import { quoteSourceOf, unitsValue, type AssetKind } from '@glife/domain/finance';
 import { SYMBOL_PATTERNS, type MarketItem, type MarketType, type QuoteSource } from '@glife/domain/quotes';
 
 const fold = (ch: string) =>
@@ -55,6 +55,17 @@ export function typedSymbol(text: string, source: QuoteSource): string | null {
   if (source !== 'brapi') return null;
   const code = text.trim().toUpperCase();
   return SYMBOL_PATTERNS.brapi.test(code) ? code : null;
+}
+
+/** Ativo vivo que você já tem com este código na mesma fonte (aberto ou encerrado); null se não houver. */
+export function ownedAsset<T extends { kind: AssetKind; quote_symbol: string | null; deleted_at: string | null }>(
+  mine: readonly T[],
+  source: QuoteSource,
+  symbol: string,
+): T | null {
+  const code = symbol.trim().toUpperCase();
+  if (!code) return null;
+  return mine.find((a) => a.deleted_at === null && quoteSourceOf(a.kind) === source && a.quote_symbol?.trim().toUpperCase() === code) ?? null;
 }
 
 export function kindForMarketType(type: MarketType): AssetKind {

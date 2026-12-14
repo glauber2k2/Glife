@@ -50,9 +50,9 @@ import { EMPTY_TERMS, termsFields, termsOk, type AssetTerms } from '../component
 import { accountIcon } from '../components/categories';
 import { failureReason } from '../components/errors';
 import { todayIso } from '../components/format';
-import { parseQuantity, quantityText } from '../components/investmentFormat';
+import { assetTitle, parseQuantity, quantityText } from '../components/investmentFormat';
 import { SymbolSearchField } from '../components/SymbolSearchField';
-import { initialSuggestions, kindForMarketType, typedSymbol, typesForKind } from '../components/symbolSearch';
+import { initialSuggestions, kindForMarketType, ownedAsset, typedSymbol, typesForKind } from '../components/symbolSearch';
 import { MoneyField, useCountUp } from '../components/ui';
 import { OptionCard, QuoteBadge, ReviewList, SuccessBurst, WizardDoneFooter, WizardNext, WizardShell, WizardTip, WizardTitle, useWizard } from '../components/wizard';
 import { useFinance } from '../hooks/FinanceData';
@@ -80,6 +80,15 @@ export function AssetWizardScreen() {
   return <AssetWizard key={run} start={start} mine={mine} onRestart={() => setRun((n) => n + 1)} />;
 }
 
+/** Código que você já tem não vira outro ativo: abre o existente direto no aporte. */
+function useOpenOwned() {
+  const toast = useToast();
+  return (asset: InvestmentAsset) => {
+    toast({ message: `Você já tem ${assetTitle(asset)}. Registre a compra como aporte.` });
+    router.replace({ pathname: '/financas/investimento/[id]', params: { id: asset.id, action: 'contribution' } });
+  };
+}
+
 function startFromParams(p: { symbol?: string; type?: string; name?: string; price?: string; kind?: string }): { draft: AssetDraft; step: AssetStep } {
   const draft = emptyDraft();
   if (p.symbol && (p.type === 'stock' || p.type === 'reit' || p.type === 'crypto')) {
@@ -98,6 +107,7 @@ function startFromParams(p: { symbol?: string; type?: string; name?: string; pri
 
 function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; step: AssetStep }; mine: readonly InvestmentAsset[]; onRestart: () => void }) {
   const toast = useToast();
+  const openOwned = useOpenOwned();
   const today = todayIso();
   const { repos, data } = useFinance();
   const { step, direction, go, back } = useWizard<AssetStep>(start.step);
@@ -138,6 +148,8 @@ function AssetWizard({ start, mine, onRestart }: { start: { draft: AssetDraft; s
 
   const save = async () => {
     if (busy.current || !d.kind) return;
+    const owned = auto && d.symbol ? ownedAsset(mine, quoteSourceOf(d.kind)!, d.symbol) : null;
+    if (owned) return openOwned(owned);
     const incomplete = incompleteAssetStep(draft, banks.map((b) => b.id));
     if (incomplete) {
       back(incomplete);
@@ -270,8 +282,11 @@ function AutoSearch({ d, set, mine }: { d: AssetDraft; set: Setter; mine: readon
   const t = useTheme();
   const kind = d.kind!;
   const source = quoteSourceOf(kind)!;
+  const openOwned = useOpenOwned();
   const pick = (m: MarketItem) => {
-    set(pickMarketAsset(d, m));
+    const owned = ownedAsset(mine, source, m.symbol);
+    if (owned) openOwned(owned);
+    else set(pickMarketAsset(d, m));
   };
   return (
     <View style={s.group}>
