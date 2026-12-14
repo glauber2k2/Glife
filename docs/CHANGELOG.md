@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.1 — 2026-12-14
+
+- Investimentos: escolher ou digitar em "Adicionar ativo" um código que você já tem (ação, FII ou cripto) não cria outro ativo; abre o ativo existente direto no "Aportar", com o aviso "Você já tem X. Registre a compra como aporte.".
+- Sem migração de banco.
+
+Validação: lint, tipos e testes aprovados (1.171 no app, 975 no domain, 317 no supabase). Conferência visual pendente.
+
 ## 0.22.0 — 2026-12-14
 
 - Investimentos: o código do ativo (PETR4, MXRF11, BTC) é o título em todas as telas (lista, detalhe, visão geral, ranking, folhas, lembretes, leituras e vínculos); o nome vai para o subtítulo. Sem código (renda fixa, Tesouro, fundos, poupança, cripto fora de BTC/ETH/SOL/USDT), fica o nome.
