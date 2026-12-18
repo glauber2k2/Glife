@@ -24,3 +24,4 @@ export {
 export type { NoteFolderSummary, NoteFoldersRepository, NoteListQuery, NotesRepository } from './repository.ts';
 export { folderBreadcrumbs, folderChildren, folderDestinations, folderPath } from './folders.ts';
 export { NOTES_AI_TOOLS } from './ai-tools.ts';
+export { NOTES_MCP_TOOLS, NOTES_TABLES, type NotesRows } from './mcp-tools.ts';
