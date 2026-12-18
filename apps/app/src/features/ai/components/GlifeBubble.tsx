@@ -310,7 +310,7 @@ export function QuickContent({ view, asked, mood, onExpand, onClose, onConfirm, 
         </View>
       </View>
       {cards.map((c, i) => (
-        <AiCard key={c.entry?.id ?? i} card={c} surface="sunken" onUndo={onUndo} onRedo={onRedo} />
+        <AiCard key={c.entry?.id ?? i} card={c} surface="sunken" onUndo={onUndo} onRedo={onRedo} onOpen={onClose} />
       ))}
     </View>
   );

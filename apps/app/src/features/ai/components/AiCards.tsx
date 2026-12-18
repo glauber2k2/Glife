@@ -1,13 +1,17 @@
 // Cartões que acompanham a resposta do Glife (protótipo de 04/12/2026), no balão e na conversa: ação feita (com
-// Desfazer e, depois, Refazer), um número (gasto do mês, com barra do orçamento) ou uma lista (agenda do dia).
+// Desfazer e, depois, Refazer; tocar no cartão abre o item feito), um número (gasto do mês, com barra do orçamento) ou uma lista (agenda do dia).
 import type { AiDisplay, AiIcon } from '@glife/domain/ai';
 import { AlarmClock, BookOpen, CalendarDays, MessageCircle, NotebookPen, Redo2, Undo2, Wallet, type LucideIcon } from 'lucide-react-native';
-import { Fragment } from 'react';
-import { View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { Fragment, useCallback } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { Button, ModuleIcon, ProgressBar, Text, makeStyles, type ModuleKey } from '@/shared/ui';
+import { useOpenTarget } from '@/features/links';
+import { Button, ModuleIcon, ProgressBar, Text, makeStyles, usePress, type ModuleKey } from '@/shared/ui';
 
 import type { AiActionEntry } from '../executor';
+import { actionTarget } from './actionTarget';
 import type { QuickCard } from './quickReply';
 
 const ICONS: Record<AiIcon, { icon: LucideIcon; module: ModuleKey }> = {
@@ -27,25 +31,44 @@ export interface AiCardProps {
   surface: 'sunken' | 'raised';
   onUndo?: (entry: AiActionEntry) => void;
   onRedo?: (entry: AiActionEntry) => void;
+  /** Avisado ao abrir o item do cartão (o balão se fecha para não cobrir a tela aberta). */
+  onOpen?: () => void;
 }
 
-function ActionCard({ display, entry, redoable = true, surface, onUndo, onRedo }: { display: Extract<AiDisplay, { kind: 'action' }>; entry: AiActionEntry | null; redoable?: boolean; surface: AiCardProps['surface']; onUndo?: AiCardProps['onUndo']; onRedo?: AiCardProps['onRedo'] }) {
+function ActionCard({ display, entry, redoable = true, surface, onUndo, onRedo, onOpen }: { display: Extract<AiDisplay, { kind: 'action' }>; entry: AiActionEntry | null; redoable?: boolean; surface: AiCardProps['surface']; onUndo?: AiCardProps['onUndo']; onRedo?: AiCardProps['onRedo']; onOpen?: AiCardProps['onOpen'] }) {
   const s = useStyles();
   const undone = entry?.undone_at != null;
   const { icon, module } = aiIcon(display.module);
+  const target = actionTarget(entry);
+  const openTarget = useOpenTarget();
+  const press = usePress(!target);
+  const open = useCallback(() => {
+    onOpen?.();
+    if (target?.kind === 'item') void openTarget(target.type, target.id);
+    else if (target) router.push(target.href as Href);
+  }, [target, openTarget, onOpen]);
+  const info = (
+    <>
+      <ModuleIcon icon={icon} module={module} />
+      <View style={s.grow}>
+        <Text variant="item" numberOfLines={1} style={undone ? s.strike : undefined}>
+          {display.title}
+        </Text>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          {undone ? display.undone : display.meta}
+        </Text>
+      </View>
+    </>
+  );
   return (
     <View style={[s.action, surface === 'sunken' ? s.sunken : s.raised]}>
-      <View style={[s.row, s.grow, undone && s.faded]}>
-        <ModuleIcon icon={icon} module={module} />
-        <View style={s.grow}>
-          <Text variant="item" numberOfLines={1} style={undone ? s.strike : undefined}>
-            {display.title}
-          </Text>
-          <Text variant="caption" tone="tertiary" numberOfLines={1}>
-            {undone ? display.undone : display.meta}
-          </Text>
-        </View>
-      </View>
+      {target ? (
+        <Pressable style={s.grow} accessibilityRole="button" accessibilityLabel={`Abrir ${display.title}`} onPress={open} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
+          <Animated.View style={[s.row, press.style]}>{info}</Animated.View>
+        </Pressable>
+      ) : (
+        <View style={[s.row, s.grow, undone && s.faded]}>{info}</View>
+      )}
       {entry ? (
         undone ? (
           redoable ? <Button label="Refazer" icon={Redo2} variant="secondary" size="sm" selfAlign="center" onPress={() => onRedo?.(entry)} /> : null
@@ -112,9 +135,9 @@ function ListCard({ display, surface }: { display: Extract<AiDisplay, { kind: 'l
   );
 }
 
-export function AiCard({ card, surface, onUndo, onRedo }: AiCardProps) {
+export function AiCard({ card, surface, onUndo, onRedo, onOpen }: AiCardProps) {
   const { display } = card;
-  if (display.kind === 'action') return <ActionCard display={display} entry={card.entry} redoable={card.redoable} surface={surface} onUndo={onUndo} onRedo={onRedo} />;
+  if (display.kind === 'action') return <ActionCard display={display} entry={card.entry} redoable={card.redoable} surface={surface} onUndo={onUndo} onRedo={onRedo} onOpen={onOpen} />;
   if (display.kind === 'stat') return <StatCard display={display} surface={surface} />;
   return <ListCard display={display} surface={surface} />;
 }
