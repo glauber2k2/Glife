@@ -2,6 +2,14 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Conector MCP com notas e pastas + cartões da Glife IA que abrem o item (18/12/2026)
+
+- [ ] Publicar a função: `pnpm sb functions deploy mcp --import-map supabase/functions/deno.json` (sem migração).
+- [ ] No Claude, reconectar o conector Glife (a lista de ferramentas muda) e testar: criar, buscar, editar e mandar
+  uma nota para a lixeira; criar, renomear, mover e excluir uma pasta (as notas dela sobem para a pasta de cima).
+- [ ] No app (próximo APK): pedir à Glife IA para criar uma nota ou um lembrete e tocar no cartão; deve abrir o item
+  (no balão, o balão se fecha). Nota mandada para a lixeira abre a Lixeira; memória abre os ajustes da IA.
+
 ## Finanças: telas do protótipo v2 (09/12/2026) — APK `0.21.0`
 
 - [ ] Instalar o APK `0.21.0` por cima no celular (versionCode 41, mesma assinatura; sem migração de banco).

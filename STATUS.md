@@ -1,7 +1,7 @@
-# Status: 2026-12-09
-- Tarefa atual: Finanças pelo protótipo v2 — concluída (plano docs/superpowers/plans/2026-12-09-financas-prototipo-v2.md)
+# Status: 2026-12-18
+- Tarefa atual: MCP com notas e pastas + cartões da Glife IA que abrem o item — concluída (plano docs/superpowers/plans/2026-12-18-mcp-notas-e-cartoes-ia.md)
 - Branch: main
-- Feito: todas as telas de Finanças no padrão v2 (kit em features/finance/components/kit); Caixinhas com folha Guardar/Resgatar; Compras com "Desmarcar tudo" (ShoppingRepository.uncheckAll); RecurrencesRepository.remove; limpeza das peças antigas
-- Falta: conferência visual no Chrome e no aparelho (PENDENCIAS.md); gerar APK quando aprovado
-- Atenção (riscos/decisões): diferenças deliberadas do protótipo em docs/prototipos/financas-v2.md; /ajustes/open-finance redireciona para /financas/ajustes
+- Feito: 10 ferramentas MCP de notas/pastas (lixeira, sem apagar de vez; busca leve por ILIKE + refinamento sem acento); cartão de ação da IA abre nota/evento/lembrete, lixeira ou ajustes (o balão fecha)
+- Falta: publicar a função mcp e testar no Claude; conferir o cartão no aparelho (PENDENCIAS.md)
+- Atenção (riscos/decisões): excluir pasta pelo MCP não é atômico (PostgREST), mas repetir conclui sem duplicar; criar pasta pela IA não abre nada
 - Último commit: ver git log -1
