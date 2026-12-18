@@ -7,6 +7,7 @@ import { USER_A, USER_B, asUser, createDatabase } from './harness';
 
 vi.mock('@glife/domain/core', () => import('../../packages/domain/src/core/index.ts'));
 vi.mock('@glife/domain/agenda', () => import('../../packages/domain/src/agenda/index.ts'));
+vi.mock('@glife/domain/notes', () => import('../../packages/domain/src/notes/index.ts'));
 
 // As linhas que a função `mcp` grava pelo PostgREST (upsert por id) precisam caber nas tabelas reais, com as
 // checagens de formato dos lembretes de vários horários, como o cliente OAuth confiável (aal1).

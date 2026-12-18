@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { NOTES_MCP_TOOLS, NOTES_TABLES, type NotesRows } from '../../packages/domain/src/notes/index.ts';
-import { createMemoryRowStore } from '../../packages/domain/src/testing/rowStoreMemory.ts';
-import { createNotesMcpTools } from '../functions/mcp/notesTools.ts';
+import { NOTES_MCP_TOOLS } from '../../packages/domain/src/notes/index.ts';
+import { createNotesMcpTools, ilikePattern } from '../functions/mcp/notesTools.ts';
+import { createMemoryNotesStore } from './notesMcpMemory.ts';
 
 vi.mock('@glife/domain/notes', () => import('../../packages/domain/src/notes/index.ts'));
 vi.mock('@glife/domain/core', () => import('../../packages/domain/src/core/index.ts'));
@@ -11,7 +11,7 @@ const USER = '00000000-0000-4000-8000-00000000000a';
 const MISSING = '3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
 
 function setup() {
-  const store = createMemoryRowStore<NotesRows>(NOTES_TABLES, USER);
+  const store = createMemoryNotesStore(USER);
   return { store, tools: createNotesMcpTools(store, USER) };
 }
 
@@ -49,6 +49,44 @@ describe('executores de notas do MCP', () => {
     expect(out.notes[0]).toMatchObject({ title: 'Café com Ana' });
     expect(out.notes[0]).not.toHaveProperty('body_md');
     expect((out.notes[0]!.excerpt as string).length).toBe(160);
+  });
+
+  it('padrão ILIKE: letras com acento viram coringa e % _ \\ são escapados', () => {
+    expect(ilikePattern('Café')).toBe('%__f_%');
+    expect(ilikePattern('50%_a\\b')).toBe('%50\\%\\__\\\\b%');
+  });
+
+  it('busca não lê o texto de todas as notas', async () => {
+    const { store, tools } = setup();
+    for (let i = 0; i < 5; i++) await tools.notes_create!({ title: `n${i}`, body_md: 'corpo' });
+    store.queries.length = 0;
+    const out = (await tools.notes_search!({ limit: 2 })) as { notes: Row[] };
+    expect(out.notes).toHaveLength(2);
+    expect(out.notes[0]!.excerpt).toBe('corpo');
+    expect(store.queries).toEqual(['heads', 'ids:2']);
+    store.queries.length = 0;
+    await tools.notes_search!({ query: 'n3' });
+    expect(store.queries).toEqual(['match:%_3%']);
+    store.queries.length = 0;
+    await tools.note_folders_list!({});
+    expect(store.queries).toEqual(['heads']);
+  });
+
+  it('excluir pasta leva junto as notas que estão na lixeira; restaurar não cai em pasta excluída', async () => {
+    const { tools } = setup();
+    const top = (await tools.note_folder_create!({ name: 'Top' })) as Row;
+    const f = (await tools.note_folder_create!({ name: 'F', parent: top.id })) as Row;
+    const n = (await tools.notes_create!({ title: 'na lixeira', folder: f.id })) as Row;
+    await tools.notes_trash!({ note: n.id });
+    await tools.note_folder_trash!({ folder: f.id });
+    expect(((await tools.notes_restore!({ note: n.id })) as Row).folder_id).toBe(top.id);
+
+    const g = (await tools.note_folder_create!({ name: 'G' })) as Row;
+    const m = (await tools.notes_create!({ title: 'órfã', folder: g.id })) as Row;
+    await tools.notes_trash!({ note: m.id });
+    await tools.note_folder_trash!({ folder: g.id });
+    await tools.note_folder_create!({ name: 'outra' });
+    expect(((await tools.notes_restore!({ note: m.id })) as Row).folder_id).toBeNull();
   });
 
   it('nota em pasta inexistente: not_found', async () => {

@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AGENDA_TABLES, createAgendaRepository, type AgendaRows } from '../../packages/domain/src/agenda/index.ts';
 import { RepositoryError } from '../../packages/domain/src/core/index.ts';
-import { NOTES_TABLES, type NotesRows } from '../../packages/domain/src/notes/index.ts';
 import { createMemoryRowStore } from '../../packages/domain/src/testing/rowStoreMemory.ts';
 import type { McpAuthConfig } from '../functions/mcp/auth.ts';
 import { createMcpHandler, MAX_BODY } from '../functions/mcp/handler.ts';
+import { createMemoryNotesStore } from './notesMcpMemory.ts';
 
 vi.mock('@glife/domain/agenda', () => import('../../packages/domain/src/agenda/index.ts'));
 vi.mock('@glife/domain/core', () => import('../../packages/domain/src/core/index.ts'));
@@ -20,7 +20,7 @@ const claims = () => ({ sub: USER, role: 'authenticated', aud: 'authenticated', 
 function setup(agendaOverride?: ReturnType<typeof createAgendaRepository>) {
   const agenda = agendaOverride ?? createAgendaRepository(createMemoryRowStore<AgendaRows>(AGENDA_TABLES, USER), USER);
   const agendaFor = vi.fn(() => agenda);
-  const notes = createMemoryRowStore<NotesRows>(NOTES_TABLES, USER);
+  const notes = createMemoryNotesStore(USER);
   const notesFor = vi.fn(() => notes);
   const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor, notesFor, now: () => new Date('2026-12-02T15:00:00Z') });
   const post = (body: unknown, headers: Record<string, string> = { Authorization: 'Bearer tok' }) =>
@@ -92,7 +92,7 @@ describe('JSON-RPC', () => {
 
   it('"hoje" usa o fuso de São Paulo (02h UTC ainda é o dia anterior)', async () => {
     const agenda = createAgendaRepository(createMemoryRowStore<AgendaRows>(AGENDA_TABLES, USER), USER);
-    const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor: () => agenda, notesFor: () => createMemoryRowStore<NotesRows>(NOTES_TABLES, USER), now: () => new Date('2026-12-03T02:00:00Z') });
+    const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor: () => agenda, notesFor: () => createMemoryNotesStore(USER), now: () => new Date('2026-12-03T02:00:00Z') });
     const r = await handler(new Request(`${PUBLIC}/functions/v1/mcp`, { method: 'POST', headers: { Authorization: 'Bearer t' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) }));
     expect((await r.json()).result.instructions).toContain('Hoje é 2026-12-02');
   });

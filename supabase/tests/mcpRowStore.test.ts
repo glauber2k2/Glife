@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createPostgrestRowStore } from '../functions/mcp/rowStore.ts';
+import { createPostgrestNotesStore, createPostgrestRowStore } from '../functions/mcp/rowStore.ts';
 
 vi.mock('@glife/domain/core', () => import('../../packages/domain/src/core/index.ts'));
 vi.mock('@glife/domain/agenda', () => import('../../packages/domain/src/agenda/index.ts'));
+vi.mock('@glife/domain/notes', () => import('../../packages/domain/src/notes/index.ts'));
 
 const USER = '00000000-0000-4000-8000-00000000000a';
 
@@ -17,6 +18,9 @@ function fakeDb(rows: Record<string, unknown>[] = [], error: unknown = null) {
       select: (...args: unknown[]) => (calls.push({ table, op: 'select', args }), q),
       eq: (...args: unknown[]) => (calls.push({ table, op: 'eq', args }), q),
       is: (...args: unknown[]) => (calls.push({ table, op: 'is', args }), q),
+      in: (...args: unknown[]) => (calls.push({ table, op: 'in', args }), q),
+      or: (...args: unknown[]) => (calls.push({ table, op: 'or', args }), q),
+      ilike: (...args: unknown[]) => (calls.push({ table, op: 'ilike', args }), q),
       upsert: (...args: unknown[]) => (calls.push({ table, op: 'upsert', args }), Promise.resolve({ data: null, error })),
       maybeSingle: () => Promise.resolve({ data: error ? null : (rows[0] ?? null), error }),
       then: (ok: (v: unknown) => unknown, fail?: (e: unknown) => unknown) => Promise.resolve({ data: error ? null : rows, error }).then(ok, fail),
@@ -93,5 +97,47 @@ describe('RowStore sobre o PostgREST', () => {
   it('tabela fora da agenda: recusa', async () => {
     const { db } = fakeDb();
     await expect(createPostgrestRowStore(db, USER).get('notes' as never, row.id)).rejects.toMatchObject({ code: 'validation' });
+  });
+});
+
+describe('leituras de notas do MCP sobre o PostgREST', () => {
+  const note = { id: row.id, user_id: USER, title: 'Café', body_md: 'x', folder_id: null, pinned: false, created_at: row.created_at, updated_at: row.updated_at, deleted_at: null };
+  const ops = (calls: Call[]) => calls.map((c) => [c.op, ...c.args]);
+
+  it('cabeçalhos: sem o texto, só vivas do dono', async () => {
+    const { db, calls } = fakeDb([note]);
+    await createPostgrestNotesStore(db, USER).noteHeads();
+    expect(ops(calls)).toEqual([
+      ['select', 'id, title, folder_id, pinned, updated_at'],
+      ['eq', 'user_id', USER],
+      ['is', 'deleted_at', null],
+    ]);
+  });
+
+  it('busca: ILIKE no título e no texto em duas consultas (sem montar filtro em texto)', async () => {
+    const { db, calls } = fakeDb([note]);
+    const found = await createPostgrestNotesStore(db, USER).notesMatching('%c_f_%');
+    expect(found).toHaveLength(1);
+    expect(calls.filter((c) => c.op === 'ilike').map((c) => c.args)).toEqual([
+      ['title', '%c_f_%'],
+      ['body_md', '%c_f_%'],
+    ]);
+    expect(calls.some((c) => c.op === 'or')).toBe(false);
+  });
+
+  it('por ids e notas da pasta (inclusive na lixeira)', async () => {
+    const { db, calls } = fakeDb([note]);
+    const store = createPostgrestNotesStore(db, USER);
+    expect(await store.notesByIds([])).toEqual([]);
+    expect(calls).toEqual([]);
+    await store.notesByIds([row.id]);
+    expect(calls.some((c) => c.op === 'in' && c.args[0] === 'id')).toBe(true);
+    calls.length = 0;
+    await store.notesInFolder(row.id);
+    expect(ops(calls)).toEqual([
+      ['select', '*'],
+      ['eq', 'user_id', USER],
+      ['eq', 'folder_id', row.id],
+    ]);
   });
 });

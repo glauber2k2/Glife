@@ -3,11 +3,10 @@
 // "MFA ou cliente MCP confiável" estiver publicada, MCP_REQUIRE_AAL2=false. SUPABASE_URL e SUPABASE_ANON_KEY vêm do
 // ambiente. Nunca usa service_role: os dados são lidos e gravados com o token do próprio usuário (RLS).
 import { createAgendaRepository } from '@glife/domain/agenda';
-import { NOTES_TABLES, type NotesRows } from '@glife/domain/notes';
 import { createClient } from '@supabase/supabase-js';
 
 import { createMcpHandler } from './handler.ts';
-import { createPostgrestRowStore, createPostgrestRowStoreFor } from './rowStore.ts';
+import { createPostgrestNotesStore, createPostgrestRowStore } from './rowStore.ts';
 
 const env = (name: string) => Deno.env.get(name)?.trim() || null;
 const NO_SESSION = { persistSession: false, autoRefreshToken: false };
@@ -35,7 +34,7 @@ if (missing.length) {
         return error || !data ? null : (data.claims as unknown as Record<string, unknown>);
       },
       agendaFor: (jwt, userId) => createAgendaRepository(createPostgrestRowStore(asUser(jwt), userId), userId),
-      notesFor: (jwt, userId) => createPostgrestRowStoreFor<NotesRows>(asUser(jwt), userId, NOTES_TABLES),
+      notesFor: (jwt, userId) => createPostgrestNotesStore(asUser(jwt), userId),
       now: () => new Date(),
     }),
   );

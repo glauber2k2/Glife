@@ -2,13 +2,13 @@
 // Ordem: CORS → metadados (sem token) → método HTTP → token OAuth → tamanho → JSON-RPC.
 // Logs só com código; nunca títulos, notas ou datas da agenda.
 import { AGENDA_MCP_TOOLS, type AgendaRepository } from '@glife/domain/agenda';
-import { isRepositoryError, type RowStore } from '@glife/domain/core';
-import { NOTES_MCP_TOOLS, type NotesRows } from '@glife/domain/notes';
+import { isRepositoryError } from '@glife/domain/core';
+import { NOTES_MCP_TOOLS } from '@glife/domain/notes';
 import { z } from 'zod';
 
 import type { VerifyJwt } from '../_shared/auth.ts';
 import { authenticateMcp, resourceMetadata, unauthorized, type McpAuthConfig } from './auth.ts';
-import { createNotesMcpTools } from './notesTools.ts';
+import { createNotesMcpTools, type NotesMcpStore } from './notesTools.ts';
 import { createMcpTools } from './tools.ts';
 
 // Motivos de entrada inválida em português para o Claude repassar (só nesta função).
@@ -29,7 +29,7 @@ export interface McpDeps {
   verify: VerifyJwt;
   cfg: McpAuthConfig;
   agendaFor(jwt: string, userId: string): AgendaRepository;
-  notesFor(jwt: string, userId: string): RowStore<NotesRows>;
+  notesFor(jwt: string, userId: string): NotesMcpStore;
   now(): Date;
 }
 

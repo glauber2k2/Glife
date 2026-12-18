@@ -3,7 +3,10 @@
 // então não há gravação pela metade; uma edição simultânea no app vale a última (como entre dois aparelhos).
 import type { AgendaRows } from '@glife/domain/agenda';
 import { RepositoryError, type RowMap, type RowStore, type RowStoreTx } from '@glife/domain/core';
+import { NOTES_TABLES, type Note, type NotesRows } from '@glife/domain/notes';
 import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { NoteHead, NotesMcpStore } from './notesTools.ts';
 
 const AGENDA_TABLE_NAMES: readonly string[] = ['events', 'reminders'];
 /** Listas guardadas como texto JSON no Postgres (mesmo formato do SQLite do app). */
@@ -88,6 +91,33 @@ export function createPostgrestRowStoreFor<R extends RowMap>(db: SupabaseClient,
     transaction: (fn) => fn(tx),
     watch() {
       throw new RepositoryError('unavailable');
+    },
+  };
+}
+
+const NOTE_HEAD_COLUMNS = 'id, title, folder_id, pinned, updated_at';
+
+/** Notas e pastas, com as leituras leves do MCP (busca e lista sem puxar o texto de todas as notas). */
+export function createPostgrestNotesStore(db: SupabaseClient, userId: string): NotesMcpStore {
+  const rows = createPostgrestRowStoreFor<NotesRows>(db, userId, NOTES_TABLES);
+  const notes = (raw: unknown) => ((raw ?? []) as Record<string, unknown>[]).map((r) => decode<Note>(r));
+  const alive = (columns = '*') => db.from('notes').select(columns).eq('user_id', userId).is('deleted_at', null);
+  return {
+    ...rows,
+    async noteHeads() {
+      return ((await query(() => alive(NOTE_HEAD_COLUMNS))) ?? []) as unknown as NoteHead[];
+    },
+    async notesMatching(pattern) {
+      // Duas consultas com `.ilike` (valor vai como parâmetro); nada de montar `or=(…)` com texto do usuário.
+      const [byTitle, byBody] = await Promise.all([query(() => alive().ilike('title', pattern)), query(() => alive().ilike('body_md', pattern))]);
+      return [...new Map([...notes(byTitle), ...notes(byBody)].map((n) => [n.id, n])).values()];
+    },
+    async notesByIds(ids) {
+      if (!ids.length) return [];
+      return notes(await query(() => alive().in('id', [...ids])));
+    },
+    async notesInFolder(folderId) {
+      return notes(await query(() => db.from('notes').select('*').eq('user_id', userId).eq('folder_id', folderId)));
     },
   };
 }
