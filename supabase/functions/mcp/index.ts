@@ -1,12 +1,13 @@
-// Composição da Edge Function `mcp` (conector do Claude para agenda e lembretes).
+// Composição da Edge Function `mcp` (conector do Claude para agenda, lembretes, notas e pastas).
 // Secrets: MCP_PUBLIC_URL (URL pública do projeto, sem barra final), MCP_OAUTH_CLIENT_ID e, só se a política
 // "MFA ou cliente MCP confiável" estiver publicada, MCP_REQUIRE_AAL2=false. SUPABASE_URL e SUPABASE_ANON_KEY vêm do
 // ambiente. Nunca usa service_role: os dados são lidos e gravados com o token do próprio usuário (RLS).
 import { createAgendaRepository } from '@glife/domain/agenda';
+import { NOTES_TABLES, type NotesRows } from '@glife/domain/notes';
 import { createClient } from '@supabase/supabase-js';
 
 import { createMcpHandler } from './handler.ts';
-import { createPostgrestRowStore } from './rowStore.ts';
+import { createPostgrestRowStore, createPostgrestRowStoreFor } from './rowStore.ts';
 
 const env = (name: string) => Deno.env.get(name)?.trim() || null;
 const NO_SESSION = { persistSession: false, autoRefreshToken: false };
@@ -24,6 +25,8 @@ if (missing.length) {
   Deno.serve(() => new Response(JSON.stringify({ error: 'misconfigured' }), { status: 500, headers: { 'Content-Type': 'application/json' } }));
 } else {
   const auth = createClient(url!, anonKey!, { auth: NO_SESSION });
+  /** Cliente com o token do próprio usuário: o RLS vale em toda leitura e gravação. */
+  const asUser = (jwt: string) => createClient(url!, anonKey!, { auth: NO_SESSION, global: { headers: { Authorization: `Bearer ${jwt}` } } });
   Deno.serve(
     createMcpHandler({
       cfg: { publicUrl: publicUrl!, clientId: clientId!, requireAal2: env('MCP_REQUIRE_AAL2') !== 'false' },
@@ -31,11 +34,8 @@ if (missing.length) {
         const { data, error } = await auth.auth.getClaims(jwt);
         return error || !data ? null : (data.claims as unknown as Record<string, unknown>);
       },
-      agendaFor: (jwt, userId) =>
-        createAgendaRepository(
-          createPostgrestRowStore(createClient(url!, anonKey!, { auth: NO_SESSION, global: { headers: { Authorization: `Bearer ${jwt}` } } }), userId),
-          userId,
-        ),
+      agendaFor: (jwt, userId) => createAgendaRepository(createPostgrestRowStore(asUser(jwt), userId), userId),
+      notesFor: (jwt, userId) => createPostgrestRowStoreFor<NotesRows>(asUser(jwt), userId, NOTES_TABLES),
       now: () => new Date(),
     }),
   );

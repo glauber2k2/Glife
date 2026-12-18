@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AGENDA_TABLES, createAgendaRepository, type AgendaRows } from '../../packages/domain/src/agenda/index.ts';
 import { RepositoryError } from '../../packages/domain/src/core/index.ts';
+import { NOTES_TABLES, type NotesRows } from '../../packages/domain/src/notes/index.ts';
 import { createMemoryRowStore } from '../../packages/domain/src/testing/rowStoreMemory.ts';
 import type { McpAuthConfig } from '../functions/mcp/auth.ts';
 import { createMcpHandler, MAX_BODY } from '../functions/mcp/handler.ts';
 
 vi.mock('@glife/domain/agenda', () => import('../../packages/domain/src/agenda/index.ts'));
 vi.mock('@glife/domain/core', () => import('../../packages/domain/src/core/index.ts'));
+vi.mock('@glife/domain/notes', () => import('../../packages/domain/src/notes/index.ts'));
 
 const PUBLIC = 'https://projeto.supabase.co';
 const CLIENT = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
@@ -18,12 +20,14 @@ const claims = () => ({ sub: USER, role: 'authenticated', aud: 'authenticated', 
 function setup(agendaOverride?: ReturnType<typeof createAgendaRepository>) {
   const agenda = agendaOverride ?? createAgendaRepository(createMemoryRowStore<AgendaRows>(AGENDA_TABLES, USER), USER);
   const agendaFor = vi.fn(() => agenda);
-  const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor, now: () => new Date('2026-12-02T15:00:00Z') });
+  const notes = createMemoryRowStore<NotesRows>(NOTES_TABLES, USER);
+  const notesFor = vi.fn(() => notes);
+  const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor, notesFor, now: () => new Date('2026-12-02T15:00:00Z') });
   const post = (body: unknown, headers: Record<string, string> = { Authorization: 'Bearer tok' }) =>
     handler(new Request(`${PUBLIC}/functions/v1/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
   const rpc = async (method: string, params?: unknown) => (await post({ jsonrpc: '2.0', id: 1, method, params })).json();
   const call = async (name: string, args: unknown) => (await rpc('tools/call', { name, arguments: args })).result;
-  return { agenda, agendaFor, handler, post, rpc, call };
+  return { agenda, agendaFor, notes, notesFor, handler, post, rpc, call };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -79,7 +83,7 @@ describe('JSON-RPC', () => {
     expect(result.protocolVersion).toBe('2025-03-26');
     expect(result.capabilities).toEqual({ tools: {} });
     expect(result.serverInfo).toEqual({ name: 'glife', version: '0.1.0' });
-    expect(result.instructions).toBe('Agenda e lembretes do Glife. Hoje é 2026-12-02 (America/Sao_Paulo). Datas AAAA-MM-DD, horas HH:MM.');
+    expect(result.instructions).toBe('Agenda, lembretes, notas e pastas de notas do Glife. Hoje é 2026-12-02 (America/Sao_Paulo). Datas AAAA-MM-DD, horas HH:MM.');
   });
 
   it('initialize: versão desconhecida cai na 2025-06-18', async () => {
@@ -88,7 +92,7 @@ describe('JSON-RPC', () => {
 
   it('"hoje" usa o fuso de São Paulo (02h UTC ainda é o dia anterior)', async () => {
     const agenda = createAgendaRepository(createMemoryRowStore<AgendaRows>(AGENDA_TABLES, USER), USER);
-    const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor: () => agenda, now: () => new Date('2026-12-03T02:00:00Z') });
+    const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor: () => agenda, notesFor: () => createMemoryRowStore<NotesRows>(NOTES_TABLES, USER), now: () => new Date('2026-12-03T02:00:00Z') });
     const r = await handler(new Request(`${PUBLIC}/functions/v1/mcp`, { method: 'POST', headers: { Authorization: 'Bearer t' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) }));
     expect((await r.json()).result.instructions).toContain('Hoje é 2026-12-02');
   });
@@ -101,9 +105,10 @@ describe('JSON-RPC', () => {
     expect((await setup().rpc('resources/list')).error.code).toBe(-32601);
   });
 
-  it('tools/list: 11 ferramentas com esquema e anotações', async () => {
+  it('tools/list: 21 ferramentas (agenda e notas) com esquema e anotações', async () => {
     const { tools } = (await setup().rpc('tools/list')).result;
-    expect(tools).toHaveLength(11);
+    expect(tools).toHaveLength(21);
+    expect(tools.find((t: { name: string }) => t.name === 'note_folder_trash').annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
     const trash = tools.find((t: { name: string }) => t.name === 'event_trash');
     expect(trash.annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
     expect(trash.inputSchema.type).toBe('object');
@@ -119,6 +124,18 @@ describe('JSON-RPC', () => {
     expect(JSON.parse(created.content[0].text)).toEqual(created.structuredContent);
     const listed = await s.call('agenda_list', { from: '2026-12-01', to: '2026-12-05' });
     expect(listed.structuredContent.items[0].id).toBe(created.structuredContent.id);
+  });
+
+  it('tools/call: notas e pastas pelo armazenamento de notas', async () => {
+    const s = setup();
+    const folder = await s.call('note_folder_create', { name: 'Trabalho' });
+    const note = await s.call('notes_create', { title: 'Ata', body_md: 'texto', folder: folder.structuredContent.id });
+    expect(note.isError).toBeUndefined();
+    expect(note.structuredContent.folder_id).toBe(folder.structuredContent.id);
+    expect(s.notesFor).toHaveBeenCalledWith('tok', USER);
+    expect(s.agendaFor).not.toHaveBeenCalled();
+    const cycle = await s.call('note_folder_update', { folder: folder.structuredContent.id, parent: folder.structuredContent.id });
+    expect(cycle).toMatchObject({ isError: true, content: [{ text: 'A pasta não pode ir para dentro dela mesma.' }] });
   });
 
   it.each([
@@ -152,11 +169,11 @@ describe('JSON-RPC', () => {
     const broken = { ...base, createEvent: async () => Promise.reject(new RepositoryError('unavailable')) };
     const r = await setup(broken).call('event_create', { title: 'Segredo do dono', start_date: '2026-12-03' });
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toBe('Não foi possível acessar a agenda agora.');
+    expect(r.content[0].text).toBe('Não foi possível acessar o Glife agora.');
     expect(JSON.stringify(err.mock.calls)).not.toContain('Segredo');
   });
 
   it('ferramenta desconhecida: -32602', async () => {
-    expect((await setup().rpc('tools/call', { name: 'notes_get', arguments: {} })).error.code).toBe(-32602);
+    expect((await setup().rpc('tools/call', { name: 'finance_get', arguments: {} })).error.code).toBe(-32602);
   });
 });

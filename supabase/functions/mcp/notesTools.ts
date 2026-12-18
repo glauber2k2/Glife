@@ -12,8 +12,10 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 const publicRow = <T extends { user_id: string }>({ user_id: _owner, ...rest }: T) => rest;
 
 export function createNotesMcpTools(db: RowStore<NotesRows>, userId: string, clock?: () => Date): Record<string, McpExecutor> {
+  const noteById = (id: string): Promise<Note> => aliveRow<NotesRows, 'notes'>(db, 'notes', id);
+  const folderById = (id: string): Promise<NoteFolder> => aliveRow<NotesRows, 'note_folders'>(db, 'note_folders', id);
   const aliveFolder = async (id: string | null | undefined) => {
-    if (id) await aliveRow(db, 'note_folders', id);
+    if (id) await folderById(id);
   };
 
   return {
@@ -30,7 +32,7 @@ export function createNotesMcpTools(db: RowStore<NotesRows>, userId: string, clo
       return { notes };
     },
     async notes_get(input) {
-      return publicRow(await aliveRow(db, 'notes', (input as { note: string }).note));
+      return publicRow(await noteById((input as { note: string }).note));
     },
     async notes_create(input) {
       const { title, body_md, folder, pinned } = input as { title: string; body_md?: string; folder?: string | null; pinned?: boolean };
@@ -41,14 +43,14 @@ export function createNotesMcpTools(db: RowStore<NotesRows>, userId: string, clo
     },
     async notes_update(input) {
       const { note, title, body_md, folder, pinned } = input as { note: string; title?: string; body_md?: string; folder?: string | null; pinned?: boolean };
-      const current = await aliveRow(db, 'notes', note);
+      const current = await noteById(note);
       await aliveFolder(folder);
       const next = applyNotePatch(current, { title, body_md, folder_id: folder, pinned }, clock);
       await db.put('notes', next);
       return publicRow(next);
     },
     async notes_trash(input) {
-      await db.put('notes', softDelete(await aliveRow(db, 'notes', (input as { note: string }).note), clock));
+      await db.put('notes', softDelete(await noteById((input as { note: string }).note), clock));
       return { ok: true };
     },
     async notes_restore(input) {
@@ -77,12 +79,12 @@ export function createNotesMcpTools(db: RowStore<NotesRows>, userId: string, clo
     },
     async note_folder_update(input) {
       const { folder, name, parent } = input as { folder: string; name?: string; parent?: string | null };
-      const current = await aliveRow(db, 'note_folders', folder);
+      const current = await folderById(folder);
       const patch: Partial<NoteFolder> = {};
       if (name !== undefined) patch.name = folderNameSchema.parse(name);
       if (parent !== undefined) {
         await aliveFolder(parent);
-        const all = new Map((await db.listAlive('note_folders')).map((f) => [f.id, f.parent_id]));
+        const all = new Map<string, string | null>((await db.listAlive('note_folders')).map((f: NoteFolder) => [f.id, f.parent_id]));
         if (wouldCreateFolderCycle(folder, parent, (id) => all.get(id) ?? null)) throw new RepositoryError('validation', { cause: new RangeError(FOLDER_CYCLE_MESSAGE) });
         patch.parent_id = parent;
       }
@@ -91,9 +93,9 @@ export function createNotesMcpTools(db: RowStore<NotesRows>, userId: string, clo
       return publicRow(next);
     },
     async note_folder_trash(input) {
-      const f = await aliveRow(db, 'note_folders', (input as { folder: string }).folder);
-      for (const c of await db.listAliveBy('note_folders', 'parent_id', f.id)) await db.put('note_folders', stampUpdate(c, { parent_id: f.parent_id }, clock));
-      for (const n of await db.listAliveBy('notes', 'folder_id', f.id)) await db.put('notes', stampUpdate(n, { folder_id: f.parent_id }, clock));
+      const f = await folderById((input as { folder: string }).folder);
+      for (const c of (await db.listAliveBy('note_folders', 'parent_id', f.id)) as NoteFolder[]) await db.put('note_folders', stampUpdate(c, { parent_id: f.parent_id }, clock));
+      for (const n of (await db.listAliveBy('notes', 'folder_id', f.id)) as Note[]) await db.put('notes', stampUpdate(n, { folder_id: f.parent_id }, clock));
       await db.put('note_folders', softDelete(f, clock));
       return { ok: true };
     },

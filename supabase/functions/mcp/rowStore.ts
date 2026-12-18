@@ -1,22 +1,17 @@
-// RowStore da agenda sobre o PostgREST, sempre com o token do próprio usuário (o RLS vale; nada de service_role).
+// RowStore (agenda, notas) sobre o PostgREST, sempre com o token do próprio usuário (o RLS vale; nada de service_role).
 // O PostgREST não tem transação: `transaction(fn)` só executa `fn`. Cada operação da agenda lê e grava UMA linha,
 // então não há gravação pela metade; uma edição simultânea no app vale a última (como entre dois aparelhos).
 import type { AgendaRows } from '@glife/domain/agenda';
-import { RepositoryError, type RowStore, type RowStoreTx } from '@glife/domain/core';
+import { RepositoryError, type RowMap, type RowStore, type RowStoreTx } from '@glife/domain/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-type Table = keyof AgendaRows & string;
-const TABLES: readonly string[] = ['events', 'reminders'];
+const AGENDA_TABLE_NAMES: readonly string[] = ['events', 'reminders'];
 /** Listas guardadas como texto JSON no Postgres (mesmo formato do SQLite do app). */
 const JSON_COLUMNS = new Set(['skipped_dates', 'times', 'done_slots']);
 const TIMESTAMPS = new Set(['created_at', 'updated_at', 'deleted_at']);
 /** Lembretes de antes da 0.9 podem vir sem o modo: são de uma vez só. */
 const DEFAULTS: Record<string, unknown> = { time_mode: 'once' };
 
-const table = (t: string): Table => {
-  if (!TABLES.includes(t)) throw new RepositoryError('validation');
-  return t as Table;
-};
 
 function parseList(v: unknown): unknown[] {
   if (Array.isArray(v)) return v;
@@ -56,8 +51,18 @@ async function query<T>(fn: () => PromiseLike<{ data: T; error: unknown }>): Pro
   return res.data;
 }
 
+/** Agenda (eventos e lembretes). */
 export function createPostgrestRowStore(db: SupabaseClient, userId: string): RowStore<AgendaRows> {
-  const tx: RowStoreTx<AgendaRows> = {
+  return createPostgrestRowStoreFor<AgendaRows>(db, userId, AGENDA_TABLE_NAMES);
+}
+
+/** Só as tabelas listadas; qualquer outra é `validation` (nada de acesso a tabela não prevista). */
+export function createPostgrestRowStoreFor<R extends RowMap>(db: SupabaseClient, userId: string, tables: readonly string[]): RowStore<R> {
+  const table = (t: string): string => {
+    if (!tables.includes(t)) throw new RepositoryError('validation');
+    return t;
+  };
+  const tx: RowStoreTx<R> = {
     async get(t, id) {
       const name = table(t);
       const raw = await query(() => db.from(name).select('*').eq('id', id).eq('user_id', userId).maybeSingle());
