@@ -1,7 +1,7 @@
-# Status: 2026-12-18
-- Tarefa atual: MCP com notas e pastas + cartões da Glife IA que abrem o item — concluída (plano docs/superpowers/plans/2026-12-18-mcp-notas-e-cartoes-ia.md)
+# Status: 2026-12-19
+- Tarefa atual: editor de notas em texto rico (TipTap) no lugar do CodeMirror — concluída (design docs/superpowers/specs/2026-12-19-editor-notas-rich-text-design.md)
 - Branch: main
-- Feito: 10 ferramentas MCP de notas/pastas (lixeira, sem apagar de vez; busca leve por ILIKE + refinamento sem acento); cartão de ação da IA abre nota/evento/lembrete, lixeira ou ajustes (o balão fecha)
-- Falta: (usuário) reconectar o conector no Claude e testar notas/pastas; conferir o cartão da IA no próximo APK. Função mcp já publicada.
-- Atenção (riscos/decisões): excluir pasta pelo MCP não é atômico (PostgREST), mas repetir conclui sem duplicar; criar pasta pela IA não abre nada
-- Último commit: ver git log -1
+- Feito: corpo da nota em TipTap (cursor sem marcações escondidas); markdown continua em body_md (conversão em @glife/domain/notes, testada com textos aleatórios); "Markdown integral" virou campo de texto; @codemirror removido
+- Falta: (usuário) testar no aparelho no próximo APK: digitar, formatar, listas, links [[ e apagar o chip com o teclado do Android
+- Atenção (riscos/decisões): sem escape de markdown (texto `**x**` colado de uma vez vira negrito ao reabrir); citação normaliza `>x` → `> x` ao editar
+- Último commit: ec87d81 feat(notas): editor de texto rico (TipTap)

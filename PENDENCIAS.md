@@ -2,6 +2,12 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Editor de notas em texto rico (19/12/2026)
+
+- [ ] No próximo APK, abrir uma nota antiga e uma nova e conferir: o cursor anda sem tropeçar; negrito/itálico/
+  marca-texto pela barra e por `**x**`/`==x==`; listas (Enter, recuo); `[[` abre sugestões e o chip abre o item;
+  Backspace apaga o chip inteiro com o teclado do Android; "Markdown integral" mostra e grava o texto.
+
 ## Conector MCP com notas e pastas + cartões da Glife IA que abrem o item (18/12/2026)
 
 - Função `mcp` publicada em 18/12 (responde 401 sem sessão).
