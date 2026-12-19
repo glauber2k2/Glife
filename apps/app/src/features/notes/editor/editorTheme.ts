@@ -1,7 +1,6 @@
-// Aparência do editor (CodeMirror) a partir dos tokens do tema, que o app passa prontos (cores e medidas): nada de cor
+// Aparência do editor (texto rico) a partir dos tokens do tema, que o app passa prontos (cores e medidas): nada de cor
 // solta aqui. Fontes: as mesmas do app (Outfit; DM Mono no código), carregadas pelo expo-font dentro do editor.
 import type { HighlightColor } from '@glife/domain/bible';
-import { EditorView } from '@codemirror/view';
 
 export interface EditorPalette {
   text: string;
@@ -34,36 +33,52 @@ const BOLD = 'Outfit_700Bold, system-ui, sans-serif';
 const MONO = 'DMMono_400Regular, ui-monospace, monospace';
 const px = (n: number) => `${n}px`;
 
-export function editorTheme(c: EditorPalette, t: EditorType, raw: boolean) {
-  const hl = Object.fromEntries(
-    (Object.keys(c.highlight) as HighlightColor[]).map((k) => [`.cm-hl-${k}`, { backgroundColor: c.highlight[k] }]),
-  );
-  return EditorView.theme({
-    '&': { color: c.text, backgroundColor: 'transparent', fontSize: px(raw ? t.mono.size : t.body.size) },
-    '&.cm-focused': { outline: 'none' },
-    '.cm-scroller': { fontFamily: raw ? MONO : SANS, lineHeight: px(raw ? t.mono.line + t.pad : t.body.line), overflow: 'visible' },
-    '.cm-content': { padding: '0', caretColor: c.accent, minHeight: px(t.body.line * 3) },
-    '.cm-line': { padding: '0' },
-    '.cm-cursor, .cm-dropCursor': { borderLeftColor: c.accent, borderLeftWidth: '2px' },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: c.tonal },
-    '.cm-placeholder': { color: c.textTertiary },
-    '.cm-h1': { fontFamily: BOLD, fontWeight: '700', fontSize: px(t.h1.size), lineHeight: px(t.h1.line), paddingTop: px(t.pad) },
-    '.cm-h2': { fontFamily: SEMIBOLD, fontWeight: '600', fontSize: px(t.h2.size), lineHeight: px(t.h2.line), paddingTop: px(t.pad) },
-    '.cm-h3': { fontFamily: SEMIBOLD, fontWeight: '600', fontSize: px(t.h3.size), lineHeight: px(t.h3.line), color: c.textSecondary },
-    '.cm-quote': { color: c.textSecondary, borderLeft: `2px solid ${c.accentInk}`, paddingLeft: `${px(t.pad * 2)} !important` },
-    '.cm-bold': { fontFamily: SEMIBOLD, fontWeight: '600' },
-    '.cm-italic': { fontStyle: 'italic' },
-    '.cm-underline': { textDecoration: 'underline' },
-    '.cm-strike': { textDecoration: 'line-through', color: c.textSecondary },
-    '.cm-highlight': { borderRadius: px(t.pad / 2), padding: `0 ${px(t.pad / 4)}` },
-    ...hl,
-    '.cm-code': { fontFamily: MONO, fontSize: px(t.mono.size), backgroundColor: c.card, borderRadius: px(t.pad / 2), padding: `${px(t.pad / 4)} ${px(t.pad / 2)}` },
-    '.cm-codeblock': { fontFamily: MONO, fontSize: px(t.mono.size), lineHeight: px(t.mono.line + t.pad / 2), backgroundColor: c.card, padding: `0 ${px(t.pad * 1.5)} !important` },
-    '.cm-fence': { fontSize: px(t.pad), lineHeight: px(t.pad) },
-    '.cm-chip': {
-      color: c.accentInk, backgroundColor: c.tonal, borderRadius: px(t.radius), padding: `${px(t.pad / 4)} ${px(t.pad)}`,
-      fontFamily: SEMIBOLD, fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap',
-    },
-    '.cm-bullet': { color: c.textTertiary, display: 'inline-block', width: px(t.pad * 2.5) },
-  });
+/** CSS do editor (`.note-editor` = texto rico; `.note-raw` = campo do "Markdown integral"). */
+export function editorCss(c: EditorPalette, t: EditorType): string {
+  const hl = (Object.keys(c.highlight) as HighlightColor[]).map((k) => `.note-editor mark.hl-${k} { background-color: ${c.highlight[k]}; }`).join('\n');
+  return `
+html, body { margin: 0; padding: 0; background: transparent; }
+.note-editor .ProseMirror, .note-raw {
+  color: ${c.text}; caret-color: ${c.accent}; outline: none; border: none; background: transparent;
+  font-family: ${SANS}; font-size: ${px(t.body.size)}; line-height: ${px(t.body.line)};
+  min-height: ${px(t.body.line * 3)}; padding: 0; margin: 0; word-wrap: break-word; white-space: pre-wrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.note-editor ::selection, .note-raw::selection { background-color: ${c.tonal}; }
+.note-editor p { margin: 0; }
+.note-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder); color: ${c.textTertiary}; float: left; height: 0; pointer-events: none;
+}
+.note-editor h1, .note-editor h2, .note-editor h3 { margin: 0; }
+.note-editor h1 { font-family: ${BOLD}; font-weight: 700; font-size: ${px(t.h1.size)}; line-height: ${px(t.h1.line)}; padding-top: ${px(t.pad)}; }
+.note-editor h2 { font-family: ${SEMIBOLD}; font-weight: 600; font-size: ${px(t.h2.size)}; line-height: ${px(t.h2.line)}; padding-top: ${px(t.pad)}; }
+.note-editor h3 { font-family: ${SEMIBOLD}; font-weight: 600; font-size: ${px(t.h3.size)}; line-height: ${px(t.h3.line)}; color: ${c.textSecondary}; }
+.note-editor blockquote { margin: 0; color: ${c.textSecondary}; border-left: 2px solid ${c.accentInk}; padding-left: ${px(t.pad * 2)}; }
+.note-editor ul { margin: 0; padding-left: ${px(t.pad * 2.5)}; }
+.note-editor li::marker { color: ${c.textTertiary}; }
+.note-editor strong { font-family: ${SEMIBOLD}; font-weight: 600; }
+.note-editor em { font-style: italic; }
+.note-editor u { text-decoration: underline; }
+.note-editor s { text-decoration: line-through; color: ${c.textSecondary}; }
+.note-editor mark { color: inherit; border-radius: ${px(t.pad / 2)}; padding: 0 ${px(t.pad / 4)}; }
+${hl}
+.note-editor code {
+  font-family: ${MONO}; font-size: ${px(t.mono.size)}; background-color: ${c.card};
+  border-radius: ${px(t.pad / 2)}; padding: ${px(t.pad / 4)} ${px(t.pad / 2)};
+}
+.note-editor pre {
+  margin: 0; font-family: ${MONO}; font-size: ${px(t.mono.size)}; line-height: ${px(t.mono.line + t.pad / 2)};
+  background-color: ${c.card}; border-radius: ${px(t.radius)}; padding: ${px(t.pad)} ${px(t.pad * 1.5)}; white-space: pre-wrap;
+}
+.note-editor pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; }
+.note-editor .chip {
+  color: ${c.accentInk}; background-color: ${c.tonal}; border-radius: ${px(t.radius)}; padding: ${px(t.pad / 4)} ${px(t.pad)};
+  font-family: ${SEMIBOLD}; font-weight: 600; cursor: pointer; white-space: nowrap; user-select: none;
+}
+.note-raw {
+  display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden;
+  font-family: ${MONO}; font-size: ${px(t.mono.size)}; line-height: ${px(t.mono.line + t.pad)};
+}
+.note-raw::placeholder { color: ${c.textTertiary}; }
+`;
 }

@@ -114,6 +114,13 @@ function inline(text: string, base: number, out: PreviewPiece[]) {
   }
 }
 
+/** Trechos de uma linha só (sem título, citação ou lista no começo), em ordem de posição. */
+export function inlinePieces(text: string): PreviewPiece[] {
+  const out: PreviewPiece[] = [];
+  inline(text, 0, out);
+  return out.sort((a, b) => a.from - b.from);
+}
+
 /** Todos os trechos do documento, em ordem de posição (o estilo de linha vem antes do resto na mesma posição). */
 export function previewPieces(markdown: string): PreviewPiece[] {
   const out: PreviewPiece[] = [];

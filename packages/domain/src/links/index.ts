@@ -29,4 +29,4 @@ export {
 } from './repository.ts';
 export { NOTE_LINK_RELATION, isManualNoteLink, citingNoteIds,
   linkedNoteIds, noteLinkChange, type NoteLinkChange } from './noteLinks.ts';
-export { markdownToPlain, previewPieces, type PreviewLink, type PreviewPiece, type PreviewStyle } from './livePreview.ts';
+export { inlinePieces, markdownToPlain, previewPieces, type PreviewLink, type PreviewPiece, type PreviewStyle } from './livePreview.ts';
