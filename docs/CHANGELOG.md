@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0 — 2026-12-20
+
+- Notas: o corpo da nota virou editor de texto rico (TipTap); o cursor não passa mais por marcações escondidas. A nota continua gravada em markdown.
+- Notas: recuo de lista com Tab/Shift+Tab, lista, título e código dentro de citação; "Markdown integral" é um campo de texto simples.
+- Glife IA: tocar no cartão de uma ação abre a nota, o evento ou o lembrete (ou a Lixeira e os ajustes da IA).
+- Conector MCP: buscar, ler, criar, editar, mandar para a lixeira e restaurar notas; listar, criar, mudar e excluir pastas.
+- Sem migração de banco.
+
+Validação: lint, tipos e testes aprovados (1.181 no app, 1.014 no domain, 332 no supabase). Editor conferido numa página de teste no navegador; conferência no aparelho pendente.
+
 ## 0.22.1 — 2026-12-14
 
 - Investimentos: escolher ou digitar em "Adicionar ativo" um código que você já tem (ação, FII ou cripto) não cria outro ativo; abre o ativo existente direto no "Aportar", com o aviso "Você já tem X. Registre a compra como aporte.".
