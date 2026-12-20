@@ -2,9 +2,17 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Editor de notas em texto rico (19/12/2026)
+## Web na Cloudflare: publicação falhando (20/12/2026)
 
-- [ ] No próximo APK, abrir uma nota antiga e uma nova e conferir: o cursor anda sem tropeçar; negrito/itálico/
+- O push na `main` dispara o build, mas ele falha em todos os commits consultados desde 07/12 (o site no ar está antigo).
+  `pnpm build:web` passa no computador; o erro só aparece no registro do build, que pede login.
+- [ ] Entrar no painel (Worker `glife` → Builds), abrir o último build e passar o erro para o Claude corrigir.
+
+## Editor de notas em texto rico (19/12/2026) — APK `0.23.0`
+
+- APK `Glife-0.23.0.apk` e ZIP na pasta Glauber (versionCode 44, mesma assinatura; sem migração de banco).
+- [ ] Instalar o APK `0.23.0` por cima no celular.
+- [ ] Abrir uma nota antiga e uma nova e conferir: o cursor anda sem tropeçar; negrito/itálico/
   marca-texto pela barra e por `**x**`/`==x==`; listas (Enter, recuo); `[[` abre sugestões e o chip abre o item;
   Backspace apaga o chip inteiro com o teclado do Android; "Markdown integral" mostra e grava o texto.
 
@@ -13,7 +21,7 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 - Função `mcp` publicada em 18/12 (responde 401 sem sessão).
 - [ ] No Claude, reconectar o conector Glife (a lista de ferramentas muda) e testar: criar, buscar, editar e mandar
   uma nota para a lixeira; criar, renomear, mover e excluir uma pasta (as notas dela sobem para a pasta de cima).
-- [ ] No app (próximo APK): pedir à Glife IA para criar uma nota ou um lembrete e tocar no cartão; deve abrir o item
+- [ ] No app (APK `0.23.0`): pedir à Glife IA para criar uma nota ou um lembrete e tocar no cartão; deve abrir o item
   (no balão, o balão se fecha). Nota mandada para a lixeira abre a Lixeira; memória abre os ajustes da IA.
 
 ## Finanças: telas do protótipo v2 (09/12/2026) — APK `0.21.0`
@@ -73,8 +81,8 @@ responder e contexto da vida atual, sincronizados.
 
 ## Branch principal renomeada para `main` (03/12/2026)
 
-- [ ] Cloudflare: no painel do Worker do Glife (Settings → Builds), trocar a branch de produção de `master` para `main`.
-  Até lá, merges na `main` **não** publicam o web sozinhos.
+- [ ] Cloudflare: no painel do Worker do Glife (Settings → Builds), conferir se a branch de produção é `main`
+  (o push na `main` já dispara o build; ver a falha no topo deste arquivo).
 
 ## Avisos com a descrição completa (03/12/2026)
 
