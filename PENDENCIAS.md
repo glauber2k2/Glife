@@ -2,12 +2,6 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Web na Cloudflare: publicação falhando (20/12/2026)
-
-- O push na `main` dispara o build, mas ele falha em todos os commits consultados desde 07/12 (o site no ar está antigo).
-  `pnpm build:web` passa no computador; o erro só aparece no registro do build, que pede login.
-- [ ] Entrar no painel (Worker `glife` → Builds), abrir o último build e passar o erro para o Claude corrigir.
-
 ## Editor de notas em texto rico (19/12/2026) — APK `0.23.0`
 
 - APK `Glife-0.23.0.apk` e ZIP na pasta Glauber (versionCode 44, mesma assinatura; sem migração de banco).
@@ -81,8 +75,8 @@ responder e contexto da vida atual, sincronizados.
 
 ## Branch principal renomeada para `main` (03/12/2026)
 
-- [ ] Cloudflare: no painel do Worker do Glife (Settings → Builds), conferir se a branch de produção é `main`
-  (o push na `main` já dispara o build; ver a falha no topo deste arquivo).
+- [x] Cloudflare: branch de produção do Worker do Glife trocada de `master` para `main` em 21/12/2026 (antes, cada push na
+  `main` rodava `npx wrangler preview`, que falhava, e o site não era atualizado).
 
 ## Avisos com a descrição completa (03/12/2026)
 
