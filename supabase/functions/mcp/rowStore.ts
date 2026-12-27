@@ -1,4 +1,4 @@
-// RowStore (agenda, notas) sobre o PostgREST, sempre com o token do próprio usuário (o RLS vale; nada de service_role).
+// RowStore (agenda, notas, dieta) sobre o PostgREST, sempre com o token do próprio usuário (o RLS vale; nada de service_role).
 // O PostgREST não tem transação: `transaction(fn)` só executa `fn`. Cada operação da agenda lê e grava UMA linha,
 // então não há gravação pela metade; uma edição simultânea no app vale a última (como entre dois aparelhos).
 import type { AgendaRows } from '@glife/domain/agenda';
@@ -27,7 +27,7 @@ function parseList(v: unknown): unknown[] {
   }
 }
 
-function decode<T>(raw: Record<string, unknown>): T {
+export function decode<T>(raw: Record<string, unknown>): T {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) {
     if (JSON_COLUMNS.has(k)) out[k] = parseList(v);
@@ -42,7 +42,7 @@ export function encodeAgendaRow(row: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, JSON_COLUMNS.has(k) ? JSON.stringify(v ?? []) : v]));
 }
 
-async function query<T>(fn: () => PromiseLike<{ data: T; error: unknown }>): Promise<T> {
+export async function query<T>(fn: () => PromiseLike<{ data: T; error: unknown }>): Promise<T> {
   let res: { data: T; error: unknown };
   try {
     res = await fn();
@@ -52,6 +52,18 @@ async function query<T>(fn: () => PromiseLike<{ data: T; error: unknown }>): Pro
   }
   if (res.error) throw new RepositoryError('unavailable', { cause: res.error });
   return res.data;
+}
+
+const PAGE = 1000;
+
+/** Todas as linhas, de página em página (o PostgREST corta em 1000 sem avisar). `build` monta uma consulta nova por página. */
+export async function queryAll(build: () => { order(column: string): { range(from: number, to: number): PromiseLike<{ data: unknown; error: unknown }> } }): Promise<Record<string, unknown>[]> {
+  const out: Record<string, unknown>[] = [];
+  for (;;) {
+    const page = ((await query(() => build().order('id').range(out.length, out.length + PAGE - 1))) ?? []) as Record<string, unknown>[];
+    out.push(...page);
+    if (page.length < PAGE) return out;
+  }
 }
 
 /** Agenda (eventos e lembretes). */
@@ -73,8 +85,8 @@ export function createPostgrestRowStoreFor<R extends RowMap>(db: SupabaseClient,
     },
     async listAlive(t) {
       const name = table(t);
-      const rows = await query(() => db.from(name).select('*').eq('user_id', userId).is('deleted_at', null));
-      return ((rows ?? []) as Record<string, unknown>[]).map((r) => decode(r));
+      const rows = await queryAll(() => db.from(name).select('*').eq('user_id', userId).is('deleted_at', null));
+      return rows.map((r) => decode(r));
     },
     async listAliveBy(t, column, value) {
       const name = table(t);

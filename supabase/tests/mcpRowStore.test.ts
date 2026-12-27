@@ -19,6 +19,8 @@ function fakeDb(rows: Record<string, unknown>[] = [], error: unknown = null) {
       eq: (...args: unknown[]) => (calls.push({ table, op: 'eq', args }), q),
       is: (...args: unknown[]) => (calls.push({ table, op: 'is', args }), q),
       in: (...args: unknown[]) => (calls.push({ table, op: 'in', args }), q),
+      order: () => q,
+      range: () => q,
       or: (...args: unknown[]) => (calls.push({ table, op: 'or', args }), q),
       ilike: (...args: unknown[]) => (calls.push({ table, op: 'ilike', args }), q),
       upsert: (...args: unknown[]) => (calls.push({ table, op: 'upsert', args }), Promise.resolve({ data: null, error })),
