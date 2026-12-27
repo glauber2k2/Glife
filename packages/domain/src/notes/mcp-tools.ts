@@ -2,7 +2,7 @@
 // ids são os UUIDs reais, texto sem máscara e objetos estritos. "Excluir" manda para a lixeira; apagar de vez não existe aqui.
 import { z } from 'zod';
 
-import type { McpToolDefinition } from '../agenda/mcp-tools.ts';
+import { mcpTool as tool, type McpToolDefinition } from '../ai/mcp.ts';
 import { FOLDER_NAME_MAX, NOTE_BODY_MAX, NOTE_TITLE_MAX, type Note, type NoteFolder } from './model.ts';
 
 export const NOTES_TABLES = ['notes', 'note_folders'] as const;
@@ -18,14 +18,6 @@ const singleLine = (max: number) =>
 const title = singleLine(NOTE_TITLE_MAX);
 const body = z.string().max(NOTE_BODY_MAX);
 const folderName = singleLine(FOLDER_NAME_MAX).min(1);
-
-const tool = (name: string, description: string, input: z.ZodType, flags: Partial<Pick<McpToolDefinition, 'readOnly' | 'destructive'>> = {}): McpToolDefinition => ({
-  name,
-  description,
-  input,
-  readOnly: flags.readOnly ?? false,
-  destructive: flags.destructive ?? false,
-});
 
 const changes = (p: Record<string, unknown>, keys: string[]) => keys.some((k) => p[k] !== undefined);
 

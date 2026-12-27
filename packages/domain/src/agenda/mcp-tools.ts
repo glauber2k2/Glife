@@ -3,30 +3,13 @@
 // Objetos estritos: campo desconhecido é erro (o Claude não acha que gravou algo que o Glife não tem).
 import { z } from 'zod';
 
+import { mcpTool as tool, type McpToolDefinition } from '../ai/mcp.ts';
 import { isoDateSchema, localTimeSchema } from '../time/index.ts';
 import { agendaRange, eventFields, reminderFields, someChange } from './ai-tools.ts';
-
-export interface McpToolDefinition {
-  name: string;
-  description: string;
-  input: z.ZodType;
-  /** só lê (dica para o cliente não pedir confirmação) */
-  readOnly: boolean;
-  /** manda para a lixeira (o cliente deve confirmar) */
-  destructive: boolean;
-}
 
 const id = z.uuid();
 const optional = <T extends Record<string, z.ZodType>>(fields: T) =>
   Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.optional()])) as { [K in keyof T]: z.ZodOptional<T[K]> };
-
-const tool = (name: string, description: string, input: z.ZodType, flags: Partial<Pick<McpToolDefinition, 'readOnly' | 'destructive'>> = {}): McpToolDefinition => ({
-  name,
-  description,
-  input,
-  readOnly: flags.readOnly ?? false,
-  destructive: flags.destructive ?? false,
-});
 
 export const AGENDA_MCP_TOOLS: readonly McpToolDefinition[] = [
   tool('agenda_list', 'Lista eventos e lembretes entre duas datas (AAAA-MM-DD, até 62 dias), com o id de cada um.', agendaRange(z.strictObject({ from: isoDateSchema, to: isoDateSchema })), { readOnly: true }),

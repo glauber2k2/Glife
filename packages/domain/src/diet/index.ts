@@ -22,3 +22,4 @@ export { dietDay, dietNotices, nextMeal, planFor, type DietDayEntry, type NextMe
 export { dietNotifications, isMealPending } from './notifications.ts';
 export { DIET_TABLES, createDietRepository, type DietRepository, type DietRows, type DietSnapshot } from './repository.ts';
 export { dayTotals, history, historyBounds, type DietHistory, type HistoryDay, type HistoryRange, type NutritionTotals } from './history.ts';
+export { DIET_LIST_MAX_DAYS, DIET_MCP_TOOLS } from './mcp-tools.ts';

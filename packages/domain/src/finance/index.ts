@@ -331,3 +331,5 @@ export {
   type ReturnPoint,
 } from './investmentReturns.ts';
 export { FINANCE_AI_TOOLS } from './ai-tools.ts';
+export { FINANCE_MCP_TOOLS, INVESTMENT_MCP_TOOLS, MCP_BATCH_MAX, MCP_RANGE_MAX_DAYS, SHOPPING_MCP_TOOLS } from './mcp-tools.ts';
+export { splitDuplicateMovements, splitDuplicateTransactions, type DuplicateOf, type DuplicateSplit } from './duplicates.ts';

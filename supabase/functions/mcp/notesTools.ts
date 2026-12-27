@@ -6,11 +6,10 @@
 import { RepositoryError, aliveRow, restore, softDelete, stampUpdate, type RowStore } from '@glife/domain/core';
 import { FOLDER_CYCLE_MESSAGE, applyNotePatch, folderNameSchema, newNote, newNoteFolder, wouldCreateFolderCycle, type Note, type NoteFolder, type NotesRows } from '@glife/domain/notes';
 
-import type { McpExecutor } from './tools.ts';
+import { publicRow, type McpExecutor } from './toolKit.ts';
 
 const EXCERPT = 160;
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-const publicRow = <T extends { user_id: string }>({ user_id: _owner, ...rest }: T) => rest;
 const excerpt = (body: string) => Array.from(body).slice(0, EXCERPT).join('');
 
 export interface NoteHead {

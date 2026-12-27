@@ -1,12 +1,15 @@
-// Composição da Edge Function `mcp` (conector do Claude para agenda, lembretes, notas e pastas).
+// Composição da Edge Function `mcp` (conector do Claude para agenda, notas, finanças, investimentos, compras e dieta).
 // Secrets: MCP_PUBLIC_URL (URL pública do projeto, sem barra final), MCP_OAUTH_CLIENT_ID e, só se a política
 // "MFA ou cliente MCP confiável" estiver publicada, MCP_REQUIRE_AAL2=false. SUPABASE_URL e SUPABASE_ANON_KEY vêm do
 // ambiente. Nunca usa service_role: os dados são lidos e gravados com o token do próprio usuário (RLS).
 import { createAgendaRepository } from '@glife/domain/agenda';
+import { DIET_TABLES, createDietRepository, type DietRows } from '@glife/domain/diet';
+import { createFinanceRepositories } from '@glife/domain/finance';
 import { createClient } from '@supabase/supabase-js';
 
+import { createPostgrestFinanceStore } from './financeStore.ts';
 import { createMcpHandler } from './handler.ts';
-import { createPostgrestNotesStore, createPostgrestRowStore } from './rowStore.ts';
+import { createPostgrestNotesStore, createPostgrestRowStore, createPostgrestRowStoreFor } from './rowStore.ts';
 
 const env = (name: string) => Deno.env.get(name)?.trim() || null;
 const NO_SESSION = { persistSession: false, autoRefreshToken: false };
@@ -35,6 +38,8 @@ if (missing.length) {
       },
       agendaFor: (jwt, userId) => createAgendaRepository(createPostgrestRowStore(asUser(jwt), userId), userId),
       notesFor: (jwt, userId) => createPostgrestNotesStore(asUser(jwt), userId),
+      financeFor: (jwt, userId) => createFinanceRepositories(createPostgrestFinanceStore(asUser(jwt), userId), userId),
+      dietFor: (jwt, userId) => createDietRepository(createPostgrestRowStoreFor<DietRows>(asUser(jwt), userId, DIET_TABLES), userId),
       now: () => new Date(),
     }),
   );

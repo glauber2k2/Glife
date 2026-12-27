@@ -2,6 +2,7 @@
   "version": "5",
   "specifiers": {
     "npm:@ai-sdk/deepseek@3.0.61": "3.0.61_zod@4.6.7",
+    "npm:@noble/hashes@^2.4.0": "2.5.1",
     "npm:@supabase/supabase-js@^2.119.2": "2.119.2",
     "npm:ai@7.0.131": "7.0.131_zod@4.6.7",
     "npm:unpdf@2.1.0": "2.1.0",
@@ -41,6 +42,9 @@
       "dependencies": [
         "json-schema"
       ]
+    },
+    "@noble/hashes@2.5.1": {
+      "integrity": "sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g=="
     },
     "@standard-schema/spec@1.1.0": {
       "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="
@@ -130,6 +134,7 @@
   "workspace": {
     "dependencies": [
       "npm:@ai-sdk/deepseek@3.0.61",
+      "npm:@noble/hashes@^2.4.0",
       "npm:@supabase/supabase-js@^2.119.2",
       "npm:ai@7.0.131",
       "npm:unpdf@2.1.0",

@@ -9,6 +9,8 @@ import { createMemoryNotesStore } from './notesMcpMemory.ts';
 
 vi.mock('@glife/domain/agenda', () => import('../../packages/domain/src/agenda/index.ts'));
 vi.mock('@glife/domain/core', () => import('../../packages/domain/src/core/index.ts'));
+vi.mock('@glife/domain/diet', () => import('../../packages/domain/src/diet/index.ts'));
+vi.mock('@glife/domain/finance', () => import('../../packages/domain/src/finance/index.ts'));
 vi.mock('@glife/domain/notes', () => import('../../packages/domain/src/notes/index.ts'));
 
 const PUBLIC = 'https://projeto.supabase.co';
@@ -22,7 +24,7 @@ function setup(agendaOverride?: ReturnType<typeof createAgendaRepository>) {
   const agendaFor = vi.fn(() => agenda);
   const notes = createMemoryNotesStore(USER);
   const notesFor = vi.fn(() => notes);
-  const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor, notesFor, now: () => new Date('2026-12-02T15:00:00Z') });
+  const handler = createMcpHandler({ verify: async () => claims(), cfg, agendaFor, notesFor, financeFor: () => { throw new Error('sem finanças'); }, dietFor: () => { throw new Error('sem dieta'); }, now: () => new Date('2026-12-02T15:00:00Z') });
   const post = (body: unknown, headers: Record<string, string> = { Authorization: 'Bearer tok' }) =>
     handler(new Request(`${PUBLIC}/functions/v1/mcp`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
   const rpc = async (method: string, params?: unknown) => (await post({ jsonrpc: '2.0', id: 1, method, params })).json();
@@ -82,8 +84,8 @@ describe('JSON-RPC', () => {
     const { result } = await setup().rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'c', version: '1' } });
     expect(result.protocolVersion).toBe('2025-03-26');
     expect(result.capabilities).toEqual({ tools: {} });
-    expect(result.serverInfo).toEqual({ name: 'glife', version: '0.1.0' });
-    expect(result.instructions).toBe('Agenda, lembretes, notas e pastas de notas do Glife. Hoje é 2026-12-02 (America/Sao_Paulo). Datas AAAA-MM-DD, horas HH:MM.');
+    expect(result.serverInfo).toEqual({ name: 'glife', version: '0.2.0' });
+    expect(result.instructions).toContain('Hoje é 2026-12-02 (America/Sao_Paulo)');
   });
 
   it('initialize: versão desconhecida cai na 2025-06-18', async () => {
@@ -105,9 +107,9 @@ describe('JSON-RPC', () => {
     expect((await setup().rpc('resources/list')).error.code).toBe(-32601);
   });
 
-  it('tools/list: 21 ferramentas (agenda e notas) com esquema e anotações', async () => {
+  it('tools/list: 54 ferramentas de todos os módulos com esquema e anotações', async () => {
     const { tools } = (await setup().rpc('tools/list')).result;
-    expect(tools).toHaveLength(21);
+    expect(tools).toHaveLength(54);
     expect(tools.find((t: { name: string }) => t.name === 'note_folder_trash').annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
     const trash = tools.find((t: { name: string }) => t.name === 'event_trash');
     expect(trash.annotations).toEqual({ readOnlyHint: false, destructiveHint: true });

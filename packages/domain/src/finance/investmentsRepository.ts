@@ -80,6 +80,8 @@ export interface InvestmentsRepository {
   removeAsset(id: string): Promise<string[]>;
   restoreAsset(id: string, movementIds: readonly string[]): Promise<void>;
   addMovement(draft: InvestmentMovementDraft): Promise<InvestmentMovement>;
+  /** Vários movimentos, na ordem: entram todos ou nenhum. */
+  addMovements(drafts: readonly InvestmentMovementDraft[]): Promise<InvestmentMovement[]>;
   updateMovement(
     id: string,
     patch: InvestmentMovementPatch,
@@ -331,6 +333,19 @@ export function createInvestmentsRepository({
           await check(db, m);
           await db.put("investment_movements", m);
           return m;
+        }),
+      ),
+    addMovements: (drafts) =>
+      guard(() =>
+        store.transaction(async (db) => {
+          const rows: InvestmentMovement[] = [];
+          for (const draft of drafts) {
+            const m = newInvestmentMovement(draft, userId, clock);
+            await check(db, m);
+            await db.put("investment_movements", m);
+            rows.push(m);
+          }
+          return rows;
         }),
       ),
     updateMovement: (id, changes) =>

@@ -2,11 +2,7 @@
 // A entrada já chega validada pelo Zod da definição (handler). Erros do repositório sobem como RepositoryError.
 import { agendaBetween, type AgendaRepository, type CalendarEvent, type EventPatch, type Reminder, type ReminderPatch } from '@glife/domain/agenda';
 
-export type McpExecutor = (input: unknown) => Promise<unknown>;
-
-/** Linha para o modelo: sem `user_id` (não serve para nada lá). */
-const publicRow = ({ user_id: _owner, ...rest }: CalendarEvent | Reminder) => rest;
-const defined = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+import { defined, publicRow, type McpExecutor } from './toolKit.ts';
 
 export function createMcpTools(agenda: AgendaRepository): Record<string, McpExecutor> {
   return {

@@ -11,3 +11,4 @@ export * from './memory.ts';
 export * from './profile.ts';
 export * from './memory-tools.ts';
 export * from './bibleCommands.ts';
+export * from './mcp.ts';

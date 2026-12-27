@@ -12,6 +12,7 @@ import {
   newShoppingList,
   type AfterPurchase,
   type ShoppingItem,
+  type ShoppingItemDraft,
   type ShoppingItemPatch,
   type ShoppingList,
   type ShoppingListDraft,
@@ -50,6 +51,8 @@ export interface ShoppingRepository {
   removeList(id: string): Promise<string[]>;
   restoreList(id: string, itemIds: readonly string[]): Promise<void>;
   addItem(listId: string, name: string): Promise<ShoppingItem>;
+  /** Vários itens de uma vez: entram todos ou nenhum. */
+  addItems(listId: string, drafts: readonly Omit<ShoppingItemDraft, 'list_id'>[]): Promise<ShoppingItem[]>;
   updateItem(id: string, patch: ShoppingItemPatch): Promise<ShoppingItem>;
   /** Tira do carrinho todos os itens da lista numa transação só. Devolve os ids desmarcados (para desfazer). */
   uncheckAll(listId: string): Promise<string[]>;
@@ -58,6 +61,8 @@ export interface ShoppingRepository {
   /** Vai para outra lista, fora do carrinho. */
   moveItem(id: string, toListId: string): Promise<ShoppingItem>;
   removeItem(id: string): Promise<void>;
+  /** Vários itens de uma vez: saem todos ou nenhum. */
+  removeItems(ids: readonly string[]): Promise<void>;
   restoreItem(id: string): Promise<void>;
   /** Grava o gasto, limpa o carrinho e marca a data da compra, juntos. Carrinho vazio = `validation`. */
   purchase(input: PurchaseInput): Promise<PurchaseReceipt>;
@@ -167,6 +172,15 @@ export function createShoppingRepository({ store, userId, clock, buildTransactio
           return item;
         }),
       ),
+    addItems: (listId, drafts) =>
+      guard(() =>
+        store.transaction(async (db) => {
+          await aliveList(db, listId);
+          const items = drafts.map((d) => newShoppingItem({ ...d, list_id: listId }, userId, clock));
+          for (const i of items) await db.put('shopping_items', i);
+          return items;
+        }),
+      ),
     updateItem: (id, changes) =>
       guard(() =>
         store.transaction(async (db) => {
@@ -207,6 +221,12 @@ export function createShoppingRepository({ store, userId, clock, buildTransactio
       guard(() =>
         store.transaction(async (db) => {
           await db.put('shopping_items', softDelete(await alive(db, 'shopping_items', id), clock));
+        }),
+      ),
+    removeItems: (ids) =>
+      guard(() =>
+        store.transaction(async (db) => {
+          for (const id of ids) await db.put('shopping_items', softDelete(await alive(db, 'shopping_items', id), clock));
         }),
       ),
     restoreItem: (id) =>
