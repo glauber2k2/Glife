@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { USER_A, USER_B, asUser, createDatabase } from './harness';
 
-// Plano B do MCP: o token OAuth do conector vem aal1 (Etapa 0). Só eventos e lembretes aceitam aal1, e só quando o
+// Plano B do MCP: o token OAuth do conector vem aal1 (Etapa 0). Só as tabelas liberadas aceitam aal1 (matriz em mcpPutRows.test.ts), e só quando o
 // `client_id` está em `private.trusted_oauth_clients`. Tudo o mais continua exigindo aal2.
 const TRUSTED = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
 const OTHER = '11111111-1111-4111-8111-111111111111';
@@ -48,9 +48,9 @@ describe('política "MFA ou cliente MCP confiável"', () => {
     expect(titles).toEqual(['Evento de A']);
   });
 
-  it('aal1 com o cliente confiável continua bloqueado fora da agenda', async () => {
-    expect(await count('notes', 'aal1', { client_id: TRUSTED })).toBe(0);
-    expect(await count('accounts', 'aal1', { client_id: TRUSTED })).toBe(0);
+  it('aal1 com o cliente confiável continua bloqueado no que não foi liberado', async () => {
+    expect(await count('bank_connections', 'aal1', { client_id: TRUSTED })).toBe(0);
+    expect(await count('ai_memories', 'aal1', { client_id: TRUSTED })).toBe(0);
   });
 
   it('aal2 (app) segue funcionando sem client_id', async () => {
