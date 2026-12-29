@@ -1,6 +1,6 @@
 # Galeria e mídia (Fase 5) — desenho (29/12/2026)
 
-Situação: **aguardando aprovação do dono**. Os itens marcados com ◆ são escolhas de quem desenhou, ainda não ditas pelo dono.
+Situação: **aprovado pelo dono em 29/12/2026**. Os itens marcados com ◆ são escolhas de quem desenhou, aprovadas junto.
 
 ## Por quê
 O dono quer guardar no Glife as fotos do que registra (cupom, prato, viagem) e achar cada uma junto da nota, do gasto ou
@@ -186,10 +186,10 @@ Seguem o protótipo aprovado em medidas, textos e movimento; aqui, só o que ele
 ## Ordem de entrega
 Cada etapa termina utilizável, com testes passando e conferida no Android e no web antes da seguinte.
 
-1. **Base.** Tabelas, balde, `media-sign`, fila, miniaturas, saída da conta e a tela Fotos só com a grade, "Adicionar" e a foto
-   aberta. Pronta quando uma foto adicionada em modo avião sobe
+1. **Base.** Tabelas, balde, `media-sign`, fila, miniaturas, saída da conta e a tela Fotos só com a grade, "Adicionar", a foto
+   aberta e a entrada pelo menu e pelo Início. Pronta quando uma foto adicionada em modo avião sobe
    sozinha ao voltar a rede e aparece no outro aparelho, e quando fechar o app no meio do envio não perde nada.
-2. **Galeria.** Álbuns, filtros, busca, seleção, legenda e lixeira; menu, Início e busca.
+2. **Galeria.** Álbuns, filtros, busca, seleção, legenda, enviar, baixar e lixeira; busca universal.
 3. **Vínculos.** "Usada em", "Vincular a…", imagem na nota, comprovante no gasto, foto na refeição.
 4. **Espaço das fotos** e os avisos de 800 e 950 MB.
 

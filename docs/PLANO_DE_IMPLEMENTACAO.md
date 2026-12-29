@@ -138,7 +138,8 @@ leitura; ajustes de leitura (Aa).
 ## Fase 5 — Galeria e mídia (≈ 2 semanas)
 
 Telas do protótipo: Galeria (com seleção), Foto ("usada em"), Álbum, Espaço das fotos. Versão responsiva aprovada em 29/12/2026.
-Desenho (aguardando aprovação): `docs/superpowers/specs/2026-12-29-galeria-design.md`. A leitura do cupom pela IA fica para depois.
+Desenho (aprovado em 29/12/2026): `docs/superpowers/specs/2026-12-29-galeria-design.md`. A leitura do cupom pela IA fica para depois.
+Plano da etapa 1: `docs/superpowers/plans/2026-12-29-galeria-etapa1-base.md`.
 
 - Interface `MediaStore` (domain) + Edge Function `media-sign` (`SupabaseStore`; `R2Store` preparado).
 - Upload em fila offline, WebP + miniatura, `![[media:id]]`, painel “usada em”.
