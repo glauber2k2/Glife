@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Text, makeStyles, noFocusRing, riseIn, useReduceMotion, useTheme } from '@/shared/ui';
+import { Text, makeStyles, noFocusRing, riseIn, useReduceMotion, useTheme, useSurface } from '@/shared/ui';
 
 import { OTP_LENGTH, nextOtpValue, splitOtp } from './otp';
 
@@ -24,6 +24,7 @@ export interface CodeFieldProps {
 export function CodeField({ value, onChange, onComplete, invalid, disabled, autoFocus }: CodeFieldProps) {
   const s = useStyles();
   const t = useTheme();
+  const onCard = useSurface() === 'card';
   const reduceMotion = useReduceMotion();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [hasFocus, setHasFocus] = useState(!!autoFocus);
@@ -40,7 +41,7 @@ export function CodeField({ value, onChange, onComplete, invalid, disabled, auto
     const d = digits[i];
     const focused = hasFocus && !invalid && !disabled && i === focus;
     return (
-      <View key={i} style={[s.slot, focused && s.focused, invalid && s.invalid]}>
+      <View key={i} style={[s.slot, onCard && s.onCard, focused && s.focused, invalid && s.invalid]}>
         {d ? (
           <Animated.View
             entering={reduceMotion ? undefined : riseIn(t.space[1], t.motion.tap)}
@@ -99,6 +100,7 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  onCard: { backgroundColor: t.colors.bg },
   focused: { boxShadow: `0px 0px 0px ${t.field.ring}px ${t.colors.accent}, 0px 0px 0px ${t.field.ring + t.field.halo}px ${t.colors.tonal}` },
   invalid: { boxShadow: `0px 0px 0px ${t.field.ring}px ${t.colors.dangerStrong}` },
   caret: { width: t.size.caretWidth, height: t.size.caretHeight, backgroundColor: t.colors.accent },

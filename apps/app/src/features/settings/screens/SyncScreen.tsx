@@ -19,23 +19,7 @@ import {
   type CountGroup,
   type SyncScreenState,
 } from '@/shared/lib/powersync';
-import {
-  BackHeader,
-  Button,
-  Card,
-  ListGroup,
-  ListItem,
-  ModuleIcon,
-  Reveal,
-  Screen,
-  Section,
-  Text,
-  makeStyles,
-  statusHue,
-  useTheme,
-  useToast,
-  type ModuleKey,
-} from '@/shared/ui';
+import { BackHeader, Button, Card, ListGroup, ListItem, ModuleIcon, Reveal, Screen, Section, Text, makeStyles, statusHue, useTheme, useToast, type ModuleKey, Columns, useFrame } from '@/shared/ui';
 
 const COUNT_ROWS: { group: CountGroup; label: string; icon: LucideIcon; module: ModuleKey }[] = [
   { group: 'notes', label: 'Notas', icon: StickyNote, module: 'notes' },
@@ -76,6 +60,7 @@ function useNow(): Date {
 }
 
 export function SyncScreen() {
+  const { wide } = useFrame();
   const s = useStyles();
   const t = useTheme();
   const toast = useToast();
@@ -101,8 +86,36 @@ export function SyncScreen() {
   };
 
   return (
-    <Screen header={<BackHeader title="Sincronização" fallback="/ajustes" />}>
-      <Reveal>
+    <Screen header={<BackHeader title="Sincronização" subtitle={wide ? 'Ajustes' : undefined} fallback="/ajustes" />}>
+      <Columns
+ side={<Reveal>
+        <Section title="Neste aparelho">
+          <ListGroup>
+            {COUNT_ROWS.map((r) => (
+              <ListItem
+                key={r.group}
+                icon={r.icon}
+                module={r.module}
+                title={r.label}
+                trailing={
+                  <Text variant="small" numeric style={s.count}>
+                    {counts ? count(counts[r.group]) : '–'}
+                  </Text>
+                }
+              />
+            ))}
+          </ListGroup>
+          <View style={s.footnote}>
+            <Text variant="caption" tone="tertiary">
+              Cópia completa neste aparelho; a nuvem guarda outra. Fotos sobem por uma fila própria, nunca pela
+              sincronização dos dados.
+            </Text>
+          </View>
+        </Section>
+      </Reveal>}
+>
+<Reveal>
+
         <Card style={s.hero}>
           <Animated.View key={state} entering={FadeIn.duration(t.motion.standard)} style={s.heroBody}>
             {state === 'offline' ? <ModuleIcon icon={hero.icon} size="lg" tone="tonal" /> : <ModuleIcon icon={hero.icon} size="lg" hue={hero.hue} />}
@@ -161,30 +174,8 @@ export function SyncScreen() {
           </Section>
         )}
 
-        <Section title="Neste aparelho">
-          <ListGroup>
-            {COUNT_ROWS.map((r) => (
-              <ListItem
-                key={r.group}
-                icon={r.icon}
-                module={r.module}
-                title={r.label}
-                trailing={
-                  <Text variant="small" numeric style={s.count}>
-                    {counts ? count(counts[r.group]) : '–'}
-                  </Text>
-                }
-              />
-            ))}
-          </ListGroup>
-          <View style={s.footnote}>
-            <Text variant="caption" tone="tertiary">
-              Cópia completa neste aparelho; a nuvem guarda outra. Fotos sobem por uma fila própria, nunca pela
-              sincronização dos dados.
-            </Text>
-          </View>
-        </Section>
-      </Reveal>
+</Reveal>
+</Columns>
     </Screen>
   );
 }

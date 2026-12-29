@@ -1,1 +1,1 @@
-export { TagsScreen as default } from '@/features/notes';
+export { TagsRoute as default } from '@/features/notes';

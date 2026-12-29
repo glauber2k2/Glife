@@ -1,10 +1,10 @@
 import type { InboxEntry } from '@glife/domain/inbox';
 import { router, useFocusEffect } from 'expo-router';
-import { Check, Trash2, X } from 'lucide-react-native';
+import { Check, Trash2 } from 'lucide-react-native';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 
-import { Alert, BackHeader, Button, Dialog, IconButton, Input, ListGroup, ListItem, Mascot, Screen, Section, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Alert, BackHeader, Button, Dialog, IconButton, Input, ListGroup, ListItem, Mascot, Screen, Section, Text, makeStyles, useTheme, Columns } from '@/shared/ui';
 
 import { useInboxMaybe } from '../hooks/InboxData';
 
@@ -45,8 +45,31 @@ function Capture({ inbox }: { inbox: NonNullable<ReturnType<typeof useInboxMaybe
     setRemoveBusy(false);
   }
 
+  const pending = (
+    <Section title="Pendentes" kind="heading">
+        {entriesError && (
+          <Alert tone="danger" actionLabel="Tentar novamente" onAction={retryEntries}>
+            O armazenamento local não conseguiu listar as capturas.
+          </Alert>
+        )}
+        {entries && (entries.length ? (
+          <ListGroup>
+            {entries.map((entry) => (
+              <ListItem
+                key={entry.id}
+                title={entry.text}
+                titleLines={0}
+                trailing={<IconButton icon={Trash2} label="Remover captura" variant="ghost" onPress={() => setRemoving(entry)} />}
+              />
+            ))}
+          </ListGroup>
+        ) : <Text tone="tertiary">Nenhuma captura pendente.</Text>)}
+      </Section>
+  );
+
   return (
-    <Screen header={<BackHeader title="Caixa de entrada" left={<IconButton icon={X} label="Fechar" onPress={close} />} />}>
+    <Screen header={<BackHeader title="Caixa de entrada" onBack={close} />}>
+      <Columns variant="equal" side={pending}>
       <View style={s.head}>
         <Mascot size={t.size.iconButton - t.space[2.5]} />
         <Text variant="heading" accessibilityRole="header" style={s.grow}>
@@ -97,25 +120,7 @@ function Capture({ inbox }: { inbox: NonNullable<ReturnType<typeof useInboxMaybe
       {error === 'keep' && (
         <Alert tone="danger">O armazenamento local não conseguiu guardar a captura. O texto continua aqui. Toque em Guardar para tentar novamente.</Alert>
       )}
-      <Section title="Pendentes" kind="heading">
-        {entriesError && (
-          <Alert tone="danger" actionLabel="Tentar novamente" onAction={retryEntries}>
-            O armazenamento local não conseguiu listar as capturas.
-          </Alert>
-        )}
-        {entries && (entries.length ? (
-          <ListGroup>
-            {entries.map((entry) => (
-              <ListItem
-                key={entry.id}
-                title={entry.text}
-                titleLines={0}
-                trailing={<IconButton icon={Trash2} label="Remover captura" variant="ghost" onPress={() => setRemoving(entry)} />}
-              />
-            ))}
-          </ListGroup>
-        ) : <Text tone="tertiary">Nenhuma captura pendente.</Text>)}
-      </Section>
+      </Columns>
       <Dialog
         visible={removing !== null}
         onClose={() => { if (!removeBusy) cancelRemove(); }}

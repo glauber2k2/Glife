@@ -10,7 +10,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { errorText } from '@/shared/lib/errorText';
 import { syncResultText, useSyncNow, useSyncState } from '@/shared/lib/powersync';
-import { BackHeader, Button, Mascot, Screen, Text, makeStyles, useReduceMotion, useTheme, useToast } from '@/shared/ui';
+import { BackHeader, Button, Mascot, Screen, Text, makeStyles, useReduceMotion, useTheme, useToast, useFrame } from '@/shared/ui';
 import { goBackOr } from '@/shared/navigation/backNavigation';
 
 import { notFoundView, parseNotFoundParams, restoreRefusal, type NotFoundView, type TargetStatus } from '../data/targets';
@@ -40,6 +40,7 @@ const goBack = () => goBackOr('/');
 export function NotFoundScreen() {
   const s = useStyles();
   const t = useTheme();
+  const { wide } = useFrame();
   const toast = useToast();
   const reduceMotion = useReduceMotion();
   const params = useLocalSearchParams<{ tipo?: string; id?: string }>();
@@ -112,7 +113,7 @@ export function NotFoundScreen() {
     <Screen header={<BackHeader fallback="/" />}>
       {status !== null && (
         <Animated.View key={view} entering={FadeIn.duration(reduceMotion ? t.motion.tap : t.motion.standard)} style={s.body}>
-          <Mascot size={t.size.mascot} eyes={t.colors.bg} mood="pensando" float />
+          <Mascot size={t.size.mascot} eyes={wide ? t.colors.card : t.colors.bg} mood="pensando" float />
           <Text variant="heading" align="center" accessibilityRole="header">
             {copy.title(source?.noun ?? 'Este item')}
           </Text>

@@ -5,14 +5,13 @@ import { getBook } from '@glife/domain/bible';
 import { localNow } from '@glife/domain/time';
 import { router, type Href } from 'expo-router';
 import { BookOpen, Highlighter, Languages, Search, Target } from 'lucide-react-native';
-import { View } from 'react-native';
 
-import { IconButton, ListGroup, Reveal, Screen, SectionHeader, Text, bibleHue, makeStyles } from '@/shared/ui';
+import { IconButton, ListGroup, Reveal, Screen, SectionHeader, bibleHue, Block, Columns, moduleColors, moduleHue, useFrame, useTheme } from '@/shared/ui';
 
+import { BibleRow } from '../components/BibleRow';
 import { ContinueTile } from '../components/home/ContinueTile';
 import { DailyVerse } from '../components/home/DailyVerse';
 import { GlifeHomeCard } from '../components/home/GlifeHomeCard';
-import { MoreShortcuts } from '../components/home/MoreShortcuts';
 import { TodayPlanCard } from '../components/home/TodayPlanCard';
 import { chapterHref } from '../components/navigation';
 import { openRecord } from '../components/openRecord';
@@ -27,7 +26,8 @@ const RECENT = 3;
 const LAST_TIP = 'Grife um versículo e toque em mim: eu explico em palavras simples.';
 
 export function BibleHomeScreen() {
-  const s = useStyles();
+  const t = useTheme();
+  const flat = useFrame().wide;
   const { translation, translations, last } = useBibleText();
   const { records, counts } = useBibleRecords('all', RECENT);
   const { views, today, loading } = usePlanViews();
@@ -49,70 +49,69 @@ export function BibleHomeScreen() {
 
   const openResume = () => router.push(`${chapterHref(resume.book, resume.chapter)}${resume.verse ? `?v=${resume.verse}` : ''}` as Href);
 
+  const stopped = verses?.[(resume.verse ?? 1) - 1] ?? '';
+  const more = [
+    { title: 'Planos', meta: active.length ? `${active.length} em andamento` : 'Comece um plano', icon: Target, hue: bibleHue.plans, href: '/biblia/planos' },
+    { title: 'Livros', meta: '66 livros', icon: BookOpen, hue: moduleHue.bible, href: '/biblia/livros' },
+    { title: 'Marcações', meta: `${counts.all} ${counts.all === 1 ? 'registro' : 'registros'}`, icon: Highlighter, hue: bibleHue.marks, href: '/biblia/registros' },
+    { title: 'Traduções', meta: `${offline} no aparelho`, icon: Languages, hue: bibleHue.translations, href: '/biblia/traducoes' },
+  ];
+
   return (
     <Screen
       tabBar
-      header={
-        <View style={s.header}>
-          <View style={s.titles}>
-            <Text variant="overline" tone="tertiary" numberOfLines={1}>
-              {translation.abbr} · {translation.name}
-            </Text>
-            <Text variant="rootTitle" accessibilityRole="header">
-              Bíblia
-            </Text>
-          </View>
+      title="Bíblia"
+      eyebrow={translation.name}
+      action={
+        <>
           <IconButton icon={Search} label="Buscar na Bíblia" onPress={() => router.push('/biblia/busca' as Href)} />
           <IconButton icon={BookOpen} label="Livros e capítulos" onPress={() => router.push('/biblia/livros' as Href)} />
-        </View>
+        </>
       }
     >
-      <Reveal>
-        <ContinueTile
-          eyebrow={last ? 'Continuar lendo' : 'Começar a leitura'}
-          title={`${resumeBook.name} ${resume.chapter}`}
-          verse={resume.verse ?? null}
-          total={verses?.length ?? null}
-          minutes={verses ? readMinutes(verses) : null}
-          onPress={openResume}
-        />
-
-        <GlifeHomeCard tips={tips} onAsk={() => router.navigate('/ia' as Href)} />
-
-        {!loading && plan && (
-          <View style={s.section}>
-            <SectionHeader title="Plano de hoje" actionLabel="Ver planos" onAction={() => router.push('/biblia/planos' as Href)} />
-            <TodayPlanCard view={plan} today={today} />
-          </View>
-        )}
-
-        <DailyVerse today={localNow().date} />
-
-        {records.length > 0 && (
-          <View style={s.section}>
-            <SectionHeader title="Marcações recentes" actionLabel="Ver todas" onAction={() => router.push('/biblia/registros' as Href)} />
-            <ListGroup>
-              {records.map((r) => (
-                <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
-              ))}
-            </ListGroup>
-          </View>
-        )}
-
-        <MoreShortcuts
-          items={[
-            { title: 'Planos', meta: active.length ? `${active.length} em andamento` : 'Comece um plano', icon: Target, hue: bibleHue.plans, onPress: () => router.push('/biblia/planos' as Href) },
-            { title: 'Marcações', meta: `${counts.all} ${counts.all === 1 ? 'registro' : 'registros'}`, icon: Highlighter, hue: bibleHue.marks, onPress: () => router.push('/biblia/registros' as Href) },
-            { title: 'Traduções', meta: `${offline} no aparelho`, icon: Languages, hue: bibleHue.translations, onPress: () => router.push('/biblia/traducoes' as Href) },
-          ]}
-        />
-      </Reveal>
+      <Columns
+        side={
+          <Reveal>
+            {records.length > 0 && (
+              <Block>
+                <SectionHeader title="Marcações recentes" actionLabel="Ver todas" onAction={() => router.push('/biblia/registros' as Href)} />
+                <ListGroup>
+                  {records.map((r) => (
+                    <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
+                  ))}
+                </ListGroup>
+              </Block>
+            )}
+            <Block>
+              <SectionHeader title="Mais" />
+              <ListGroup>
+                {more.map((m) => (
+                  <BibleRow key={m.title} leading={{ icon: m.icon, fg: moduleColors(m.hue, t.scheme).strong }} title={m.title} meta={m.meta} onPress={() => router.push(m.href as Href)} />
+                ))}
+              </ListGroup>
+            </Block>
+          </Reveal>
+        }
+      >
+        <Reveal>
+          <ContinueTile
+            eyebrow={last ? 'Continuar lendo' : 'Começar a leitura'}
+            title={`${resumeBook.name} ${resume.chapter}`}
+            verse={resume.verse ?? null}
+            text={stopped}
+            minutes={verses ? readMinutes(verses) : null}
+            onPress={openResume}
+          />
+          {!flat && <GlifeHomeCard tips={tips} onAsk={() => router.navigate('/ia' as Href)} />}
+          {!loading && plan && (
+            <Block>
+              <SectionHeader title="Plano de hoje" actionLabel="Ver planos" onAction={() => router.push('/biblia/planos' as Href)} />
+              <TodayPlanCard view={plan} today={today} />
+            </Block>
+          )}
+          <DailyVerse today={localNow().date} />
+        </Reveal>
+      </Columns>
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  header: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: t.size.tabBar - t.space[1] },
-  titles: { flex: 1, minWidth: t.space[0], gap: t.hairline },
-  section: { gap: t.space[3] },
-}));

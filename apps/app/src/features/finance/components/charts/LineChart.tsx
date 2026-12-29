@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { Text, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
+import { Text, makeStyles, useReduceMotion, useTheme, useGrowHeight } from '@/shared/ui';
 
 
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
@@ -30,9 +30,10 @@ export function LineChart({ points, accessibilityLabel, resetKey }: LineChartPro
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
-  const height = t.size.chartLine;
   const pad = t.size.chartLinePad;
   const top = t.size.chartTop;
+  const box = useGrowHeight(top + t.size.chartLine, t.size.chartLinePaneMin, t.size.chartLinePaneMax);
+  const height = box.height - top;
 
   // Posição horizontal pela data (0–1), vertical pela escala do mínimo ao máximo.
   const xs = useMemo(() => {
@@ -73,13 +74,16 @@ export function LineChart({ points, accessibilityLabel, resetKey }: LineChartPro
 
   const sel = index !== null ? points[index] : undefined;
   return (
-    <View>
+    <View style={box.wrap}>
       <View
         accessible
         accessibilityRole="image"
         accessibilityLabel={accessibilityLabel}
-        style={{ height: top + height }}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={box.style}
+        onLayout={(e) => {
+          setWidth(e.nativeEvent.layout.width);
+          box.onHeight(e);
+        }}
       >
         {width > 0 && (
           <Animated.View style={[s.mask, { top, height }, mask]}>

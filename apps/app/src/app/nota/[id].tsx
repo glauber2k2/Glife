@@ -1,1 +1,1 @@
-export { NoteEditorScreen as default } from '@/features/notes';
+export { NoteRoute as default } from '@/features/notes';

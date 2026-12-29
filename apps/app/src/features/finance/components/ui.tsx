@@ -5,19 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { FadeIn, Keyframe, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
-import {
-  Button,
-  DateInput,
-  IconButton,
-  Input,
-  Radio,
-  SurfaceProvider,
-  Text,
-  makeStyles,
-  useInListGroup,
-  useReduceMotion,
-  useTheme,
-} from '@/shared/ui';
+import { Button, DateInput, IconButton, Input, Radio, SurfaceProvider, Text, makeStyles, useInListGroup, useReduceMotion, useTheme, usePaneGap } from '@/shared/ui';
 
 import { useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
 import { digitsToCents, moneyInputText } from './format';
@@ -29,6 +17,7 @@ import { formatDateInput, parseDateInput } from '@/shared/lib/calendarInput';
 export function MonthSlide({ id, direction, children }: { id: string; direction: number; children: ReactNode }) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
+  const gap = usePaneGap();
   // O primeiro mês não desliza (a tela já entra em cascata); só as trocas.
   const [firstId] = useState(id);
   const entering =
@@ -44,7 +33,7 @@ export function MonthSlide({ id, direction, children }: { id: string; direction:
             100: { opacity: 1, transform: [{ translateX: 0 }] },
           }).duration(t.motion.standard);
   return (
-    <Animated.View key={id} entering={entering} style={{ gap: t.layout.blockGap }}>
+    <Animated.View key={id} entering={entering} style={{ flexGrow: 1, gap }}>
       {children}
     </Animated.View>
   );

@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedProps, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { Text, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
+import { Text, makeStyles, useReduceMotion, useTheme, useGrowHeight } from '@/shared/ui';
 
 import { axisDay } from './chartFormat';
 import { lineGeometry, sampleIndices, smoothPath } from './investGeometry';
@@ -44,7 +44,8 @@ export function InvestLineChart({ series, dates, reference, points, formatTick, 
   const s = useStyles();
   const t = useTheme();
   const [width, setWidth] = useState(0);
-  const height = t.size.investLine;
+  const box = useGrowHeight(t.size.investLine, t.size.chartPaneMin, t.size.chartPaneMax);
+  const height = box.height;
 
   const idx = useMemo(() => sampleIndices(dates.length, points), [dates.length, points]);
   const sampled = useMemo(() => series.map((x) => idx.map((i) => x.values[i]!)), [series, idx]);
@@ -72,7 +73,7 @@ export function InvestLineChart({ series, dates, reference, points, formatTick, 
   return (
     <>
       {header(touched === null ? null : { index: idx[touched]!, day: day(touched) })}
-      <View style={s.plotRow}>
+      <View style={[s.plotRow, box.style]} onLayout={box.onHeight}>
         <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={[s.plot, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {width > 0 && idx.length > 1 && (
             <Svg width={width + 2 * bleed} height={height} viewBox={`${-bleed} 0 ${width + 2 * bleed} ${height}`} style={s.svg}>

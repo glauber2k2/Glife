@@ -5,6 +5,8 @@ import { useState } from 'react';
 
 import { Button, EmptyState, ListGroup, NavRow, Reveal, Screen } from '@/shared/ui';
 
+import { useOpenItem, useSplit, useSplitItems } from '@/shared/navigation/Split';
+
 import { FolderNameSheet } from '../components/FolderNameSheet';
 import { SubHeader } from '../components/SubHeader';
 import { useNotesData } from '../hooks/NotesData';
@@ -22,7 +24,9 @@ export function FoldersScreen() {
     },
   );
 
-  const goFolder = (id: string) => router.push({ pathname: '/pasta/[id]', params: { id } });
+  const goFolder = useOpenItem('folder', (id) => router.push({ pathname: '/pasta/[id]', params: { id } }));
+  const open = useSplit('folder')?.selected;
+  useSplitItems((data ?? []).map((f) => f.folder.id));
 
   return (
     <Screen header={<SubHeader title="Pastas" plusLabel="Nova pasta" onPlus={() => setCreating(true)} />}>
@@ -44,11 +48,12 @@ export function FoldersScreen() {
                 module="notes"
                 label={f.name}
                 meta={`${count === 1 ? '1 nota' : `${count} notas`}${children ? ` · ${children} ${children === 1 ? 'subpasta' : 'subpastas'}` : ''}`}
+                selected={open === undefined ? undefined : open === f.id}
                 onPress={() => goFolder(f.id)}
               />
             ))}
           </ListGroup>
-          <Button label="Nova pasta" icon={FolderPlus} variant="secondary" onPress={() => setCreating(true)} />
+          {open === undefined && <Button label="Nova pasta" icon={FolderPlus} variant="secondary" onPress={() => setCreating(true)} />}
         </Reveal>
       )}
       <FolderNameSheet

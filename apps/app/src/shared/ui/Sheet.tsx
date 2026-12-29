@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { PaneReset } from './pane';
 import { SurfaceProvider } from './surface';
 import { Text } from './Text';
 import { resolveSpring } from './motion';
-import { makeStyles, useTheme } from './theme';
+import { makeStyles, useFrame, useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -38,9 +39,9 @@ export function Sheet({ visible, onClose, title, subtitle, veil = 'default', asi
   const spring = resolveSpring('emphasis', reduceMotion);
   const [x1, y1, x2, y2] = t.easing.enter;
   const [e1, f1, e2, f2] = t.easing.exit;
-  const { height, width } = useWindowDimensions();
-  // Web largo: janela centralizada de 560 px perto do topo, sem puxador.
-  const wide = Platform.OS === 'web' && width >= t.layout.contentMaxWidth + 2 * t.layout.gutterWeb;
+  const { height } = useWindowDimensions();
+  // Tablet em diante: janela centralizada de 560, sem puxador.
+  const { wide } = useFrame();
   const [presented, setPresented] = useState(visible);
   const transition = useRef(0);
   const hidden = t.opacity.hidden;
@@ -114,7 +115,9 @@ export function Sheet({ visible, onClose, title, subtitle, veil = 'default', asi
               )}
             </View>
           )}
-          <SurfaceProvider value="card">{children}</SurfaceProvider>
+          <PaneReset>
+            <SurfaceProvider value="card">{children}</SurfaceProvider>
+          </PaneReset>
         </Animated.View>
         {!wide && overlay}
       </KeyboardAvoidingView>
@@ -124,7 +127,7 @@ export function Sheet({ visible, onClose, title, subtitle, veil = 'default', asi
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, justifyContent: 'flex-end' },
-  flexWide: { justifyContent: 'flex-start', paddingTop: t.layout.sheetTopWeb },
+  flexWide: { justifyContent: 'center', padding: t.pane.windowMargin },
   scrim: {
     position: 'absolute',
     top: t.space[0], left: t.space[0], right: t.space[0], bottom: t.space[0],
@@ -144,7 +147,7 @@ const useStyles = makeStyles((t) => ({
     maxWidth: t.layout.sheetMaxWidth,
     alignSelf: 'center',
   },
-  sheetWide: { borderRadius: t.radius.sheet, maxHeight: '86%', paddingTop: t.space[6] },
+  sheetWide: { borderRadius: t.radius.sheet, maxHeight: '88%', paddingTop: t.space[6], paddingHorizontal: t.space[6] },
   grabber: {
     alignSelf: 'center',
     width: t.size.grabberWidth,

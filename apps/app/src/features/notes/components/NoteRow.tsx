@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { shortStamp } from '@/shared/lib/dates';
-import { Checkbox, Icon, Text, makeStyles, usePress, useReduceMotion, useTheme } from '@/shared/ui';
+import { Checkbox, Icon, Text, makeStyles, usePress, useReduceMotion, useTheme, usePane } from '@/shared/ui';
 
 import { noteExcerpt } from './excerpt';
 
@@ -29,11 +29,12 @@ export function NoteRow({
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const press = usePress();
+  const { flat } = usePane();
   const excerpt = noteExcerpt(note.body_md);
   return (
     <Pressable
       accessibilityRole={selecting ? 'checkbox' : 'button'}
-      accessibilityState={selecting ? { checked: !!selected } : undefined}
+      accessibilityState={selecting ? { checked: !!selected } : selected === undefined ? undefined : { selected }}
       accessibilityLabel={note.title || 'Sem título'}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -41,14 +42,14 @@ export function NoteRow({
       onPressOut={press.onPressOut}
       accessibilityHint={!selecting && onLongPress ? 'Toque longo para selecionar' : undefined}
     >
-      <Animated.View style={[s.row, press.style]}>
+      <Animated.View style={[s.row, flat && s.rowPane, press.style]}>
         {selecting && (
           <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(t.motion.tap)}>
             <Checkbox checked={!!selected} square />
           </Animated.View>
         )}
         <View style={s.texts}>
-          <Text variant="item" numberOfLines={1} tone={note.title ? 'primary' : 'tertiary'}>
+          <Text variant="rowTitle" numberOfLines={1} tone={note.title ? 'primary' : 'tertiary'}>
             {note.title || 'Sem título'}
           </Text>
           {!!excerpt && (
@@ -72,6 +73,7 @@ export function NoteRow({
 
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.navRow, paddingVertical: t.space[3] },
+  rowPane: { minHeight: t.pane.rowIcon, paddingVertical: t.space[2] },
   texts: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   end: { alignItems: 'flex-end', gap: t.space[1], flexShrink: 0 },
   date: { flexDirection: 'row', alignItems: 'center', gap: t.space[1] },

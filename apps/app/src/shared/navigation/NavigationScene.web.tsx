@@ -19,7 +19,3 @@ export function NavigationSceneContent({ children, focused }: { children: ReactN
     </div>
   );
 }
-
-export function navigationSceneLayout({ children }: { children: ReactNode }) {
-  return <NavigationScene>{children}</NavigationScene>;
-}

@@ -9,7 +9,7 @@ import { useAddressHref, useHasTargetSource, useLinksData, useOpenAddress, useOp
 import { ListGroup, NavRow, Section, makeStyles } from '@/shared/ui';
 
 import { useNotesData } from '../hooks/NotesData';
-import { openNote } from '../hooks/useNoteActions';
+import { useOpenNote } from '../hooks/useNoteActions';
 
 interface Row {
   key: string;
@@ -27,6 +27,7 @@ const ICONS = { note: FileText, bible: BookOpen, other: FileText } as const;
 
 /** Fim da nota em Ler: ligações de saída e "Mencionada em" (backlinks), no estilo do NoteDetail do kit. */
 export function NoteLinks({ noteId, version }: { noteId: string; version: number }) {
+  const openNote = useOpenNote();
   const s = useStyles();
   const { notes } = useNotesData();
   const { links } = useLinksData();

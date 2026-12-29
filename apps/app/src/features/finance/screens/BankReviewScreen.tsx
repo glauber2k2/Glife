@@ -6,7 +6,7 @@ import { Check, CircleCheck, CircleHelp, RefreshCw, SlidersHorizontal, Undo2, ty
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BackHeader, Button, Card, ListGroup, ModuleIcon, OverflowMenu, Reveal, Screen, SectionHeader, Text, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, Button, Card, ListGroup, ModuleIcon, OverflowMenu, Reveal, Screen, SectionHeader, Text, makeStyles, useToast, type OverflowMenuItem, Block, Columns } from '@/shared/ui';
 
 import { categoryHue, categoryIcon } from '../components/categories';
 import { dm, relativeDay, todayIso } from '../components/format';
@@ -118,6 +118,13 @@ export function BankReviewScreen() {
   const sameValue = suggested.every((r) => r.suggestion!.amount_cents === r.imp.amount_cents);
   const newest = [...queue].sort((a, b) => (a.imp.date < b.imp.date ? 1 : a.imp.date > b.imp.date ? -1 : 0));
 
+  const note = (
+        <InfoNote>
+          Marco como pago sozinho só quando o valor é exatamente o previsto e há um único previsto parecido na mesma conta. Pagamento de
+          fatura e transferência entre suas contas: descarte, ou deixe o Glife reconhecer quando houver previsto.
+        </InfoNote>
+  );
+
   return (
     <Screen
       header={
@@ -140,7 +147,37 @@ export function BankReviewScreen() {
         ) : undefined
       }
     >
-      <Reveal>
+      <Columns
+ side={of.recentAuto.length > 0 && <Reveal>
+{of.recentAuto.length > 0 && (
+          <Block>
+            <SectionHeader title="Pagos automaticamente · 7 dias" meta="Desfazer em ⋯" />
+            <ListGroup still>
+              {of.recentAuto.map((imp) => {
+                const tx = data.transactions.find((x) => x.id === imp.transaction_id);
+                const link = of.links.find((l) => l.id === imp.link_id) ?? null;
+                const v = visualOf(tx?.category_id);
+                return (
+                  <FinanceRow
+                    key={imp.id}
+                    icon={v.icon}
+                    hue={v.hue}
+                    title={tx?.description || 'Previsto'}
+                    meta={`${sourceOf(bankName, link, imp.date)} · igual ao previsto`}
+                    value={signedOf(imp)}
+                    valueTone="muted"
+                    onMore={() => setUndoing(imp)}
+                  />
+                );
+              })}
+            </ListGroup>
+          </Block>
+        )}
+        {note}
+      </Reveal>}
+>
+<Reveal>
+
         {rows.length === 0 && (
           <Card>
             <View style={s.done}>
@@ -154,9 +191,9 @@ export function BankReviewScreen() {
         )}
 
         {installments.length > 0 && (
-          <View style={s.block}>
+          <Block>
             <SectionHeader title="Parcela já lançada" meta={`${installments.length}`} />
-            <ListGroup>
+            <ListGroup still>
               {installments.map((r) => (
                 <ReviewRow
                   key={r.imp.id}
@@ -170,13 +207,13 @@ export function BankReviewScreen() {
                 </ReviewRow>
               ))}
             </ListGroup>
-          </View>
+          </Block>
         )}
 
         {suggested.length > 0 && (
-          <View style={s.block}>
+          <Block>
             <SectionHeader title="Parece um previsto" meta={sameValue ? 'igual ao valor' : `${suggested.length} ${suggested.length === 1 ? 'item' : 'itens'}`} />
-            <ListGroup>
+            <ListGroup still>
               {suggested.map((r) => {
                 const sug = r.suggestion!;
                 const diff = r.imp.amount_cents - sug.amount_cents;
@@ -196,13 +233,13 @@ export function BankReviewScreen() {
                 );
               })}
             </ListGroup>
-          </View>
+          </Block>
         )}
 
         {newest.length > 0 && (
-          <View style={s.block}>
+          <Block>
             <SectionHeader title="Para revisar" meta={`${newest.length} ${newest.length === 1 ? 'nova' : 'novas'}`} />
-            <ListGroup>
+            <ListGroup still>
               {newest.map((r) => {
                 const v = visualOf(r.prefill.categoryId);
                 return (
@@ -221,38 +258,12 @@ export function BankReviewScreen() {
                 );
               })}
             </ListGroup>
-          </View>
+          </Block>
         )}
 
-        {of.recentAuto.length > 0 && (
-          <View style={s.block}>
-            <SectionHeader title="Pagos automaticamente · 7 dias" meta="Desfazer em ⋯" />
-            <ListGroup>
-              {of.recentAuto.map((imp) => {
-                const tx = data.transactions.find((x) => x.id === imp.transaction_id);
-                const link = of.links.find((l) => l.id === imp.link_id) ?? null;
-                const v = visualOf(tx?.category_id);
-                return (
-                  <FinanceRow
-                    key={imp.id}
-                    icon={v.icon}
-                    hue={v.hue}
-                    title={tx?.description || 'Previsto'}
-                    meta={`${sourceOf(bankName, link, imp.date)} · igual ao previsto`}
-                    value={signedOf(imp)}
-                    valueTone="muted"
-                    onMore={() => setUndoing(imp)}
-                  />
-                );
-              })}
-            </ListGroup>
-          </View>
-        )}
-        <InfoNote>
-          Marco como pago sozinho só quando o valor é exatamente o previsto e há um único previsto parecido na mesma conta. Pagamento de
-          fatura e transferência entre suas contas: descarte, ou deixe o Glife reconhecer quando houver previsto.
-        </InfoNote>
-      </Reveal>
+          {of.recentAuto.length === 0 && note}
+        </Reveal>
+</Columns>
 
       <ActionSheetList
         visible={!!undoing}
@@ -359,7 +370,6 @@ export function lastSyncLabel(stamps: readonly (string | null)[], now: Date = ne
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0, gap: t.space[0.5] },
-  block: { gap: t.space[3] },
   center: { textAlign: 'center' },
   done: { alignItems: 'center', gap: t.space[2], paddingVertical: t.space[4] },
   row: { gap: t.space[2.5], paddingVertical: t.space[3.5] },

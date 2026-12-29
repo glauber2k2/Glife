@@ -133,8 +133,7 @@ function AssetForm({ asset, hasMovements, mine }: { asset: InvestmentAsset; hasM
   };
 
   return (
-    <Screen footer={<Button label="Salvar" fullWidth haptic disabled={!ok} loading={saving} onPress={() => void save()} />}>
-      <BackHeader title="Editar ativo" fallback={{ pathname: '/financas/investimento/[id]', params: { id: asset.id } }} />
+    <Screen header={<BackHeader title="Editar ativo" fallback={{ pathname: '/financas/investimento/[id]', params: { id: asset.id } }} />} footer={<Button label="Salvar" fullWidth haptic disabled={!ok} loading={saving} onPress={() => void save()} />}>
       <View style={s.form}>
         <View style={s.group}>
           <Text variant="label" tone="tertiary">

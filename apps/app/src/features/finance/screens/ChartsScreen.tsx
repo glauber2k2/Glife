@@ -18,7 +18,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { MoneyFade } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, OverflowMenu, Reveal, Screen, SegmentedControl, Text, makeStyles, useTheme, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, OverflowMenu, Reveal, Screen, SegmentedControl, Text, makeStyles, useTheme, type OverflowMenuItem, Columns, Pair } from '@/shared/ui';
 
 import { FlowBlock, LineBlock, WhereBlock } from '../components/charts/ChartBlocks';
 import type { CategoryRow } from '../components/charts/CategoryRows';
@@ -114,7 +114,13 @@ export function ChartsScreen() {
       }
     >
       <MoneyFade>
-        <Reveal>
+        <Columns
+ side={<Reveal>
+          <WhereBlock key="where" rows={rows} onOpen={openCategory} />
+        </Reveal>}
+>
+<Reveal>
+
           <View style={s.hero}>
             <Text variant="small" tone="tertiary">
               {`${net >= 0 ? 'Sobra' : 'Faltou'} em ${periodLower}${withPlanned ? ' · com previstos' : ''}`}
@@ -132,7 +138,7 @@ export function ChartsScreen() {
             plannedUntil={includesToday ? dayMonth(lastDayOf(src.thisMonth)) : null}
             resetKey={key}
           />
-          <WhereBlock key="where" rows={rows} onOpen={openCategory} />
+<Pair key="lines">
           <LineBlock
             key="balance"
             title="Saldo das contas"
@@ -161,7 +167,9 @@ export function ChartsScreen() {
             }
             resetKey={key}
           />
-        </Reveal>
+</Pair>
+</Reveal>
+</Columns>
       </MoneyFade>
     </Screen>
   );

@@ -8,6 +8,8 @@ import Animated, { Easing, FadeOut, LinearTransition } from 'react-native-reanim
 import { liveTagCounts, useLinksData, useTaggedItemSources } from '@/features/links';
 import { Alert, EmptyState, IconButton, ListGroup, ListItem, Reveal, Screen, SearchField, Text, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
 
+import { useOpenItem, useSplit, useSplitItems } from '@/shared/navigation/Split';
+
 import { NewTagSheet } from '../components/NewTagSheet';
 import { SubHeader } from '../components/SubHeader';
 import { TagActionsSheet } from '../components/TagActionsSheet';
@@ -46,6 +48,10 @@ export function TagsScreen() {
   const query = tagKey(filter.trim().replace(/^#+/, ''));
   const visible = query ? rows.filter((r) => tagKey(r.tag.name).includes(query)) : rows;
 
+  const openTag = useOpenItem('tag', (id) => router.push({ pathname: '/tags/[id]', params: { id } }));
+  const openId = useSplit('tag')?.selected;
+  useSplitItems(visible.map((r) => r.tag.id));
+
   return (
     <Screen header={<SubHeader title="Tags" plusLabel="Nova tag" onPlus={() => setCreating(true)} />}>
       {data === null ? null : data.failed ? (
@@ -71,7 +77,8 @@ export function TagsScreen() {
                     module="notes"
                     title={`#${r.tag.name}`}
                     subtitle={describeTagCounts(r.counts, TAG_UNITS) || 'Sem itens'}
-                    onPress={() => router.push({ pathname: '/tags/[id]', params: { id: r.tag.id } })}
+                    selected={openId === undefined ? undefined : openId === r.tag.id}
+                    onPress={() => openTag(r.tag.id)}
                     onLongPress={() => setOpen(r)}
                     trailing={
                       <View style={s.end}>

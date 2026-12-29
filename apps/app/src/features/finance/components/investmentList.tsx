@@ -1,24 +1,14 @@
 // Listas de Investimentos (protótipo "Glife — Investimentos"): cartão com divisórias do texto até a borda, linha de
 // ativo com a participação na carteira e linha de evento, movimento ou nota.
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
-import { Children, isValidElement, useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import { Icon, ModuleIcon, Text, makeStyles, moduleColors, useReduceMotion, usePress, useTheme, type TextTone } from '@/shared/ui';
+import { Icon, ModuleIcon, Text, makeStyles, moduleColors, useReduceMotion, usePress, useTheme, type TextTone, ListGroup, usePane } from '@/shared/ui';
 
 export function InvestList({ children }: { children: ReactNode }) {
-  const s = useStyles();
-  return (
-    <View style={s.list}>
-      {Children.toArray(children).map((row, i) => (
-        <View key={isValidElement(row) && row.key !== null ? row.key : i}>
-          {i > 0 && <View style={s.divider} />}
-          {row}
-        </View>
-      ))}
-    </View>
-  );
+  return <ListGroup>{children}</ListGroup>;
 }
 
 /** Barra que cresce da esquerda (x) ou da base (y) quando aparece. */
@@ -35,7 +25,7 @@ export function GrowBar({ axis, delay = 0, style }: { axis: 'x' | 'y'; delay?: n
   return <Animated.View style={[style, axis === 'x' ? s.fromLeft : s.fromBottom, scale]} />;
 }
 
-export function HoldingRow({ icon, hue, name, sub, share, width, value, change, changeTone, onPress }: {
+export function HoldingRow({ icon, hue, name, sub, share, width, value, valueLabel, change, changeTone, selected, onPress }: {
   icon: LucideIcon;
   hue: number;
   name: string;
@@ -44,7 +34,10 @@ export function HoldingRow({ icon, hue, name, sub, share, width, value, change, 
   share: number;
   /** barra em relação ao maior ativo (0–1) */
   width: number;
-  value: string;
+  /** pode contar ao abrir; o leitor de tela lê `valueLabel` */
+  value: ReactNode;
+  valueLabel: string;
+  selected?: boolean;
   change: string;
   changeTone: TextTone;
   onPress: () => void;
@@ -52,9 +45,11 @@ export function HoldingRow({ icon, hue, name, sub, share, width, value, change, 
   const s = useStyles();
   const t = useTheme();
   const press = usePress();
+  const { flat, kind } = usePane();
+  const loose = flat && kind !== 'window';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${value}, ${change} no mês`} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
-      <Animated.View style={[s.row, s.holding, press.style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${valueLabel}, ${change} no mês`} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
+      <Animated.View accessibilityState={selected === undefined ? undefined : { selected }} style={[s.row, s.holding, loose && s.rowPane, press.style]}>
         <ModuleIcon icon={icon} hue={hue} />
         <View style={s.texts}>
           <Text variant="item" numberOfLines={1}>
@@ -63,14 +58,14 @@ export function HoldingRow({ icon, hue, name, sub, share, width, value, change, 
           <Text variant="note" tone="tertiary" numeric numberOfLines={1}>
             {sub}
           </Text>
-          <View style={s.shareLine}>
+          {kind !== 'list' && <View style={s.shareLine}>
             <View style={s.track}>
               <GrowBar axis="x" delay={t.motion.barDelay} style={[s.fill, { width: `${width * 100}%`, backgroundColor: moduleColors(hue, t.scheme).chart }]} />
             </View>
             <Text variant="tab" tone="tertiary" numeric align="right" style={s.share}>
               {`${Math.round(share * 100)}%`}
             </Text>
-          </View>
+          </View>}
         </View>
         <View style={s.right}>
           <Text variant="amount" numeric>
@@ -90,9 +85,11 @@ export function EventRow({ icon, hue, title, sub, value, valueTone, onPress }: {
   const s = useStyles();
   const t = useTheme();
   const press = usePress();
+  const { flat, kind } = usePane();
+  const loose = flat && kind !== 'window';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[title, sub, value].filter(Boolean).join(', ')} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
-      <Animated.View style={[s.row, s.event, press.style]}>
+      <Animated.View style={[s.row, s.event, loose && s.rowPane, press.style]}>
         <ModuleIcon icon={icon} hue={hue} />
         <View style={s.texts}>
           <Text variant="item" numberOfLines={1}>
@@ -115,11 +112,10 @@ export function EventRow({ icon, hue, title, sub, value, valueTone, onPress }: {
 }
 
 const useStyles = makeStyles((t) => ({
-  list: { backgroundColor: t.colors.card, borderRadius: t.radius.card, paddingVertical: t.space[1], overflow: 'hidden' },
-  divider: { height: t.hairline, marginLeft: t.size.holdingInset, backgroundColor: t.colors.hairline },
-  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingVertical: t.space[3], paddingHorizontal: t.space[4] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingVertical: t.space[3] },
   holding: { minHeight: t.size.holdingRow },
   event: { minHeight: t.size.listRow },
+  rowPane: { minHeight: t.space[0], paddingVertical: t.space[1.5] },
   texts: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   shareLine: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], marginTop: t.space[1] },
   track: { flex: 1, height: t.size.trackThin, borderRadius: t.radius.full, backgroundColor: t.colors.track, overflow: 'hidden' },

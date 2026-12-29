@@ -51,23 +51,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { canSuggest, useLinkSuggestions, useLinkTitles, useLinksData, useOpenAddress, useOpenTarget, type LinkSuggestion } from '@/features/links';
 import { useSyncOnline } from '@/shared/lib/powersync';
 import { useScreenSettled } from '@/shared/navigation/useScreenSettled';
-import {
-  Button,
-  EmptyState,
-  Icon,
-  IconButton,
-  Input,
-  ListGroup,
-  NavRow,
-  Pill,
-  Sheet,
-  Text,
-  makeStyles,
-  noFocusRing,
-  useReduceMotion,
-  useTheme,
-  useToast,
-} from '@/shared/ui';
+import { Button, EmptyState, Icon, IconButton, Input, ListGroup, NavRow, Pill, Sheet, Text, makeStyles, noFocusRing, useReduceMotion, useTheme, useToast, Pane, usePane } from '@/shared/ui';
+
+import { useDetailId, useSplit } from '@/shared/navigation/Split';
 
 import { FolderNameSheet } from '../components/FolderNameSheet';
 import { FolderPicker } from '../components/FolderPicker';
@@ -77,7 +63,7 @@ import NoteBodyEditor, { type NoteBodyEditorHandle } from '../editor/NoteBodyEdi
 import { useEditorLook } from '../editor/useEditorLook';
 import { useNoteDraft } from '../hooks/useNoteDraft';
 import { useNotesData } from '../hooks/NotesData';
-import { goBack, openNote, useTrashActions } from '../hooks/useNoteActions';
+import { goBack, useOpenNote, useTrashActions } from '../hooks/useNoteActions';
 
 const BAR_TITLE_AFTER = 70;
 type SheetKind = 'mais' | 'pasta' | 'tags' | null;
@@ -96,13 +82,22 @@ const KIND_ICONS: Partial<Record<EntityType, LucideIcon>> = {
 };
 
 export function NoteEditorScreen() {
-  const { id, nova } = useLocalSearchParams<{ id: string; nova?: string }>();
-  return <Editor key={id} id={id} isNew={!!nova} />;
+  const { nova } = useLocalSearchParams<{ nova?: string }>();
+  const id = useDetailId();
+  return (
+    <Pane>
+      <Editor key={id} id={id} isNew={nova === id} />
+    </Pane>
+  );
 }
 
 function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const s = useStyles();
   const t = useTheme();
+  const { flat, kind } = usePane();
+  const beside = kind === 'detail';
+  const openNote = useOpenNote();
+  const leave = useSplit('note')?.leave ?? goBack;
   const look = useEditorLook();
   const toast = useToast();
   const reduceMotion = useReduceMotion();
@@ -247,7 +242,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     if (link.target.type === 'bible') openAddress('bible', link.target.ref);
     else if (link.target.type !== 'note_title') await openTarget(link.target.type, link.target.ref);
     else toast({ message: `Nenhuma nota chamada "${link.target.title}".` });
-  }, [notes, openAddress, openTarget, toast]);
+  }, [notes, openNote, openAddress, openTarget, toast]);
 
   const run = (command: EditorCommand) => {
     editorRef.current?.run(command);
@@ -288,18 +283,18 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     if (!(await flush())) return;
     markRemoved();
     setSheet(null);
-    goBack();
+    leave();
     await moveToTrash(id);
   };
 
   // ---------- render ----------
-  if (readError) return <SafeAreaView style={s.root}><EmptyState message="Não foi possível carregar a nota deste aparelho." actionLabel="Tentar novamente" onAction={retryRead} /></SafeAreaView>;
-  if (note === undefined) return <SafeAreaView style={s.root} />;
+  if (readError) return <SafeAreaView style={[s.root, flat && s.rootPane]}><EmptyState message="Não foi possível carregar a nota deste aparelho." actionLabel="Tentar novamente" onAction={retryRead} /></SafeAreaView>;
+  if (note === undefined) return <SafeAreaView style={[s.root, flat && s.rootPane]} />;
   if (note === null) {
     return (
-      <SafeAreaView style={s.root}>
-        <View style={s.column}>
-          <EmptyState message="Esta nota não existe mais neste aparelho." actionLabel="Voltar" onAction={() => goBack()} />
+      <SafeAreaView style={[s.root, flat && s.rootPane]}>
+        <View style={[s.column, flat && s.columnPane]}>
+          <EmptyState message="Esta nota não existe mais neste aparelho." actionLabel="Voltar" onAction={leave} />
         </View>
       </SafeAreaView>
     );
@@ -314,16 +309,16 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
   const canCreate = canSuggest(typed) && !suggestions.some((n) => n.type === 'note' && n.title.toLowerCase() === typed.toLowerCase());
 
   return (
-    <SafeAreaView style={s.root} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={[s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right', 'bottom']}>
       <View style={s.flex}>
         {/* Barra (TopBar do Cobalto): voltar, estado de salvamento (ou o título ao rolar), fixar e mais ações */}
         <View style={[s.barWrap, scrolled && s.barLine]}>
-          <View style={[s.column, s.bar]}>
-            <IconButton icon={ChevronLeft} label="Voltar" onPress={() => goBack()} />
-            <View style={s.barMiddle}>
+          <View style={[s.column, s.bar, flat && s.barPane]}>
+            {!beside && <IconButton icon={ChevronLeft} label="Voltar" onPress={() => goBack()} />}
+            <View style={[s.barMiddle, flat && s.barStart]}>
               {scrolled && state !== 'error' ? (
                 <Animated.View key="title" entering={fadeIn} exiting={fadeOut} style={s.barTitle}>
-                  <Text variant="emphasis" align="center" numberOfLines={1}>
+                  <Text variant="emphasis" align={flat ? undefined : 'center'} numberOfLines={1}>
                     {title || 'Sem título'}
                   </Text>
                 </Animated.View>
@@ -350,6 +345,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
           style={s.flex}
           contentContainerStyle={[
             s.scroll,
+            flat && s.scrollPane,
             // O corpo é uma webview: o KeyboardAwareScrollView não o vê como campo, então reservamos o espaço do teclado.
             (!!footerHeight || (bodyFocused && keyboardHeight > 0)) && { paddingBottom: footerHeight + (bodyFocused ? keyboardHeight : 0) + t.space[6] },
           ]}
@@ -365,7 +361,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
             if (past !== scrolled) setScrolled(past);
           }}
         >
-          <View style={s.column} onLayout={(e) => { geometry.current.columnY = e.nativeEvent.layout.y; }}>
+          <View style={[s.column, flat && s.columnPane]} onLayout={(e) => { geometry.current.columnY = e.nativeEvent.layout.y; }}>
             <TextInput
               value={title}
               onChangeText={(v) => {
@@ -617,6 +613,10 @@ const FORMAT_ACTIONS: { label: string; icon: LucideIcon; command: EditorCommand 
 const useStyles = makeStyles((t) => {
   return {
     root: { flex: 1, backgroundColor: t.colors.bg },
+    rootPane: { backgroundColor: t.colors.card },
+    columnPane: { maxWidth: '100%', paddingHorizontal: t.pane.gutter },
+    barPane: { height: t.pane.headerHeight + t.pane.headerTop, paddingTop: t.pane.headerTop, paddingRight: t.pane.headerRight },
+    barStart: { alignItems: 'flex-start' },
     flex: { flex: 1 },
     soft: { backgroundColor: t.colors.bg },
     column: {
@@ -633,6 +633,7 @@ const useStyles = makeStyles((t) => {
     barTitle: { alignSelf: 'stretch' },
     pane: { marginTop: t.space[5] },
     scroll: { paddingTop: t.space[2], paddingBottom: t.space[12] },
+    scrollPane: { flexGrow: 1, paddingBottom: t.space[8] },
     title: {
       ...(Platform.OS === 'web' && { fieldSizing: 'content' }),
       fontFamily: t.type.title.font,

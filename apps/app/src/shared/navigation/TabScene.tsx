@@ -17,10 +17,6 @@ export function TabScene({ children }: { children: ReactNode }) {
   );
 }
 
-export function tabSceneLayout({ children }: { children: ReactNode }) {
-  return <TabScene>{children}</TabScene>;
-}
-
 const useStyles = makeStyles((t) => ({
   scene: { flex: 1, backgroundColor: t.colors.bg },
 }));

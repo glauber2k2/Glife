@@ -1,7 +1,5 @@
-import { SecurityScreen } from '@/features/app-lock';
-import { OAuthConnectionsSection } from '@/features/auth';
+import { SettingsRoute } from './ajustes';
 
-// Composição na rota: Segurança recebe a seção de apps conectados sem depender da feature de auth.
 export default function SegurancaRoute() {
-  return <SecurityScreen connections={<OAuthConnectionsSection />} />;
+  return <SettingsRoute open="seguranca" />;
 }

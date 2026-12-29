@@ -1,26 +1,13 @@
 import type { NoteListQuery } from '@glife/domain/notes';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { Folder, Folders, Hash, ListChecks, Search, SquarePen, Trash2, X } from 'lucide-react-native';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Folder, Folders, Hash, ListChecks, Plus, Search, SquarePen, Trash2, X } from 'lucide-react-native';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { useLinksData } from '@/features/links';
-import {
-  Alert,
-  Button,
-  EmptyState,
-  IconButton,
-  ListGroup,
-  ListItem,
-  OverflowMenu,
-  Reveal,
-  Screen,
-  SearchField,
-  SegmentedControl,
-  Text,
-  makeStyles,
-  type OverflowMenuItem,
-} from '@/shared/ui';
+import { Alert, Button, EmptyState, IconButton, ListGroup, ListItem, OverflowMenu, Reveal, Screen, SearchField, SegmentedControl, Text, makeStyles, type OverflowMenuItem, Block, SectionHeader, useFrame } from '@/shared/ui';
+
+import { useSplit, useSplitItems } from '@/shared/navigation/Split';
 
 import { BulkTagsSheet, MoveNotesSheet } from '../components/BulkSheets';
 import { NoteCard } from '../components/NoteCard';
@@ -30,7 +17,7 @@ import { useNotesData } from '../hooks/NotesData';
 import { bulkPinTarget, selectionKey, selectionLabel } from '../hooks/selection';
 import { useFocusData } from '../hooks/useFocusData';
 import { useNoteList } from '../hooks/useNoteList';
-import { openNote, useCreateNote } from '../hooks/useNoteActions';
+import { useCreateNote, useOpenNote } from '../hooks/useNoteActions';
 import { useBulkNoteActions, useNoteSelection } from '../hooks/useNoteSelection';
 
 type ListFilter = 'all' | 'pinned' | 'folders';
@@ -89,6 +76,9 @@ export function NoteListScreen() {
     limit: LIST_LIMIT,
   });
   const create = useCreateNote();
+  const openNote = useOpenNote();
+  const split = useSplit('note');
+  const { wide } = useFrame();
 
   const { data: side, reload } = useFocusData(async () => {
     const [summaries, trash] = await Promise.all([folders.listSummaries(), notes.countTrash()]);
@@ -133,10 +123,13 @@ export function NoteListScreen() {
     }
     return list;
   }, [items, tagTerm, term, searchTagged]);
+  // Na seleção, uma lista só (fixadas primeiro), como no protótipo.
+  const ordered = useMemo(() => (visible ? [...visible.filter((n) => n.pinned), ...visible.filter((n) => !n.pinned)] : []), [visible]);
+  const pinned = useMemo(() => ordered.filter((n) => n.pinned), [ordered]);
   const filtered = filter !== 'all' || term !== '';
   const total = items?.length ?? 0;
-  // Na seleção, uma lista só (fixadas primeiro), como no protótipo.
-  const ordered = visible ? [...visible.filter((n) => n.pinned), ...visible.filter((n) => !n.pinned)] : [];
+  // Lado a lado: a primeira nota já vem aberta e a exclusão abre a vizinha.
+  useSplitItems(useMemo(() => (split ? ordered.map((n) => n.id) : []), [split, ordered]));
   const folderName = useMemo(() => new Map((side?.folders ?? []).map((f) => [f.id, f.name])), [side]);
   const topFolders = (side?.summaries ?? []).filter((f) => !f.folder.parent_id);
   const folderCount = side?.folders.length ?? 0;
@@ -242,6 +235,7 @@ export function NoteListScreen() {
             }}
           />
           <OverflowMenu items={menu} />
+          {wide && <IconButton icon={Plus} label="Nova nota" variant="tonal" onPress={() => void create({})} />}
         </View>
       }
       toolbar={<SegmentedControl shape="toolbar" label="Filtro das notas" options={LIST_FILTERS} value={filter} onChange={setFilter} />}
@@ -290,6 +284,19 @@ export function NoteListScreen() {
             onAction={() => void create({})}
           />
         )
+      ) : split ? (
+        <Fragment key={filter}>
+          {pinned.length > 0 && filter === 'all' && (
+            <Block>
+              <SectionHeader title="Fixadas" />
+              <NoteRows notes={pinned} openId={split.selected} onOpen={(n) => openNote(n.id, { note: n })} onLongPress={(n) => selection.start(n.id)} />
+            </Block>
+          )}
+          <Block>
+            {pinned.length > 0 && filter === 'all' && <SectionHeader title="Recentes" />}
+            <NoteRows notes={filter === 'all' ? ordered.slice(pinned.length) : ordered} openId={split.selected} onOpen={(n) => openNote(n.id, { note: n })} onLongPress={(n) => selection.start(n.id)} />
+          </Block>
+        </Fragment>
       ) : (
         <View key={filter} style={s.grid}>
           <Reveal itemStyle={s.cell}>

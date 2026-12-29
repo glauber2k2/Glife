@@ -1,1 +1,1 @@
-export { FolderScreen as default } from '@/features/notes';
+export { FolderRoute as default } from '@/features/notes';

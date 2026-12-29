@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
-import { Text, makeStyles, resolveSpring, useReduceMotion, useTheme } from '@/shared/ui';
+import { Text, makeStyles, resolveSpring, useReduceMotion, useTheme, useGrowHeight } from '@/shared/ui';
 
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import { MONEY_MASK } from '../format';
@@ -39,30 +39,35 @@ export interface BarChartProps {
 
 const total = (b: Bucket) => b.confirmed + b.planned;
 
-export function BarChart({ slots, barWidth, plotHeight, accessibilityLabel, mini = false, resetKey }: BarChartProps) {
+export function BarChart({ slots, barWidth, plotHeight: phoneHeight, accessibilityLabel, mini = false, resetKey }: BarChartProps) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const { hidden } = useMoneyFormat();
   const [width, setWidth] = useState(0);
+  const top = mini ? 0 : t.size.chartTop;
+  const box = useGrowHeight(top + phoneHeight, mini ? phoneHeight : t.size.chartPaneMin, mini ? phoneHeight : t.size.chartPaneMax);
+  const plotHeight = box.height - top;
   const max = niceCeiling(Math.max(0, ...slots.flatMap((sl) => sl.bars.map((b) => total(b.value)))));
   const n = slots.length;
   const pick = useCallback((fx: number) => Math.floor(fx * n), [n]);
   const { index, layer } = useScrub(pick, resetKey);
-  const top = mini ? 0 : t.size.chartTop;
   const axis = axisIndices(n);
   const scrubbed = index !== null ? slots[index] : undefined;
   const colX = index !== null && width > 0 ? ((index + 0.5) / n) * width : 0;
   const selTotal = scrubbed ? Math.max(0, ...scrubbed.bars.map((b) => total(b.value))) : 0;
 
   return (
-    <View>
+    <View style={box.wrap}>
       <View
         accessible
         accessibilityRole="image"
         accessibilityLabel={accessibilityLabel}
-        style={{ height: top + plotHeight }}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={box.style}
+        onLayout={(e) => {
+          setWidth(e.nativeEvent.layout.width);
+          box.onHeight(e);
+        }}
       >
         {!mini && (
           <Fade visible={index === null} style={s.reference}>

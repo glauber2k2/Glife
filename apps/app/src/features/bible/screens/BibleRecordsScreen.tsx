@@ -4,9 +4,8 @@
 import { router, type Href } from 'expo-router';
 import { Search } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
 
-import { EmptyState, IconButton, ListGroup, SectionHeader, SegmentedControl, makeStyles } from '@/shared/ui';
+import { EmptyState, IconButton, ListGroup, SectionHeader, SegmentedControl, Block, Columns } from '@/shared/ui';
 
 import { BibleScaffold } from '../components/BibleScaffold';
 import { openRecord } from '../components/openRecord';
@@ -15,10 +14,19 @@ import { RecordRow } from '../components/RecordRow';
 import { useBibleRecords, type RecordFilter } from '../hooks/useBibleRecords';
 
 export function BibleRecordsScreen() {
-  const s = useStyles();
   const [filter, setFilter] = useState<RecordFilter>('all');
   const { records, loading } = useBibleRecords(filter);
   const groups = groupRecords(records);
+  const group = (g: (typeof groups)[number]) => (
+    <Block key={g.title}>
+      <SectionHeader title={g.title} meta={`${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}`} />
+      <ListGroup>
+        {g.items.map((r) => (
+          <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
+        ))}
+      </ListGroup>
+    </Block>
+  );
   return (
     <BibleScaffold
       title="Marcações"
@@ -45,20 +53,13 @@ export function BibleRecordsScreen() {
       {!loading && records.length === 0 && (
         <EmptyState compact message={filter === 'all' ? 'Nada aqui ainda. No leitor, toque num versículo para grifar, sublinhar ou anotar.' : 'Nenhuma marcação deste tipo.'} />
       )}
-      {groups.map((g) => (
-        <View key={g.title} style={s.section}>
-          <SectionHeader title={g.title} meta={`${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}`} />
-          <ListGroup>
-            {g.items.map((r) => (
-              <RecordRow key={`${r.kind}.${r.id}`} record={r} onPress={() => openRecord(r)} />
-            ))}
-          </ListGroup>
-        </View>
-      ))}
+      {groups.length > 1 ? (
+        <Columns variant="equal" hug side={groups.filter((_, i) => i % 2 === 1).map(group)}>
+          {groups.filter((_, i) => i % 2 === 0).map(group)}
+        </Columns>
+      ) : (
+        groups.map(group)
+      )}
     </BibleScaffold>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  section: { gap: t.space[3] },
-}));

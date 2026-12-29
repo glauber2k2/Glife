@@ -10,12 +10,13 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { Button, Input, ListGroup, NavRow, Sheet, Text, makeStyles, resolveSpring, useReduceMotion, useToast } from '@/shared/ui';
 
 import { useNotesData } from '../hooks/NotesData';
-import { openNote, useTrashActions } from '../hooks/useNoteActions';
+import { useOpenNote, useTrashActions } from '../hooks/useNoteActions';
 import { FolderPicker } from './FolderPicker';
 import { errorText } from '@/shared/lib/errorText';
 
 /** `open(note)` mostra as ações da nota; o elemento vai uma vez na tela. */
 export function useNoteQuickActions(onChanged?: () => void): { open: (note: Note) => void; element: ReactNode } {
+  const openNote = useOpenNote();
   const { moveToTrash } = useTrashActions();
   const [note, setNote] = useState<Note | null>(null);
   const [last, setLast] = useState<Note | null>(null);

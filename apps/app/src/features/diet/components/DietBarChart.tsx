@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
 
-import { Text, makeStyles, resolveSpring, useReduceMotion, useTheme } from '@/shared/ui';
+import { Text, makeStyles, resolveSpring, useReduceMotion, useTheme, useGrowHeight } from '@/shared/ui';
 
 /** Folga acima do maior valor (a meta não encosta no topo). */
 const HEADROOM = 1.2;
@@ -26,7 +26,8 @@ export function DietBarChart({ days, goal, axisLabel, accessibilityLabel }: Diet
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
-  const plotHeight = t.size.chartBars;
+  const grown = useGrowHeight(t.size.chartBars, t.size.chartPaneMin, t.size.chartPaneMax);
+  const plotHeight = grown.height;
   const top = Math.max(goal ?? 0, ...days.map((d) => d.kcal)) * HEADROOM;
   const n = days.length;
   const barWidth = n > 7 ? t.size.barThin : t.size.barWide;
@@ -35,13 +36,16 @@ export function DietBarChart({ days, goal, axisLabel, accessibilityLabel }: Diet
   const goalY = goal && top > 0 ? plotHeight * (1 - goal / top) : null;
 
   return (
-    <View>
+    <View style={grown.wrap}>
       <View
         accessible
         accessibilityRole="image"
         accessibilityLabel={accessibilityLabel}
-        style={[s.plot, { height: plotHeight }]}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={[s.plot, grown.style]}
+        onLayout={(e) => {
+          setWidth(e.nativeEvent.layout.width);
+          grown.onHeight(e);
+        }}
       >
         {days.map((d, i) => (
           <View key={d.date} style={s.slot}>

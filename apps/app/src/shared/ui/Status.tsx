@@ -6,6 +6,7 @@ import Svg, { Circle, Defs, Line, Pattern, Rect } from 'react-native-svg';
 
 import { Icon, type IconColor } from './Icon';
 import { Mascot } from './Mascot';
+import { usePane } from './pane';
 import { Text, type TextTone } from './Text';
 import { makeStyles, useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
@@ -39,8 +40,12 @@ const tagFg: Record<TagTone, { text: TextTone; icon: IconColor }> = {
 export function Tag({ label, tone = 'neutral', icon, large, medium, small }: TagProps) {
   const s = useStyles();
   const t = useTheme();
+  const { flat } = usePane();
+  // Na folha a etiqueta é só um ponto e o texto na cor do estado.
+  const plain = flat && tone !== 'inverse';
   return (
-    <View style={[s.tag, large && s.tagLarge, medium && s.tagMedium, small && s.tagSmall, s[`tag_${tone}`]]}>
+    <View style={[s.tag, large && s.tagLarge, medium && s.tagMedium, small && s.tagSmall, s[`tag_${tone}`], plain && s.tagPlain]}>
+      {plain && !icon && <View style={[s.tagDot, { backgroundColor: t.colors[tagFg[tone].icon] }]} />}
       {icon && <Icon icon={icon} size={t.icon.tiny - t.hairline} color={tagFg[tone].icon} />}
       <Text variant={small ? 'rowTag' : 'tag'} tone={tagFg[tone].text} numberOfLines={1} style={[large && s.tagLargeText, medium && s.tagMediumText]}>
         {label}
@@ -61,26 +66,26 @@ export interface AlertProps {
   onAction?: () => void;
 }
 
-/** Aviso em bloco r18 com a cor do estado (suave): só quando carrega significado. */
+/** Aviso calmo: cartão branco com o ícone na cor do estado; dentro da folha, sem caixa. */
 export function Alert({ tone = 'info', title, children, icon, actionLabel, onAction }: AlertProps) {
   const s = useStyles();
   const t = useTheme();
-  const fg: TextTone = tone === 'info' ? 'tonal' : tone === 'neutral' ? 'secondary' : tone;
-  const ic: IconColor = tone === 'info' ? 'tonalInk' : tone === 'neutral' ? 'textSecondary' : tone;
+  const { flat } = usePane();
+  const ic: IconColor = tone === 'info' ? 'accentInk' : tone === 'neutral' ? 'textSecondary' : tone;
   const glyph = icon ?? (tone === 'success' ? Check : tone === 'info' || tone === 'neutral' ? Info : AlertTriangle);
   return (
-    <View style={[s.alert, s[`alert_${tone}`]]} accessibilityRole="alert">
+    <View style={[s.alert, flat && s.unboxed]} accessibilityRole="alert">
       <View style={s.alertIcon}>
         <Icon icon={glyph} size={t.icon.small + t.space[0.5]} color={ic} />
       </View>
       <View style={s.alertTexts}>
         {title && (
-          <Text variant="small" tone={fg} style={s.bold}>
+          <Text variant="small" style={s.bold}>
             {title}
           </Text>
         )}
         {typeof children === 'string' ? (
-          <Text variant="small" tone={fg}>
+          <Text variant="small" tone="secondary">
             {children}
           </Text>
         ) : (
@@ -88,7 +93,7 @@ export function Alert({ tone = 'info', title, children, icon, actionLabel, onAct
         )}
         {actionLabel && onAction && (
           <Pressable accessibilityRole="button" onPress={onAction} hitSlop={t.touch.hitSlop}>
-            <Text variant="small" tone={fg} style={s.bold}>
+            <Text variant="small" tone="accent" style={s.bold}>
               {actionLabel}
             </Text>
           </Pressable>
@@ -299,23 +304,26 @@ export interface AIInsightProps {
   onAction?: () => void;
 }
 
-/** Bloco tonal da IA com o mascote: uma frase e, se houver, uma ação. */
+/** Sugestão da IA com o mascote: uma frase e, se houver, uma ação em link. Dentro da folha, sem caixa. */
 export function AIInsight({ label, text, actionLabel, onAction }: AIInsightProps) {
   const s = useStyles();
   const t = useTheme();
+  const { flat } = usePane();
   return (
-    <View style={s.ai}>
-      <Mascot size={t.size.mascotSmall} eyes={t.colors.tonal} mood="feliz" />
+    <View style={[s.ai, flat && s.unboxed]}>
+      <Mascot size={t.size.mascotSmall} eyes={t.colors.card} mood="feliz" />
       <View style={s.aiTexts}>
         {label && (
-          <Text variant="tag" tone="tonal">
+          <Text variant="tag" tone="tertiary">
             {label}
           </Text>
         )}
-        <Text variant="small">{text}</Text>
+        <Text variant="small" tone="secondary">
+          {text}
+        </Text>
         {actionLabel && onAction && (
           <Pressable accessibilityRole="button" onPress={onAction} hitSlop={t.touch.hitSlop}>
-            <Text variant="caption" tone="tonal" style={s.bold}>
+            <Text variant="small" tone="accent" style={s.bold}>
               {actionLabel}
             </Text>
           </Pressable>
@@ -343,6 +351,8 @@ const useStyles = makeStyles((t) => ({
   tagSmall: { height: t.size.tagSmall, paddingHorizontal: t.space[2] - t.hairline },
   tagMediumText: { fontSize: t.type.note.fontSize },
   tagLargeText: { fontSize: t.type.caption.fontSize },
+  tagPlain: { backgroundColor: 'transparent', borderWidth: t.space[0], paddingHorizontal: t.space[0], height: t.size.tagSmall, gap: t.space[1.5] },
+  tagDot: { width: t.pane.statusDot, height: t.pane.statusDot, borderRadius: t.radius.full },
   tag_neutral: { backgroundColor: t.colors.bg },
   tag_success: { backgroundColor: t.colors.successSoft },
   tag_warning: { backgroundColor: t.colors.warningSoft },
@@ -350,12 +360,8 @@ const useStyles = makeStyles((t) => ({
   tag_tonal: { backgroundColor: t.colors.tonal },
   tag_outline: { borderWidth: t.hairline, borderColor: t.colors.border },
   tag_inverse: { backgroundColor: t.colors.inverse },
-  alert: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2.5], borderRadius: t.radius.fieldLarge, paddingVertical: t.space[3], paddingHorizontal: t.space[3.5] },
-  alert_warning: { backgroundColor: t.colors.warningSoft },
-  alert_danger: { backgroundColor: t.colors.dangerSoft },
-  alert_success: { backgroundColor: t.colors.successSoft },
-  alert_info: { backgroundColor: t.colors.tonal },
-  alert_neutral: { backgroundColor: t.colors.card },
+  alert: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], borderRadius: t.radius.card, backgroundColor: t.colors.card, paddingVertical: t.space[3.5], paddingHorizontal: t.space[4] },
+  unboxed: { backgroundColor: 'transparent', padding: t.space[0], paddingVertical: t.space[0], paddingHorizontal: t.space[0], borderRadius: t.space[0] },
   alertIcon: { height: t.type.small.lineHeight, justifyContent: 'center' },
   alertTexts: { flex: 1, gap: t.space[1] },
   bold: { fontFamily: t.type.button.font },
@@ -392,6 +398,6 @@ const useStyles = makeStyles((t) => ({
   radioOn: { borderColor: t.colors.accent },
   radioDot: { width: t.size.radioDot, height: t.size.radioDot, borderRadius: t.radius.full, backgroundColor: t.colors.accent },
   stat: { gap: t.space[1.5] },
-  ai: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3], backgroundColor: t.colors.tonal, borderRadius: t.radius.tile, paddingVertical: t.space[3.5], paddingHorizontal: t.space[4] },
+  ai: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], backgroundColor: t.colors.card, borderRadius: t.radius.card, paddingVertical: t.space[3.5], paddingHorizontal: t.space[4] },
   aiTexts: { flex: 1, gap: t.space[1] },
 }));

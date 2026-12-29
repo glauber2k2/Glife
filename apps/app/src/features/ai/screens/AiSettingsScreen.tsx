@@ -8,7 +8,7 @@ import { Brain, Compass, SlidersHorizontal, Trash2, X } from 'lucide-react-nativ
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BackHeader, Button, Card, Icon, Input, ModuleIcon, Screen, Switch, Text, makeStyles, useTheme, useToast, type ModuleKey } from '@/shared/ui';
+import { BackHeader, Button, Card, Icon, Input, ModuleIcon, Screen, Switch, Text, makeStyles, useTheme, useToast, type ModuleKey, Columns, usePane } from '@/shared/ui';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { IdeaChips } from '../components/IdeaChips';
@@ -53,8 +53,9 @@ const appendIdea = (current: string, idea: string, max: number) => {
 
 function GroupHead({ icon, module, title, subtitle }: { icon: LucideIcon; module: ModuleKey; title: string; subtitle: string }) {
   const s = useStyles();
+  const { flat } = usePane();
   return (
-    <View style={s.head}>
+    <View style={[s.head, flat && s.bleed]}>
       <ModuleIcon icon={icon} module={module} size="sm" />
       <View style={s.headTexts}>
         <Text variant="stat" accessibilityRole="header">
@@ -88,6 +89,7 @@ function SavedLine({ saved, empty, emptyText, count }: { saved: boolean; empty?:
 }
 
 function SettingsForm({ settings, update }: { settings: AiPreferences; update: (patch: Partial<AiPreferences>) => Promise<unknown> }) {
+  const { flat } = usePane();
   const s = useStyles();
   const t = useTheme();
   const toast = useToast();
@@ -112,49 +114,10 @@ function SettingsForm({ settings, update }: { settings: AiPreferences; update: (
   const count = memories.length;
 
   return (
-    <>
-      <Group>
-        <GroupHead icon={Brain} module="ai" title="Memória" subtitle="O que o Glife guarda sobre você" />
-        <Card padding="none" gap={0}>
-          <View style={s.switchRow}>
-            <View style={s.grow}>
-              <Text variant="item">Lembrar das conversas</Text>
-              <Text variant="caption" tone="tertiary">
-                {settings.memoryEnabled ? 'Ele guarda fatos úteis para te ajudar melhor' : 'Desligado: cada conversa começa do zero'}
-              </Text>
-            </View>
-            <Switch value={settings.memoryEnabled} onChange={toggleMemory} label="Lembrar das conversas" />
-          </View>
-          {settings.memoryEnabled ? (
-            <>
-              <View style={s.divider} />
-              <Text variant="tag" tone="tertiary" style={s.memCount}>
-                {count ? (count === 1 ? '1 coisa guardada' : `${count} coisas guardadas`) : 'Memória vazia'}
-              </Text>
-              {memories.map((m, i) => (
-                <View key={m.id}>
-                  {i > 0 ? <View style={s.divider} /> : null}
-                  <View style={s.memRow}>
-                    <Text style={s.grow}>{m.text}</Text>
-                    <Pressable onPress={() => forget(m.id)} accessibilityRole="button" accessibilityLabel={`Esquecer: ${m.text}`} hitSlop={t.touch.hitSlop} style={({ pressed }) => [s.memX, pressed && s.pressed]}>
-                      <Icon icon={X} size={t.icon.small} color="textTertiary" />
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
-              {count === 0 ? (
-                <Text tone="tertiary" variant="small" style={s.memEmpty}>
-                  Nada guardado ainda. Diga “lembra que…” numa conversa e eu guardo aqui.
-                </Text>
-              ) : null}
-              <View style={s.wipe}>
-                <Button label="Apagar toda a memória" icon={Trash2} variant="danger" size="sm" selfAlign="center" disabled={count === 0} onPress={forgetAll} />
-              </View>
-            </>
-          ) : null}
-        </Card>
-      </Group>
-
+    <Columns
+      variant="equal"
+      side={
+        <>
       <Group>
         <GroupHead icon={SlidersHorizontal} module="agenda" title="Jeito de responder" subtitle="Escolha como o Glife conversa com você" />
         <View style={s.options} accessibilityRole="radiogroup" accessibilityLabel="Jeito de responder">
@@ -205,7 +168,51 @@ function SettingsForm({ settings, update }: { settings: AiPreferences; update: (
       <Text variant="caption" tone="tertiary" align="center" style={s.foot}>
         O Glife só usa isso dentro do seu Glife. Você pode mudar ou apagar quando quiser.
       </Text>
-    </>
+        </>
+      }
+    >
+      <Group>
+        <GroupHead icon={Brain} module="ai" title="Memória" subtitle="O que o Glife guarda sobre você" />
+        <Card padding="none" gap={0}>
+          <View style={[s.switchRow, flat && s.bleed]}>
+            <View style={s.grow}>
+              <Text variant="item">Lembrar das conversas</Text>
+              <Text variant="caption" tone="tertiary">
+                {settings.memoryEnabled ? 'Ele guarda fatos úteis para te ajudar melhor' : 'Desligado: cada conversa começa do zero'}
+              </Text>
+            </View>
+            <Switch value={settings.memoryEnabled} onChange={toggleMemory} label="Lembrar das conversas" />
+          </View>
+          {settings.memoryEnabled ? (
+            <>
+              <View style={[s.divider, flat && s.bleed]} />
+              <Text variant="tag" tone="tertiary" style={[s.memCount, flat && s.bleed]}>
+                {count ? (count === 1 ? '1 coisa guardada' : `${count} coisas guardadas`) : 'Memória vazia'}
+              </Text>
+              {memories.map((m, i) => (
+                <View key={m.id}>
+                  {i > 0 ? <View style={[s.divider, flat && s.bleed]} /> : null}
+                  <View style={[s.memRow, flat && s.bleed]}>
+                    <Text style={s.grow}>{m.text}</Text>
+                    <Pressable onPress={() => forget(m.id)} accessibilityRole="button" accessibilityLabel={`Esquecer: ${m.text}`} hitSlop={t.touch.hitSlop} style={({ pressed }) => [s.memX, pressed && s.pressed]}>
+                      <Icon icon={X} size={t.icon.small} color="textTertiary" />
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+              {count === 0 ? (
+                <Text tone="tertiary" variant="small" style={[s.memEmpty, flat && s.bleed]}>
+                  Nada guardado ainda. Diga “lembra que…” numa conversa e eu guardo aqui.
+                </Text>
+              ) : null}
+              <View style={[s.wipe, flat && s.bleed]}>
+                <Button label="Apagar toda a memória" icon={Trash2} variant="danger" size="sm" selfAlign="center" disabled={count === 0} onPress={forgetAll} />
+              </View>
+            </>
+          ) : null}
+        </Card>
+      </Group>
+    </Columns>
   );
 }
 
@@ -224,6 +231,7 @@ const useStyles = makeStyles((t) => ({
   headTexts: { flex: 1, minWidth: 0, gap: t.hairline },
   grow: { flex: 1, minWidth: 0 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.navRow, paddingVertical: t.space[3], paddingHorizontal: t.space[4] },
+  bleed: { paddingHorizontal: t.space[0], paddingLeft: t.space[0], paddingRight: t.space[0], marginHorizontal: t.space[0] },
   divider: { height: t.hairline, backgroundColor: t.colors.hairline, marginHorizontal: t.space[4] },
   memCount: { paddingTop: t.space[3.5], paddingBottom: t.space[1.5], paddingHorizontal: t.space[4] },
   memRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: t.size.navRow, paddingVertical: t.space[2], paddingLeft: t.space[4], paddingRight: t.space[2] },

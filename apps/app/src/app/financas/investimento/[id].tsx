@@ -1,1 +1,1 @@
-export { InvestmentAssetScreen as default } from '@/features/finance';
+export { AssetRoute as default } from '@/features/finance';

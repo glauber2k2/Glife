@@ -35,6 +35,9 @@ export function SubHeader({
   return <BackHeader title={title} subtitle={text} onBack={() => goBack()} right={actions} />;
 }
 
+/** Já traz a moldura do BackHeader: a `Screen` não soma margem em volta. */
+SubHeader.frameHeader = true;
+
 const useStyles = makeStyles((t) => ({
   actions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
 }));

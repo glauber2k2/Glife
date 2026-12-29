@@ -21,7 +21,3 @@ export function NavigationScene({ children }: { children: ReactNode }) {
 }
 
 const useStyles = makeStyles(() => ({ scene: { flex: 1 } }));
-
-export function navigationSceneLayout({ children }: { children: ReactNode }) {
-  return <NavigationScene>{children}</NavigationScene>;
-}

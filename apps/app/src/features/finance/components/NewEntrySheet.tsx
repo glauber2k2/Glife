@@ -535,7 +535,7 @@ const useStyles = makeStyles((t) => ({
   scroll: { flexGrow: 0, marginHorizontal: -t.space[5] },
   scrollContent: { gap: t.space[4.5], paddingHorizontal: t.space[5], paddingTop: t.space[1], paddingBottom: t.space[2] },
   field: { gap: t.space[2] },
-  hScroll: { marginHorizontal: -t.space[5] },
+  hScroll: { flexGrow: 0, marginHorizontal: -t.space[5] },
   hRow: { gap: t.space[2], paddingHorizontal: t.space[5], paddingVertical: t.space[0.5] },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   flex: { flex: 1 },

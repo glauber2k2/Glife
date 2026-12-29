@@ -4,10 +4,10 @@ import { addDays, isRecurrenceActive, nextOccurrenceOf, type Recurrence } from '
 import { router } from 'expo-router';
 import { Archive, ArchiveRestore, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useOpenItem, useSplit, useSplitItems } from '@/shared/navigation/Split';
 
 import { MoneyFade } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, makeStyles } from '@/shared/ui';
+import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, Block } from '@/shared/ui';
 
 import { TRANSFER_ICON, categoryHue, categoryIcon } from '../components/categories';
 import { dm, dmy, todayIso } from '../components/format';
@@ -25,14 +25,19 @@ export const ruleFrequency = (r: Pick<Recurrence, 'frequency' | 'interval_count'
 const valueOf = (r: Pick<Recurrence, 'type' | 'amount_cents'>) => (r.type === 'income' ? r.amount_cents : -r.amount_cents);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** ordem das seções na tela */
+const ORDER = { income: 0, expense: 1, transfer: 2 } as const;
+
 export function RecurrencesScreen() {
   const { money, signed, toneOf } = useMoneyFormat();
-  const s = useStyles();
   const today = todayIso();
   const { data } = useFinance();
   const occurrences = useOccurrences(addDays(today, 800));
   const [creating, setCreating] = useState(false);
   const [showEnded, setShowEnded] = useState(false);
+  const split = useSplit('recurrence');
+  const openRule = useOpenItem('recurrence', (id) => router.push({ pathname: '/financas/recorrente/[id]', params: { id } }));
+  useSplitItems((data?.rules ?? []).filter((r) => r.deleted_at === null && isRecurrenceActive(r, today)).sort((a, b) => ORDER[a.type] - ORDER[b.type] || b.amount_cents - a.amount_cents).map((r) => r.id));
   if (!data) return <Screen>{null}</Screen>;
 
   const accounts = new Map(data.accounts.map((a) => [a.id, a]));
@@ -69,7 +74,8 @@ export function RecurrencesScreen() {
         valueTone={done ? 'muted' : r.type === 'income' ? toneOf('positive', 'default') : 'default'}
         sub={!tag && next ? `próx. ${next.date.slice(0, 4) === today.slice(0, 4) ? dm(next.date) : dmy(next.date)}` : undefined}
         chevron
-        onPress={() => router.push({ pathname: '/financas/recorrente/[id]', params: { id: r.id } })}
+        selected={split?.selected === r.id}
+        onPress={() => openRule(r.id)}
       />
     );
   };
@@ -112,28 +118,28 @@ export function RecurrencesScreen() {
             />
           )}
           {ins.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Entradas" meta={`${money(inMonth)}/mês`} />
               <ListGroup>{ins.map((r) => row(r))}</ListGroup>
-            </View>
+            </Block>
           )}
           {outs.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Saídas" meta="anuais e semanais na média" />
               <ListGroup>{outs.map((r) => row(r))}</ListGroup>
-            </View>
+            </Block>
           )}
           {transfers.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Transferências" />
               <ListGroup>{transfers.map((r) => row(r))}</ListGroup>
-            </View>
+            </Block>
           )}
           {showEnded && ended.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Encerradas" meta={`${ended.length}`} />
               <ListGroup>{ended.map((r) => row(r, true))}</ListGroup>
-            </View>
+            </Block>
           )}
           <InfoNote>Cada recorrência gera os previstos do mês. No dia, eles aparecem em “A confirmar”; o saldo real só muda com o confirmado.</InfoNote>
         </Reveal>
@@ -142,7 +148,3 @@ export function RecurrencesScreen() {
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  block: { gap: t.space[3] },
-}));

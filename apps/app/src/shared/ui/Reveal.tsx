@@ -1,7 +1,8 @@
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, Keyframe, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
+import { BlockContext, useGrowBlock } from './block';
 import { useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
 
@@ -40,9 +41,22 @@ function Rise({ children, duration, delay, itemStyle }: { children: ReactNode; d
     const [a, b, c, d] = t.easing.enter;
     shown.set(reduceMotion ? 1 : withDelay(wait, withTiming(1, { duration, easing: Easing.bezier(a, b, c, d) })));
   }, [shown, duration, wait, reduceMotion, t]);
+  const { port, style: growth } = useGrowBlock();
   const offset = t.motion.enterOffset;
   const style = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: offset * (1 - shown.get()) }] }));
-  return <Animated.View style={[itemStyle, style]}>{children}</Animated.View>;
+  return (
+    <BlockContext.Provider value={port}>
+      <Animated.View style={[growth, itemStyle, style]}>{children}</Animated.View>
+    </BlockContext.Provider>
+  );
+}
+
+/** Abre os fragmentos: cada bloco de dentro entra (e recebe o espaço entre blocos) por conta própria. */
+function blocks(children: ReactNode, prefix = ''): { key: string; node: ReactNode }[] {
+  return Children.toArray(children).flatMap((node, i) => {
+    const key = `${prefix}${isValidElement(node) ? node.key : i}`;
+    return isValidElement<{ children?: ReactNode }>(node) && node.type === Fragment ? blocks(node.props.children, `${key}/`) : [{ key, node }];
+  });
 }
 
 /**
@@ -53,14 +67,11 @@ export function Reveal({ children, delay = 0, duration, itemStyle }: RevealProps
   const t = useTheme();
   return (
     <>
-      {Children.toArray(children)
-        .filter(Boolean)
-        .map((child, index) => (
-          // Filhos de Children.toArray já têm chave estável.
-          <Rise key={(child as { key?: string }).key ?? index} itemStyle={itemStyle} duration={duration ?? t.motion.standard} delay={delay + Math.min(index, t.motion.staggerMax - 1) * t.motion.stagger}>
-            {child}
-          </Rise>
-        ))}
+      {blocks(children).map(({ key, node }, index) => (
+        <Rise key={key} itemStyle={itemStyle} duration={duration ?? t.motion.standard} delay={delay + Math.min(index, t.motion.staggerMax - 1) * t.motion.stagger}>
+          {node}
+        </Rise>
+      ))}
     </>
   );
 }

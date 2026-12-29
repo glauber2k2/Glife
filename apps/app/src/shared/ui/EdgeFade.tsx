@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { useSurface } from './surface';
 import { makeStyles, useTheme } from './theme';
 
 /**
@@ -11,15 +12,16 @@ import { makeStyles, useTheme } from './theme';
 export function EdgeFade({ height }: { height: number }) {
   const s = useStyles();
   const t = useTheme();
+  const fill = useSurface() === 'card' ? t.colors.card : t.colors.bg;
   const id = `fade-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <View pointerEvents="none" style={[s.host, { height }]} accessible={false} importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={t.colors.bg} stopOpacity={t.opacity.hidden} />
-            <Stop offset={t.layout.fadeSolidAt} stopColor={t.colors.bg} stopOpacity={t.opacity.full} />
-            <Stop offset="1" stopColor={t.colors.bg} stopOpacity={t.opacity.full} />
+            <Stop offset="0" stopColor={fill} stopOpacity={t.opacity.hidden} />
+            <Stop offset={t.layout.fadeSolidAt} stopColor={fill} stopOpacity={t.opacity.full} />
+            <Stop offset="1" stopColor={fill} stopOpacity={t.opacity.full} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />

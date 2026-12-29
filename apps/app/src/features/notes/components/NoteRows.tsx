@@ -16,6 +16,7 @@ export function NoteRows({
   onOpen,
   onLongPress,
   selection,
+  openId,
 }: {
   notes: Note[];
   onOpen: (note: Note) => void;
@@ -23,6 +24,8 @@ export function NoteRows({
   onLongPress?: (note: Note) => void;
   /** seleção múltipla: ids marcados (o toque marca em vez de abrir) */
   selection?: ReadonlySet<string>;
+  /** nota aberta ao lado da lista */
+  openId?: string | null;
 }) {
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -47,7 +50,7 @@ export function NoteRows({
             onPress={() => onOpen(n)}
             onLongPress={onLongPress ? () => onLongPress(n) : undefined}
             selecting={!!selection}
-            selected={selection?.has(n.id)}
+            selected={selection ? selection.has(n.id) : openId === undefined ? undefined : openId === n.id}
           />
         </Animated.View>
       ))}

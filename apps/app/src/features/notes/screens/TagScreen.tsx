@@ -1,12 +1,14 @@
 import type { EntityType } from '@glife/domain/core';
 import type { Tag, TaggedItem } from '@glife/domain/tags';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { useLinksData, useTaggedItemSources } from '@/features/links';
 import { Alert, Chip, EmptyState, ListGroup, NavRow, Reveal, Screen, Section, makeStyles, type ModuleKey } from '@/shared/ui';
+
+import { useDetailId } from '@/shared/navigation/Split';
 
 import { SubHeader } from '../components/SubHeader';
 import { useFocusData } from '../hooks/useFocusData';
@@ -22,7 +24,7 @@ interface Group {
 /** Tudo o que tem a tag, de todos os módulos, agrupado por tipo (cada módulo entrega os seus pelo registro de links). */
 export function TagScreen() {
   const s = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useDetailId();
   const { tags } = useLinksData();
   const sources = useTaggedItemSources();
   const [filter, setFilter] = useState<EntityType | 'all'>('all');
@@ -92,6 +94,6 @@ export function TagScreen() {
 }
 
 const useStyles = makeStyles((t) => ({
-  bleed: { marginHorizontal: -t.layout.gutter },
+  bleed: { flexGrow: 0, marginHorizontal: -t.layout.gutter },
   chips: { gap: t.space[2], paddingHorizontal: t.layout.gutter },
 }));

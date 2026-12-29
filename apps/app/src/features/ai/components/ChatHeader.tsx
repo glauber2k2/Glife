@@ -181,7 +181,7 @@ const useStyles = makeStyles((t) => ({
   presenceBusy: { backgroundColor: t.colors.accent },
   texts: { alignItems: 'flex-start', minWidth: t.space[0], flexShrink: 1 },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: t.space[1] },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], height: t.space[4], minWidth: t.space[0] },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], height: t.space[4], minWidth: t.space[0], maxWidth: '100%' },
   status: { flexShrink: 1 },
   busyDots: { flexDirection: 'row', gap: t.space[0.5] + t.hairline },
   busyDot: { width: t.glife.busyDot, height: t.glife.busyDot, borderRadius: t.radius.full, backgroundColor: t.colors.accentInk },

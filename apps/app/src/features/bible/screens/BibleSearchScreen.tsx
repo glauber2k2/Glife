@@ -11,7 +11,7 @@ import Animated from 'react-native-reanimated';
 
 import { aiContext, type AiContext } from '@/shared/lib/aiPrompt';
 import { askGlifeAi } from '@/shared/navigation/askGlifeAi';
-import { Card, Chip, EmptyState, Icon, ListGroup, Mascot, SearchField, SectionHeader, Spinner, Text, makeStyles, usePress, useTheme } from '@/shared/ui';
+import { Card, Chip, EmptyState, Icon, ListGroup, Mascot, SearchField, SectionHeader, Spinner, Text, makeStyles, usePress, useTheme, AIInsight, Block, Columns } from '@/shared/ui';
 
 import { BibleRow } from '../components/BibleRow';
 import { BibleScaffold } from '../components/BibleScaffold';
@@ -91,87 +91,72 @@ export function BibleSearchScreen() {
             setLimit(PAGE);
           }} placeholder="Palavra, frase ou referência" autoFocus onSubmit={remember} />}
     >
-      {!debounced ? (
-        <>
-          {recent.length > 0 && (
-            <View style={s.section}>
-              <SectionHeader title="Buscas recentes" actionLabel="Limpar" onAction={clearRecent} />
-              <ListGroup>
-                {recent.map((q) => (
-                  <BibleRow key={q} leading={{ icon: History, bg: t.colors.bg, fg: t.colors.textSecondary }} title={q} onPress={() => setQuery(q)} />
-                ))}
-              </ListGroup>
-            </View>
-          )}
-          <GlifeCard title="Não lembra a palavra exata?" text="Descreva a ideia e o Glife acha o versículo." onPress={() => askGlife()} />
-        </>
-      ) : (
-        <View style={s.results}>
-          <View style={s.scopes}>
-            {SCOPES.map((o) => (
-              <Chip key={o.key} label={o.label} size="sm" selected={scope === o.key} onPress={() => {
-                setScope(o.key);
-                setLimit(PAGE);
-              }} />
-            ))}
-            <Text variant="caption" tone="tertiary" numeric style={s.count} numberOfLines={1}>
-              {index && !ref ? `${results.length} ${results.length === 1 ? 'versículo' : 'versículos'}` : ''}
-            </Text>
-          </View>
-          {ref && <RefShortcut label={formatRef(ref, 'name')} onPress={() => openVerse(toOsis(ref))} />}
-          {!ref && <AskRow query={debounced} onPress={() => askGlife(`O que a Bíblia diz sobre ${debounced}?`)} />}
-          {ref ? null : current.error ? (
-            <EmptyState compact message="Não deu para preparar a busca. Tente novamente." actionLabel="Tentar novamente" onAction={() => setRetry((n) => n + 1)} />
-          ) : !index ? (
-            <View style={s.loading}>
-              <Spinner />
-              <Text variant="caption" tone="tertiary">
-                Preparando a busca… {Math.round(current.progress * 100)}%
-              </Text>
-            </View>
-          ) : results.length === 0 ? (
-            <Card style={s.empty}>
-              <Mascot size={t.size.mascot} activity="peek" eyes={t.colors.card} />
-              <Text variant="emphasis" align="center">
-                Nada com essas palavras
-              </Text>
-              <Text variant="small" tone="tertiary" align="center">
-                Tente outra tradução ou peça ao Glife para procurar pelo sentido.
-              </Text>
-            </Card>
-          ) : (
-            <ListGroup>
-              {shown.map((r) => (
-                <Hit key={r.ref} verse={r} query={debounced} abbr={translation.abbr} onPress={() => openVerse(r.ref)} />
+      <Columns
+        sideFirst={!debounced}
+        side={
+          <>
+            {recent.length > 0 && (
+              <Block>
+                <SectionHeader title="Buscas recentes" actionLabel="Limpar" onAction={clearRecent} />
+                <ListGroup>
+                  {recent.map((q) => (
+                    <BibleRow key={q} leading={{ icon: History, bg: t.colors.bg, fg: t.colors.textSecondary }} title={q} onPress={() => setQuery(q)} />
+                  ))}
+                </ListGroup>
+              </Block>
+            )}
+              <AIInsight text="Não lembra a palavra exata? Descreva a ideia e o Glife acha o versículo." actionLabel="Descrever" onAction={() => askGlife()} />
+          </>
+        }
+      >
+        {!debounced ? (
+          <EmptyState title="Buscar na Bíblia" message="Digite uma palavra, uma frase ou uma referência, como João 3:16." />
+        ) : (
+          <View style={s.results}>
+            <View style={s.scopes}>
+              {SCOPES.map((o) => (
+                <Chip key={o.key} label={o.label} size="sm" selected={scope === o.key} onPress={() => {
+                  setScope(o.key);
+                  setLimit(PAGE);
+                }} />
               ))}
-              {results.length > limit && <BibleRow title={`Ver mais ${Math.min(PAGE, results.length - limit)}`} meta={`${results.length - limit} ainda não mostrados`} onPress={() => setLimit((n) => n + PAGE)} />}
-            </ListGroup>
+              <Text variant="caption" tone="tertiary" numeric style={s.count} numberOfLines={1}>
+                {index && !ref ? `${results.length} ${results.length === 1 ? 'versículo' : 'versículos'}` : ''}
+              </Text>
+            </View>
+            {ref && <RefShortcut label={formatRef(ref, 'name')} onPress={() => openVerse(toOsis(ref))} />}
+            {!ref && <AskRow query={debounced} onPress={() => askGlife(`O que a Bíblia diz sobre ${debounced}?`)} />}
+            {ref ? null : current.error ? (
+              <EmptyState compact message="Não deu para preparar a busca. Tente novamente." actionLabel="Tentar novamente" onAction={() => setRetry((n) => n + 1)} />
+            ) : !index ? (
+              <View style={s.loading}>
+                <Spinner />
+                <Text variant="caption" tone="tertiary">
+                  Preparando a busca… {Math.round(current.progress * 100)}%
+                </Text>
+              </View>
+            ) : results.length === 0 ? (
+              <Card style={s.empty}>
+                <Mascot size={t.size.mascot} activity="peek" eyes={t.colors.card} />
+                <Text variant="emphasis" align="center">
+                  Nada com essas palavras
+                </Text>
+                <Text variant="small" tone="tertiary" align="center">
+                  Tente outra tradução ou peça ao Glife para procurar pelo sentido.
+                </Text>
+              </Card>
+            ) : (
+              <ListGroup>
+                {shown.map((r) => (
+                  <Hit key={r.ref} verse={r} query={debounced} abbr={translation.abbr} onPress={() => openVerse(r.ref)} />
+                ))}
+                {results.length > limit && <BibleRow title={`Ver mais ${Math.min(PAGE, results.length - limit)}`} meta={`${results.length - limit} ainda não mostrados`} onPress={() => setLimit((n) => n + PAGE)} />}
+              </ListGroup>
+            )}
+          </View>
           )}
-        </View>
-      )}
+      </Columns>
     </BibleScaffold>
-  );
-}
-
-function GlifeCard({ title, text, onPress }: { title: string; text: string; onPress(): void }) {
-  const s = useStyles();
-  const t = useTheme();
-  const press = usePress();
-  return (
-    <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${title} ${text}`}>
-      <Animated.View style={[s.glife, press.style]}>
-        <Mascot size={t.size.glifeBlockMascot} color={t.colors.accent} eyes={t.colors.tonal} />
-        <View style={s.grow}>
-          <Text variant="amount" tone="tonal">
-            {title}
-          </Text>
-          <Text variant="small" tone="tonal">
-            {text}
-          </Text>
-        </View>
-        <Icon icon={ChevronRight} size={t.icon.small} color="tonalInk" />
-      </Animated.View>
-    </Pressable>
   );
 }
 
@@ -222,10 +207,10 @@ function Hit({ verse, query, abbr, onPress }: { verse: IndexedVerse; query: stri
       <Text variant="chip" numeric style={s.hitRef}>
         {label} · {abbr}
       </Text>
-      <Text variant="tip" style={s.hitText}>
+      <Text variant="scriptureCard" numberOfLines={3}>
         {hitSegments(verse.text, query).map((p, i) =>
           p.hit ? (
-            <Text key={i} variant="tip" style={[s.hitText, s.mark, { backgroundColor: t.colors.highlight.yellow }]}>
+            <Text key={i} variant="scriptureCard" style={[s.mark, { backgroundColor: t.colors.highlight.yellow }]}>
               {p.text}
             </Text>
           ) : (
@@ -238,7 +223,6 @@ function Hit({ verse, query, abbr, onPress }: { verse: IndexedVerse; query: stri
 }
 
 const useStyles = makeStyles((t) => ({
-  section: { gap: t.space[3] },
   results: { gap: t.space[3] },
   scopes: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
   count: { flex: 1, textAlign: 'right' },
@@ -246,12 +230,10 @@ const useStyles = makeStyles((t) => ({
   ref: { flexDirection: 'row', alignItems: 'center', gap: t.space[3.5], padding: t.space[4], borderRadius: t.radius.tile, backgroundColor: t.colors.inverse },
   refIcon: { width: t.size.moduleIcon, height: t.size.moduleIcon, borderRadius: t.radius.icon, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.onInverseSoft },
   grow: { flex: 1, minWidth: t.space[0], gap: t.space[0.5] },
-  glife: { flexDirection: 'row', alignItems: 'center', gap: t.space[3.5], padding: t.space[4], borderRadius: t.radius.card, backgroundColor: t.colors.tonal },
   ask: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5], minHeight: t.size.listRow - t.space[2], paddingVertical: t.space[2], paddingLeft: t.space[2.5], paddingRight: t.space[3.5], borderRadius: t.radius.tile, backgroundColor: t.colors.tonal },
   empty: { alignItems: 'center', gap: t.space[2.5], paddingVertical: t.space[6] },
   hit: { paddingVertical: t.space[3.5], gap: t.space[1], minHeight: t.size.navRow },
   pressed: { opacity: t.opacity.pressed },
   hitRef: { fontFamily: t.type.amount.font, color: t.colors.accentInk },
-  hitText: { lineHeight: t.type.body.lineHeight - t.space[0.5] },
   mark: { borderRadius: t.radius.bandWeb - t.hairline, paddingHorizontal: t.space[0.5] } as object,
 }));

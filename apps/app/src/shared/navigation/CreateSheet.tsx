@@ -7,7 +7,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, ModuleIcon, Sheet, Text, makeStyles, noFocusRing, usePress, useReduceMotion, useTheme, type ModuleKey } from '../ui';
+import { Icon, ModuleIcon, Sheet, Text, makeStyles, noFocusRing, usePress, useFrame, useReduceMotion, useTheme, type ModuleKey } from '../ui';
 
 import { askGlifeAi, AI_MESSAGE_MAX } from './askGlifeAi';
 
@@ -32,6 +32,7 @@ export function CreateSheet({ visible, onClose: close }: { visible: boolean; onC
   const s = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { wide } = useFrame();
   const [text, setText] = useState('');
   // Fechar limpa o que foi escrito (a próxima abertura começa vazia).
   const onClose = () => {
@@ -58,9 +59,9 @@ export function CreateSheet({ visible, onClose: close }: { visible: boolean; onC
       onClose={onClose}
       title="Criar"
       aside="O que você quer guardar?"
-      bottomSpace={barTop}
+      bottomSpace={wide ? undefined : barTop}
       overlay={
-        <View pointerEvents="box-none" style={[s.closeHost, { bottom: t.layout.tabBarBottom + insets.bottom }]}>
+        wide ? undefined : <View pointerEvents="box-none" style={[s.closeHost, { bottom: t.layout.tabBarBottom + insets.bottom }]}>
           <PlusButton open onPress={onClose} label="Fechar" />
         </View>
       }

@@ -7,18 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View, type TextInputInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
-import {
-  Alert,
-  Mascot,
-  Button,
-  Icon,
-  Reveal,
-  Text,
-  makeStyles,
-  shakeSteps,
-  useReduceMotion,
-  useTheme,
-} from '@/shared/ui';
+import { Alert, Mascot, Button, Icon, Reveal, Text, makeStyles, shakeSteps, useReduceMotion, useTheme, useFocusEyes, useFrame } from '@/shared/ui';
 
 import { AccountSheet } from '../components/AccountSheet';
 import { LockLayout } from '../components/LockLayout';
@@ -39,6 +28,8 @@ function selectAll(input: TextInputInstance | null, length: number) {
 }
 
 export function LockScreen() {
+  const { wide } = useFrame();
+  const eyes = useFocusEyes();
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -152,8 +143,8 @@ export function LockScreen() {
         ) : null
       }
     >
-      <View style={s.brand}>
-        <Mascot size={t.size.moduleIconLarge} eyes={t.colors.bg} />
+      <View style={[s.brand, wide && s.brandWide]}>
+        <Mascot size={t.size.moduleIconLarge} eyes={eyes} />
         <Text variant="title2" align="center" accessibilityRole="header" style={s.brandTitle}>
           {phase === 'travado' ? 'Glife travado neste aparelho' : waiting ? 'Espere um pouco' : phase === 'nova' ? 'Digital nova no celular' : 'Glife bloqueado'}
         </Text>
@@ -251,6 +242,7 @@ export function LockScreen() {
 
 const useStyles = makeStyles((t) => ({
   brand: { paddingTop: t.space[12] + t.space[3], alignItems: 'center', gap: t.space[2] },
+  brandWide: { paddingTop: t.space[0] },
   brandTitle: { marginTop: t.space[1.5] },
   locked: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], maxWidth: t.layout.emptyTextMax + t.space[2.5] },
   form: { marginTop: t.space[6], gap: t.space[3] },

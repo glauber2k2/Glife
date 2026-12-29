@@ -55,3 +55,10 @@ export function asBackHref(href: Href): Href {
 export function isBackParams(params: object | undefined): boolean {
   return (params as Record<string, unknown> | undefined)?.[BACK_PARAM] === '1';
 }
+
+/** Item que abre no lugar do que saiu da lista: o seguinte ou, no fim, o anterior. */
+export function neighbour(ids: readonly string[], gone: string): string | null {
+  const i = ids.indexOf(gone);
+  if (i < 0) return ids[0] ?? null;
+  return ids[i + 1] ?? ids[i - 1] ?? null;
+}

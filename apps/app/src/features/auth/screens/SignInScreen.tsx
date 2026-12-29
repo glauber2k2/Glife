@@ -3,7 +3,7 @@ import { Eye, EyeOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, IconButton, Input, Mascot, Reveal, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Button, IconButton, Input, Mascot, Reveal, Text, makeStyles, useTheme, useFrame, useFocusEyes } from '@/shared/ui';
 
 import { AuthMessage } from '../components/AuthMessage';
 import { AuthScreen } from '../components/AuthLayout';
@@ -16,6 +16,8 @@ const RATE_LIMIT_COOLDOWN_MS = 60_000;
 
 /** Etapa 1: e-mail e senha. Sem cadastro nem recuperação pública. */
 export function SignInScreen() {
+  const { wide } = useFrame();
+  const eyes = useFocusEyes();
   const s = useStyles();
   const t = useTheme();
   const { service, state, refresh } = useAuth();
@@ -44,10 +46,10 @@ export function SignInScreen() {
 
   return (
     <AuthScreen>
-      <View style={s.top} />
+      {!wide && <View style={s.top} />}
       <Reveal>
         <View style={s.brand}>
-          <Mascot size={t.size.ringSmall + t.space[2]} eyes={t.colors.bg} float />
+          <Mascot size={t.size.ringSmall + t.space[2]} eyes={eyes} float />
           <View style={s.titles}>
             <Text variant="big" accessibilityRole="header">
               Que bom te ver

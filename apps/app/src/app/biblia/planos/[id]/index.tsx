@@ -1,1 +1,1 @@
-export { PlanDetailScreen as default } from '@/features/bible';
+export { PlanRoute as default } from '@/features/bible';

@@ -7,7 +7,7 @@ import { TodayDietSummary, type TodayMeal } from '@/features/diet';
 import { TodayBankReviewBlock, TodayFinanceSummary, type TodayFinance } from '@/features/finance';
 import { useInboxMaybe } from '@/features/inbox';
 import { openSearch } from '@/features/search';
-import { Button, IconButton, ListGroup, ListItem, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, moduleHue, useTheme, type ModuleKey } from '@/shared/ui';
+import { Button, IconButton, ListGroup, ListItem, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, moduleHue, useTheme, type ModuleKey, Block, Card, Columns, useFrame, useColumns } from '@/shared/ui';
 
 import { useNotifications } from '../notifications/NotificationsData';
 import { ArtTile } from '../components/ArtTile';
@@ -32,16 +32,25 @@ export function TodayScreen() {
 
 function Home({ agenda, finance, meal }: { agenda: TodayAgenda | null; finance: TodayFinance | null; meal: TodayMeal | null }) {
   const t = useTheme();
+  const { wide } = useFrame();
   return (
     <Screen eyebrow={homeDate()} title={greeting(new Date().getHours())} action={<HeaderActions />} tabBar>
-      <Reveal duration={t.motion.expand}>
-        <DayCard key="day" agenda={agenda} finance={finance} />
-        <Upcoming key="next" agenda={agenda} meal={meal} />
-        <Spaces key="spaces" finance={finance} />
-        <System key="system" />
-      </Reveal>
-      {/* Só existe com movimentações do banco para revisar: fica fora da cascata para não deixar espaço vazio. */}
-      <TodayBankReviewBlock />
+      <Columns
+        side={
+          <Reveal duration={t.motion.expand} delay={2 * t.motion.stagger}>
+            <Spaces key="spaces" finance={finance} />
+            {/* Com o menu lateral à vista, Ajustes já está nele e a Lixeira fica nas Notas. */}
+            {!wide && <System key="system" />}
+          </Reveal>
+        }
+      >
+        <Reveal duration={t.motion.expand}>
+          <DayCard key="day" agenda={agenda} finance={finance} />
+          <Upcoming key="next" agenda={agenda} meal={meal} />
+        </Reveal>
+        {/* Só existe com movimentações do banco para revisar: fica fora da cascata para não deixar espaço vazio. */}
+        <TodayBankReviewBlock />
+      </Columns>
     </Screen>
   );
 }
@@ -49,10 +58,11 @@ function Home({ agenda, finance, meal }: { agenda: TodayAgenda | null; finance: 
 /** Busca sempre primeiro; avisos com o ponto cobalto quando há novidade. */
 function HeaderActions() {
   const s = useStyles();
+  const { wide } = useFrame();
   const { hasUnread } = useNotifications();
   return (
     <View style={s.actions}>
-      <IconButton icon={Search} label="Buscar" onPress={openSearch} />
+      {!wide && <IconButton icon={Search} label="Buscar" onPress={openSearch} />}
       <IconButton icon={Bell} label={hasUnread ? 'Avisos, há novidades' : 'Avisos'} badge={hasUnread} onPress={() => router.push('/notificacoes')} />
     </View>
   );
@@ -73,9 +83,9 @@ function DayCard({ agenda, finance }: { agenda: TodayAgenda | null; finance: Tod
     { label: 'Gasto hoje', value: finance?.hasAccounts ? finance.spentToday : DASH },
   ];
   return (
-    <View style={s.card} accessibilityLabel="Resumo do dia">
+    <Card gap={t.space[3.5]}>
       <View style={s.cardTop}>
-        <Text variant="emphasis">Seu dia</Text>
+        <Text variant="paneSection">Seu dia</Text>
         <Text variant="caption" tone="tertiary" numeric>
           {agenda ? doneLabel(agenda.done, agenda.total) : ' '}
         </Text>
@@ -83,7 +93,7 @@ function DayCard({ agenda, finance }: { agenda: TodayAgenda | null; finance: Tod
       <ProgressBar value={progress} tone="accent" label={agenda ? doneLabel(agenda.done, agenda.total) : 'Carregando'} />
       <View style={s.stats}>
         {stats.map((st, i) => (
-          <View key={st.label} style={[s.stat, i > 0 && s.statDivided]}>
+          <View key={st.label} style={[s.stat, i > 0 && s.statDivided, i === 2 && s.statMoney]}>
             <Text variant="headerCaption" tone="tertiary" numberOfLines={1}>
               {st.label}
             </Text>
@@ -93,7 +103,7 @@ function DayCard({ agenda, finance }: { agenda: TodayAgenda | null; finance: Tod
           </View>
         ))}
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -127,7 +137,7 @@ function Upcoming({ agenda, meal }: { agenda: TodayAgenda | null; meal: TodayMea
     .sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0))
     .slice(0, 4);
   return (
-    <View style={s.section}>
+    <Block>
       <SectionHeader title="Próximos" actionLabel="Ver agenda" onAction={() => router.navigate('/agenda')} />
       <ListGroup>
         {rows.length === 0 ? (
@@ -155,7 +165,7 @@ function Upcoming({ agenda, meal }: { agenda: TodayAgenda | null; meal: TodayMea
           ))
         )}
       </ListGroup>
-    </View>
+    </Block>
   );
 }
 
@@ -165,11 +175,13 @@ function Spaces({ finance }: { finance: TodayFinance | null }) {
   const t = useTheme();
   const inbox = useInboxMaybe();
   const pending = inbox?.entries?.length;
-  const row = t.size.artTileRow;
+  const frame = useFrame();
+  // Na lateral, as três fileiras dividem a altura da folha (até um limite, para a arte não se perder).
+  const row = useColumns() ? Math.min(t.size.artTileRowMax, Math.max(t.size.artTileRow, Math.floor((frame.height * t.scale - t.size.homeChrome) / 3))) : t.size.artTileRow;
   const tall = row * 2 + t.space[1.5];
   return (
-    <View style={s.section}>
-      <SectionHeader title="Seus espaços" meta="6 módulos" />
+    <Block>
+      <SectionHeader title="Seus espaços" />
       <View style={s.grid}>
         <View style={s.gridRow}>
           <ArtTile
@@ -202,31 +214,30 @@ function Spaces({ finance }: { finance: TodayFinance | null }) {
           <ArtTile art="ai" hue={moduleHue.ai} title="Glife IA" caption="Pergunte ou peça" height={row} onPress={() => router.push('/ia')} />
         </View>
       </View>
-    </View>
+    </Block>
   );
 }
 
 /** Lixeira e Ajustes: o que é do app, não de um módulo. */
 function System() {
-  const s = useStyles();
   return (
-    <View style={s.section}>
+    <Block>
       <SectionHeader title="Sistema" />
       <ListGroup>
         <ListItem title="Lixeira" subtitle="Notas excluídas, para restaurar" icon={Trash2} onPress={() => router.push('/lixeira')} />
         <ListItem title="Ajustes" subtitle="Aparência, segurança e conta" icon={SlidersHorizontal} onPress={() => router.push('/ajustes')} />
       </ListGroup>
-    </View>
+    </Block>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   actions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  section: { gap: t.space[3] },
-  card: { backgroundColor: t.colors.card, borderRadius: t.radius.card, padding: t.space[4.5], gap: t.space[3.5] },
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: t.space[3] },
   stats: { flexDirection: 'row' },
   stat: { flex: 1, minWidth: 0, gap: t.space[0.5], paddingRight: t.space[3] },
+  /** o valor em dinheiro é o mais largo dos três */
+  statMoney: { flexGrow: 1.5, paddingRight: t.space[0] },
   statDivided: { paddingLeft: t.space[3], borderLeftWidth: t.hairline, borderLeftColor: t.colors.hairline },
   empty: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[2] },
   grow: { flex: 1 },

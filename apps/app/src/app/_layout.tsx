@@ -59,16 +59,20 @@ import { createNoticeScheduler } from '@/shared/lib/notices';
 import { getCachedSupabaseSession, getSupabase } from '@/shared/lib/supabase';
 import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
 import { createScreenTransitions, type ScreenTransitionLifecycle } from '@/shared/navigation/screenTransitions';
-import { navigationSceneLayout } from '@/shared/navigation/NavigationScene';
+import { navigationSceneLayout } from '@/shared/navigation/sceneLayout';
+import { AppShell } from '@/shared/navigation/AppShell';
+import { createSideNavStore } from '@/shared/navigation/sideNavStore';
 import { SEARCH_ACTIONS } from '@/shared/navigation/searchActions';
 import { GlifeAskProvider, type GlifeAskProps } from '@/shared/navigation/GlifeAsk';
-import { ThemeProvider, ToastProvider, createThemePreferenceStore, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
+import { ThemeProvider, ToastProvider, createThemePreferenceStore, makeStyles, useFrame, useReduceMotion, useTheme } from '@/shared/ui';
 
 installIdGenerator();
 // Raiz de composição: aqui as interfaces recebem as implementações concretas.
 const themePreferenceStore = createThemePreferenceStore(AsyncStorage);
 // "Ocultar valores" (olhinho de Finanças): preferência do aparelho, lembrada ao fechar e abrir o app.
 const moneyVisibilityStore = createMoneyVisibilityStore(AsyncStorage);
+// Menu lateral recolhido (notebook e desktop): preferência do aparelho.
+const sideNavStore = createSideNavStore(AsyncStorage);
 const authService = createSupabaseAuthService(getSupabase(), getCachedSupabaseSession);
 const oauthConsent = createSupabaseOAuthConsent(getSupabase());
 // Cotações de ações, FIIs e cripto pela Edge Function `quotes` (chaves das APIs só no servidor).
@@ -169,8 +173,10 @@ function RootStack() {
   // A mesma identidade durante a sessão; a troca de dono remonta o navegador e reinicia sua rota inicial.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const motionLifecycle = useMemo<ScreenTransitionLifecycle>(() => ({}), [sessionKey, state?.userId]);
-  const screenOptions = useMemo(() => createScreenTransitions(t, reduceMotion, motionLifecycle), [t, reduceMotion, motionLifecycle]);
   const stage = state?.stage;
+  const { wide } = useFrame();
+  const framed = wide && stage === 'ready';
+  const screenOptions = useMemo(() => createScreenTransitions(t, reduceMotion, motionLifecycle, framed), [t, reduceMotion, motionLifecycle, framed]);
   // Enquanto a sessão guardada é lida, a splash continua na tela.
   useEffect(() => {
     if (stage) void SplashScreen.hideAsync();
@@ -219,6 +225,7 @@ function RootStack() {
               <FirstSyncGate active={stage === 'ready' && !holdSync}>
               {/* Política por contexto para todas as rotas, incluindo as descobertas automaticamente pelo Router. */}
               <View style={s.host}>
+              <AppShell enabled={stage === 'ready'} store={sideNavStore}>
               <Stack screenOptions={screenOptions} screenLayout={navigationSceneLayout}>
                 {/* O app só abre com sessão aal2; o banco também recusa qualquer outra (RLS). */}
                 <Stack.Protected guard={stage === 'ready'}>
@@ -278,6 +285,7 @@ function RootStack() {
                 {/* Autorização do conector MCP: aberta em qualquer etapa; a própria tela manda para Entrar/Verificação. */}
                 <Stack.Screen name="oauth/consent" />
               </Stack>
+              </AppShell>
               </View>
               </FirstSyncGate>
               </AppLockGate>

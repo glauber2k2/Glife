@@ -4,34 +4,36 @@
 import { groupConversations, searchConversations, type AiConversation } from '@glife/domain/ai';
 import { localNow } from '@glife/domain/time';
 import { router, type Href } from 'expo-router';
-import { Settings2, SquarePen } from 'lucide-react-native';
+import { Plus, Settings2, SquarePen } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { aiContext } from '@/shared/lib/aiPrompt';
+import { useSplit } from '@/shared/navigation/Split';
 import { goBackOr } from '@/shared/navigation/backNavigation';
-import { BackHeader, IconButton, ListGroup, ModuleIcon, Screen, SearchField, Section, Tag, Text, makeStyles, usePress, useTheme } from '@/shared/ui';
+import { BackHeader, IconButton, ListGroup, ModuleIcon, Screen, SearchField, Section, Tag, Text, makeStyles, usePress, useTheme, Button, usePane } from '@/shared/ui';
 
 import { useAiChat } from '../AiChatProvider';
 import { aiIcon } from '../components/AiCards';
 import { conversationTime } from '../components/chatLabels';
 import { useConversations } from '../hooks/useConversations';
 
-function ConversationRow({ item, current, time, onPress }: { item: AiConversation; current: boolean; time: string; onPress: () => void }) {
+function ConversationRow({ item, current, time, onPress }: { item: AiConversation; current: boolean; selected?: boolean; time: string; onPress: () => void }) {
   const s = useStyles();
+  const loose = usePane().kind === 'list';
   const press = usePress();
   const { icon, module } = aiIcon(item.icon);
   return (
     <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${item.title}, ${time}${current ? ', atual' : ''}`}>
-      <Animated.View style={[s.row, press.style]}>
-        <ModuleIcon icon={icon} module={module} />
+      <Animated.View style={[s.row, loose && s.rowPane, press.style]}>
+        {!loose && <ModuleIcon icon={icon} module={module} />}
         <View style={s.texts}>
           <View style={s.titleLine}>
             <Text variant="item" numberOfLines={1} style={s.title}>
               {item.title}
             </Text>
-            {current ? <Tag label="Atual" tone="tonal" /> : null}
+            {current && !loose ? <Tag label="Atual" tone="tonal" /> : null}
           </View>
           <Text variant="caption" tone="tertiary" numberOfLines={1}>
             {item.preview}
@@ -55,7 +57,14 @@ export function AiHistoryScreen() {
   const groups = groupConversations(searchConversations(list, query), today);
   const count = list.length === 1 ? '1 conversa com o Glife' : `${list.length} conversas com o Glife`;
 
-  const back = () => goBackOr('/ia' as Href);
+  const split = useSplit('ai');
+  const back = () => {
+    if (!split) goBackOr('/ia' as Href);
+  };
+  const startNew = () => {
+    chat.newConversation();
+    back();
+  };
   const open = (id: string) => {
     if (id !== chat.conversationId) {
       // conversa antiga não herda o assunto (nem o tópico) de outra tela
@@ -70,30 +79,30 @@ export function AiHistoryScreen() {
       header={
         <BackHeader
           title="Conversas"
-          subtitle={count}
-          fallback={'/ia' as Href}
+          subtitle={split ? 'Glife IA' : count}
+          fallback={(split ? '/' : '/ia') as Href}
           right={
             <>
               <IconButton icon={Settings2} label="Ajustes do Glife" onPress={() => router.push('/ia/ajustes' as Href)} />
+              {!split && (
               <IconButton
                 icon={SquarePen}
                 label="Nova conversa"
-                onPress={() => {
-                  chat.newConversation();
-                  back();
-                }}
+                onPress={startNew}
               />
+              )}
             </>
           }
         />
       }
+      footer={split ? <Button label="Nova conversa" icon={Plus} onPress={startNew} /> : undefined}
     >
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar nas conversas" shape="field" clearable />
       {groups.map((g) => (
         <Section key={g.label} title={g.label}>
-          <ListGroup inset={t.size.rowInsetIcon}>
+          <ListGroup inset={split ? t.space[0] : t.size.rowInsetIcon}>
             {g.items.map((c) => (
-              <ConversationRow key={c.id} item={c} current={c.id === chat.conversationId} time={conversationTime(c.last_message_at, today)} onPress={() => open(c.id)} />
+              <ConversationRow key={c.id} item={c} current={c.id === chat.conversationId} selected={split ? c.id === chat.conversationId : undefined} time={conversationTime(c.last_message_at, today)} onPress={() => open(c.id)} />
             ))}
           </ListGroup>
         </Section>
@@ -109,6 +118,7 @@ export function AiHistoryScreen() {
 
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.aiConversationRow, paddingVertical: t.space[3] },
+  rowPane: { minHeight: t.space[0], paddingVertical: t.space[1.5] },
   texts: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], minWidth: 0 },
   title: { flexShrink: 1 },

@@ -4,20 +4,7 @@ import { FileText, Folder, Hash, Zap, type LucideIcon } from 'lucide-react-nativ
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import {
-  Button,
-  ListGroup,
-  ListItem,
-  Mascot,
-  Reveal,
-  Screen,
-  SearchField,
-  Section,
-  Text,
-  makeStyles,
-  useTheme,
-  type ModuleKey,
-} from '@/shared/ui';
+import { Button, ListGroup, ListItem, Mascot, Reveal, Screen, SearchField, Section, Text, makeStyles, useTheme, type ModuleKey, BackHeader, useFrame } from '@/shared/ui';
 
 import { useSearchResults } from '../hooks/useSearchResults';
 import { useEscape, useMarkSearchOpen } from '../hooks/useSearchShortcut';
@@ -61,6 +48,7 @@ function Snippet({ text }: { text: string }) {
 export function SearchScreen() {
   const s = useStyles();
   const t = useTheme();
+  const { wide } = useFrame();
   const [query, setQuery] = useState('');
   const sections = useSearchResults(query);
   useMarkSearchOpen();
@@ -69,17 +57,21 @@ export function SearchScreen() {
   const first = sections?.[0]?.hits[0];
   const empty = sections !== null && sections.length === 0;
 
+  const field = <SearchField value={query} onChangeText={setQuery} placeholder="Buscar ou fazer algo" autoFocus onSubmit={() => first && openHit(first)} />;
+
   return (
-    <Screen gap={t.space[5]}>
-      <View style={s.bar}>
-        <View style={s.grow}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Buscar ou fazer algo" autoFocus onSubmit={() => first && openHit(first)} />
-        </View>
+    <Screen
+      header={wide ? <BackHeader title="Buscar" onBack={close} /> : undefined}
+      toolbar={wide ? field : undefined}
+      gap={t.space[5]}
+    >
+      {!wide && <View style={s.bar}>
+        <View style={s.grow}>{field}</View>
         <Button label="Cancelar" variant="ghost" size="sm" selfAlign="center" onPress={close} />
-      </View>
+      </View>}
       {empty ? (
         <View style={s.nothing}>
-          <Mascot size={t.size.moduleIconLarge} eyes={t.colors.bg} mood="pensando" />
+          <Mascot size={t.size.moduleIconLarge} eyes={wide ? t.colors.card : t.colors.bg} mood="pensando" />
           <Text variant="heading" align="center">{`Nada com “${query.trim()}”`}</Text>
           <Text variant="small" tone="tertiary" align="center" style={s.nothingText}>
             Procurei em notas, pastas, tags e ações.

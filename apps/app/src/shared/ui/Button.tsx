@@ -4,7 +4,9 @@ import { Platform, Pressable, View, type PressableProps } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Icon, type IconColor } from './Icon';
+import { usePane } from './pane';
 import { Spinner } from './Spinner';
+import { useSurface } from './surface';
 import { Text, type TextTone } from './Text';
 import { makeStyles, useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
@@ -74,7 +76,11 @@ export function Button({
   const reduceMotion = useReduceMotion();
   const press = usePress(isDisabled ?? undefined);
   const fg = fgOf[variant];
-  const link = variant === 'ghost' || variant === 'subtle' || variant === 'ghostDanger';
+  const { flat: sheet } = usePane();
+  const onCard = useSurface() === 'card' || sheet;
+  // Na folha e na janela, a ação perigosa é um link: só o Criar do menu é um botão cheio.
+  const quietDanger = sheet && variant === 'danger';
+  const link = quietDanger || variant === 'ghost' || variant === 'subtle' || variant === 'ghostDanger';
 
   return (
     <Pressable
@@ -103,10 +109,12 @@ export function Button({
             s[size],
             s[variant],
             link && s.link,
+            quietDanger && s.quietDanger,
+            onCard && variant === 'neutral' && s.neutralOnCard,
             flat && s.flat,
             pressed && variant === 'primary' && s.primaryPressed,
             pressed && reduceMotion && s.reducedPressed,
-            (fullWidth || grow) && s.fullWidth,
+            (fullWidth || grow) && !quietDanger && s.fullWidth,
             isDisabled && !loading && !link && s.disabledFill,
             isDisabled && link && s.disabledLink,
             press.style,
@@ -160,6 +168,8 @@ const useStyles = makeStyles((t) => ({
   danger: { backgroundColor: t.colors.dangerSoft },
   ghostDanger: { backgroundColor: 'transparent' },
   link: { paddingHorizontal: t.space[3] },
+  quietDanger: { backgroundColor: 'transparent', paddingHorizontal: t.space[0], minHeight: t.size.buttonSmall, alignSelf: 'flex-start' },
+  neutralOnCard: { backgroundColor: t.colors.bg },
   flat: { boxShadow: [] },
   reducedPressed: { opacity: t.opacity.pressed },
   fullWidth: { alignSelf: 'stretch' },

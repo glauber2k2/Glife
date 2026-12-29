@@ -4,10 +4,10 @@ import { accountBalance, addMonths, lastDayOf, monthOf, monthOverview, type Acco
 import { router } from 'expo-router';
 import { ArrowUpDown, Archive, Check, CreditCard, Eye, EyeOff, Pencil, Plus, Receipt, Scale } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useSplit, useSplitItems } from '@/shared/navigation/Split';
 
 import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, useToast, type OverflowMenuItem, Block } from '@/shared/ui';
 
 import { BalanceAdjustSheet } from '../components/BalanceAdjustSheet';
 import { ACCOUNT_KIND_LABEL, accountIcon } from '../components/categories';
@@ -24,7 +24,6 @@ import { useOrdering } from '../hooks/useOrdering';
 export function AccountsScreen() {
   const { money, balance, toneOf } = useMoneyFormat();
   const { hidden, toggle: toggleHidden } = useMoneyVisibility();
-  const s = useStyles();
   const toast = useToast();
   const today = todayIso();
   const month = monthOf(today);
@@ -41,6 +40,10 @@ export function AccountsScreen() {
     console.warn('Falha ao reordenar as contas', e);
     toast({ message: `Não foi possível salvar a ordem: ${failureReason(e)}` });
   });
+
+  const split = useSplit('account');
+  const shown = split?.selected;
+  useSplitItems((data?.accounts ?? []).filter((a) => a.deleted_at === null && !a.is_reserve && !a.archived).sort((a, b) => Number(a.kind === 'credit_card') - Number(b.kind === 'credit_card')).map((a) => a.id));
 
   if (!data || !overview) return <Screen>{null}</Screen>;
 
@@ -91,7 +94,9 @@ export function AccountsScreen() {
   };
 
   const open = (a: Account) =>
-    a.kind === 'credit_card'
+    split
+      ? split.select(a.id, { mes: '' })
+      : a.kind === 'credit_card'
       ? router.push({ pathname: '/financas/fatura/[id]', params: { id: a.id } })
       : router.push({ pathname: '/financas/conta/[id]', params: { id: a.id } });
 
@@ -114,7 +119,7 @@ export function AccountsScreen() {
 
   return (
     <Screen
-      header={<BackHeader title="Contas e cartões" subtitle="Finanças" fallback="/financas" right={<OverflowMenu label="Mais opções de Contas" items={menu} />} />}
+      header={<BackHeader title={split ? 'Contas' : 'Contas e cartões'} subtitle="Finanças" fallback="/financas" right={<OverflowMenu label="Mais opções de Contas" items={menu} />} />}
       footer={<Button label="Nova conta" icon={Plus} haptic fullWidth onPress={() => router.push('/financas/nova-conta')} />}
     >
       <MoneyFade>
@@ -137,7 +142,7 @@ export function AccountsScreen() {
           )}
 
           {banks.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Contas" />
               <ListGroup>
                 {banks.map((a, i) => {
@@ -146,6 +151,7 @@ export function AccountsScreen() {
                     <FlashRow key={a.id} flash={flash.id === a.id ? flash.n : 0}>
                       <FinanceRow
                         icon={accountIcon(a.kind)}
+                        selected={shown === a.id}
                         title={a.name}
                         meta={ACCOUNT_KIND_LABEL[a.kind]}
                         value={balance(v)}
@@ -159,11 +165,11 @@ export function AccountsScreen() {
                   );
                 })}
               </ListGroup>
-            </View>
+            </Block>
           )}
 
           {cards.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Cartões" />
               <ListGroup>
                 {cards.map((c, i) => {
@@ -172,6 +178,7 @@ export function AccountsScreen() {
                     <FinanceRow
                       key={c.id}
                       icon={CreditCard}
+                      selected={shown === c.id}
                       title={c.name}
                       meta={`Fecha dia ${c.closing_day} · vence dia ${c.due_day}`}
                       value={money(info ? info.summary.remaining : 0)}
@@ -184,11 +191,11 @@ export function AccountsScreen() {
                   );
                 })}
               </ListGroup>
-            </View>
+            </Block>
           )}
 
           {archived.length > 0 && (
-            <View style={s.block}>
+            <Block>
               <SectionHeader title="Arquivadas" />
               <ListGroup>
                 {archived.map((a) => (
@@ -202,7 +209,7 @@ export function AccountsScreen() {
                   />
                 ))}
               </ListGroup>
-            </View>
+            </Block>
           )}
           {live.length > 0 && (
             <InfoNote>Arquivar tira a conta das escolhas e do saldo, mas guarda o extrato e as faturas. Excluir apaga tudo e vai para a lixeira.</InfoNote>
@@ -226,7 +233,3 @@ export function AccountsScreen() {
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  block: { gap: t.space[3] },
-}));

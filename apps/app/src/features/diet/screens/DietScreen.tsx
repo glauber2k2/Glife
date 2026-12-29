@@ -1,44 +1,27 @@
 // Dieta (protótipo do redesign Cobalto): o dia num cartão com o anel das kcal restantes até a meta e as barras de
 // macros, as refeições do plano (próxima em destaque, "Registrar" registra com a estimativa do plano) e o plano
 // alimentar. O botão de gráfico abre o histórico. Água fica fora (não está na R2).
-import { dayTotals, dietDay, type DietDayEntry } from '@glife/domain/diet';
+import { dayTotals, dietDay, history, type DietDayEntry } from '@glife/domain/diet';
 import { addDays, localNow } from '@glife/domain/time';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChartColumn, Check, ChevronLeft, ChevronRight, ClipboardList, Plus, Utensils } from 'lucide-react-native';
+import { ChartColumn, Check, ClipboardList, Plus, Utensils } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { longDay, weekdaysLabel } from '@/shared/lib/calendarInput';
 import { errorText } from '@/shared/lib/errorText';
-import {
-  BackHeader,
-  Button,
-  EmptyState,
-  IconButton,
-  ListGroup,
-  ModuleIcon,
-  NavRow,
-  Reveal,
-  Screen,
-  SectionHeader,
-  Tag,
-  Text,
-  makeStyles,
-  moduleColors,
-  moduleHue,
-  useTheme,
-  useToast,
-} from '@/shared/ui';
+import { BackHeader, Button, EmptyState, IconButton, ListGroup, ModuleIcon, NavRow, Reveal, Screen, SectionHeader, Tag, Text, makeStyles, moduleColors, moduleHue, useTheme, useToast, Block, Columns, ToolbarStepper, useFrame } from '@/shared/ui';
 
+import { DietBarChart } from '../components/DietBarChart';
 import { DietDayCard } from '../components/DietDayCard';
 import { DietGoalsSheet } from '../components/DietGoalsSheet';
-import { kcalText } from '../components/nutrition';
+import { kcalGoal, kcalText, weekAxis } from '../components/nutrition';
 import { useDiet } from '../hooks/DietData';
 
 const isoOk = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export function DietScreen() {
-  const s = useStyles();
+  const { wide } = useFrame();
   const toast = useToast();
   const { repo, data } = useDiet();
   const params = useLocalSearchParams<{ data?: string }>();
@@ -49,6 +32,7 @@ export function DietScreen() {
   const totals = useMemo(() => dayTotals(day.flatMap((e) => (e.log ? [e.log] : []))), [day]);
   const plan = useMemo(() => [...(data?.plan ?? [])].sort((a, b) => (a.time < b.time ? -1 : 1)), [data]);
   const next = date === now.date ? day.find((e) => e.plan && !e.log && e.time >= now.time) : undefined;
+  const week = useMemo(() => history(data?.logs ?? [], data?.plan ?? [], 'week', now.date), [data, now.date]);
   const anyKcal = day.some((e) => e.log?.kcal != null);
 
   /** "Registrar": registra a refeição do plano agora (hoje) ou no horário do plano (outro dia), com a estimativa dela. */
@@ -74,6 +58,15 @@ export function DietScreen() {
           right={<IconButton icon={ChartColumn} label="Histórico da dieta" onPress={() => router.push('/dieta/historico')} />}
         />
       }
+      toolbar={
+        <ToolbarStepper
+          label={wide && date === now.date ? 'Hoje' : longDay(date)}
+          prevLabel="Dia anterior"
+          nextLabel="Próximo dia"
+          onPrev={() => setDate(addDays(date, -1))}
+          onNext={() => setDate(addDays(date, 1))}
+        />
+      }
       footer={
         plan.length > 0 || day.length > 0 ? (
           <Button
@@ -86,14 +79,6 @@ export function DietScreen() {
         ) : undefined
       }
     >
-      <View style={s.nav}>
-        <IconButton icon={ChevronLeft} label="Dia anterior" onPress={() => setDate(addDays(date, -1))} />
-        <Text variant="chip" align="center" style={s.grow}>
-          {longDay(date)}
-        </Text>
-        <IconButton icon={ChevronRight} label="Próximo dia" onPress={() => setDate(addDays(date, 1))} />
-      </View>
-
       {data && plan.length === 0 && day.length === 0 ? (
         <Reveal>
           <EmptyState
@@ -111,22 +96,10 @@ export function DietScreen() {
         </Reveal>
       ) : (
         <Reveal>
-          {data && <DietDayCard totals={totals} goals={data.goals} onEditGoals={() => setGoalsOpen(true)} />}
-
-          <View style={s.section}>
-            <SectionHeader title="Refeições" meta={anyKcal ? `${kcalText(totals.kcal)} kcal` : undefined} />
-            {day.length === 0 ? (
-              <EmptyState compact message="Nada planejado nem registrado neste dia." />
-            ) : (
-              <ListGroup>
-                {day.map((e) => (
-                  <MealRow key={e.plan ? `p:${e.plan.id}` : `l:${e.log!.id}`} entry={e} next={e === next} onAte={() => void ate(e)} />
-                ))}
-              </ListGroup>
-            )}
-          </View>
-
-          <View style={s.section}>
+          <Columns
+            side={
+              <>
+          <Block>
             <SectionHeader title="Plano alimentar" actionLabel="Nova refeição" onAction={() => router.push('/dieta/refeicao/novo')} />
             {plan.length === 0 ? (
               <EmptyState compact message="Sem refeições no plano." />
@@ -147,7 +120,33 @@ export function DietScreen() {
                 ))}
               </ListGroup>
             )}
-          </View>
+          </Block>
+              {wide && data && (
+                <Block fill>
+                  <SectionHeader title="Esta semana" actionLabel="Histórico" onAction={() => router.push('/dieta/historico')} />
+                  <DietBarChart days={week.days} goal={kcalGoal(data.goals?.kcal_target)} axisLabel={(d) => weekAxis(d.date)} accessibilityLabel="Calorias por dia nesta semana" />
+                </Block>
+              )}
+              </>
+            }
+          >
+
+          {data && <DietDayCard totals={totals} goals={data.goals} onEditGoals={() => setGoalsOpen(true)} />}
+
+          <Block>
+            <SectionHeader title="Refeições" meta={anyKcal ? `${kcalText(totals.kcal)} kcal` : undefined} />
+            {day.length === 0 ? (
+              <EmptyState compact message="Nada planejado nem registrado neste dia." />
+            ) : (
+              <ListGroup>
+                {day.map((e) => (
+                  <MealRow key={e.plan ? `p:${e.plan.id}` : `l:${e.log!.id}`} entry={e} next={e === next} onAte={() => void ate(e)} />
+                ))}
+              </ListGroup>
+            )}
+          </Block>
+
+          </Columns>
         </Reveal>
       )}
       <DietGoalsSheet visible={goalsOpen} goals={data?.goals ?? null} onClose={() => setGoalsOpen(false)} />
@@ -204,9 +203,6 @@ function MealRow({ entry: e, next, onAte }: { entry: DietDayEntry; next: boolean
 }
 
 const useStyles = makeStyles((t) => ({
-  nav: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
-  grow: { flex: 1 },
-  section: { gap: t.space[3] },
   meal: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[2.5] },
   mealText: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   mealTitle: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },

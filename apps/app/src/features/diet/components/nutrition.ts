@@ -1,6 +1,7 @@
 // Calorias e macros nos campos de texto: ler ("92,5" → 92.5; vazio → null) e mostrar ("1.420", "92,5").
 // Os limites são os do domain; aqui só viram uma mensagem clara antes de salvar.
 import { KCAL_MAX, MACRO_MAX } from '@glife/domain/diet';
+import { weekdayOf, type IsoDate } from '@glife/domain/time';
 
 export interface NutritionForm {
   kcal: string;
@@ -64,3 +65,7 @@ export function readNutrition(f: NutritionForm, kcalLabel = 'kcal'): Read<Nutrit
   if (!fat.ok) return fat;
   return { ok: true, value: { kcal: kcal.value, protein_g: protein.value, carbs_g: carbs.value, fat_g: fat.value } };
 }
+
+const WEEK_AXIS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const;
+/** Letra do dia da semana no eixo dos gráficos. */
+export const weekAxis = (date: IsoDate): string => WEEK_AXIS[weekdayOf(date)]!;

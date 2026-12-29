@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { IconButton, SectionHeader, SegmentedControl, Text, makeStyles, usePress, useTheme } from '@/shared/ui';
+import { IconButton, SectionHeader, SegmentedControl, Text, makeStyles, usePress, useTheme, Block, frame, useColumns, usePane, usePaneGap } from '@/shared/ui';
 
 import { BibleScaffold } from '../components/BibleScaffold';
 import { BOOK_SECTIONS } from '../components/bookSections';
@@ -18,8 +18,10 @@ import { useBibleText } from '../hooks/BibleData';
 
 const COUNT = { AT: BIBLE_BOOKS.filter((b) => b.testament === 'AT').length, NT: BIBLE_BOOKS.filter((b) => b.testament === 'NT').length };
 
+/** grupos de cada coluna, equilibrados pela quantidade de livros */
+const COLUMNS = { AT: [[0, 1], [2, 3], [4]], NT: [[0, 1], [2], [3, 4]] } as const;
+
 export function BooksScreen() {
-  const s = useStyles();
   const { last } = useBibleText();
   const navigation = useNavigation();
   const { selecionado } = useLocalSearchParams<{ selecionado?: string }>();
@@ -63,29 +65,51 @@ export function BooksScreen() {
       />
       }
     >
-      {BOOK_SECTIONS.filter((g) => g.testament === testament).map((g) => (
-        <View key={g.name} style={s.section}>
-          <SectionHeader title={g.name} meta={`${g.books.length} ${g.books.length === 1 ? 'livro' : 'livros'}`} />
-          <View style={s.grid}>
-            {g.books.map((code) => (
-              <BookCell key={code} code={code} current={last?.book === code ? last.chapter : null} onPress={() => setBook(code)} />
-            ))}
-          </View>
-        </View>
-      ))}
+      <BookGroups testament={testament} last={last} onOpen={setBook} />
     </BibleScaffold>
   );
 }
 
-function BookCell({ code, current, onPress }: { code: string; current: number | null; onPress(): void }) {
+/** Os grupos do testamento: três colunas nas telas largas, uma só nas estreitas. */
+function BookGroups({ testament, last, onOpen }: { testament: 'AT' | 'NT'; last: { book: string; chapter: number } | null; onOpen(code: string): void }) {
+  const s = useStyles();
+  const pane = usePane();
+  const three = useColumns();
+  const gap = usePaneGap();
+  const groups = BOOK_SECTIONS.filter((g) => g.testament === testament);
+  return (
+    <View style={three ? s.columns : { gap }}>
+      {(three ? COLUMNS[testament] : [[0, 1, 2, 3, 4]]).map((col, i) => (
+        <View key={i} style={[{ gap }, three && s.column, three && i > 0 && s.line]}>
+          {col.map((n) => {
+            const g = groups[n]!;
+            return (
+              <Block key={g.name}>
+                <SectionHeader title={g.name} meta={`${g.books.length} ${g.books.length === 1 ? 'livro' : 'livros'}`} />
+                <View style={s.grid}>
+                  {g.books.map((code) => (
+                    <BookCell key={code} code={code} wide={!three && pane.flat && pane.width >= frame.twoLists} current={last?.book === code ? last.chapter : null} onPress={() => onOpen(code)} />
+                  ))}
+                </View>
+              </Block>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function BookCell({ code, wide, current, onPress }: { code: string; wide: boolean; current: number | null; onPress(): void }) {
   const s = useStyles();
   const t = useTheme();
   const press = usePress();
+  const { flat } = usePane();
   const b = getBook(code)!;
   const on = current !== null;
   return (
-    <Pressable style={s.cellWrap} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${b.name}, ${on ? `você parou no capítulo ${current}` : `${b.chapters} capítulos`}`}>
-      <Animated.View style={[s.cell, { backgroundColor: on ? t.colors.tonal : t.colors.card }, press.style]}>
+    <Pressable style={[s.cellWrap, wide && s.cellQuarter]} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${b.name}, ${on ? `você parou no capítulo ${current}` : `${b.chapters} capítulos`}`}>
+      <Animated.View style={[s.cell, flat && s.cellFlat, { backgroundColor: on ? t.colors.tonal : t.colors.card }, press.style]}>
         <Text variant="item" tone={on ? 'tonal' : 'primary'} numberOfLines={1} style={s.name}>
           {b.name}
         </Text>
@@ -98,9 +122,13 @@ function BookCell({ code, current, onPress }: { code: string; current: number | 
 }
 
 const useStyles = makeStyles((t) => ({
-  section: { gap: t.space[3] },
+  columns: { flexDirection: 'row' },
+  column: { flex: 1, minWidth: t.space[0], paddingRight: t.pane.gutter },
+  line: { paddingLeft: t.pane.gutter, borderLeftWidth: t.hairline, borderLeftColor: t.colors.hairline },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -t.space[1], rowGap: t.space[2] },
   cellWrap: { width: '50%', paddingHorizontal: t.space[1] },
+  cellQuarter: { width: '25%' },
+  cellFlat: { height: t.pane.cta, marginLeft: -t.space[3], paddingHorizontal: t.space[3], borderRadius: t.radius.icon },
   cell: { height: t.size.bookCell, borderRadius: t.radius.field, paddingHorizontal: t.space[3.5], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] },
   name: { flexShrink: 1 },
   meta: { opacity: t.opacity.meta },

@@ -39,8 +39,7 @@ export function EventFormScreen() {
 
   if (f.state === 'missing') {
     return (
-      <Screen>
-        <BackHeader title="Evento" fallback="/agenda" />
+      <Screen header={<BackHeader title="Evento" fallback="/agenda" />}>
         <EmptyState title="Não encontrado" message="Evento não encontrado." mood="pensando" />
       </Screen>
     );
@@ -59,8 +58,7 @@ export function EventFormScreen() {
   };
 
   return (
-    <Screen>
-      <CreateHeader title={f.isNew ? 'Novo evento' : 'Evento'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/agenda" />
+    <Screen header={<CreateHeader title={f.isNew ? 'Novo evento' : 'Evento'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/agenda" />}>
       <Input label="Título" value={form.title} onChangeText={(title) => setForm({ title })} maxLength={200} />
       <View style={s.switchRow}>
         <Text style={s.grow}>Dia inteiro</Text>

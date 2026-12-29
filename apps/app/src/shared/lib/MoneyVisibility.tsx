@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { makeStyles, useReduceMotion, useTheme } from '../ui';
+import { makeStyles, usePaneGap, useReduceMotion, useTheme } from '../ui';
 import { resolveHidden, type MoneyVisibilityStore } from './moneyVisibilityStore';
 
 interface MoneyVisibilityValue {
@@ -66,11 +66,12 @@ export function useMoneyVisibility(): Pick<MoneyVisibilityValue, 'hidden' | 'tog
 
 /** Conteúdo com valores: esmaece de leve quando o olhinho alterna (só ele, não a tela toda). */
 export function MoneyFade({ children }: { children: ReactNode }) {
+  const gap = usePaneGap();
   const s = useStyles();
   const ctx = useContext(MoneyVisibilityContext);
   const style = useAnimatedStyle(() => ({ opacity: ctx ? ctx.fade.get() : 1 }));
-  if (!ctx) return <View style={s.body}>{children}</View>;
-  return <Animated.View style={[s.body, style]}>{children}</Animated.View>;
+  if (!ctx) return <View style={[s.body, { gap }]}>{children}</View>;
+  return <Animated.View style={[s.body, { gap }, style]}>{children}</Animated.View>;
 }
 
-const useStyles = makeStyles((t) => ({ body: { gap: t.layout.blockGap } }));
+const useStyles = makeStyles(() => ({ body: { flexGrow: 1 } }));

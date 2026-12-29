@@ -1,9 +1,18 @@
-import { SecurityLink } from '@/features/app-lock';
-import { AccountSection } from '@/features/auth';
+import { SecurityLink, SecurityScreen } from '@/features/app-lock';
+import { AccountSection, OAuthConnectionsSection } from '@/features/auth';
 import { OpenFinanceSettingsRow } from '@/features/finance';
-import { SettingsScreen } from '@/features/settings';
+import { AppearanceScreen, SettingsScreen, SyncScreen } from '@/features/settings';
+import { Split } from '@/shared/navigation/Split';
+
+const detail = (id: string) => (id === 'seguranca' ? <SecurityScreen connections={<OAuthConnectionsSection />} /> : id === 'sincronizacao' ? <SyncScreen /> : <AppearanceScreen />);
 
 // Composição na rota: Ajustes recebe as seções de conta, segurança e Open Finance sem depender dessas features.
+// Segurança e Sincronização têm endereço próprio e, em telas largas, abrem ao lado da mesma lista.
+export function SettingsRoute({ open }: { open?: 'seguranca' | 'sincronizacao' }) {
+  const list = <SettingsScreen account={<AccountSection />} security={<SecurityLink />} openFinance={<OpenFinanceSettingsRow />} />;
+  return <Split name="settings" route={open ? 'detail' : 'list'} list={list} detail={(id) => detail(id || (open ?? ''))} param="secao" initial={open ?? 'aparencia'} />;
+}
+
 export default function AjustesRoute() {
-  return <SettingsScreen account={<AccountSection />} security={<SecurityLink />} openFinance={<OpenFinanceSettingsRow />} />;
+  return <SettingsRoute />;
 }

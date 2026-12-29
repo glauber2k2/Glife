@@ -44,7 +44,7 @@ export function OverflowMenu({ items, label = 'Mais opções' }: OverflowMenuPro
   const setAnchor = useCallback((node: Measurable | null) => {
     anchor.current = node;
   }, []);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState({ top: 0, right: 0 });
   const p = useSharedValue(0);
@@ -60,7 +60,10 @@ export function OverflowMenu({ items, label = 'Mais opções' }: OverflowMenuPro
     anchor.current?.measureInWindow((x, y, w, h) => {
       // O cabeçalho tem 56; o botão de 42 fica centrado nele: o menu sai 2 px abaixo da borda do cabeçalho.
       const below = (t.layout.headerDetail - t.size.iconButton) / 2 + t.layout.menuGap;
-      setPlace({ top: y + h + below, right: Math.max(t.layout.gutter, width - (x + w)) });
+      // Perto do rodapé (menu de uma linha), abre para cima em vez de sair da janela.
+      const tall = items.length * t.size.menuItem + t.space[6];
+      const top = y + h + below;
+      setPlace({ top: top + tall > height ? Math.max(t.space[3], y - tall) : top, right: Math.max(t.layout.gutter, width - (x + w)) });
       setOpen(true);
     });
   };
@@ -120,7 +123,7 @@ const useStyles = makeStyles((t) => ({
     width: t.size.overflowMenu,
     padding: t.space[1.5],
     borderRadius: t.radius.tile,
-    backgroundColor: t.colors.card,
+    backgroundColor: t.colors.menu,
     boxShadow: t.colors.shadow.level3,
     transformOrigin: 'top right',
   },

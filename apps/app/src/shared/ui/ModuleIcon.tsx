@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { Icon } from './Icon';
+import { useSurface } from './surface';
 import { makeStyles, moduleColors, moduleHue, useTheme, type ModuleKey } from './theme';
 
 export interface ModuleIconProps {
@@ -15,19 +16,20 @@ export interface ModuleIconProps {
   tone?: 'module' | 'neutral' | 'accent' | 'tonal' | 'dashed' | 'danger';
 }
 
-/** Bloco de ícone de módulo: fundo suave no matiz do módulo e ícone forte. */
+/** Bloco de ícone de módulo: fundo neutro (cinza no cartão, branco no fundo) e ícone no matiz do módulo. */
 export function ModuleIcon({ icon, module, hue, size = 'md', tone = 'module' }: ModuleIconProps) {
   const s = useStyles();
   const t = useTheme();
   const h = hue ?? (module ? moduleHue[module] : moduleHue.neutral);
   const colors = moduleColors(h, t.scheme);
   const iconSize = { md: t.icon.block, sm: t.icon.blockSmall, lg: t.icon.large, chip: t.icon.tiny }[size];
-  const fill = tone === 'module' ? { backgroundColor: colors.soft } : s[tone];
+  const onCard = useSurface() === 'card';
+  const fill = tone === 'module' || tone === 'neutral' || tone === 'tonal' ? (onCard ? s.onCard : s.onBg) : s[tone];
   const color = {
     module: colors.strong,
-    neutral: t.colors.textSecondary,
+    neutral: t.colors.textTertiary,
     accent: t.colors.onAccent,
-    tonal: t.colors.tonalInk,
+    tonal: t.colors.accentInk,
     dashed: t.colors.textTertiary,
     danger: t.colors.danger,
   }[tone];
@@ -44,10 +46,9 @@ const useStyles = makeStyles((t) => ({
   sm: { width: t.size.moduleIconSmall, height: t.size.moduleIconSmall, borderRadius: t.radius.iconSmall },
   lg: { width: t.size.moduleIconLarge, height: t.size.moduleIconLarge, borderRadius: t.radius.fieldLarge },
   chip: { width: t.size.moduleIconChip, height: t.size.moduleIconChip, borderRadius: t.radius.checkbox },
-  module: {},
-  neutral: { backgroundColor: t.colors.bg },
+  onCard: { backgroundColor: t.colors.bg },
+  onBg: { backgroundColor: t.colors.card },
   accent: { backgroundColor: t.colors.accent },
-  tonal: { backgroundColor: t.colors.tonal },
   dashed: { borderWidth: t.size.radioBorder, borderColor: t.colors.border, borderStyle: 'dashed' },
   danger: { backgroundColor: t.colors.dangerSoft },
 }));

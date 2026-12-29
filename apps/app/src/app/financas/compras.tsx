@@ -1,1 +1,1 @@
-export { ShoppingListsScreen as default } from '@/features/finance';
+export { ShoppingListsRoute as default } from '@/features/finance';

@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { Alert, Button, Card, Reveal, Spinner, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Alert, Button, Card, Reveal, Spinner, Text, makeStyles, useTheme, useFrame } from '@/shared/ui';
 
 import { AuthScreen, Lockup } from '../components/AuthLayout';
 import { CONSENT_ACCESS_TEXT, consentEntry, decideConsent, loadConsent, type ConsentView } from '../data/consentFlow';
@@ -13,7 +13,10 @@ import { useOAuthConsentContext } from '../hooks/OAuthConsentProvider';
 
 const INVALID_TEXT = 'Endereço de autorização inválido. Volte ao Claude e conecte de novo.';
 
+const PHRASE = { title: 'Você decide quem entra.', text: 'Cada conexão mostra o que pode ver e pode ser cortada quando quiser.' };
+
 export function OAuthConsentScreen() {
+  const { wide } = useFrame();
   const s = useStyles();
   const t = useTheme();
   const router = useRouter();
@@ -80,8 +83,8 @@ export function OAuthConsentScreen() {
   else body = <Spinner />;
 
   return (
-    <AuthScreen>
-      <View style={s.top} />
+    <AuthScreen phrase={PHRASE}>
+      {!wide && <View style={s.top} />}
       <Reveal>
         <Lockup size={t.type.wordmarkSmall.fontSize} />
         <View style={s.body}>{body}</View>

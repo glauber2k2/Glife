@@ -61,8 +61,7 @@ export function ReminderFormScreen() {
 
   if (f.state === 'missing') {
     return (
-      <Screen>
-        <BackHeader title="Lembrete" fallback="/agenda" />
+      <Screen header={<BackHeader title="Lembrete" fallback="/agenda" />}>
         <EmptyState title="Não encontrado" message="Lembrete não encontrado." mood="pensando" />
       </Screen>
     );
@@ -70,8 +69,7 @@ export function ReminderFormScreen() {
   if (f.state === 'loading') return <Screen>{null}</Screen>;
 
   return (
-    <Screen>
-      <CreateHeader title={f.isNew ? 'Novo lembrete' : 'Lembrete'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/agenda" />
+    <Screen header={<CreateHeader title={f.isNew ? 'Novo lembrete' : 'Lembrete'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/agenda" />}>
       <Input label="O que lembrar" value={form.title} onChangeText={(title) => setForm({ title })} maxLength={200} />
       <View style={s.block}>
         <Text variant="label" tone="tertiary">

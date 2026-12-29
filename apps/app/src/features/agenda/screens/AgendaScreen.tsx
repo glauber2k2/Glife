@@ -1,35 +1,22 @@
 // Agenda (protótipo do redesign Cobalto): a semana numa faixa de dias, os lembretes do dia com check e os eventos
 // numa linha do tempo com a marca de agora. "+" abre a escolha entre evento e lembrete.
-import { agendaBetween, lateReminders, type AgendaItem } from '@glife/domain/agenda';
+import { agendaBetween, lateReminders, monthGrid, type AgendaItem } from '@glife/domain/agenda';
 import { addDays, localNow, type IsoDate } from '@glife/domain/time';
 import { router } from 'expo-router';
-import { CalendarDays, ChevronRight, Search } from 'lucide-react-native';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import { longDay, weekdayShort } from '@/shared/lib/calendarInput';
 import { errorText } from '@/shared/lib/errorText';
-import {
-  Button,
-  Icon,
-  IconButton,
-  ListGroup,
-  ListItem,
-  Mascot,
-  Screen,
-  SectionHeader,
-  Text,
-  makeStyles,
-  usePress,
-  useReduceMotion,
-  useTheme,
-  useToast,
-} from '@/shared/ui';
+import { Button, Icon, IconButton, ListGroup, ListItem, Mascot, Screen, SectionHeader, Text, makeStyles, usePress, useReduceMotion, useTheme, useToast, Block, Columns, useFrame } from '@/shared/ui';
 
+import { MonthCalendar } from '../components/MonthCalendar';
 import { sortRows, type Row } from '../components/rows';
 import { TaskRow } from '../components/TaskRow';
 import { weekStart } from '../components/week';
+import { WeekGrid } from '../components/WeekGrid';
 import { useAgenda } from '../hooks/AgendaData';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -37,11 +24,19 @@ const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'jul
 const weekdayOf = (iso: IsoDate) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** "28 de dezembro a 3 de janeiro" (ou "5 a 11 de janeiro" no mesmo mês). */
+function weekRange(a: IsoDate, b: IsoDate): string {
+  const name = (d: IsoDate) => MONTHS[Number(d.slice(5, 7)) - 1]!;
+  const n = (d: IsoDate) => Number(d.slice(8, 10));
+  return a.slice(5, 7) === b.slice(5, 7) ? `${n(a)} a ${n(b)} de ${name(b)}` : `${n(a)} de ${name(a)} a ${n(b)} de ${name(b)}`;
+}
+
 export function AgendaScreen() {
   const s = useStyles();
   const t = useTheme();
   const toast = useToast();
   const reduceMotion = useReduceMotion();
+  const { wide } = useFrame();
   const { repo, data } = useAgenda();
   const now = localNow();
   const [day, setDay] = useState<IsoDate>(now.date);
@@ -106,6 +101,11 @@ export function AgendaScreen() {
   const dayTitle = isToday
     ? `Hoje, ${longDay(day).split(',')[0]!.toLowerCase()} ${Number(day.slice(8, 10))}`
     : `${capital(longDay(day).split(',')[0]!)}, ${Number(day.slice(8, 10))}`;
+  const month1 = day.slice(0, 7);
+  const monthItems = useMemo(() => {
+    const cells = monthGrid(month1, 0);
+    return wide && data ? agendaBetween(data.events, data.reminders, cells[0]!.date, cells[cells.length - 1]!.date) : [];
+  }, [wide, data, month1]);
   const eventCount = events.length === 1 ? '1 evento' : `${events.length} eventos`;
   const doneCount = reminders.filter((r) => r.item.done).length;
   /** troca de semana pelo gesto na faixa de dias (arrastar para o lado) */
@@ -115,6 +115,66 @@ export function AgendaScreen() {
       if (Math.abs(g.dx) > t.space[10]) setDay(addDays(day, g.dx < 0 ? 7 : -7));
     },
   });
+
+  const remindersBlock = (
+    <Block>
+              <SectionHeader title="Lembretes" meta={`${doneCount} de ${reminders.length}`} />
+              <ListGroup>
+                {reminders.map((r) => (
+                  <TaskRow
+                    key={r.key}
+                    row={r}
+                    onOpen={() => open(r.item)}
+                    onToggle={(done) => toggle(r.item.id, r.item.date, r.item.time ?? undefined, done)}
+                  />
+                ))}
+              </ListGroup>
+            </Block>
+  );
+
+  if (wide) {
+    const monthTitle = capital(MONTHS[Number(day.slice(5, 7)) - 1]!);
+    return (
+      <Screen
+        eyebrow={weekRange(week[0]!, week[6]!)}
+        title="Agenda"
+        action={
+          <View style={s.actions}>
+            <IconButton icon={ChevronLeft} label="Semana anterior" onPress={() => setDay(addDays(day, -7))} />
+            <Button label="Hoje" variant="neutral" size="compact" selfAlign="center" onPress={() => setDay(now.date)} />
+            <IconButton icon={ChevronRight} label="Próxima semana" onPress={() => setDay(addDays(day, 7))} />
+            <IconButton icon={CalendarDays} label="Ver o mês" onPress={() => router.push('/agenda/mes')} />
+            <Button label="Novo evento" icon={Plus} variant="secondary" size="compact" selfAlign="center" onPress={newEvent} />
+          </View>
+        }
+      >
+        <Columns
+          side={
+            <>
+              {reminders.length > 0 ? (
+                remindersBlock
+              ) : (
+                <Block>
+                  <SectionHeader title="Lembretes" />
+                  <Text variant="small" tone="tertiary">
+                    {isToday ? 'Nenhum lembrete para hoje.' : 'Nenhum lembrete neste dia.'}
+                  </Text>
+                </Block>
+              )}
+              <Block>
+                <SectionHeader title={monthTitle} actionLabel="Abrir o mês" onAction={() => router.push('/agenda/mes')} />
+                <MonthCalendar size="mini" month={month1} items={monthItems} today={now.date} selected={day} onSelect={setDay} />
+              </Block>
+            </>
+          }
+        >
+          <Animated.View key={start} entering={enter}>
+            <WeekGrid week={week} events={weekItems.filter((i) => i.kind === 'event')} now={now} selected={day} onSelect={setDay} onOpen={open} />
+          </Animated.View>
+        </Columns>
+      </Screen>
+    );
+  }
 
   return (
     <Screen
@@ -156,7 +216,7 @@ export function AgendaScreen() {
         </Animated.View>
       ) : (
         <Animated.View key={day} entering={enter} style={s.day}>
-          <View style={s.section}>
+          <Block>
             <SectionHeader
               title={dayTitle}
               meta={eventCount}
@@ -174,22 +234,8 @@ export function AgendaScreen() {
                 Nenhum evento neste dia.
               </Text>
             )}
-          </View>
-          {reminders.length > 0 && (
-            <View style={s.section}>
-              <SectionHeader title="Lembretes" meta={`${doneCount} de ${reminders.length}`} />
-              <ListGroup>
-                {reminders.map((r) => (
-                  <TaskRow
-                    key={r.key}
-                    row={r}
-                    onOpen={() => open(r.item)}
-                    onToggle={(done) => toggle(r.item.id, r.item.date, r.item.time ?? undefined, done)}
-                  />
-                ))}
-              </ListGroup>
-            </View>
-          )}
+          </Block>
+          {reminders.length > 0 && remindersBlock}
         </Animated.View>
       )}
     </Screen>
@@ -298,7 +344,6 @@ const useStyles = makeStyles((t) => ({
     gap: t.space[2],
   },
   day: { gap: t.layout.blockGap },
-  section: { gap: t.space[3] },
   none: { paddingHorizontal: t.space[1] },
   when: { width: t.size.timelineHour + t.space[0.5] },
 }));

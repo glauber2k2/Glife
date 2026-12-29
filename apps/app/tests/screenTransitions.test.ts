@@ -9,7 +9,7 @@ import type { Theme } from '../src/shared/ui/theme';
 vi.mock('react-native-reanimated', () => ({ Easing: { bezier: () => (value: number) => value }, ReduceMotion: { Never: 'never' } }));
 
 const theme: Theme = {
-  ...tokens, scheme: 'light', colors: tokens.palettes.light, type: tokens.typeScale, hairline: tokens.hairlineWidth,
+  ...tokens, scheme: 'light', scale: 1, colors: tokens.palettes.light, type: tokens.typeScale, hairline: tokens.hairlineWidth,
 };
 
 function input(meta: Record<string, unknown>, progress = 0.5, sourceWidth: number | null = null): ScreenInterpolationProps {

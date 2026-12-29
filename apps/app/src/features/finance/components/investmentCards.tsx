@@ -153,7 +153,7 @@ function MarketRanking({ onOpen }: { onOpen: (item: MarketItem) => void }) {
   const cryptoOnly = metric === 'up_30d' || metric === 'up_1y';
   return (
     <View style={s.gap12}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
         {MARKET_METRICS.map((m) => (
           <Chip key={m.value} label={m.label} size="sm" selected={metric === m.value} onPress={() => setMetric(m.value)} />
         ))}
@@ -230,6 +230,7 @@ const useStyles = makeStyles((t) => ({
   gap12: { gap: t.space[3] },
   gap14: { gap: t.space[3.5] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: t.space[2] },
+  chipScroll: { flexGrow: 0 },
   chips: { gap: t.space[2], paddingRight: t.space[2] },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -t.space[1.5] },

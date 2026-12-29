@@ -9,24 +9,9 @@ import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { longDay } from '@/shared/lib/calendarInput';
-import {
-  BackHeader,
-  Button,
-  Card,
-  Icon,
-  IconButton,
-  ListGroup,
-  ListItem,
-  Screen,
-  Text,
-  makeStyles,
-  moduleColors,
-  moduleHue,
-  usePress,
-  useReduceMotion,
-  useTheme,
-} from '@/shared/ui';
+import { BackHeader, Button, Card, Icon, IconButton, ListGroup, ListItem, Screen, Text, makeStyles, moduleColors, moduleHue, usePress, useReduceMotion, useTheme, Block, Columns, SectionHeader, useFrame } from '@/shared/ui';
 
+import { MonthCalendar } from '../components/MonthCalendar';
 import { useAgenda } from '../hooks/AgendaData';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -42,6 +27,7 @@ export function AgendaMonthScreen() {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
+  const { wide } = useFrame();
   const { data } = useAgenda();
   const today = localNow().date;
   const [month, setMonth] = useState<YearMonth>(today.slice(0, 7));
@@ -121,11 +107,107 @@ export function AgendaMonthScreen() {
   const onLayout = (e: LayoutChangeEvent) => setGridWidth(e.nativeEvent.layout.width);
   const rows = Array.from({ length: cells.length / 7 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
 
+  const dayBlock = (
+    <Block>
+        <SectionHeader title={capital(longDay(selected))} />
+        <Animated.View key={selected} entering={reduceMotion ? undefined : FadeIn.duration(t.motion.standard)}>
+          {dayItems.length > 0 ? (
+            <ListGroup>
+              {dayItems.map((i) => (
+                <ListItem
+                  key={`${i.kind}:${i.id}:${i.date}:${i.time ?? ''}`}
+                  title={i.title}
+                  subtitle={`${i.time ? `${i.time}${i.end_time ? `–${i.end_time}` : ''}` : 'Dia inteiro'}${i.done ? ' · Feito' : ''}`}
+                  icon={i.kind === 'event' ? CalendarDays : AlarmClock}
+                  module={i.kind === 'event' ? 'agenda' : 'reminders'}
+                  onPress={() => open(i)}
+                />
+              ))}
+            </ListGroup>
+          ) : (
+            <Card>
+              <View style={s.free}>
+                <Icon icon={CalendarDays} size={t.icon.large} color="textTertiary" />
+                <Text variant="small" tone="tertiary">
+                  Dia livre.
+                </Text>
+              </View>
+            </Card>
+          )}
+        </Animated.View>
+      </Block>
+  );
+
+  if (wide) {
+    // Do dia escolhido em diante, o que ainda vem neste mês.
+    const later = items.filter((i) => i.date > selected && i.date <= last && !i.done).slice(0, 4);
+    return (
+      <Screen
+        header={
+          <BackHeader
+            title={monthName(month)}
+            subtitle={`Agenda · ${month.slice(0, 4)}`}
+            fallback="/agenda"
+            right={
+              <View style={s.actions}>
+                <IconButton icon={ChevronLeft} label="Mês anterior" onPress={() => goTo(shiftMonth(month, -1), -1)} />
+                <Button label="Hoje" variant="neutral" size="compact" selfAlign="center" onPress={goToday} />
+                <IconButton icon={ChevronRight} label="Próximo mês" onPress={() => goTo(shiftMonth(month, 1), 1)} />
+              </View>
+            }
+          />
+        }
+        footer={<Button label="Novo no dia" icon={Plus} onPress={newOnDay} />}
+      >
+        <Columns
+          side={
+            <>
+              {dayBlock}
+              {later.length > 0 && (
+                <Block>
+                  <SectionHeader title="Depois" />
+                  <ListGroup>
+                    {later.map((i) => (
+                      <ListItem
+                        key={`${i.kind}:${i.id}:${i.date}:${i.time ?? ''}`}
+                        title={i.title}
+                        subtitle={[capital(longDay(i.date)), i.time].filter(Boolean).join(' · ')}
+                        icon={i.kind === 'event' ? CalendarDays : AlarmClock}
+                        module={i.kind === 'event' ? 'agenda' : 'reminders'}
+                        onPress={() => open(i)}
+                      />
+                    ))}
+                  </ListGroup>
+                </Block>
+              )}
+            </>
+          }
+        >
+          <Animated.View style={gridStyle}>
+            <MonthCalendar
+              size="large"
+              month={month}
+              items={items}
+              today={today}
+              selected={selected}
+              onSelect={(d) => {
+                direction.current = d.slice(0, 7) < month ? -1 : 1;
+                setMonth(d.slice(0, 7));
+                setSelected(d);
+              }}
+            />
+          </Animated.View>
+        </Columns>
+      </Screen>
+    );
+  }
+
   return (
     <Screen
       header={
         <BackHeader
-          title={`${monthName(month)} de ${month.slice(0, 4)}`}
+          title={monthName(month)}
+          subtitle={`Agenda · ${month.slice(0, 4)}`}
           fallback="/agenda"
           right={<IconButton icon={Crosshair} label="Hoje" onPress={goToday} />}
         />
@@ -172,36 +254,7 @@ export function AgendaMonthScreen() {
         </Animated.View>
       </Card>
 
-      <View style={s.section}>
-        <Text variant="eyebrow" tone="tertiary">
-          {capital(longDay(selected))}
-        </Text>
-        <Animated.View key={selected} entering={reduceMotion ? undefined : FadeIn.duration(t.motion.standard)}>
-          {dayItems.length > 0 ? (
-            <ListGroup>
-              {dayItems.map((i) => (
-                <ListItem
-                  key={`${i.kind}:${i.id}:${i.date}:${i.time ?? ''}`}
-                  title={i.title}
-                  subtitle={`${i.time ? `${i.time}${i.end_time ? `–${i.end_time}` : ''}` : 'Dia inteiro'}${i.done ? ' · Feito' : ''}`}
-                  icon={i.kind === 'event' ? CalendarDays : AlarmClock}
-                  module={i.kind === 'event' ? 'agenda' : 'reminders'}
-                  onPress={() => open(i)}
-                />
-              ))}
-            </ListGroup>
-          ) : (
-            <Card>
-              <View style={s.free}>
-                <Icon icon={CalendarDays} size={t.icon.large} color="textTertiary" />
-                <Text variant="small" tone="tertiary">
-                  Dia livre.
-                </Text>
-              </View>
-            </Card>
-          )}
-        </Animated.View>
-      </View>
+      {dayBlock}
     </Screen>
   );
 }
@@ -264,6 +317,6 @@ const useStyles = makeStyles((t) => ({
   highlightFill: { flex: 1, borderRadius: t.radius.field, backgroundColor: t.colors.tonal },
   dots: { flexDirection: 'row', gap: t.space[0.5], height: t.size.dayDot },
   dot: { width: t.size.dayDot, height: t.size.dayDot, borderRadius: t.radius.full },
-  section: { gap: t.space[3] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
   free: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[2], paddingVertical: t.space[2] },
 }));

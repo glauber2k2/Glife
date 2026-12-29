@@ -26,6 +26,8 @@ export interface Palette {
   bg: string;
   /** cartões, grupos de lista, folhas, barra de abas */
   card: string;
+  /** menus flutuantes: um tom acima da folha no escuro */
+  menu: string;
   /** cartão dentro de cartão, indicador do segmentado no escuro */
   card2: string;
   /** preenchimento de toque e de controles discretos sobre o fundo */
@@ -108,6 +110,7 @@ export interface Palette {
 const light: Palette = {
   bg: '#F1F3F6',
   card: '#FFFFFF',
+  menu: '#FFFFFF',
   card2: '#F7F8FA',
   soft: '#E9ECF1',
   text: '#0E1116',
@@ -170,6 +173,7 @@ const light: Palette = {
 const dark: Palette = {
   bg: '#0C0F15',
   card: '#161B24',
+  menu: '#262B33',
   card2: '#1D2330',
   soft: '#1D2330',
   text: '#EEF1F6',
@@ -287,7 +291,7 @@ export const radius = {
   cell: 8,
   bar: 6,
   heroIcon: 12,
-  icon: 13,
+  icon: 12,
   segmentTrack: 14,
   /** linha de dia na faixa da Agenda (layout padrão) */
   day: 16,
@@ -346,16 +350,16 @@ export const typeScale = {
   /** dígito do código de verificação e do bloqueio */
   digit: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: 0 },
   /** número grande (saldo, patrimônio) */
-  display: { fontSize: 44, lineHeight: 46, font: fonts.sans.bold, letterSpacing: -2 },
+  display: { fontSize: 44, lineHeight: 46, font: fonts.sans.semibold, letterSpacing: -2 },
   /** número no topo das telas */
-  big: { fontSize: 40, lineHeight: 44, font: fonts.sans.bold, letterSpacing: -1.6 },
+  big: { fontSize: 40, lineHeight: 44, font: fonts.sans.semibold, letterSpacing: -1.6 },
   /** patrimônio e saldo do ativo em Investimentos */
-  balance: { fontSize: 40, lineHeight: 44, font: fonts.sans.bold, letterSpacing: -2 },
+  balance: { fontSize: 40, lineHeight: 44, font: fonts.sans.semibold, letterSpacing: -2 },
   /** número do cabeçalho dos gráficos de Investimentos */
-  chartValue: { fontSize: 24, lineHeight: 30, font: fonts.sans.bold, letterSpacing: -0.6 },
+  chartValue: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: -0.6 },
   stat: { fontSize: 17, lineHeight: 22, font: fonts.sans.semibold, letterSpacing: 0 },
   /** número do cartão da Glife IA (gasto do mês) */
-  aiStat: { fontSize: 28, lineHeight: 32, font: fonts.sans.bold, letterSpacing: -1 },
+  aiStat: { fontSize: 28, lineHeight: 32, font: fonts.sans.semibold, letterSpacing: -1 },
   /** o que o Glife está ouvindo, no balão */
   aiHeard: { fontSize: 19, lineHeight: 26, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** resposta do Glife no balão */
@@ -370,9 +374,9 @@ export const typeScale = {
   /** saudação do mascote acima do botão */
   aiHello: { fontSize: 14, lineHeight: 20, font: fonts.sans.medium, letterSpacing: 0 },
   /** "Dia 8 de 16" no detalhe do plano da Bíblia */
-  planDay: { fontSize: 36, lineHeight: 40, font: fonts.sans.bold, letterSpacing: -1.6 },
+  planDay: { fontSize: 36, lineHeight: 40, font: fonts.sans.semibold, letterSpacing: -1.6 },
   /** números do resumo do plano (Lidos, Sequência, Faltam) */
-  planStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
+  planStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.semibold, letterSpacing: -0.4 },
   title: { fontSize: 32, lineHeight: 36, font: fonts.sans.semibold, letterSpacing: -1.2 },
   title2: { fontSize: 24, lineHeight: 30, font: fonts.sans.semibold, letterSpacing: -0.6 },
   /** título de seção */
@@ -391,16 +395,19 @@ export const typeScale = {
   /** texto acima do título (data de hoje) */
   eyebrow: { fontSize: 14, lineHeight: 20, font: fonts.sans.regular, letterSpacing: 0 },
   /** layout padrão: título da tela raiz (26/600) e o contexto acima dele (13/500) */
+  /** folha (tablet em diante): título da página e título de seção */
+  paneTitle: { fontSize: 22, lineHeight: 28, font: fonts.sans.semibold, letterSpacing: -0.6 },
+  paneSection: { fontSize: 15, lineHeight: 22, font: fonts.sans.semibold, letterSpacing: -0.1 },
   screenTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
   overline: { fontSize: 13, lineHeight: 16, font: fonts.sans.medium, letterSpacing: 0 },
   /** origem sob o título do cabeçalho de detalhe e números pequenos dos resumos */
   headerCaption: { fontSize: 12.5, lineHeight: 16, font: fonts.sans.regular, letterSpacing: 0 },
   /** valor dos resumos do Início (Seu dia) */
-  dayStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.bold, letterSpacing: -0.4 },
+  dayStat: { fontSize: 20, lineHeight: 26, font: fonts.sans.semibold, letterSpacing: -0.4 },
   /** atalhos em arte do Início: nome (grande e pequeno) e valor do atalho grande */
   tileTitle: { fontSize: 14, lineHeight: 18, font: fonts.sans.semibold, letterSpacing: 0 },
   tileTitleSmall: { fontSize: 13, lineHeight: 17, font: fonts.sans.semibold, letterSpacing: 0 },
-  tileValue: { fontSize: 18, lineHeight: 22, font: fonts.sans.bold, letterSpacing: -0.4 },
+  tileValue: { fontSize: 18, lineHeight: 22, font: fonts.sans.semibold, letterSpacing: -0.4 },
   /** linha de lista do layout padrão (título 15,5/500) */
   rowTitle: { fontSize: 15.5, lineHeight: 21, font: fonts.sans.medium, letterSpacing: 0 },
   /** Versículo do dia (layout padrão) */
@@ -412,13 +419,13 @@ export const typeScale = {
   /** etiqueta pequena (20 px) dentro de uma linha de lista: "Previsto", "3/10" */
   rowTag: { fontSize: 11.5, lineHeight: 14, font: fonts.sans.semibold, letterSpacing: 0 },
   /** Finanças: número de cartão de fatura e totais de bloco (28/32) */
-  cardValue: { fontSize: 28, lineHeight: 32, font: fonts.sans.bold, letterSpacing: -1 },
+  cardValue: { fontSize: 28, lineHeight: 32, font: fonts.sans.semibold, letterSpacing: -1 },
   /** Finanças: título do dia na linha do tempo (14/20, 600) */
   dayTitle: { fontSize: 14, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   /** Finanças: rótulo do seletor de mês em pílula (15/20, 600) */
   pillLabel: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
   /** Finanças: par de números (Entradas · Saídas) */
-  statValue: { fontSize: 18, lineHeight: 24, font: fonts.sans.bold, letterSpacing: -0.4 },
+  statValue: { fontSize: 18, lineHeight: 24, font: fonts.sans.semibold, letterSpacing: -0.4 },
   tab: { fontSize: 11, lineHeight: 14, font: fonts.sans.medium, letterSpacing: 0 },
   /** valor em linha de lista */
   amount: { fontSize: 15, lineHeight: 20, font: fonts.sans.semibold, letterSpacing: 0 },
@@ -432,7 +439,9 @@ export const typeScale = {
   /** título da raiz de um módulo com cabeçalho próprio (Bíblia) */
   rootTitle: { fontSize: 26, lineHeight: 31, font: fonts.sans.semibold, letterSpacing: -0.8 },
   /** título do cartão Continuar lendo */
-  continueTitle: { fontSize: 28, lineHeight: 34, font: fonts.sans.bold, letterSpacing: -1 },
+  continueTitle: { fontSize: 28, lineHeight: 34, font: fonts.sans.semibold, letterSpacing: -1 },
+  /** texto bíblico em cartões (continuar lendo, versículo do dia) */
+  scriptureCard: { fontSize: 17, lineHeight: 27, font: fonts.serif.regular, letterSpacing: 0 },
   /** versículo do dia */
   quote: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** número de versículo no leitor (DM Mono) */
@@ -456,7 +465,7 @@ export const typeScale = {
   /** citação e leitura longa em notas */
   reading: { fontSize: 17, lineHeight: 28, font: fonts.sans.regular, letterSpacing: 0 },
   /** valor digitado em destaque (MoneyField: novo lançamento, confirmar, pagar) */
-  amountField: { fontSize: 40, lineHeight: 46, font: fonts.sans.bold, letterSpacing: -1.6 },
+  amountField: { fontSize: 40, lineHeight: 46, font: fonts.sans.semibold, letterSpacing: -1.6 },
   subtitle: { fontSize: 16, lineHeight: 22, font: fonts.sans.regular, letterSpacing: 0 },
   mono: { fontSize: 13, lineHeight: 18, font: fonts.mono.regular, letterSpacing: 0 },
 } as const satisfies Record<string, TypeStyle>;
@@ -492,6 +501,8 @@ export const layout = {
   tabBarBottom: 20,
   /** abaixo disto a tela é estreita (360 dp): rótulos curtos */
   narrowScreen: 380,
+  /** abaixo disto os seletores apertam o respiro das opções */
+  smallScreen: 340,
   /** largura máxima da frase de estado vazio */
   emptyTextMax: 280,
   /** coluna de botões do estado vazio e das telas de sistema (item não encontrado, abertura) */
@@ -525,6 +536,93 @@ export const layout = {
   menuGap: 2,
   /** grade dos atalhos do Início: 4 colunas de 84 de altura */
   artTileColumns: 4,
+} as const;
+
+/**
+ * Layout responsivo ("folha", protótipo aprovado em 29/12/2026). Larguras da janela onde cada arranjo começa e as
+ * medidas do menu e das folhas. Os limites não crescem com a escala; as medidas ficam em `pane`.
+ */
+export const frame = {
+  /** trilho à esquerda e páginas em folha */
+  rail: 600,
+  /** lista ao lado do item aberto */
+  split: 760,
+  listMedium: 960,
+  /** ferramentas dentro do cabeçalho, respiros maiores em volta das folhas */
+  roomy: 1024,
+  /** menu com nomes */
+  sidebar: 1360,
+  shortHeight: 760,
+  /** telas de acesso: painel com a frase ao lado do formulário */
+  focusArt: 960,
+  /** daqui em diante tudo cresce por igual, na proporção de 1500 × 740 */
+  scaleFrom: 1500,
+  scaleHeight: 740,
+  scaleStep: 0.05,
+  /** largura da lista: 760, 960 (e 1360), 1024, 1500 */
+  listPane: [270, 312, 300, 372],
+  /** largura da folha em que o conteúdo vira duas listas, principal + lateral e lateral larga */
+  twoLists: 620,
+  columns: 860,
+  columnsWide: 1200,
+} as const;
+
+/** Medidas do menu lateral, das folhas e das janelas de criação (crescem com a escala). */
+export const pane = {
+  gap: 14,
+  gapRoomy: 16,
+  rail: 76,
+  sidebar: 244,
+  radius: 26,
+  headerHeight: 48,
+  headerTop: 12,
+  headerRight: 16,
+  /** título alinhado ao conteúdo; com botão de voltar, o botão ocupa o recuo */
+  gutter: 28,
+  gutterList: 20,
+  headerListRight: 12,
+  toolbar: 320,
+  toolbarSplit: 230,
+  blockGap: 28,
+  blockGapShort: 24,
+  /** respiro de cada lado da linha entre as colunas */
+  columnPad: 32,
+  columnPadWide: 40,
+  side: 332,
+  sideWide: 392,
+  listColumnGap: 48,
+  row: 58,
+  rowShort: 54,
+  /** sobra de altura dividida entre as linhas, até este tamanho */
+  rowMax: 84,
+  rowInset: 12,
+  rowRadius: 14,
+  rowIcon: 38,
+  rowIconRadius: 12,
+  rowDivider: 62,
+  cta: 42,
+  window: 600,
+  windowWide: 640,
+  windowMargin: 24,
+  windowHeader: 56,
+  focusWidth: 460,
+  focusPad: 36,
+  focusMascot: 520,
+  focusPhrase: 420,
+  themePreview: 104,
+  themePreviewMax: 150,
+  themePreviewLine: 18,
+  navItem: 42,
+  navItemShort: 38,
+  railItem: 54,
+  railItemShort: 46,
+  navPill: 14,
+  navSearch: 42,
+  navCreate: 44,
+  statusDot: 6,
+  /** coluna do texto bíblico e a barra flutuante do leitor */
+  reading: 660,
+  readingBar: 536,
 } as const;
 
 /** Estados sem mudar cor: pressionado (sem movimento) e desabilitado. */
@@ -595,13 +693,27 @@ export const size = {
   /** ponto da legenda dos números (Entradas · Saídas) */
   legendDot: 8,
   /** bloco de ícone do módulo: 40 (lista), 32 (pequeno), 56 (destaque), 60 de altura no atalho */
-  moduleIcon: 40,
+  /** grade da semana (tablet em diante): hora mínima, coluna das horas e o que a folha já ocupa em volta */
+  weekHour: 34,
+  weekGutter: 54,
+  weekDay: 32,
+  weekEventMin: 22,
+  weekTwoLines: 40,
+  weekAllDay: 30,
+  weekChrome: 164,
+  /** calendário do mês: célula da lateral, mínima da página, número do dia e o que a folha já ocupa em volta */
+  monthMini: 38,
+  monthLarge: 76,
+  monthLargeHead: 38,
+  monthBadge: 24,
+  monthChrome: 136,
+  moduleIcon: 38,
   moduleIconSmall: 32,
   moduleIconLarge: 56,
   moduleIconChip: 22,
   tileHeight: 60,
   /** recuo da divisória quando a linha tem ícone */
-  rowInsetIcon: 52,
+  rowInsetIcon: 50,
   /** círculo de 34 px com o ícone da categoria (legado: blocos de 40 no Cobalto) */
   disc: 40,
   /** coluna da data (dia e mês) em Próximos */
@@ -622,6 +734,9 @@ export const size = {
   overflowMenu: 248,
   /** atalho em arte do Início: altura de cada linha da grade */
   artTileRow: 84,
+  /** Início em duas colunas: fileira no máximo, e o que a folha já ocupa em volta delas */
+  artTileRowMax: 156,
+  homeChrome: 210,
   /** cartão de nota da grade (altura mínima) */
   noteCard: 168,
   /** progresso do Seu dia */
@@ -645,6 +760,7 @@ export const size = {
   chapterCell: 48,
   shortcutIcon: 36,
   planRing: 44,
+  planRingLarge: 96,
   planRingStroke: 4,
   readerAction: 60,
   readerNavBtn: 52,
@@ -704,6 +820,11 @@ export const size = {
   chartTop: 36,
   /** altura das barras de Entradas e saídas, das barras da categoria e da miniatura */
   chartBars: 120,
+  /** na folha, os gráficos partem daqui e crescem até o máximo */
+  chartPaneMin: 180,
+  chartPaneMax: 520,
+  chartLinePaneMin: 120,
+  chartLinePaneMax: 300,
   chartBarsCategory: 100,
   chartBarsMini: 56,
   /** área da linha (saldo, patrimônio) */
@@ -860,6 +981,8 @@ export const motion = {
   sheetOut: 240,
   /** empurrar tela */
   push: 420,
+  /** folha (tablet em diante) */
+  pane: 320,
   /** aviso sobe com mola */
   toastIn: 480,
   /** Bíblia: troca de marcação no verso, entrada de mensagem do Glife, esqueleto atrasado e dicas */
@@ -907,6 +1030,8 @@ export const screenMotion = {
   pushParallax: 0.3,
   pushDim: 0.5,
   backgroundScale: 0.975,
+  /** tablet em diante: a folha sobe 14 px ao aparecer */
+  paneTravel: 14,
   formTravel: 0.075,
   overlayTravel: 0.16,
   conversationTravel: 0.045,

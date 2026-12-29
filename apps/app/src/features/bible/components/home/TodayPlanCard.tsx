@@ -9,11 +9,12 @@ import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { errorText } from '@/shared/lib/errorText';
-import { Button, Icon, Text, makeStyles, moduleColors, usePress, useTheme, useToast } from '@/shared/ui';
+import { Button, Icon, Text, makeStyles, moduleColors, usePress, useTheme, useToast, ListGroup, ProgressRing, usePane } from '@/shared/ui';
 
 import { useBibleText, usePlansMaybe } from '../../hooks/BibleData';
 import { useChapter } from '../../hooks/useChapter';
 import type { PlanView } from '../../hooks/usePlanStatuses';
+import { BibleRow } from '../BibleRow';
 import { planChapterHref } from '../navigation';
 import { nextUnread } from '../planMath';
 import { readMinutes } from '../readerChrome';
@@ -87,7 +88,7 @@ export function TodayReadingRow({ view, today, day, action, divided }: { view: P
     );
   };
   return (
-    <View style={s.row}>
+    <View style={[s.row, !divided && s.rowPlain]}>
       {divided && <View style={s.divider} />}
       <Pressable style={s.checkHit} onPress={toggle} accessibilityRole="checkbox" accessibilityState={{ checked: allRead }} accessibilityLabel={`Marcar ${day.label} como lido`}>
         <View style={[s.check, allRead && s.checkOn]}>
@@ -111,15 +112,39 @@ export function TodayReadingRow({ view, today, day, action, divided }: { view: P
 
 export function TodayPlanCard({ view, today }: { view: PlanView; today: string }) {
   const s = useStyles();
+  const t = useTheme();
   const press = usePress();
+  const { flat } = usePane();
   const { plan, status } = view;
   const cur = status.current;
   const n = cur?.n ?? plan.days;
   const read = new Set(view.reads.map((r) => r.ref));
   const next = cur ? (nextUnread(cur.refs, read, '') ?? cur.refs[0]) : null;
+  const open = () => router.push(`/biblia/planos/${plan.id}` as Href);
+  const readButton = next ? <Button label="Ler" variant="secondary" size="sm" selfAlign="center" onPress={() => router.push(planChapterHref(plan.id, next) as Href)} accessibilityLabel={`Ler ${dayLabel([next])}`} /> : undefined;
+  // Na folha, uma linha só: anel com os dias lidos, a leitura de hoje e Ler. A grade de dias fica no plano.
+  if (flat)
+    return (
+      <ListGroup>
+        <BibleRow
+          tall
+          lead={
+            <ProgressRing value={status.progress} size={t.size.planRing} stroke={t.size.planRingStroke} tone="accent">
+              <Text variant="tag" numeric>
+                {Math.round(status.progress * 100)}%
+              </Text>
+            </ProgressRing>
+          }
+          title={plan.name}
+          meta={status.todayDone ? `Dia ${n} feito` : cur ? `Dia ${n} de ${plan.days}, ${cur.label}` : `${plan.days} dias`}
+          trailing={readButton}
+          onPress={open}
+        />
+      </ListGroup>
+    );
   return (
     <View style={s.card}>
-      <Pressable onPress={() => router.push(`/biblia/planos/${plan.id}` as Href)} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${plan.name}, dia ${n} de ${plan.days}`}>
+      <Pressable onPress={open} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={`${plan.name}, dia ${n} de ${plan.days}`}>
         <Animated.View style={[s.top, press.style]}>
           <View style={s.titleRow}>
             <Text variant="emphasis" numberOfLines={1} style={s.grow}>
@@ -138,7 +163,7 @@ export function TodayPlanCard({ view, today }: { view: PlanView; today: string }
             view={view}
             today={today}
             day={cur}
-            action={next ? <Button label="Ler" variant="secondary" size="sm" selfAlign="center" onPress={() => router.push(planChapterHref(plan.id, next) as Href)} accessibilityLabel={`Ler ${dayLabel([next])}`} /> : undefined}
+            action={readButton}
           />
       )}
     </View>
@@ -149,11 +174,12 @@ const useStyles = makeStyles((t) => ({
   card: { backgroundColor: t.colors.card, borderRadius: t.radius.card, overflow: 'hidden' },
   top: { paddingHorizontal: t.space[4], paddingTop: t.space[4], paddingBottom: t.space[3.5], gap: t.space[3] },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: t.space[3] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -t.space[0.5] - t.hairline, rowGap: t.space[1.5] },
+  grid: { maxWidth: t.pane.sideWide, flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -t.space[0.5] - t.hairline, rowGap: t.space[1.5] },
   cellWrap: { width: `${100 / t.layout.planGridColumns}%`, paddingHorizontal: t.space[0.5] + t.hairline },
   cell: { aspectRatio: 1, borderRadius: t.radius.cell, alignItems: 'center', justifyContent: 'center' },
   divider: { position: 'absolute', top: t.space[0], left: t.size.holdingInset, right: t.space[0], height: t.hairline, backgroundColor: t.colors.hairline },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[3], paddingHorizontal: t.space[4] },
+  rowPlain: { paddingHorizontal: t.space[0] },
   checkHit: { width: t.size.moduleIcon, height: t.size.moduleIcon, alignItems: 'center', justifyContent: 'center' },
   check: { width: t.size.checkbox, height: t.size.checkbox, borderRadius: t.radius.checkbox, borderWidth: t.size.radioBorder, borderColor: t.colors.textTertiary, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },

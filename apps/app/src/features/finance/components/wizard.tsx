@@ -19,28 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import {
-  BackHeader,
-  Button,
-  Card,
-  Icon,
-  IconButton,
-  ModuleIcon,
-  Radio,
-  Screen,
-  riseIn,
-  Tag,
-  Text,
-  makeStyles,
-  moduleColors,
-  planHues,
-  shakeSteps,
-  usePress,
-  useReduceMotion,
-  useTheme,
-  useToast,
-  type ModuleKey,
-} from '@/shared/ui';
+import { BackHeader, Button, Card, Icon, IconButton, ModuleIcon, Radio, Screen, riseIn, Tag, Text, makeStyles, moduleColors, planHues, shakeSteps, usePress, useReduceMotion, useTheme, useToast, type ModuleKey, usePane, WindowFooter } from '@/shared/ui';
 
 // ---------- Estado das etapas ----------
 
@@ -85,6 +64,7 @@ export function WizardShell(p: {
   // Voltar do sistema volta uma etapa (quem chama decide sair na primeira); gravando, fica onde está.
   useFocusEffect(
     useCallback(() => {
+      if (Platform.OS === 'web') return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         if (!locked.current) onBack.current();
         return true;
@@ -114,15 +94,18 @@ export function WizardShell(p: {
   const numbered = p.total > 0;
   return (
     // Cabeçalho, rodapé e teclado ficam; só o conteúdo troca, e a rolagem volta ao topo.
-    <Screen footer={p.footer} scrollKey={p.stepKey}>
-      <View style={s.top}>
+    <Screen
+      footer={p.footer}
+      scrollKey={p.stepKey}
+      header={
         <BackHeader
           title={p.title}
           subtitle={numbered ? `Etapa ${p.current} de ${p.total}` : undefined}
           left={<IconButton icon={p.closeIcon ? X : ChevronLeft} label={p.closeIcon ? 'Fechar' : 'Voltar'} disabled={p.locked} onPress={p.onBack} />}
         />
-        {numbered && <StepBar total={p.total} current={p.current} />}
-      </View>
+      }
+    >
+      {numbered && <StepBar total={p.total} current={p.current} />}
       <Animated.View key={p.stepKey} entering={entering} style={s.content}>
         {p.children}
       </Animated.View>
@@ -195,6 +178,7 @@ interface OptionProps {
 /** Opção em linha (bloco de ícone, textos, selo e rádio). O contorno de seleção já está reservado: nada se mexe. */
 export function OptionCard(p: OptionProps & { right?: ReactNode; selected: boolean }) {
   const s = useStyles();
+  const { flat } = usePane();
   const press = usePress();
   return (
     <Pressable
@@ -205,7 +189,7 @@ export function OptionCard(p: OptionProps & { right?: ReactNode; selected: boole
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
     >
-      <Animated.View style={[s.option, p.selected && s.optionOn, press.style]}>
+      <Animated.View style={[s.option, flat && s.boxPane, p.selected && s.optionOn, press.style]}>
         <ModuleIcon icon={p.icon} hue={p.hue} module={p.module} />
         <View style={s.optionText}>
           <Text variant="item">{p.title}</Text>
@@ -225,6 +209,7 @@ export function OptionCard(p: OptionProps & { right?: ReactNode; selected: boole
 /** Opção em cartão para grade de 2 colunas (quem chama dá a largura). Check no canto quando escolhida. */
 export function OptionTile(p: OptionProps & { badge?: ReactNode; selected?: boolean; /** ocupa a altura da linha da grade */ fill?: boolean }) {
   const s = useStyles();
+  const { flat } = usePane();
   const t = useTheme();
   const press = usePress();
   return (
@@ -237,14 +222,14 @@ export function OptionTile(p: OptionProps & { badge?: ReactNode; selected?: bool
       onPressOut={press.onPressOut}
       style={p.fill && s.fill}
     >
-      <Animated.View style={[s.tile, p.fill && s.fill, p.selected && s.optionOn, press.style]}>
+      <Animated.View style={[s.tile, flat && s.boxPane, p.fill && s.fill, p.selected && s.optionOn, press.style]}>
         <View style={s.tileTop}>
           <ModuleIcon icon={p.icon} hue={p.hue} module={p.module} />
           <View style={[s.tileCheck, !p.selected && s.hidden]}>
             <Icon icon={Check} size={t.icon.tiny} color="onAccent" />
           </View>
         </View>
-        <View style={s.optionText}>
+        <View style={s.tileText}>
           <Text variant="item">{p.title}</Text>
           {!!p.sub && (
             <Text variant="caption" tone="tertiary">
@@ -266,9 +251,10 @@ export function QuoteBadge({ auto }: { auto: boolean }) {
 /** Dica em bloco branco com ícone cobalto. */
 export function WizardTip({ icon, text }: { icon: LucideIcon; text: string }) {
   const s = useStyles();
+  const { flat } = usePane();
   const t = useTheme();
   return (
-    <View style={s.tip}>
+    <View style={[s.tip, flat && s.boxPane]}>
       <View style={s.tipIcon}>
         <Icon icon={icon} size={t.icon.small} color="accentInk" />
       </View>
@@ -317,6 +303,8 @@ export function WizardNext({ label = 'Continuar', ready, missing, onNext }: { la
   const t = useTheme();
   const toast = useToast();
   const reduceMotion = useReduceMotion();
+  const pane = usePane();
+  const window = pane.flat && pane.kind === 'window';
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.get() }] }));
   const press = () => {
@@ -326,22 +314,22 @@ export function WizardNext({ label = 'Continuar', ready, missing, onNext }: { la
     const step = t.motion.shake / shakeSteps.length;
     shakeX.set(withSequence(...shakeSteps.map((x) => withTiming(x, { duration: step }))));
   };
-  return (
-    <Animated.View style={[!ready && s.waiting, shakeStyle]}>
-      <Button
-        label={label}
-        fullWidth
-        accessibilityState={{ disabled: !ready }}
-        accessibilityHint={ready ? undefined : missing}
-        onPress={press}
-      />
-    </Animated.View>
-  );
+  const next = <Button label={label} fullWidth accessibilityState={{ disabled: !ready }} accessibilityHint={ready ? undefined : missing} onPress={press} />;
+  const wrap = (button: ReactNode) => <Animated.View style={[!ready && s.waiting, shakeStyle]}>{button}</Animated.View>;
+  return window ? <WindowFooter wrap={wrap}>{next}</WindowFooter> : wrap(next);
 }
 
 /** Rodapé do Pronto: ação principal em cima e a secundária embaixo, ambas na largura toda (nada corta a 360 dp). */
 export function WizardDoneFooter({ primary, secondary }: { primary: { label: string; onPress: () => void }; secondary: { label: string; onPress: () => void } }) {
   const s = useStyles();
+  const pane = usePane();
+  if (pane.flat && pane.kind === 'window')
+    return (
+      <View style={s.doneRow}>
+        <Button label={secondary.label} variant="neutral" size="compact" selfAlign="center" onPress={secondary.onPress} />
+        <Button label={primary.label} size="compact" flat selfAlign="center" onPress={primary.onPress} />
+      </View>
+    );
   return (
     <View style={s.doneFooter}>
       <Button label={primary.label} fullWidth onPress={primary.onPress} />
@@ -436,7 +424,6 @@ function Confetti({ index, count, color, progress }: { index: number; count: num
 }
 
 const useStyles = makeStyles((t) => ({
-  top: { gap: t.space[3] },
   content: { gap: t.space[5] },
   bar: { flexDirection: 'row', gap: t.space[1.5] },
   segment: { flex: 1, height: t.size.trackThin, borderRadius: t.radius.full, backgroundColor: t.colors.track, overflow: 'hidden' },
@@ -454,6 +441,7 @@ const useStyles = makeStyles((t) => ({
     borderWidth: t.size.selectedRing,
     borderColor: 'transparent',
   },
+  boxPane: { backgroundColor: t.colors.bg },
   optionOn: { backgroundColor: t.colors.highlightSoft, borderColor: t.colors.accent },
   optionText: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   tile: {
@@ -464,6 +452,7 @@ const useStyles = makeStyles((t) => ({
     borderWidth: t.size.selectedRing,
     borderColor: 'transparent',
   },
+  tileText: { gap: t.space[0.5] },
   tileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   tileCheck: {
     width: t.size.moduleIconChip,
@@ -510,5 +499,6 @@ const useStyles = makeStyles((t) => ({
   },
   doneSub: { maxWidth: t.layout.emptyTextMax },
   waiting: { opacity: t.opacity.disabled },
+  doneRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: t.space[2] },
   doneFooter: { gap: t.space[3] },
 }));

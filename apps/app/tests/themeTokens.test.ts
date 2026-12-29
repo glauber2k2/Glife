@@ -4,7 +4,7 @@ import { fonts, palettes, planHues, reading, typeScale } from '../src/shared/ui/
 
 describe('tokens da leitura bíblica (Bíblia v2)', () => {
   it('texto bíblico em Literata (usuário, 08/12/2026); o resto, inclusive o número do capítulo, em Outfit', () => {
-    for (const [name, style] of Object.entries(typeScale)) if (name !== 'scripture') expect(style.font, name).not.toMatch(/^Literata/);
+    for (const [name, style] of Object.entries(typeScale)) if (!name.startsWith('scripture')) expect(style.font, name).not.toMatch(/^Literata/);
     expect(typeScale.scripture.font).toBe(fonts.serif.regular);
     expect(typeScale.chapterNumber.font).toBe(fonts.sans.extraLight);
     expect(reading.fontWeights.map((w) => w.font)).toEqual(['Literata_200ExtraLight', 'Literata_300Light', 'Literata_400Regular', 'Literata_500Medium', 'Literata_600SemiBold']);

@@ -5,7 +5,7 @@ import type { BlankStackNavigationOptions } from 'react-native-screen-transition
 import type { Theme } from '../ui/theme';
 import { screenMotion } from '../ui/theme/tokens';
 import { isBackParams } from './navigationMotion';
-import { allowsBackGesture, getNavigationSource, getRouteMotion, navigationFrame, type RouteMotion } from './routeMotion';
+import { allowsBackGesture, getNavigationSource, getRouteMotion, isWindowRoute, navigationFrame, type RouteMotion } from './routeMotion';
 
 /** A identidade inicial sobrevive a alterações de tema e de acessibilidade. */
 export interface ScreenTransitionLifecycle {
@@ -13,7 +13,7 @@ export interface ScreenTransitionLifecycle {
 }
 
 /** Construído uma vez por tema/preferência; o motor anima na UI, sem atrasar a navegação. */
-export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lifecycle: ScreenTransitionLifecycle = {}) {
+export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lifecycle: ScreenTransitionLifecycle = {}, wide = false) {
   const backgroundColor = theme.colors.bg;
   const radius = theme.radius.card;
   const openEasing = Easing.bezier(...theme.easing.enter);
@@ -29,6 +29,8 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     zoom: theme.motion.push,
     push: theme.motion.push,
     rise: theme.motion.sheetIn,
+    pane: theme.motion.pane,
+    window: theme.motion.standard,
   };
 
   const screenStyleInterpolator: ScreenStyleInterpolator = (props) => {
@@ -56,11 +58,13 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
     const { opacity, translateX, translateY, scale } = navigationFrame(
       profile, props.progress, props.layouts.screen.width, props.layouts.screen.height, direction, reduceMotion,
     );
-    const depth = reduceMotion || profile === 'push' || profile === 'rise' ? 0 : Math.max(0, Math.min(1, props.progress - 1));
+    const flat = profile === 'pane' || profile === 'window';
+    const depth = reduceMotion || flat || profile === 'push' || profile === 'rise' ? 0 : Math.max(0, Math.min(1, props.progress - 1));
     return {
       content: {
         style: {
-          backgroundColor,
+          // A janela de criação deixa ver a tela de baixo, atrás do véu.
+          backgroundColor: profile === 'window' && props.progress <= 1 ? 'transparent' : backgroundColor,
           opacity,
           borderRadius: depth * radius,
           overflow: 'hidden',
@@ -72,9 +76,9 @@ export function createScreenTransitions(theme: Theme, reduceMotion: boolean, lif
 
   return ({ route }: { route: { name: string; key?: string; params?: object } }): BlankStackNavigationOptions => {
     if (lifecycle.initialRouteKey === undefined && route.key) lifecycle.initialRouteKey = route.key;
-    const profile = getRouteMotion(route.name, route.params);
+    const profile = !wide ? getRouteMotion(route.name, route.params) : isWindowRoute(route.name) ? 'window' : 'pane';
     const direction = isBackParams(route.params) ? -1 : 1;
-    const gestures = !reduceMotion && allowsBackGesture(route.name);
+    const gestures = !reduceMotion && !wide && allowsBackGesture(route.name);
     return {
       // Activity "hide" desconecta efeitos e dispara o cleanup de editores ainda abertos; keep preserva rascunhos.
       inactiveBehavior: 'keep',

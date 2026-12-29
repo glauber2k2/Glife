@@ -8,7 +8,7 @@ import { ClipboardPaste, Landmark, List, Plus, RefreshCw, Search, Unplug } from 
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BackHeader, Button, Card, Chip, Dialog, Input, ListGroup, ListItem, OverflowMenu, Reveal, Screen, Section, SectionHeader, Switch, Text, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, Button, Card, Chip, Dialog, Input, ListGroup, ListItem, OverflowMenu, Reveal, Screen, Section, SectionHeader, Switch, Text, makeStyles, useToast, type OverflowMenuItem, Block, Columns, useFrame } from '@/shared/ui';
 
 import { accountIcon } from '../components/categories';
 import { dm, todayIso } from '../components/format';
@@ -24,6 +24,7 @@ const KIND_LABEL = { checking: 'Conta corrente', savings: 'Poupança', credit_ca
 type Step = { kind: 'idle' } | { kind: 'found'; accounts: PluggyAccountInfo[] };
 
 export function OpenFinanceSettingsScreen() {
+  const { wide } = useFrame();
   const s = useStyles();
   const toast = useToast();
   const today = todayIso();
@@ -159,7 +160,45 @@ export function OpenFinanceSettingsScreen() {
     <Screen
       header={<BackHeader title="Open Finance" subtitle="Ajustes de Finanças" fallback="/financas" right={live.length > 0 ? <OverflowMenu label="Mais opções do Open Finance" items={menu} /> : undefined} />}
     >
-      <Reveal>
+      <Columns variant="equal"
+ side={<Reveal>
+<Block>
+          <SectionHeader title="O que o Glife faz sozinho" />
+          <ListGroup>
+            <ListItem
+              title="Avisar movimentações novas"
+              subtitle="Confere algumas vezes ao dia"
+              trailing={<Switch label="Avisar movimentações novas" value={of.prefs.notify} onChange={(v) => of.setPrefs({ ...of.prefs, notify: v })} />}
+            />
+            <ListItem
+              title="Marcar previstos como pagos"
+              subtitle="Só com valor exato e um único previsto compatível"
+              trailing={<Switch label="Marcar previstos como pagos" value={of.prefs.autoPay} onChange={(v) => of.setPrefs({ ...of.prefs, autoPay: v })} />}
+            />
+            <ListItem
+              title="Lembrar categoria por estabelecimento"
+              subtitle="Aprende com o que você corrige"
+              separator={false}
+              trailing={<Switch label="Lembrar categoria por estabelecimento" value={of.prefs.learn} onChange={(v) => of.setPrefs({ ...of.prefs, learn: v })} />}
+            />
+          </ListGroup>
+        </Block>
+        <InfoNote>A conexão é só de leitura: o Glife não move dinheiro. A chave da integração fica só no servidor.</InfoNote>
+        {live.length === 1 && (
+          <Button
+            label="Remover integração"
+            accessibilityLabel={`Remover integração com ${live[0]!.bank_name}`}
+            variant="ghostDanger"
+            fullWidth={!wide}
+            selfAlign={wide ? 'start' : undefined}
+            disabled={busy !== null}
+            onPress={() => setLeaving(live[0]!)}
+          />
+        )}
+      </Reveal>}
+>
+<Reveal>
+
         {problem && (
           <Card>
             <Text variant="emphasis" tone="warning">{problem.bank_name} pede atenção</Text>
@@ -174,9 +213,9 @@ export function OpenFinanceSettingsScreen() {
         )}
 
         {live.length > 0 && (
-          <View style={s.block}>
+          <Block>
             <SectionHeader title="Bancos" meta={`${live.length} de ${PERSONAL_CONNECTIONS_MAX} conexões`} />
-            <ListGroup>
+            <ListGroup still>
               {live.map((c) => (
                 <FinanceRow
                   key={c.id}
@@ -192,7 +231,7 @@ export function OpenFinanceSettingsScreen() {
             {!adding && live.length < PERSONAL_CONNECTIONS_MAX && (
               <Button label="Adicionar outro banco" icon={Plus} variant="secondary" fullWidth onPress={() => setAdding(true)} />
             )}
-          </View>
+          </Block>
         )}
 
         {showConnect && (
@@ -289,39 +328,8 @@ export function OpenFinanceSettingsScreen() {
           </Section>
         )}
 
-        <View style={s.block}>
-          <SectionHeader title="O que o Glife faz sozinho" />
-          <ListGroup>
-            <ListItem
-              title="Avisar movimentações novas"
-              subtitle="Confere algumas vezes ao dia"
-              trailing={<Switch label="Avisar movimentações novas" value={of.prefs.notify} onChange={(v) => of.setPrefs({ ...of.prefs, notify: v })} />}
-            />
-            <ListItem
-              title="Marcar previstos como pagos"
-              subtitle="Só com valor exato e um único previsto compatível"
-              trailing={<Switch label="Marcar previstos como pagos" value={of.prefs.autoPay} onChange={(v) => of.setPrefs({ ...of.prefs, autoPay: v })} />}
-            />
-            <ListItem
-              title="Lembrar categoria por estabelecimento"
-              subtitle="Aprende com o que você corrige"
-              separator={false}
-              trailing={<Switch label="Lembrar categoria por estabelecimento" value={of.prefs.learn} onChange={(v) => of.setPrefs({ ...of.prefs, learn: v })} />}
-            />
-          </ListGroup>
-        </View>
-        <InfoNote>A conexão é só de leitura: o Glife não move dinheiro. A chave da integração fica só no servidor.</InfoNote>
-        {live.length === 1 && (
-          <Button
-            label="Remover integração"
-            accessibilityLabel={`Remover integração com ${live[0]!.bank_name}`}
-            variant="ghostDanger"
-            fullWidth
-            disabled={busy !== null}
-            onPress={() => setLeaving(live[0]!)}
-          />
-        )}
-      </Reveal>
+        </Reveal>
+</Columns>
 
       <ActionSheetList
         visible={!!bankFor}
@@ -356,6 +364,5 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: t.space[2], flexWrap: 'wrap', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
-  block: { gap: t.space[3] },
   linkBlock: { gap: t.space[1.5], paddingVertical: t.space[2] },
 }));

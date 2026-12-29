@@ -8,22 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import {
-  BackHeader,
-  Card,
-  ListGroup,
-  ModuleIcon,
-  NavRow,
-  Radio,
-  Reveal,
-  Screen,
-  Section,
-  Switch,
-  Text,
-  makeStyles,
-  usePress,
-  useToast,
-} from '@/shared/ui';
+import { BackHeader, Card, ListGroup, ModuleIcon, NavRow, Radio, Reveal, Screen, Section, Switch, Text, makeStyles, usePress, useToast, Columns, useFrame } from '@/shared/ui';
 
 import { useAppLock } from '../hooks/AppLockProvider';
 import { timeoutLabel } from '../hooks/lockText';
@@ -32,6 +17,7 @@ const isWeb = Platform.OS === 'web';
 
 /** `connections`: seção de apps conectados (OAuth), composta na rota. */
 export function SecurityScreen({ connections }: { connections?: ReactNode } = {}) {
+  const { wide } = useFrame();
   const s = useStyles();
   const toast = useToast();
   const { lock, bio, status, bioAvailable, refresh, withSystemPrompt } = useAppLock();
@@ -62,6 +48,23 @@ export function SecurityScreen({ connections }: { connections?: ReactNode } = {}
   return (
     <Screen header={<BackHeader title="Segurança" backLabel="Ajustes" fallback="/ajustes" />}>
       <Reveal>
+        <Columns
+          side={
+            <>
+        <Section title="Bloquear depois de">
+          <ListGroup>
+            {LOCK_TIMEOUT_OPTIONS.map((ms) => (
+              <TimeoutRow key={ms} label={timeoutLabel(ms)} selected={status?.timeoutMs === ms} onPress={() => void pickTimeout(ms)} />
+            ))}
+          </ListGroup>
+          <Text variant="micro" tone="tertiary">
+            {isWeb ? 'Conta o tempo com a aba escondida.' : 'Conta o tempo com o Glife em segundo plano.'}
+          </Text>
+        </Section>
+              {!wide && connections}
+            </>
+          }
+        >
         <Card>
           <View style={s.intro}>
             <ModuleIcon icon={Lock} tone="tonal" />
@@ -88,19 +91,8 @@ export function SecurityScreen({ connections }: { connections?: ReactNode } = {}
           )}
           <NavRow icon={KeyRound} label="Trocar a senha do app" meta="Só deste aparelho" onPress={() => router.push('/trocar-senha')} />
         </ListGroup>
-
-        <Section title="Bloquear depois de">
-          <ListGroup>
-            {LOCK_TIMEOUT_OPTIONS.map((ms) => (
-              <TimeoutRow key={ms} label={timeoutLabel(ms)} selected={status?.timeoutMs === ms} onPress={() => void pickTimeout(ms)} />
-            ))}
-          </ListGroup>
-          <Text variant="micro" tone="tertiary">
-            {isWeb ? 'Conta o tempo com a aba escondida.' : 'Conta o tempo com o Glife em segundo plano.'}
-          </Text>
-        </Section>
-
-        {connections}
+          {wide && connections}
+        </Columns>
       </Reveal>
     </Screen>
   );

@@ -7,7 +7,7 @@ import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BackHeader, Button, Chip, EmptyState, IconButton, Input, Reveal, Screen, Text, makeStyles, useToast } from '@/shared/ui';
+import { BackHeader, Button, Chip, EmptyState, IconButton, Input, Reveal, Screen, Text, makeStyles, useToast, useFrame } from '@/shared/ui';
 import { goBackOr } from '@/shared/navigation/backNavigation';
 
 import { failureReason as reasonOf } from '../components/errors';
@@ -34,6 +34,7 @@ export function NewAccountScreen() {
 }
 
 function AccountForm({ account }: { account: Account }) {
+  const { wide } = useFrame();
   const s = useStyles();
   const toast = useToast();
   const { data } = useFinance();
@@ -84,7 +85,11 @@ function AccountForm({ account }: { account: Account }) {
   };
 
   return (
-    <Screen header={<BackHeader title={isCard ? 'Editar cartão' : 'Editar conta'} subtitle="Contas e cartões" left={<IconButton icon={X} label="Fechar" onPress={back} />} />}>
+    <Screen header={<BackHeader title={isCard ? 'Editar cartão' : 'Editar conta'} subtitle="Contas e cartões" left={<IconButton icon={X} label="Fechar" onPress={back} />} />}
+      footer={wide ? (
+        <Button label={isCard ? 'Salvar cartão' : 'Salvar conta'} haptic disabled={!name.trim() || (isCard && (!payer || closing === null || due === null))} loading={saving} onPress={() => void saveEdit()} />
+      ) : undefined}
+    >
 
       <Reveal>
         <View style={s.group}>
@@ -100,9 +105,11 @@ function AccountForm({ account }: { account: Account }) {
                 onNegativeChange={setNegative}
                 hint="Saldo com que a conta começou no Glife. Para igualar ao banco hoje, use “Ajustar saldo”."
               />
-              <View style={s.actions}>
+              {!wide && (
+<View style={s.actions}>
                 <Button label="Salvar conta" haptic disabled={!name.trim()} loading={saving} onPress={() => void saveEdit()} />
               </View>
+)}
             </>
           ) : (
             <>
@@ -132,7 +139,8 @@ function AccountForm({ account }: { account: Account }) {
                   ))}
                 </View>
               )}
-              <View style={s.actions}>
+              {!wide && (
+<View style={s.actions}>
                 <Button
                   label="Salvar cartão"
                   haptic
@@ -141,6 +149,7 @@ function AccountForm({ account }: { account: Account }) {
                   onPress={() => void saveEdit()}
                 />
               </View>
+)}
             </>
           )}
         </View>

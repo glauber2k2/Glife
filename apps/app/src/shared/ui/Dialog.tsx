@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
+import { PaneReset } from './pane';
 import { SurfaceProvider } from './surface';
 import { Text } from './Text';
 import { makeStyles, useTheme } from './theme';
@@ -50,6 +51,7 @@ export function Dialog({ visible, onClose, title, message, actions, children }: 
           <Pressable style={s.fill} onPress={onClose} accessibilityLabel="Fechar" />
         </Animated.View>
         <Animated.View style={[s.box, boxStyle]} accessibilityViewIsModal>
+          <PaneReset>
           <SurfaceProvider value="card">
             <Text variant="title2" accessibilityRole="header">
               {title}
@@ -62,6 +64,7 @@ export function Dialog({ visible, onClose, title, message, actions, children }: 
             {children}
             {actions && <View style={s.actions}>{actions}</View>}
           </SurfaceProvider>
+          </PaneReset>
         </Animated.View>
       </View>
     </Modal>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Text } from './Text';
@@ -39,6 +39,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const spring = resolveSpring('standard', reduceMotion);
+  const narrow = useWindowDimensions().width < t.layout.smallScreen;
   const pill = shape === 'pill';
   const bar = shape === 'toolbar';
   const stretch = fullWidth ?? !pill;
@@ -113,13 +114,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             hitSlop={{ top: slop, bottom: slop }}
             onPress={() => onChange(o.value)}
             onLayout={measure(i)}
-            style={[s.option, pill ? s.optionPill : bar ? s.optionBar : s.optionBlock, compact && s.compact, stretch ? s.flex : measured && { minWidth: cell }]}
+            style={[s.option, pill ? s.optionPill : bar ? s.optionBar : s.optionBlock, compact && s.compact, narrow && !stretch ? [s.narrow, measured && { minWidth: cell }] : stretch ? [s.flex, s.tight] : measured && { minWidth: cell }]}
           >
             <Text
               variant="chip"
               tone={tonal || bar ? (on ? 'tonal' : 'tertiary') : on ? 'primary' : 'secondary'}
               numberOfLines={1}
-              style={[pill && s.textPill, (on || tonal || bar) && s.textOn, o.font ? { fontFamily: o.font } : null]}
+              style={[(pill || ((bar || tonal) && options.length > 3)) && s.textPill, (on || tonal || bar) && s.textOn, o.font ? { fontFamily: o.font } : null]}
             >
               {o.label}
             </Text>
@@ -181,6 +182,9 @@ const useStyles = makeStyles((t) => ({
   optionBlock: { height: t.size.segment, paddingHorizontal: t.space[2] },
   compact: { height: t.size.segmentPill },
   flex: { flex: 1 },
+  // casas de largura fixa: o rótulo pode chegar quase na borda antes de cortar
+  narrow: { paddingHorizontal: t.space[2] },
+  tight: { paddingHorizontal: t.space[0.5] },
   textPill: { fontSize: t.type.caption.fontSize },
   // o escolhido em 600; o indicador tem a largura fixa da casa, então o peso não move nada
   textOn: { fontFamily: t.type.tag.font },

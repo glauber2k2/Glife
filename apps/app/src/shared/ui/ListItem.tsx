@@ -5,6 +5,7 @@ import Animated, { Easing, FadeOut, LinearTransition } from 'react-native-reanim
 
 import { useInListGroup } from './Card';
 import { ModuleIcon } from './ModuleIcon';
+import { usePane } from './pane';
 import { riseIn } from './Reveal';
 import { Text } from './Text';
 import { makeStyles, useTheme, type ModuleKey } from './theme';
@@ -23,6 +24,8 @@ export interface ListItemProps {
   leading?: ReactNode;
   /** conteúdo à direita (valor, data, chevron…) */
   trailing?: ReactNode;
+  /** item aberto ao lado (lista + detalhe) */
+  selected?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
   /** linha fina embaixo quando fora de um ListGroup; desligue no último item */
@@ -42,6 +45,7 @@ export function ListItem({
   hue,
   leading,
   trailing,
+  selected,
   onPress,
   onLongPress,
   separator = true,
@@ -51,6 +55,7 @@ export function ListItem({
   const s = useStyles();
   const t = useTheme();
   const inGroup = useInListGroup();
+  const { flat } = usePane();
   const press = usePress(!onPress);
   const reduceMotion = useReduceMotion();
   const animations = useMemo(() => {
@@ -68,7 +73,7 @@ export function ListItem({
     <>
       {leading ?? (icon && <ModuleIcon icon={icon} module={module} hue={hue} tone={module || hue !== undefined ? 'module' : 'neutral'} />)}
       <View style={s.texts}>
-        <Text variant="item" numberOfLines={titleLines}>
+        <Text variant="rowTitle" numberOfLines={titleLines}>
           {title}
         </Text>
         {subtitle && (
@@ -90,11 +95,11 @@ export function ListItem({
       layout={animations?.layout}
     >
       {onPress || onLongPress ? (
-        <Pressable accessibilityRole="button" onPress={onPress} onLongPress={onLongPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
-          <Animated.View style={[s.row, press.style]}>{body}</Animated.View>
+        <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress} onLongPress={onLongPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
+          <Animated.View style={[s.row, flat && inGroup && s.rowPane, press.style]}>{body}</Animated.View>
         </Pressable>
       ) : (
-        <View style={s.row}>{body}</View>
+        <View style={[s.row, flat && inGroup && s.rowPane]}>{body}</View>
       )}
     </Animated.View>
   );
@@ -108,6 +113,7 @@ const useStyles = makeStyles((t) => ({
     minHeight: t.size.navRow,
     paddingVertical: t.space[3],
   },
+  rowPane: { minHeight: t.pane.rowIcon, paddingVertical: t.space[2] },
   separator: { borderBottomWidth: t.hairline, borderBottomColor: t.colors.hairline },
   texts: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   trailing: { alignItems: 'flex-end', gap: t.space[0.5], flexShrink: 0 },

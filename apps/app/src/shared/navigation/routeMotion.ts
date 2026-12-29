@@ -1,6 +1,20 @@
 import { screenMotion } from '../ui/theme/tokens';
 
-export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom' | 'push' | 'rise';
+/** Telas abertas direto pelo menu lateral: não têm voltar quando ele está à vista. */
+const ROOTS = ['financas/index', 'financas/investimentos', 'financas/compras', 'dieta', 'ia/index', 'ajustes'];
+export const isRootRoute = (name: string) => name.startsWith('(tabs)') || ROOTS.includes(name);
+
+/** Criação e edição: do tablet em diante, janela centrada sobre a tela de onde se veio. */
+export function isWindowRoute(name: string): boolean {
+  if (name.startsWith('nota/')) return false;
+  const motion = getRouteMotion(name);
+  return motion === 'form' || motion === 'rise';
+}
+
+/** Telas sem menu: acesso e autorização do conector. */
+export const isFocusRoute = (name: string) => ['entrar', 'verificacao', 'oauth/consent'].includes(name);
+
+export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom' | 'push' | 'rise' | 'pane' | 'window';
 
 /** ':' é separador de grupo na biblioteca; o identificador visual precisa ser inequívoco. */
 export function noteTransitionSource(id: string): string {
@@ -62,8 +76,23 @@ export function navigationFrame(
   const entering = 1 - Math.min(p, 1);
   const covered = Math.max(p - 1, 0);
   const frame = { opacity: 1, translateX: 0, translateY: 0, scale: 1 };
+  // Folhas e janelas são opacas por cima do que cobrem: a de baixo nunca esmaece.
+  if (reduceMotion && (profile === 'window' || profile === 'pane')) {
+    frame.opacity = 1 - entering;
+    return frame;
+  }
   if (reduceMotion || profile === 'fade') {
     frame.opacity = 1 - Math.abs(p - 1);
+    return frame;
+  }
+  if (profile === 'window') {
+    frame.opacity = 1 - entering;
+    return frame;
+  }
+  if (profile === 'pane') {
+    // Folhas trocam no mesmo lugar: sobem 14 px enquanto aparecem; a de baixo fica parada.
+    frame.opacity = 1 - entering;
+    frame.translateY = screenMotion.paneTravel * entering;
     return frame;
   }
   if (profile === 'reader') {

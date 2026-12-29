@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { Card, Chip, ListGroup, NavRow, Sheet, Tag, Text, assetHue, makeStyles, useTheme, type TextTone } from '@/shared/ui';
+import { Card, Chip, ListGroup, NavRow, Sheet, Tag, Text, assetHue, makeStyles, useTheme, type TextTone, usePane } from '@/shared/ui';
 
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { KIND_ICONS } from './assetKindIcons';
@@ -59,11 +59,12 @@ export interface StatItem {
 
 export function StatPairs({ items }: { items: readonly StatItem[] }) {
   const s = useStyles();
+  const { flat } = usePane();
   return (
     <View style={s.stats}>
       {items.map((x) => (
         <View key={x.label} style={s.statCell}>
-          <View style={s.stat}>
+          <View style={[s.stat, flat && s.statPane]}>
             <Text variant="micro" tone="tertiary">
               {x.label}
             </Text>
@@ -188,11 +189,12 @@ export function PickAssetSheet({ action, assets, onClose, onPick, onNew }: { act
 const useStyles = makeStyles((t) => ({
   grow: { flex: 1, minWidth: 0 },
   strong: { fontFamily: t.type.button.font },
-  chartHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: t.space[3], minHeight: t.size.moduleIcon + t.space[2] },
-  chartTexts: { flexShrink: 1, gap: t.space[0.5] },
+  chartHead: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: t.space[3], minHeight: t.size.moduleIcon + t.space[2] },
+  chartTexts: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', gap: t.space[0.5] },
   stats: { flexDirection: 'row', flexWrap: 'wrap', margin: -t.space[1.5] },
   statCell: { width: '50%', padding: t.space[1.5] },
   stat: { flexGrow: 1, backgroundColor: t.colors.card, borderRadius: t.radius.tile, paddingVertical: t.space[3.5], paddingHorizontal: t.space[4], gap: t.space[1] },
+  statPane: { backgroundColor: 'transparent', padding: t.space[0], paddingVertical: t.space[0], paddingHorizontal: t.space[0] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
   alloc: { flexDirection: 'row', alignItems: 'center', gap: t.space[5] },
   legend: { flex: 1, minWidth: 0, gap: t.space[2.5] },

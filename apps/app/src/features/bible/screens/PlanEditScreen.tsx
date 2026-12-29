@@ -10,9 +10,8 @@ import { View } from 'react-native';
 
 import { formatDateInput, parseDateInput } from '@/shared/lib/calendarInput';
 import { errorText } from '@/shared/lib/errorText';
-import { BackHeader, Button, Card, Chip, DateInput, EmptyState, Icon, Input, ListGroup, Screen, Switch, Text, TimeInput, makeStyles, moduleColors, moduleHue, useTheme, useToast } from '@/shared/ui';
+import { BackHeader, Card, Chip, DateInput, EmptyState, Icon, Input, ListGroup, Screen, Switch, Text, TimeInput, makeStyles, moduleColors, moduleHue, useTheme, useToast, CreateHeader } from '@/shared/ui';
 
-import { BibleScaffold } from '../components/BibleScaffold';
 
 import { initialPlanContent, longDate, maskToWeekdays, nextHue, shortDate, weekdaysToMask } from '../components/planMath';
 import { PlanRangesEditor, type DraftPlanRange } from '../components/PlanRangesEditor';
@@ -106,12 +105,14 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
     }
   };
 
+  const dirty = editing
+    ? name !== editing.plan.name || days !== editing.plan.days || reminder !== editing.plan.reminder_time
+    : name !== first.name || days !== first.days || start !== today || reminder !== DEFAULT_TIME;
   const pink = moduleColors(moduleHue.bible, t.scheme);
   const reminderColors = moduleColors(REMINDER_HUE, t.scheme);
-  const save = <Button label="Salvar" size="sm" selfAlign="center" haptic loading={busy} disabled={!valid || busy || !repo} onPress={() => void submit()} />;
 
   return (
-    <BibleScaffold title={editing ? 'Editar plano' : 'Novo plano'} origin={editing ? editing.plan.name : 'Planos'} modal fallback={PLANS_HREF} actions={save}>
+    <Screen header={<CreateHeader title={editing ? 'Editar plano' : 'Novo plano'} onSave={() => void submit()} saving={busy} disabled={!valid || busy || !repo} dirty={dirty} fallback={PLANS_HREF} />}>
       <Input label="Nome do plano" value={name} onChangeText={setName} maxLength={60} />
       {!editing && (
         <View style={s.block}>
@@ -181,7 +182,7 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
       </View>
 
       <Card style={s.summary}>
-        <View style={[s.block40, { backgroundColor: pink.soft }]}>
+        <View style={[s.block40, s.blockBg]}>
           <Icon icon={Target} size={t.icon.block} rawColor={pink.strong} />
         </View>
         <View style={s.grow} accessibilityLiveRegion="polite">
@@ -201,7 +202,7 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
 
       <ListGroup>
         <View style={s.reminder}>
-          <View style={[s.block40, { backgroundColor: reminderColors.soft }]}>
+          <View style={[s.block40, s.blockBg]}>
             <Icon icon={Bell} size={t.icon.block} rawColor={reminderColors.strong} />
           </View>
           <View style={s.grow}>
@@ -218,7 +219,7 @@ function PlanForm({ editing, template, views, today }: { editing: PlanView | und
           </View>
         )}
       </ListGroup>
-    </BibleScaffold>
+    </Screen>
   );
 }
 
@@ -239,6 +240,7 @@ const useStyles = makeStyles((t) => ({
   pair: { flexDirection: 'row', gap: t.space[3] },
   half: { flex: 1, minWidth: t.space[0] },
   summary: { flexDirection: 'row', alignItems: 'center', gap: t.space[3.5], paddingVertical: t.space[4], paddingHorizontal: t.space[4.5] },
+  blockBg: { backgroundColor: t.colors.bg },
   block40: { width: t.size.moduleIcon, height: t.size.moduleIcon, borderRadius: t.radius.icon, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: t.space[0], gap: t.space[0.5] },
   reminder: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.listRow, paddingVertical: t.space[3] },

@@ -4,9 +4,9 @@
 // seleciona (tonal) e troca o rodapé pela barra do trecho. `?v=` rola até o versículo e o destaca.
 import { dayLabel, formatRef, getBook, parseOsis, planStatus, schedule, type BibleHighlight, type HighlightMark } from '@glife/domain/bible';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Copy, Ellipsis, Languages, Layers, Link2, NotebookPen, Share2, StickyNote, Type } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Copy, Highlighter, Languages, Layers, Link2, NotebookPen, Share2, StickyNote, Type, Underline } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Platform, ScrollView, Share, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, Share, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,10 +14,9 @@ import { aiContext, type AiContext } from '@/shared/lib/aiPrompt';
 import { errorText } from '@/shared/lib/errorText';
 import { openGlifeAi } from '@/shared/navigation/askGlifeAi';
 import { GlifeAsk } from '@/shared/navigation/GlifeAsk';
-import { BackHeader, Button, EdgeFade, EmptyState, IconButton, ListGroup, SectionHeader, Spinner, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast } from '@/shared/ui';
+import { BackHeader, Button, EdgeFade, EmptyState, IconButton, ListGroup, SectionHeader, Spinner, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast, Block, OverflowMenu, type OverflowMenuItem, Pane, Screen, useColumns, useFrame, usePane } from '@/shared/ui';
 
 import { passageActions, type PassageContext } from '../components/actions';
-import { BibleHeader } from '../components/BibleScaffold';
 import { BibleRow } from '../components/BibleRow';
 import { bibleAiContext } from '../components/bibleAiContext';
 import { registerBuiltinActions } from '../components/builtinActions';
@@ -27,7 +26,6 @@ import { LinkedItemsSheet } from '../components/LinkedItemsSheet';
 import { neighborChapter } from '../components/navigation';
 import { COLOR_NAMES, PassageBar } from '../components/PassageBar';
 import { rangeLabel } from '../components/passageLabel';
-import { PopMenu, type PopMenuItem } from '../components/PopMenu';
 import { ReadingSheet } from '../components/ReadingSheet';
 import { readMinutes } from '../components/readerChrome';
 import { VerseRow } from '../components/VerseRow';
@@ -49,7 +47,6 @@ export function ReaderScreen() {
   const { livro, cap, v, plano } = useLocalSearchParams<{ livro: string; cap: string; v?: string; plano?: string }>();
   const book = getBook(String(livro ?? '').toUpperCase());
   const chapter = Number(cap);
-  const s = useStyles();
   // Troca de capítulo fica nesta tela (só o texto anima); guarda de que lado o novo capítulo entra.
   const [step, setStep] = useState<ChapterStep>(0);
   const change = useCallback((to: { book: string; chapter: number }, dir: 1 | -1 | 0, plan?: string) => {
@@ -58,13 +55,16 @@ export function ReaderScreen() {
   }, []);
   if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) {
     return (
-      <View style={s.root}>
-        <BackHeader title="Bíblia" fallback="/biblia" />
+      <Screen header={<BackHeader title="Bíblia" fallback="/biblia" />}>
         <EmptyState title="Capítulo não encontrado" message="Esse livro ou capítulo não existe." mood="pensando" />
-      </View>
+      </Screen>
     );
   }
-  return <Reader key={`${book.code}.${chapter}`} book={book.code} chapter={chapter} target={Number(v) || null} planId={plano ?? null} enterFrom={step} onChange={change} />;
+  return (
+    <Pane>
+      <Reader key={`${book.code}.${chapter}`} book={book.code} chapter={chapter} target={Number(v) || null} planId={plano ?? null} enterFrom={step} onChange={change} />
+    </Pane>
+  );
 }
 
 /** 1 = veio do próximo (entra pela direita), -1 = do anterior (pela esquerda), 0 = abriu agora (sem animar). */
@@ -92,9 +92,10 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const t = useTheme();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const bottomInset = useFrame().wide ? t.space[0] : insets.bottom;
   const reduceMotion = useReduceMotion();
-  const { width } = useWindowDimensions();
-  const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
+  const { flat } = usePane();
+  const two = useColumns();
   const { translation, setLast, reading, setReading, resetReading } = useBibleText();
   const [retry, setRetry] = useState(0);
   const state = useChapter(translation.id, book, chapter, retry);
@@ -113,11 +114,12 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const [flash, setFlash] = useState<number | null>(target);
   const [sheet, setSheet] = useState<{ verse: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [picker, setPicker] = useState<'reading' | 'chapters' | 'menu' | null>(null);
+  const [picker, setPicker] = useState<'reading' | 'chapters' | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const didScroll = useRef(false);
   const top = useRef(0);
+  const offsets = useRef(new Map<number, number>());
 
   // saudação do Glife (uma vez por sessão)
   const [hello, setHello] = useState(false);
@@ -163,11 +165,19 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const openRef = useCallback((href: string) => router.push(href as Href), []);
   const onLayoutY = useCallback(
     (verse: number, y: number) => {
+      offsets.current.set(verse, y);
       if (verse !== target || didScroll.current) return;
       didScroll.current = true;
       scroll.current?.scrollTo({ y: Math.max(0, top.current + y - t.space[12] * 2), animated: true });
     },
     [target, t.space],
+  );
+  const showVerse = useCallback(
+    (verse: number) => {
+      scroll.current?.scrollTo({ y: Math.max(0, top.current + (offsets.current.get(verse) ?? 0) - t.space[12] * 2), animated: !reduceMotion });
+      setFlash(verse);
+    },
+    [reduceMotion, t.space],
   );
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y > 0;
@@ -258,7 +268,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
       toast({ message: `Não deu para compartilhar: ${errorText(e)}` });
     }
   };
-  const menu: PopMenuItem[] = [
+  const menu: OverflowMenuItem[] = [
     { label: 'Ir para capítulo', icon: Layers, onPress: () => setPicker('chapters') },
     { label: 'Trocar tradução', icon: Languages, onPress: () => router.push('/biblia/traducoes' as Href) },
     { label: 'Leitura', icon: Type, onPress: () => setPicker('reading') },
@@ -287,29 +297,64 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
   const sheetTitle = sheet ? formatRef(sheet.verse === null ? { book, chapter } : { book, chapter, verse: sheet.verse }, 'name') : '';
   const selLabel = selected.length > 1 ? `${short(selected)} · ${selected.length} versículos` : short(selected);
 
+  const registers = [...linked.all.map((i) => i.id), ...marks.keys()];
+  // O que há neste capítulo: no fim do texto ou, com espaço, na coluna ao lado.
+  const chapterEnd = (title: string) => (
+    <Block>
+      <SectionHeader title={title} meta={registers.length > 0 ? `${registers.length} ${registers.length === 1 ? 'registro' : 'registros'}` : undefined} />
+      <ListGroup>
+        {plan && <PlanDoneRow view={plan.view} day={plan.day} refKey={ref} today={plans.today} repo={plansRepo} />}
+        {linked.all.map((i) => (
+          <BibleRow
+            key={i.id}
+            leading={{ icon: StickyNote, ...moduleTone(t, 'notes') }}
+            title={i.title}
+            meta={`Nota · ${[...new Set(i.links.map((l) => l.target_ref))].map(refLabel).join(', ')}`}
+            onPress={() => router.push(i.href as Href)}
+          />
+        ))}
+        {[...marks].sort(([a], [b]) => a - b).map(([verse, h]) => (
+          <BibleRow
+            key={verse}
+            leading={{ icon: h.style === 'underline' ? Underline : Highlighter, bg: h.style === 'underline' ? undefined : t.colors.highlight[h.color], fg: h.style === 'underline' ? t.colors.highlightLine[h.color] : t.colors.ink }}
+            title={`${name} ${chapter}:${verse}`}
+            meta={`${h.style === 'underline' ? 'Sublinhado' : 'Grifo'} ${COLOR_NAMES[h.color]}`}
+            onPress={() => showVerse(verse)}
+          />
+        ))}
+      </ListGroup>
+    </Block>
+  );
+
   return (
-    <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
-      <BibleHeader
-        title={`${name} ${chapter}`}
-        origin={translation.name}
-        onTitlePress={() => setPicker('chapters')}
-        titleLabel={`${name} ${chapter}. Escolher capítulo`}
-        actions={
-          <>
-            <IconButton icon={Type} label="Leitura: tamanho e espaçamento" onPress={() => setPicker('reading')} />
-            <IconButton icon={Ellipsis} label="Mais opções" onPress={() => setPicker('menu')} />
-          </>
-        }
-        scrolled={scrolled}
-      />
+    <SafeAreaView style={[s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right']}>
+      <View style={[s.header, flat && s.headerPane, scrolled && s.headerLine]}>
+        <BackHeader
+          title={`${name} ${chapter}`}
+          subtitle={translation.name}
+          backLabel="Bíblia"
+          fallback="/biblia"
+          onTitlePress={() => setPicker('chapters')}
+          titleChevron
+          titleAccessibilityLabel={`${name} ${chapter}. Escolher capítulo`}
+          right={
+            <>
+              <IconButton icon={Type} label="Leitura: tamanho e espaçamento" onPress={() => setPicker('reading')} />
+              <OverflowMenu items={menu} />
+            </>
+          }
+        />
+      </View>
+      <View style={s.body}>
+      <View style={s.article}>
       <ScrollView
         ref={scroll}
         onScroll={onScroll}
         scrollEventThrottle={32}
-        contentContainerStyle={[s.scroll, web && s.scrollWeb, { paddingBottom: t.layout.fadeCta + insets.bottom + (selected.length ? t.size.passageAction * 3 : 0) }]}
+        contentContainerStyle={[s.scroll, flat && s.scrollPane, { paddingBottom: t.layout.fadeCta + bottomInset + (selected.length ? t.size.passageAction * 3 : 0) }]}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View style={[s.column, columnStyle]}>
+        <Animated.View style={[s.column, flat && s.columnPane, columnStyle]}>
           <ChapterHeader
             book={name}
             chapter={chapter}
@@ -349,23 +394,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
               )}
             </View>
           )}
-          {ready && (plan || linked.all.length > 0) && (
-            <View style={s.section}>
-              <SectionHeader title={`Fim de ${name} ${chapter}`} meta={translation.name} />
-              <ListGroup>
-                {plan && <PlanDoneRow view={plan.view} day={plan.day} refKey={ref} today={plans.today} repo={plansRepo} />}
-                {linked.all.map((i) => (
-                  <BibleRow
-                    key={i.id}
-                    leading={{ icon: StickyNote, ...moduleTone(t, 'notes') }}
-                    title={i.title}
-                    meta={`Nota · ${[...new Set(i.links.map((l) => l.target_ref))].map(refLabel).join(', ')}`}
-                    onPress={() => router.push(i.href as Href)}
-                  />
-                ))}
-              </ListGroup>
-            </View>
-          )}
+          {ready && !two && (plan || registers.length > 0) && chapterEnd(`Fim de ${name} ${chapter}`)}
           {translation.credit && (
             <Text variant="caption" tone="quaternary">
               {translation.credit}
@@ -402,10 +431,10 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
         />
       ) : (
         <>
-          <EdgeFade height={t.layout.fadeCta + insets.bottom} />
-          <View pointerEvents="box-none" style={[s.footer, web && s.footerWeb, { paddingBottom: t.space[5] + insets.bottom }]}>
+          <EdgeFade height={t.layout.fadeCta + bottomInset} />
+          <View pointerEvents="box-none" style={[s.footer, { paddingBottom: t.space[5] + bottomInset }]}>
             {hello && (
-              <Animated.View entering={FadeIn.duration(t.motion.standard)} exiting={FadeOut.duration(t.motion.tap)} pointerEvents="none" style={[s.helloHost, { bottom: t.layout.readerBubbleBottom + insets.bottom }]}>
+              <Animated.View entering={FadeIn.duration(t.motion.standard)} exiting={FadeOut.duration(t.motion.tap)} pointerEvents="none" style={[s.helloHost, { bottom: t.layout.readerBubbleBottom + bottomInset }]}>
                 <View style={s.hello} accessibilityRole="text" accessibilityLiveRegion="polite">
                   <Text variant="chip" align="center">
                     Oi! Toque para conversar ou segure para falar comigo.
@@ -414,7 +443,7 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
                 </View>
               </Animated.View>
             )}
-            <View style={s.navRow}>
+            <View style={[s.navRow, flat && s.navRowPane]}>
               <View style={s.navButton}>
                 <IconButton icon={ChevronLeft} label={prev ? `Capítulo anterior, ${getBook(prev.book)!.name} ${prev.chapter}` : 'Início da Bíblia'} size={t.size.readerNav} disabled={!prev} onPress={() => go(prev, true)} />
               </View>
@@ -428,8 +457,18 @@ function Reader({ book, chapter, target, planId, enterFrom, onChange }: ReaderPr
           </View>
         </>
       )}
-
-      <PopMenu visible={picker === 'menu'} items={menu} onClose={() => setPicker(null)} />
+      </View>
+      {two && (
+        <ScrollView style={s.aside} contentContainerStyle={s.asideContent} showsVerticalScrollIndicator={false}>
+          {ready && chapterEnd('Neste capítulo')}
+          {ready && registers.length === 0 && (
+            <Text variant="small" tone="tertiary">
+              Toque num versículo para grifar, anotar ou ligar a uma nota.
+            </Text>
+          )}
+        </ScrollView>
+      )}
+      </View>
       <ChaptersSheet
         book={picker === 'chapters' ? book : null}
         visible={picker === 'chapters'}
@@ -481,7 +520,7 @@ function refLabel(osis: string): string {
 
 function moduleTone(t: ReturnType<typeof useTheme>, key: 'notes') {
   const c = moduleColors(moduleHue[key], t.scheme);
-  return { bg: c.soft, fg: c.strong };
+  return { fg: c.strong };
 }
 
 /** "Terminou o capítulo?" · Marcar lido / "Lido hoje" · Desfazer (protótipo: fim do capítulo, lendo por um plano). */
@@ -530,10 +569,19 @@ function PlanDoneRow({ view, day, refKey, today, repo }: { view: PlanView; day: 
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: t.colors.bg },
+  rootPane: { backgroundColor: t.colors.card },
+  header: { paddingTop: t.layout.headerTop, paddingHorizontal: t.layout.gutter, zIndex: t.layer.float },
+  headerPane: { paddingTop: t.pane.headerTop, paddingHorizontal: t.space[0] },
+  headerLine: { boxShadow: `0px 1px 0px ${t.colors.hairline}` },
+  body: { flex: 1, flexDirection: 'row' },
+  article: { flex: 1, minWidth: t.space[0] },
+  aside: { flexGrow: 0, flexShrink: 0, width: t.pane.side + t.pane.columnPad + t.pane.gutter, borderLeftWidth: t.hairline, borderLeftColor: t.colors.hairline },
+  asideContent: { paddingLeft: t.pane.columnPad, paddingRight: t.pane.gutter, paddingVertical: t.layout.contentTop, gap: t.pane.blockGap },
+  columnPane: { maxWidth: t.pane.reading },
+  scrollPane: { paddingHorizontal: t.pane.gutter },
+  navRowPane: { alignSelf: 'center', width: '100%', maxWidth: t.pane.readingBar },
   column: { width: '100%', maxWidth: t.layout.contentMaxWidth, alignSelf: 'center', gap: t.layout.blockGap },
   scroll: { flexGrow: 1, paddingHorizontal: t.layout.gutter, paddingTop: t.space[2] },
-  scrollWeb: { paddingHorizontal: t.layout.gutterWeb },
-  section: { gap: t.space[3] },
   footer: {
     position: 'absolute',
     left: t.space[0],
@@ -542,7 +590,6 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.layout.gutter,
     paddingTop: t.space[4],
   },
-  footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth + t.layout.gutterWeb * 2, paddingHorizontal: t.layout.gutterWeb },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5] },
   navButton: { borderRadius: t.radius.full, boxShadow: t.colors.shadow.level2 },
   pill: { flex: 1, minWidth: t.space[0], height: t.size.readerPill },

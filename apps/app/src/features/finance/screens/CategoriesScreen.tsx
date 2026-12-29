@@ -5,9 +5,8 @@ import { budgetFor, monthOf, type Category, type CategoryKind } from '@glife/dom
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUpDown, Check, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
 
-import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, SegmentedControl, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, Button, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, SegmentedControl, useToast, type OverflowMenuItem, Block, ListColumns } from '@/shared/ui';
 
 import { categoryHue, categoryIcon } from '../components/categories';
 import { categoryMeta } from '../components/categoryForm';
@@ -27,7 +26,6 @@ const TABS = [
 
 export function CategoriesScreen() {
   const { money } = useMoneyFormat();
-  const s = useStyles();
   const toast = useToast();
   const params = useLocalSearchParams<{ tipo?: string }>();
   const month = monthOf(todayIso());
@@ -97,7 +95,7 @@ export function CategoriesScreen() {
         {active.length === 0 ? (
           <EmptyState title={`Nenhuma categoria de ${kindWord}`} message="Crie uma para usar nos lançamentos." mood="feliz" />
         ) : (
-          <ListGroup>
+          <ListColumns>
             {active.map((c, i) => (
               <FinanceRow
                 key={c.id}
@@ -110,11 +108,11 @@ export function CategoriesScreen() {
                 onPress={ordering ? undefined : () => edit(c)}
               />
             ))}
-          </ListGroup>
+          </ListColumns>
         )}
 
         {archived.length > 0 && (
-          <View style={s.block}>
+          <Block>
             <SectionHeader title="Arquivadas" />
             <ListGroup>
               {archived.map((c) => {
@@ -132,14 +130,10 @@ export function CategoriesScreen() {
                 );
               })}
             </ListGroup>
-          </View>
+          </Block>
         )}
         <InfoNote>Arquivar tira a categoria das escolhas, mas os lançamentos antigos continuam com ela.</InfoNote>
       </Reveal>
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  block: { gap: t.space[3] },
-}));

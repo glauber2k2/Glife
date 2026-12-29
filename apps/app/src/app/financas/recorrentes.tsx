@@ -1,1 +1,1 @@
-export { RecurrencesScreen as default } from '@/features/finance';
+export { RecurrencesRoute as default } from '@/features/finance';

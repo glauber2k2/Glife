@@ -1,11 +1,13 @@
-import { Children, isValidElement, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Platform, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Children, isValidElement, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { Platform, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader, CreateHeader } from './BackHeader';
+import { BackHeader, CreateFooter, WindowFooter, CreateHeader, type CreateHeaderProps } from './BackHeader';
 import { EdgeFade } from './EdgeFade';
+import { HeaderSlotsContext, PaneHeader, isCta, useCtaInHeader, useToolbarInHeader } from './PaneHeader';
+import { Pane, usePane, usePaneGap } from './pane';
 import { Text } from './Text';
 import { useToastClearance } from './toastClearance';
 import { makeStyles, useTheme } from './theme';
@@ -47,14 +49,23 @@ export interface ScreenProps {
   scrollRef?: RefObject<KeyboardAwareScrollViewRef | null>;
 }
 
-const isFrameHeader = (node: ReactNode) => isValidElement(node) && (node.type === BackHeader || node.type === CreateHeader);
+const isFrameHeader = (node: ReactNode) => isValidElement(node) && (node.type === BackHeader || node.type === CreateHeader || (node.type as { frameHeader?: boolean }).frameHeader === true);
 
 /**
- * Layout padrão do Cobalto, o mesmo esqueleto para todas as telas: cabeçalho fixo (16 abaixo da borda, no cinza do
- * fundo, com linha de 1 px só quando o conteúdo rola por baixo) → faixa opcional → conteúdo (margem 20, 24 no web;
- * começa 16 abaixo da moldura) → barra de abas ou CTA do rodapé com esmaecido.
+ * Layout padrão, o mesmo esqueleto para todas as telas. Celular: cabeçalho fixo (16 abaixo da borda, no cinza do fundo,
+ * com linha de 1 px só quando o conteúdo rola por baixo) → faixa opcional → conteúdo (margem 20) → barra de abas ou CTA
+ * do rodapé com esmaecido. Tablet em diante: folha branca ao lado do menu, título à esquerda, CTA e ferramentas dentro
+ * do cabeçalho. Rota de criação: janela centrada com Cancelar e Salvar no rodapé.
  */
-export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, toolbar, tabBar, gap, footer, keyboardFooter = false, scrollKey, onScroll: onScrollProp, scrollRef }: ScreenProps) {
+export function Screen(props: ScreenProps) {
+  return (
+    <Pane>
+      <ScreenBody {...props} />
+    </Pane>
+  );
+}
+
+function ScreenBody({ title, eyebrow, subtitle, children, scroll = true, maxWidth, action, header, toolbar, tabBar, gap, footer, keyboardFooter = false, scrollKey, onScroll: onScrollProp, scrollRef }: ScreenProps) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -66,13 +77,19 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey, scroller]);
-  const { width } = useWindowDimensions();
+  const pane = usePane();
+  const paneGap = usePaneGap();
+  const { flat } = pane;
+  const window = pane.kind === 'window' && flat;
   const insets = useSafeAreaInsets();
-  const web = Platform.OS === 'web' && width >= t.layout.contentMaxWidth;
-  const bottomInset = web ? t.space[0] : insets.bottom;
+  const bottomInset = flat ? t.space[0] : insets.bottom;
+  const ctaUp = useCtaInHeader() && isCta(footer);
+  const toolbarUp = useToolbarInHeader() && !!toolbar;
+  // Na janela o rodapé é uma faixa fixa; na folha o CTA sobe e o rodapé some.
+  const floating = !!footer && !ctaUp && !window;
   const Footer = keyboardFooter && Platform.OS !== 'web' ? KeyboardStickyView : View;
   // O aviso flutua acima do CTA (o topo visível dele fica abaixo do respiro de cima do rodapé).
-  useToastClearance(footerHeight - t.space[4], !!footer);
+  useToastClearance(footerHeight - t.space[4], floating);
 
   // Cabeçalho de detalhe/criação escrito como primeiro filho sobe para a moldura fixa.
   let frameHeader = header;
@@ -84,6 +101,7 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
       body = list.slice(1);
     }
   }
+  const saves = isValidElement(frameHeader) && frameHeader.type === CreateHeader;
   const rootHeader = frameHeader === undefined && (!!title || !!eyebrow);
   const hasFrame = frameHeader !== undefined || rootHeader || !!toolbar;
 
@@ -97,36 +115,41 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
     line.set(reduceMotion ? to : withTiming(to, { duration: t.motion.tap }));
   };
 
-  const column = [s.column, maxWidth !== undefined && { maxWidth }];
-  const frame = hasFrame && (
-    <View style={[s.frame, web && s.frameWeb]}>
-      <View style={column}>
-        {frameHeader !== undefined && <View style={s.detailHeader}>{frameHeader}</View>}
-        {rootHeader && (
-          <View style={s.rootHeader}>
-            <View style={s.titles}>
-              {!!eyebrow && (
-                <Text variant="overline" tone="tertiary" numberOfLines={1}>
-                  {eyebrow}
-                </Text>
-              )}
-              {!!title && (
-                <Text variant="screenTitle" accessibilityRole="header" numberOfLines={1}>
-                  {title}
-                </Text>
-              )}
+  const slots = useMemo(() => ({ toolbar: toolbarUp ? toolbar : undefined, cta: ctaUp ? footer : undefined }), [toolbarUp, toolbar, ctaUp, footer]);
+  const ownHeader = frameHeader !== undefined && !isFrameHeader(frameHeader);
+  const column = [s.column, flat && s.columnPane, maxWidth !== undefined && { maxWidth }];
+  const frame = (hasFrame || ctaUp) && (
+    <HeaderSlotsContext.Provider value={slots}>
+      <View style={[s.frame, flat && s.framePane, window && s.frameWindow]}>
+        <View style={column}>
+          {frameHeader !== undefined && <View style={[s.detailHeader, flat && s.detailPane, flat && ownHeader && s.gutterPane]}>{frameHeader}</View>}
+          {rootHeader && flat && <PaneHeader title={title} eyebrow={eyebrow?.trim() ? eyebrow : undefined} right={action} />}
+          {rootHeader && !flat && (
+            <View style={s.rootHeader}>
+              <View style={s.titles}>
+                {!!eyebrow && (
+                  <Text variant="overline" tone="tertiary" numberOfLines={1}>
+                    {eyebrow}
+                  </Text>
+                )}
+                {!!title && (
+                  <Text variant="screenTitle" accessibilityRole="header" numberOfLines={1}>
+                    {title}
+                  </Text>
+                )}
+              </View>
+              {action}
             </View>
-            {action}
-          </View>
-        )}
-        {!!toolbar && <View style={s.toolbar}>{toolbar}</View>}
+          )}
+          {!!toolbar && !toolbarUp && <View style={[s.toolbar, flat && (pane.kind === 'list' ? s.toolbarList : s.gutterPane)]}>{toolbar}</View>}
+        </View>
+        <Animated.View pointerEvents="none" style={[s.line, lineStyle]} />
       </View>
-      <Animated.View pointerEvents="none" style={[s.line, lineStyle]} />
-    </View>
+    </HeaderSlotsContext.Provider>
   );
 
   const content = (
-    <View style={[column, s.gap, gap !== undefined && { gap }]}>
+    <View style={[column, !window && s.columnFill, { gap: flat ? paneGap : (gap ?? paneGap) }]}>
       {/* Com cabeçalho de detalhe, um título ainda dado vira a primeira linha do conteúdo. */}
       {!rootHeader && (title || eyebrow) ? (
         <View style={s.titles}>
@@ -155,24 +178,27 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
       {body}
     </View>
   );
-  const withTabBar = tabBar && !web;
-  const end = footer
+  const withTabBar = tabBar && !flat;
+  const end = floating
     ? Math.max(footerHeight + t.space[4], t.layout.contentEndCta + bottomInset)
     : withTabBar
       ? t.layout.tabBarSpace + bottomInset
-      : t.space[10] + bottomInset;
-  const pad = [s.scroll, web && s.scrollWeb, !hasFrame && s.noFrame, { paddingBottom: end }];
+      : flat
+        ? (pane.kind === 'page' ? t.pane.gutter : t.space[5])
+        : t.space[10] + bottomInset;
+  const pad = [s.scroll, !hasFrame && s.noFrame, flat && s.scrollPane, flat && pane.kind === 'list' && s.scrollList, window && s.scrollWindow, { paddingBottom: end }];
   return (
-    <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={window ? s.rootWindow : [s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right']}>
       {frame}
-      <View style={s.fill}>
+      <View style={window ? s.shrink : s.fill}>
         {scroll ? (
           // Ao focar um campo, rola até ele ficar acima do teclado (com folga para o texto de ajuda).
           <KeyboardAwareScrollView
             ref={scroller}
+            style={window && s.shrink}
             contentContainerStyle={pad}
             keyboardShouldPersistTaps="handled"
-            bottomOffset={Math.max(t.layout.blockGap * 2, footer ? footerHeight + t.space[4] : 0)}
+            bottomOffset={Math.max(t.layout.blockGap * 2, floating ? footerHeight + t.space[4] : 0)}
             showsVerticalScrollIndicator={false}
             onScroll={onScroll}
             scrollEventThrottle={16}
@@ -183,16 +209,21 @@ export function Screen({ title, eyebrow, subtitle, children, scroll = true, maxW
           <View style={[...pad, s.fill]}>{content}</View>
         )}
         {withTabBar && !footer && <EdgeFade height={t.layout.fadeTabBar + bottomInset} />}
-        {footer && <EdgeFade height={Math.max(t.layout.fadeCta + bottomInset, footerHeight + t.space[6])} />}
-        {footer && (
+        {floating && <EdgeFade height={Math.max(t.layout.fadeCta + bottomInset, footerHeight + t.space[6])} />}
+        {floating && (
           <Footer
             onLayout={({ nativeEvent: { layout: { height } } }) => setFooterHeight((current) => (current === height ? current : height))}
-            style={[s.footer, web && s.footerWeb, { paddingBottom: t.space[5] + bottomInset }]}
+            style={[s.footer, flat && s.footerPane, { paddingBottom: t.space[5] + bottomInset }]}
           >
             {footer}
           </Footer>
         )}
       </View>
+      {window && (footer || saves) && (
+        <View style={s.windowFooter}>
+          {saves ? <CreateFooter {...(frameHeader as ReactElement<CreateHeaderProps>).props} /> : isCta(footer) ? <WindowFooter>{footer}</WindowFooter> : footer}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -201,17 +232,27 @@ const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: t.colors.bg },
   fill: { flex: 1 },
   frame: { paddingTop: t.layout.headerTop, paddingHorizontal: t.layout.gutter, backgroundColor: t.colors.bg, zIndex: t.layer.float },
-  frameWeb: { paddingHorizontal: t.layout.gutterWeb },
+  rootPane: { backgroundColor: t.colors.card },
+  rootWindow: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', minHeight: t.space[0], backgroundColor: t.colors.card },
+  shrink: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', minHeight: t.space[0] },
+  framePane: { paddingTop: t.pane.headerTop, paddingHorizontal: t.space[0], backgroundColor: t.colors.card },
+  frameWindow: { paddingTop: t.space[2.5] },
+  gutterPane: { paddingLeft: t.pane.gutter, paddingRight: t.pane.gutter },
+  detailPane: { minHeight: t.pane.headerHeight },
+  toolbarList: { paddingHorizontal: t.pane.gutterList },
   line: { position: 'absolute', left: t.space[0], right: t.space[0], bottom: -t.hairline, height: t.hairline, backgroundColor: t.colors.hairline },
   rootHeader: { height: t.layout.headerRoot, flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
   detailHeader: { minHeight: t.layout.headerDetail, justifyContent: 'center' },
   titles: { flex: 1, minWidth: 0, gap: t.hairline },
   toolbar: { paddingTop: t.space[1], paddingBottom: t.space[3] },
   scroll: { flexGrow: 1, paddingHorizontal: t.layout.gutter, paddingTop: t.layout.contentTop },
-  scrollWeb: { paddingHorizontal: t.layout.gutterWeb },
+  scrollPane: { paddingHorizontal: t.pane.gutter, paddingTop: t.layout.contentTop },
+  scrollList: { paddingHorizontal: t.pane.gutterList, paddingTop: t.space[3] },
+  scrollWindow: { flexGrow: 0, paddingHorizontal: t.space[6], paddingTop: t.space[3], paddingBottom: t.space[6] },
   noFrame: { paddingTop: t.layout.headerTop + t.space[1.5] },
   column: { width: '100%', maxWidth: t.layout.contentMaxWidth, alignSelf: 'center' },
-  gap: { gap: t.layout.blockGap },
+  columnPane: { maxWidth: '100%' },
+  columnFill: { flexGrow: 1 },
   footer: {
     position: 'absolute',
     left: t.space[0],
@@ -221,5 +262,6 @@ const useStyles = makeStyles((t) => ({
     paddingTop: t.space[4],
     paddingBottom: t.space[5],
   },
-  footerWeb: { alignSelf: 'center', width: '100%', maxWidth: t.layout.contentMaxWidth, paddingHorizontal: t.layout.gutterWeb },
+  footerPane: { paddingHorizontal: t.pane.gutter },
+  windowFooter: { paddingHorizontal: t.space[6], paddingTop: t.space[3.5], paddingBottom: t.space[5], borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },
 }));

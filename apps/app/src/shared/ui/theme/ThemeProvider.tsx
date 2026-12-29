@@ -1,56 +1,46 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, StyleSheet, useColorScheme, useWindowDimensions, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 import {
   easing,
   field,
-  glife,
   hairlineWidth,
-  icon,
-  layout,
   motion,
   opacity,
   layer,
   palettes,
   pressScale,
-  radius,
   reading,
-  size,
-  space,
   spring,
-  touch,
-  typeScale,
   type ColorScheme,
   type Palette,
 } from './tokens';
+import { frameOf, scaleTokens, type Frame } from './frame';
 import type { ThemePreference, ThemePreferenceStore } from './preferenceStore';
 
 export type { ThemePreference };
 
-export interface Theme {
+type Scaled = ReturnType<typeof scaleTokens>;
+
+export interface Theme extends Scaled {
   scheme: ColorScheme;
+  /** quanto as medidas cresceram (telas acima de 1500 px) */
+  scale: number;
   colors: Palette;
-  space: typeof space;
-  radius: typeof radius;
-  type: typeof typeScale;
-  icon: typeof icon;
-  touch: typeof touch;
   motion: typeof motion;
   easing: typeof easing;
   spring: typeof spring;
   pressScale: typeof pressScale;
-  layout: typeof layout;
   opacity: typeof opacity;
   layer: typeof layer;
-  size: typeof size;
   field: typeof field;
   reading: typeof reading;
-  glife: typeof glife;
   hairline: number;
 }
 
 interface ThemeContextValue {
   theme: Theme;
+  frame: Frame;
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
   reduceMotion: boolean;
@@ -58,28 +48,17 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function buildTheme(scheme: ColorScheme): Theme {
-  return {
-    scheme,
-    colors: palettes[scheme],
-    space,
-    radius,
-    type: typeScale,
-    icon,
-    touch,
-    motion,
-    easing,
-    spring,
-    pressScale,
-    layout,
-    opacity,
-    layer,
-    size,
-    field,
-    reading,
-    glife,
-    hairline: hairlineWidth,
-  };
+const themes = new Map<string, Theme>();
+
+/** Um objeto por tema e escala: a identidade é estável enquanto nada muda. */
+function buildTheme(scheme: ColorScheme, scale: number): Theme {
+  const key = `${scheme}/${scale}`;
+  let theme = themes.get(key);
+  if (!theme) {
+    theme = { ...scaleTokens(scale), scheme, scale, colors: palettes[scheme], motion, easing, spring, pressScale, opacity, layer, field, reading, hairline: hairlineWidth };
+    themes.set(key, theme);
+  }
+  return theme;
 }
 
 interface ThemeProviderProps {
@@ -135,9 +114,12 @@ export function ThemeProvider({ children, store }: ThemeProviderProps) {
 
   const scheme: ColorScheme = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
 
+  const { width, height } = useWindowDimensions();
+  const frame = useMemo(() => frameOf(width, height), [width, height]);
+
   const value = useMemo(
-    () => ({ theme: buildTheme(scheme), preference, setPreference, reduceMotion }),
-    [scheme, preference, setPreference, reduceMotion],
+    () => ({ theme: buildTheme(scheme, frame.scale), frame, preference, setPreference, reduceMotion }),
+    [scheme, frame, preference, setPreference, reduceMotion],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -150,6 +132,11 @@ function useThemeContext(): ThemeContextValue {
 
 export function useTheme(): Theme {
   return useThemeContext().theme;
+}
+
+/** Tamanho da janela na régua dos tokens e a faixa de layout em que ela está. */
+export function useFrame(): Frame {
+  return useThemeContext().frame;
 }
 
 /** Acompanha alterações de acessibilidade também durante a sessão. */
@@ -169,13 +156,13 @@ export function useThemePreference() {
 type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
 export function makeStyles<S extends NamedStyles>(factory: (t: Theme) => S & NamedStyles) {
-  const cache = new Map<ColorScheme, Readonly<S>>();
+  const cache = new Map<Theme, Readonly<S>>();
   return function useStyles(): Readonly<S> {
     const theme = useTheme();
-    let styles = cache.get(theme.scheme);
+    let styles = cache.get(theme);
     if (!styles) {
       styles = StyleSheet.create(factory(theme));
-      cache.set(theme.scheme, styles);
+      cache.set(theme, styles);
     }
     return styles;
   };

@@ -20,7 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Button, Card, Icon, Mascot, ModuleIcon, Section, Tag, Text, assetHue, makeStyles, riseIn, useReduceMotion, useTheme } from '@/shared/ui';
+import { Button, Card, Icon, Mascot, ModuleIcon, Section, Tag, Text, assetHue, makeStyles, riseIn, useReduceMotion, useTheme, Columns } from '@/shared/ui';
 
 import { KIND_ICONS } from './assetKindIcons';
 import { isAuto, KIND_INFO } from './assetWizard';
@@ -49,20 +49,10 @@ export function InvestmentsEmpty(p: { onAdd: (kind?: AssetKind) => void; onOpenM
   const rise = (i: number) => (reduceMotion ? riseIn(0, t.motion.reduced) : riseIn(t.motion.enterOffset, t.motion.emphasis, i * t.motion.stagger));
 
   return (
-    <View style={s.root}>
-      <Card tone="tonal">
-        <View style={s.hero}>
-          <Orb />
-          <Tag label="Leva 1 minuto" tone="tonal" icon={Timer} />
-          <Text variant="title2" align="center" accessibilityRole="header">
-            Comece sua carteira
-          </Text>
-          <Text variant="body" tone="secondary" align="center" style={s.heroText}>
-            Cadastre o que você já tem e veja num só lugar quanto rendeu, como está dividido e o que mudou no mês.
-          </Text>
-        </View>
-      </Card>
-
+    <Columns
+      variant="equal"
+      side={
+        <>
       <Section title="Como funciona" kind="heading">
         <Card>
           {STEPS.map((x, i) => (
@@ -87,29 +77,6 @@ export function InvestmentsEmpty(p: { onAdd: (kind?: AssetKind) => void; onOpenM
             </Animated.View>
           ))}
         </Card>
-      </Section>
-
-      <Section title="Por onde começar?" kind="heading">
-        <View style={s.grid}>
-          {GRID_ROWS.map((from) => (
-            <View key={from} style={s.gridRow}>
-              {START_KINDS.slice(from, from + 2).map((k) => (
-                <View key={k} style={s.cell}>
-                  <OptionTile
-                    fill
-                    icon={KIND_ICONS[k]}
-                    hue={assetHue[k]}
-                    title={KIND_INFO[k].title}
-                    sub={KIND_INFO[k].sub}
-                    badge={<QuoteBadge auto={isAuto(k)} />}
-                    onPress={() => p.onAdd(k)}
-                  />
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
-        <Button label="Outro tipo de investimento" variant="ghost" size="compact" icon={Plus} selfAlign="center" onPress={() => p.onAdd()} />
       </Section>
 
       <Section title="Assim vai ficar seu painel" kind="heading">
@@ -140,13 +107,52 @@ export function InvestmentsEmpty(p: { onAdd: (kind?: AssetKind) => void; onOpenM
           </View>
         </Card>
       </Section>
+        </>
+      }
+    >
+      <Card tone="tonal">
+        <View style={s.hero}>
+          <Orb />
+          <Tag label="Leva 1 minuto" tone="tonal" icon={Timer} />
+          <Text variant="title2" align="center" accessibilityRole="header">
+            Comece sua carteira
+          </Text>
+          <Text variant="body" tone="secondary" align="center" style={s.heroText}>
+            Cadastre o que você já tem e veja num só lugar quanto rendeu, como está dividido e o que mudou no mês.
+          </Text>
+        </View>
+      </Card>
+
+      <Section title="Por onde começar?" kind="heading">
+        <View style={s.grid}>
+          {GRID_ROWS.map((from) => (
+            <View key={from} style={s.gridRow}>
+              {START_KINDS.slice(from, from + 2).map((k) => (
+                <View key={k} style={s.cell}>
+                  <OptionTile
+                    fill
+                    icon={KIND_ICONS[k]}
+                    hue={assetHue[k]}
+                    title={KIND_INFO[k].title}
+                    sub={KIND_INFO[k].sub}
+                    badge={<QuoteBadge auto={isAuto(k)} />}
+                    onPress={() => p.onAdd(k)}
+                  />
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+        <Button label="Outro tipo de investimento" variant="ghost" size="compact" icon={Plus} selfAlign="center" onPress={() => p.onAdd()} />
+      </Section>
+
 
       <Card>
         <MarketRankingCard title="Em alta no mercado" onOpenMarket={p.onOpenMarket} />
       </Card>
 
       <WizardTip icon={ShieldCheck} text="Os números ajudam a acompanhar a carteira. Não são recomendação de compra ou venda." />
-    </View>
+    </Columns>
   );
 }
 
@@ -227,7 +233,6 @@ function FloatingType(p: { kind: AssetKind; style: ViewStyle; delay: number }) {
 }
 
 const useStyles = makeStyles((t) => ({
-  root: { gap: t.layout.blockGap },
   hero: { alignItems: 'center', gap: t.space[3], paddingVertical: t.space[2] },
   heroText: { maxWidth: t.layout.emptyTextMax },
   orb: { width: t.size.investOrb, height: t.size.investOrb, alignItems: 'center', justifyContent: 'center', marginVertical: t.space[2] },

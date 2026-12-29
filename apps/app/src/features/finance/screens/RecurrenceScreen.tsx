@@ -13,32 +13,12 @@ import {
   type IsoDate,
   type Recurrence,
 } from '@glife/domain/finance';
-import { useLocalSearchParams } from 'expo-router';
 import { CalendarClock, CalendarDays, RotateCcw, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { goBackOr } from '@/shared/navigation/backNavigation';
-import {
-  BackHeader,
-  Button,
-  Card,
-  Chip,
-  Dialog,
-  EmptyState,
-  Input,
-  ListGroup,
-  ModuleIcon,
-  OverflowMenu,
-  Reveal,
-  Screen,
-  SectionHeader,
-  SegmentedControl,
-  Text,
-  makeStyles,
-  useToast,
-  type OverflowMenuItem,
-} from '@/shared/ui';
+import { useDetailBack, useDetailId } from '@/shared/navigation/Split';
+import { BackHeader, Button, Card, Chip, Dialog, EmptyState, Input, ListGroup, ModuleIcon, OverflowMenu, Reveal, Screen, SectionHeader, SegmentedControl, Text, makeStyles, useToast, type OverflowMenuItem, Block, Columns } from '@/shared/ui';
 
 import { TRANSFER_ICON, accountIcon, categoryHue, categoryIcon } from '../components/categories';
 import { failureReason } from '../components/errors';
@@ -60,7 +40,7 @@ const EVERY_ONE: Record<Frequency, string> = { weekly: 'Toda semana', monthly: '
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function RecurrenceScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useDetailId();
   const { data } = useFinance();
   const rule = data?.rules.find((r) => r.id === id && r.deleted_at === null) ?? null;
   if (!data) return <Screen>{null}</Screen>;
@@ -75,6 +55,7 @@ export function RecurrenceScreen() {
 }
 
 function RuleEditor({ rule }: { rule: Recurrence }) {
+  const back = useDetailBack('/financas/recorrentes');
   const { money, signed, toneOf } = useMoneyFormat();
   const s = useStyles();
   const toast = useToast();
@@ -148,7 +129,7 @@ function RuleEditor({ rule }: { rule: Recurrence }) {
       await work();
       setSheet(null);
       toast({ message: ok });
-      goBackOr('/financas/recorrentes');
+      back();
     } catch (e) {
       console.warn(fail, e);
       toast({ message: `${fail}: ${failureReason(e)}` });
@@ -187,51 +168,9 @@ function RuleEditor({ rule }: { rule: Recurrence }) {
       header={<BackHeader title={title} subtitle="Recorrência" fallback="/financas/recorrentes" right={<OverflowMenu label={`Mais opções de ${title}`} items={menu} />} />}
       footer={<Button label="Salvar alterações" haptic fullWidth disabled={busy || applyOptions.length === 0} onPress={() => (value ? setSheet('apply') : save())} />}
     >
-      <Reveal>
-        <View style={s.head}>
-          <ModuleIcon icon={transfer ? TRANSFER_ICON : categoryIcon(category?.icon)} hue={transfer ? undefined : categoryHue(category?.color)} tone={transfer ? 'neutral' : 'module'} />
-          <View style={s.flex}>
-            <Text variant="cardValue" numeric tone={rule.type === 'income' ? toneOf('success', 'primary') : 'primary'} numberOfLines={1} adjustsFontSizeToFit>
-              {signed(sign * value)}
-            </Text>
-            <Text variant="small" tone="tertiary" numberOfLines={2}>
-              {`${frequencyText(freq, every, { day: Number(anchor.slice(8, 10)), next: anchor })} · desde ${dmy(rule.start_date)}`}
-            </Text>
-          </View>
-        </View>
-
-        <Card>
-          <View style={s.form}>
-            <MoneyField label="Valor" cents={cents} onChange={setCents} hint={value !== rule.amount_cents ? `Antes: ${money(rule.amount_cents)}. Vale só daqui em diante.` : undefined} />
-            <Input label="Descrição" value={desc} onChangeText={setDesc} maxLength={200} />
-            {!transfer && cats.length > 0 && (
-              <View style={s.field}>
-                <Text variant="label" tone="secondary">
-                  Categoria
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
-                  {cats.map((c) => (
-                    <Chip key={c.id} size="sm" icon={categoryIcon(c.icon)} label={c.name} selected={catId === c.id} onPress={() => setCatId(c.id)} />
-                  ))}
-                </ScrollView>
-              </View>
-            )}
-            <View style={s.field}>
-              <Text variant="label" tone="secondary">
-                {transfer ? 'Sai de' : 'Conta ou cartão'}
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
-                {accounts
-                  .filter((a) => !transfer || a.id !== rule.to_account_id)
-                  .map((a) => (
-                    <Chip key={a.id} size="sm" icon={accountIcon(a.kind)} label={a.name} selected={accountId === a.id} onPress={() => setAccountId(a.id)} />
-                  ))}
-              </ScrollView>
-            </View>
-          </View>
-        </Card>
-
-        <Card>
+      <Columns
+ side={<Reveal>
+<Card>
           <View style={s.form}>
             <View style={s.field}>
               <Text variant="label" tone="secondary">
@@ -287,7 +226,7 @@ function RuleEditor({ rule }: { rule: Recurrence }) {
           </View>
         </Card>
 
-        <View style={s.block}>
+        <Block>
           <SectionHeader title="Próximas ocorrências" />
           {preview.length === 0 ? (
             <Card>
@@ -315,8 +254,56 @@ function RuleEditor({ rule }: { rule: Recurrence }) {
               })}
             </ListGroup>
           )}
+        </Block>
+      </Reveal>}
+>
+<Reveal>
+
+        <View style={s.head}>
+          <ModuleIcon icon={transfer ? TRANSFER_ICON : categoryIcon(category?.icon)} hue={transfer ? undefined : categoryHue(category?.color)} tone={transfer ? 'neutral' : 'module'} />
+          <View style={s.flex}>
+            <Text variant="cardValue" numeric tone={rule.type === 'income' ? toneOf('success', 'primary') : 'primary'} numberOfLines={1} adjustsFontSizeToFit>
+              {signed(sign * value)}
+            </Text>
+            <Text variant="small" tone="tertiary" numberOfLines={2}>
+              {`${frequencyText(freq, every, { day: Number(anchor.slice(8, 10)), next: anchor })} · desde ${dmy(rule.start_date)}`}
+            </Text>
+          </View>
         </View>
-      </Reveal>
+
+        <Card>
+          <View style={s.form}>
+            <MoneyField label="Valor" cents={cents} onChange={setCents} hint={value !== rule.amount_cents ? `Antes: ${money(rule.amount_cents)}. Vale só daqui em diante.` : undefined} />
+            <Input label="Descrição" value={desc} onChangeText={setDesc} maxLength={200} />
+            {!transfer && cats.length > 0 && (
+              <View style={s.field}>
+                <Text variant="label" tone="secondary">
+                  Categoria
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
+                  {cats.map((c) => (
+                    <Chip key={c.id} size="sm" icon={categoryIcon(c.icon)} label={c.name} selected={catId === c.id} onPress={() => setCatId(c.id)} />
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+            <View style={s.field}>
+              <Text variant="label" tone="secondary">
+                {transfer ? 'Sai de' : 'Conta ou cartão'}
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
+                {accounts
+                  .filter((a) => !transfer || a.id !== rule.to_account_id)
+                  .map((a) => (
+                    <Chip key={a.id} size="sm" icon={accountIcon(a.kind)} label={a.name} selected={accountId === a.id} onPress={() => setAccountId(a.id)} />
+                  ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Card>
+
+        </Reveal>
+</Columns>
 
       <ChoiceSheet
         open={sheet === 'apply'}
@@ -375,10 +362,9 @@ const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   form: { gap: t.space[4] },
   field: { gap: t.space[2] },
-  chipScroll: { marginHorizontal: -t.space[4] },
+  chipScroll: { flexGrow: 0, marginHorizontal: -t.space[4] },
   chips: { gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[0.5] },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.button },
-  block: { gap: t.space[3] },
   center: { textAlign: 'center' },
   row: { flexDirection: 'row', gap: t.space[2] },
 }));

@@ -4,7 +4,7 @@ import { flowTotals, type FlowBucket, type SeriesPoint } from '@glife/domain/fin
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Card, SectionHeader, Text, makeStyles, useTheme, type TextTone } from '@/shared/ui';
+import { Card, SectionHeader, Text, makeStyles, useTheme, type TextTone, Block } from '@/shared/ui';
 
 import { useMoneyFormat } from '../../hooks/useMoneyFormat';
 import type { MoneyFormat } from '../format';
@@ -18,13 +18,13 @@ import { flowAria, flowSlots } from './slots';
 // ---------- Peças ----------
 
 /** Seção do protótipo v2: título (com meta e ação) fora do cartão e o conteúdo dentro. */
-export function ChartSection(p: { title: string; meta?: string; actionLabel?: string; onAction?: () => void; gap?: number; children: ReactNode }) {
+export function ChartSection(p: { title: string; meta?: string; actionLabel?: string; onAction?: () => void; gap?: number; fill?: boolean; children: ReactNode }) {
   const s = useStyles();
   return (
-    <View style={s.section}>
+    <Block fill={p.fill}>
       <SectionHeader title={p.title} meta={p.meta} actionLabel={p.actionLabel} onAction={p.onAction} />
-      <Card gap={p.gap}>{p.children}</Card>
-    </View>
+      <Card gap={p.gap} style={p.fill && s.fill}>{p.children}</Card>
+    </Block>
   );
 }
 
@@ -98,10 +98,10 @@ export function FlowBlock(p: { buckets: FlowBucket[]; barWidth: number; today: s
   const net = totals.income.confirmed - totals.expense.confirmed;
   const planned = totals.income.planned + totals.expense.planned > 0;
   return (
-    <ChartSection title="Entradas e saídas" meta={has ? 'Toque numa barra' : undefined}>
+    <ChartSection fill title="Entradas e saídas" meta={has ? 'Toque numa barra' : undefined}>
       {has ? (
         <>
-          <View style={s.chart}>
+          <View style={[s.chart, s.fill]}>
             <BarChart
               slots={flowSlots(p.buckets, p.today, fmt)}
               barWidth={p.barWidth}
@@ -177,7 +177,7 @@ export function LineBlock(p: {
   const real = p.points.filter((x) => !x.future);
   const now = real.find((x) => x.today) ?? real[real.length - 1];
   return (
-    <ChartSection title={p.title} meta={p.right} actionLabel={p.action?.label} onAction={p.action?.onPress}>
+    <ChartSection fill title={p.title} meta={p.right} actionLabel={p.action?.label} onAction={p.action?.onPress}>
       {p.points.length > 1 && now ? (
         <>
           <View style={s.lineHero}>
@@ -198,7 +198,7 @@ export function LineBlock(p: {
 }
 
 const useStyles = makeStyles((t) => ({
-  section: { gap: t.space[3] },
+  fill: { flexGrow: 1 },
   grow: { flex: 1, minWidth: 0 },
   regular: { fontFamily: t.type.body.font },
   medium: { fontFamily: t.type.chip.font },

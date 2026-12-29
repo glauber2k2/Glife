@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BackHeader, Button, Screen, Text, makeStyles, useToast } from '@/shared/ui';
+import { BackHeader, Button, Screen, Text, makeStyles, useToast, CreateHeader, useFrame } from '@/shared/ui';
 
 import { AccountSheet } from '../components/AccountSheet';
 import { LengthRule, LockMessage, PasswordInput } from '../components/PasswordParts';
@@ -19,6 +19,7 @@ type Problem =
   | { kind: 'failed' };
 
 export function ChangePasswordScreen() {
+  const { wide } = useFrame();
   const s = useStyles();
   const toast = useToast();
   const { lock, gate, refresh } = useAppLock();
@@ -63,7 +64,15 @@ export function ChangePasswordScreen() {
   const currentWrong = problem?.kind === 'wrong' || problem?.kind === 'wait';
 
   return (
-    <Screen header={<BackHeader title="Senha do app" backLabel="Segurança" fallback="/seguranca" />}>
+    <Screen
+      header={
+        wide ? (
+          <CreateHeader title="Senha do app" saveLabel="Trocar senha" onSave={() => void save()} saving={busy} disabled={!ready} dirty={!!(current || next || confirm)} fallback="/seguranca" />
+        ) : (
+          <BackHeader title="Senha do app" backLabel="Segurança" fallback="/seguranca" />
+        )
+      }
+    >
       <View style={s.fields}>
         <View style={[s.field, !currentWrong && s.afterCurrent]}>
           <PasswordInput
@@ -111,9 +120,11 @@ export function ChangePasswordScreen() {
         {problem?.kind === 'failed' && (
           <LockMessage kind="error">Não foi possível trocar a senha. Tente de novo.</LockMessage>
         )}
+        {!wide && (
         <View style={s.action}>
           <Button label="Trocar senha" fullWidth loading={busy} disabled={!ready} onPress={() => void save()} />
         </View>
+        )}
         <View style={s.center}>
           <Button label="Esqueci a senha atual" variant="subtle" size="sm" onPress={() => setForgot(true)} />
         </View>

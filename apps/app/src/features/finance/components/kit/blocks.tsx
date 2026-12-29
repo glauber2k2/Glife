@@ -4,13 +4,14 @@ import { CalendarClock, ChevronLeft, ChevronRight, Info } from 'lucide-react-nat
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Card, Icon, IconButton, Tag, Text, makeStyles, usePress, useTheme, type TextTone } from '@/shared/ui';
+import { Card, Icon, IconButton, Tag, Text, makeStyles, usePress, useTheme, type TextTone, ToolbarStepper, usePane, frame } from '@/shared/ui';
 
 import { useCountUp } from '../ui';
 
 /** "Saldo hoje" + número grande (sobe contando) + pílula tonal com o esperado. */
 export function HeroBalance({ label, value, caption }: { label: string; value: string; caption?: string }) {
   const s = useStyles();
+  const { flat } = usePane();
   return (
     <View style={s.hero}>
       <Text variant="small" tone="tertiary">
@@ -19,7 +20,12 @@ export function HeroBalance({ label, value, caption }: { label: string; value: s
       <Text variant="balance" numeric numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      {!!caption && (
+      {!!caption && flat && (
+        <Text variant="small" tone="tertiary" numeric>
+          {caption}
+        </Text>
+      )}
+      {!!caption && !flat && (
         <View style={s.heroCaption}>
           <Tag label={caption} tone="tonal" icon={CalendarClock} large />
         </View>
@@ -39,7 +45,7 @@ export interface Stat {
   dot: 'positive' | 'neutral';
   value: string;
   valueTone?: TextTone;
-  sub: string;
+  sub?: string;
 }
 
 /** Dois números lado a lado num cartão; com `onPress` vira botão com a linha "Próximo: …" embaixo. */
@@ -57,22 +63,27 @@ export function StatPair({
   const s = useStyles();
   const t = useTheme();
   const press = usePress(!onPress);
+  const { flat, kind, width } = usePane();
+  // Lista estreita: o valor inteiro vale mais que o tamanho dele.
+  const small = kind === 'list' && width < frame.listPane[2];
   const grid = (
-    <View style={s.grid}>
+    <View style={[s.grid, flat && s.gridPane]}>
       {items.map((k, i) => (
-        <View key={k.label} style={[s.stat, i > 0 && s.statDivider]}>
+        <View key={k.label} style={[s.stat, flat ? s.statPane : i > 0 && s.statDivider]}>
           <View style={s.statLabel}>
             <View style={[s.dot, k.dot === 'positive' ? s.dotPositive : s.dotNeutral]} />
             <Text variant="micro" tone="tertiary" numberOfLines={1}>
               {k.label}
             </Text>
           </View>
-          <Text variant="statValue" tone={k.valueTone ?? 'primary'} numeric numberOfLines={1} adjustsFontSizeToFit>
+          <Text variant={small ? 'amount' : 'statValue'} tone={k.valueTone ?? 'primary'} numeric numberOfLines={1} adjustsFontSizeToFit>
             {k.value}
           </Text>
-          <Text variant="micro" tone="tertiary" numberOfLines={1}>
-            {k.sub}
-          </Text>
+          {!!k.sub && (
+            <Text variant="micro" tone="tertiary" numberOfLines={1}>
+              {k.sub}
+            </Text>
+          )}
         </View>
       ))}
     </View>
@@ -83,7 +94,7 @@ export function StatPair({
       <Animated.View style={press.style}>
         <Card padding="none">
           {grid}
-          {footer && (
+          {footer && !flat && (
             <>
               <View style={s.footDivider} />
               <View style={s.foot}>
@@ -115,6 +126,8 @@ export function StatPair({
 export function MonthPill({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
   const s = useStyles();
   const t = useTheme();
+  const { flat } = usePane();
+  if (flat) return <ToolbarStepper label={label} canPrev={!!onPrev} canNext={!!onNext} onPrev={() => onPrev?.()} onNext={() => onNext?.()} />;
   return (
     <View style={s.pill}>
       <View style={!onPrev && s.faded}>
@@ -151,6 +164,8 @@ const useStyles = makeStyles((t) => ({
   heroCaption: { flexDirection: 'row', flexWrap: 'wrap', marginTop: t.space[1] },
   grid: { flexDirection: 'row' },
   stat: { flex: 1, minWidth: 0, gap: t.space[1], padding: t.space[4] },
+  gridPane: { gap: t.space[8] },
+  statPane: { padding: t.space[0] },
   statDivider: { borderLeftWidth: t.hairline, borderLeftColor: t.colors.hairline },
   statLabel: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
   dot: { width: t.size.legendDot, height: t.size.legendDot, borderRadius: t.radius.full },

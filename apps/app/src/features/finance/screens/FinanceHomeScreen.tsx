@@ -33,26 +33,13 @@ import {
   Trash2,
   TrendingUp,
   User,
+  Check,
+  CreditCard,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
 
 import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
-import {
-  BackHeader,
-  Button,
-  Card,
-  EmptyState,
-  ListGroup,
-  OverflowMenu,
-  Reveal,
-  Screen,
-  SectionHeader,
-  Text,
-  makeStyles,
-  useToast,
-  type OverflowMenuItem,
-} from '@/shared/ui';
+import { BackHeader, Button, Card, EmptyState, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, Text, useToast, type OverflowMenuItem, Block, Columns, useFrame, IconButton, useTheme } from '@/shared/ui';
 
 import { BankReviewBlock } from '../components/BankReviewBlock';
 import { ACCOUNT_KIND_LABEL, accountIcon, categoryHue, categoryIcon, TRANSFER_ICON } from '../components/categories';
@@ -69,6 +56,8 @@ import {
   useCountedMoney,
   type SheetAction,
 } from '../components/kit';
+import { MoneyEyeButton } from '../components/MoneyEyeButton';
+import { INVOICE_STATUS } from '../components/status';
 import { NewEntrySheet } from '../components/NewEntrySheet';
 import { ConfirmSheet } from '../components/sheets';
 import { MonthSlide } from '../components/ui';
@@ -81,12 +70,14 @@ import { homeSummary, inOut, monthEntries } from '../view/timeline';
 
 const MAX_AHEAD = 12;
 const BUDGETS_SHOWN = 4;
+const NEXT_SHOWN = 6;
 const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const signedOf = (p: Pick<PlannedItem, 'type' | 'amount_cents'>) => (p.type === 'income' ? p.amount_cents : p.type === 'expense' ? -p.amount_cents : 0);
 
 export function FinanceHomeScreen() {
   const { money, signed, balance, toneOf } = useMoneyFormat();
-  const s = useStyles();
+  const { wide } = useFrame();
+  const t = useTheme();
   const toast = useToast();
   const today = todayIso();
   const { data } = useFinance();
@@ -139,7 +130,7 @@ export function FinanceHomeScreen() {
     { label: 'Revisar do banco', icon: RefreshCw, onPress: () => router.push('/financas/revisar') },
     { label: 'Ajustes de Finanças', icon: SlidersHorizontal, onPress: () => router.push('/financas/ajustes'), separated: true },
   ];
-  const header = <BackHeader title="Finanças" subtitle="Início" backLabel="Início" fallback="/" right={<OverflowMenu label="Mais opções de Finanças" items={menuItems} />} />;
+  const header = <BackHeader title="Finanças" subtitle="Início" backLabel="Início" fallback="/" right={<>{wide && <MoneyEyeButton />}<OverflowMenu label="Mais opções de Finanças" items={menuItems} /></>} />;
 
   if (!data || !overview || !entries) return <Screen header={header}>{null}</Screen>;
 
@@ -161,6 +152,11 @@ export function FinanceHomeScreen() {
   const futureFlow = inOut(entries.planned.filter((x) => x.date > today));
   const allPlannedFlow = inOut(entries.planned);
   const nextWhen = (d: string) => (d === addDays(today, 1) ? 'amanhã' : `${weekday(d)}, ${dm(d)}`);
+
+  // Telas largas: faturas a pagar, o que falta confirmar e os próximos previstos numa lista só.
+  const bills = overview.cards.filter((c) => c.summary.remaining > 0 && c.summary.status !== 'open' && c.summary.status !== 'paid');
+  const later = overview.upcoming.filter((x): x is PlannedItem => !isInvoiceDue(x)).slice(0, NEXT_SHOWN);
+  const boxes = data.accounts.filter((a) => a.is_reserve && !a.archived).reduce((sum, a) => sum + accountBalance(a, data.transactions, data.flows), 0);
 
   const goMonth = (delta: number) => {
     const next = offset + delta;
@@ -234,7 +230,89 @@ export function FinanceHomeScreen() {
       ) : (
         <MoneyFade>
           <MonthSlide id={month} direction={dir}>
-            <Reveal>
+            <Columns
+              side={
+                <Reveal>
+              {wide && (
+<Block>
+<SectionHeader title="Contas e cartões" actionLabel="Gerenciar" onAction={() => router.push('/financas/contas')} />
+<ListGroup>
+{banks.map((a) => {
+const value = accountBalance(a, data.transactions, data.flows);
+return <FinanceRow key={a.id} icon={accountIcon(a.kind)} title={a.name} value={balance(value)} valueTone={toneOf(value < 0 ? 'danger' : 'default', 'default')} onPress={() => router.push({ pathname: '/financas/conta/[id]', params: { id: a.id } })} />;
+})}
+{overview.cards.map((c) => (
+<FinanceRow key={c.card.id} icon={CreditCard} title={c.card.name} meta={`Fatura ${INVOICE_STATUS[c.summary.status].label.toLowerCase()}`} value={signed(-(c.summary.status === 'open' ? c.summary.total : c.summary.remaining))} onPress={() => router.push({ pathname: '/financas/fatura/[id]', params: { id: c.card.id, mes: c.invoiceMonth } })} />
+))}
+{hasReserves && <FinanceRow icon={PiggyBank} title="Caixinhas" value={balance(boxes)} onPress={() => router.push('/financas/caixinhas')} />}
+</ListGroup>
+</Block>
+)}
+              {!wide && overview.cards.length > 0 && (
+                <Block>
+                  <SectionHeader title="Cartões" actionLabel="Todos" onAction={() => router.push('/financas/contas')} />
+                  {overview.cards.map((c) => (
+                    <CardBlock key={c.card.id} c={c} used={Math.max(0, accountBalance(c.card, data.transactions, data.flows))} onPay={() => pay.open(c.card.id, c.invoiceMonth)} />
+                  ))}
+                </Block>
+              )}
+
+              <Block>
+                <SectionHeader title={`Orçamento de ${name}`} actionLabel="Orçamentos" onAction={() => router.push({ pathname: '/financas/orcamentos', params: { mes: month } })} />
+                {budgets.length === 0 ? (
+                  <Card>
+                    <Text tone="tertiary">Nenhum orçamento definido para {name}.</Text>
+                  </Card>
+                ) : (
+                  <ListGroup>
+                    {budgets.slice(0, BUDGETS_SHOWN).map((b) => {
+                      const limit = b.budget!;
+                      const note = budgetNote({ spent: b.spent, planned: b.planned, limit }, money);
+                      return (
+                        <BudgetRow
+                          key={b.category.id}
+                          icon={categoryIcon(b.category.icon)}
+                          hue={categoryHue(b.category.color)}
+                          name={b.category.name}
+                          spent={money(b.spent)}
+                          of={money(limit)}
+                          over={b.spent > limit}
+                          spentRatio={b.spent / limit}
+                          plannedRatio={b.planned / limit}
+                          note={note.text}
+                          noteTone={note.tone}
+                          onPress={() => router.push({ pathname: '/financas/grafico/[categoria]', params: { categoria: b.category.id } })}
+                        />
+                      );
+                    })}
+                  </ListGroup>
+                )}
+              </Block>
+
+              {!wide && (<Block>
+                <SectionHeader title="Contas" meta={`${balance(overview.balanceToday)} no total`} actionLabel="Gerenciar" onAction={() => router.push('/financas/contas')} />
+                <ListGroup>
+                  {banks.map((a) => {
+                    const value = accountBalance(a, data.transactions, data.flows);
+                    return (
+                      <FinanceRow
+                        key={a.id}
+                        icon={accountIcon(a.kind)}
+                        title={a.name}
+                        meta={ACCOUNT_KIND_LABEL[a.kind]}
+                        value={balance(value)}
+                        valueTone={toneOf(value < 0 ? 'danger' : 'default', 'default')}
+                        chevron
+                        onPress={() => router.push({ pathname: '/financas/conta/[id]', params: { id: a.id } })}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              </Block>)}
+                </Reveal>
+              }
+            >
+              <Reveal>
               <HeroBalance
                 label={isNow ? (hasReserves ? 'Saldo disponível hoje' : 'Saldo hoje') : `Saldo esperado em ${dm(overview.endDate)}`}
                 value={heroValue}
@@ -266,8 +344,8 @@ export function FinanceHomeScreen() {
 
               {isNow && <BankReviewBlock />}
 
-              {isNow && overview.toConfirm.length > 0 && (
-                <View style={s.block}>
+              {isNow && !wide && overview.toConfirm.length > 0 && (
+                <Block>
                   <SectionHeader title="A confirmar" meta={`${overview.toConfirm.length} ${overview.toConfirm.length === 1 ? 'item' : 'itens'}`} />
                   <ListGroup>
                     {overview.toConfirm.map((item) => {
@@ -288,11 +366,31 @@ export function FinanceHomeScreen() {
                       );
                     })}
                   </ListGroup>
-                </View>
+                </Block>
               )}
 
+              {wide && isNow && (bills.length > 0 || overview.toConfirm.length > 0 || later.length > 0) && (
+<Block>
+<SectionHeader title="Próximos pagamentos" actionLabel="Lançamentos" onAction={() => router.push('/financas/lancamentos')} />
+<ListGroup>
+{bills.map((c) => (
+<FinanceRow key={c.card.id} icon={CreditCard} title={`Fatura ${c.card.name}`} tag={c.summary.status === 'overdue' ? { label: 'Atrasada', tone: 'danger' } : null} meta={`${c.summary.dueDate < today ? 'Venceu' : 'Vence'} em ${dm(c.summary.dueDate)}`} value={signed(-c.summary.remaining)} trailing={<IconButton icon={Check} label={`Pagar a fatura de ${c.card.name}`} variant="ghost" size={t.size.iconButtonSmall} onPress={() => pay.open(c.card.id, c.invoiceMonth)} />} onPress={() => router.push({ pathname: '/financas/fatura/[id]', params: { id: c.card.id, mes: c.invoiceMonth } })} />
+))}
+{overview.toConfirm.map((item) => {
+const late = item.date < today;
+return (
+<FinanceRow key={item.key} {...visualOf(item.category_id)} title={item.description || 'Previsto'} tag={late ? { label: 'Atrasado', tone: 'danger' } : { label: 'Hoje', tone: 'tonal' }} meta={late ? `Venceu ${dm(item.date)}` : accountName(item.account_id)} value={signed(signedOf(item))} valueTone={signedOf(item) > 0 ? toneOf('positive', 'default') : 'default'} trailing={<IconButton icon={Check} label={`Confirmar ${item.description || 'previsto'}`} variant="ghost" size={t.size.iconButtonSmall} onPress={() => void doConfirm(item)} />} onPress={() => setActionsFor(item)} />
+);
+})}
+{later.map((x) => (
+<FinanceRow key={x.key} {...visualOf(x.category_id)} title={x.description || 'Previsto'} meta={`${dm(x.date)} · ${weekday(x.date)} · ${accountName(x.account_id)}`} value={signed(signedOf(x))} valueTone="planned" onPress={() => router.push({ pathname: '/financas/conta/[id]', params: { id: x.account_id } })} />
+))}
+</ListGroup>
+</Block>
+)}
+
               {!isNow && (
-                <View style={s.block}>
+                <Block>
                   <SectionHeader
                     title={`Previstos de ${name}`}
                     meta={`${overview.upcoming.length} ${overview.upcoming.length === 1 ? 'item' : 'itens'}`}
@@ -333,71 +431,11 @@ export function FinanceHomeScreen() {
                       })}
                     </ListGroup>
                   )}
-                </View>
+                </Block>
               )}
 
-              {overview.cards.length > 0 && (
-                <View style={s.block}>
-                  <SectionHeader title="Cartões" actionLabel="Todos" onAction={() => router.push('/financas/contas')} />
-                  {overview.cards.map((c) => (
-                    <CardBlock key={c.card.id} c={c} used={Math.max(0, accountBalance(c.card, data.transactions, data.flows))} onPay={() => pay.open(c.card.id, c.invoiceMonth)} />
-                  ))}
-                </View>
-              )}
-
-              <View style={s.block}>
-                <SectionHeader title={`Orçamento de ${name}`} actionLabel="Orçamentos" onAction={() => router.push({ pathname: '/financas/orcamentos', params: { mes: month } })} />
-                {budgets.length === 0 ? (
-                  <Card>
-                    <Text tone="tertiary">Nenhum orçamento definido para {name}.</Text>
-                  </Card>
-                ) : (
-                  <ListGroup inset={0}>
-                    {budgets.slice(0, BUDGETS_SHOWN).map((b) => {
-                      const limit = b.budget!;
-                      const note = budgetNote({ spent: b.spent, planned: b.planned, limit }, money);
-                      return (
-                        <BudgetRow
-                          key={b.category.id}
-                          icon={categoryIcon(b.category.icon)}
-                          hue={categoryHue(b.category.color)}
-                          name={b.category.name}
-                          spent={money(b.spent)}
-                          of={money(limit)}
-                          over={b.spent > limit}
-                          spentRatio={b.spent / limit}
-                          plannedRatio={b.planned / limit}
-                          note={note.text}
-                          noteTone={note.tone}
-                          onPress={() => router.push({ pathname: '/financas/grafico/[categoria]', params: { categoria: b.category.id } })}
-                        />
-                      );
-                    })}
-                  </ListGroup>
-                )}
-              </View>
-
-              <View style={s.block}>
-                <SectionHeader title="Contas" meta={`${balance(overview.balanceToday)} no total`} actionLabel="Gerenciar" onAction={() => router.push('/financas/contas')} />
-                <ListGroup>
-                  {banks.map((a) => {
-                    const value = accountBalance(a, data.transactions, data.flows);
-                    return (
-                      <FinanceRow
-                        key={a.id}
-                        icon={accountIcon(a.kind)}
-                        title={a.name}
-                        meta={ACCOUNT_KIND_LABEL[a.kind]}
-                        value={balance(value)}
-                        valueTone={toneOf(value < 0 ? 'danger' : 'default', 'default')}
-                        chevron
-                        onPress={() => router.push({ pathname: '/financas/conta/[id]', params: { id: a.id } })}
-                      />
-                    );
-                  })}
-                </ListGroup>
-              </View>
-            </Reveal>
+              </Reveal>
+            </Columns>
           </MonthSlide>
         </MoneyFade>
       )}
@@ -467,7 +505,3 @@ function CardBlock({ c, used, onPay }: { c: CardOverview; used: number; onPay: (
     />
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  block: { gap: t.space[3] },
-}));

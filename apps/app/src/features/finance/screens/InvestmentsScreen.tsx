@@ -30,7 +30,7 @@ import { ArrowDownToLine, ArrowUpFromLine, CalendarClock, ChartNoAxesColumn, Coi
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { AIInsight, BackHeader, Button, Card, IconButton, ListGroup, NavRow, Reveal, Screen, SectionHeader, SegmentedControl, Tag, Text, assetHue, makeStyles, moduleHue, useTheme } from '@/shared/ui';
+import { AIInsight, BackHeader, Button, Card, ListGroup, NavRow, Reveal, Screen, SectionHeader, SegmentedControl, Tag, Text, assetHue, makeStyles, moduleHue, useTheme, Block, Columns, useFrame } from '@/shared/ui';
 
 import { KIND_ICONS } from '../components/assetKindIcons';
 import { InvestLineChart } from '../components/charts/InvestLineChart';
@@ -53,7 +53,7 @@ const openAsset = (id: string, action?: FlowAction) => router.push({ pathname: '
 const newAsset = (kind?: AssetKind) => router.push(kind ? { pathname: '/financas/investimento/novo', params: { kind } } : '/financas/investimento/novo');
 
 /** Problema da cotação quando houver; senão tipo e o que identifica o ativo (taxa, quantidade ou instituição). */
-function subOf({ asset, position }: PositionedAsset, notFound: ReadonlySet<string>): string {
+export function subOf({ asset, position }: PositionedAsset, notFound: ReadonlySet<string>): string {
   return withName(asset, subDetail({ asset, position }, notFound));
 }
 
@@ -87,6 +87,7 @@ export function InvestmentsScreen() {
   const { money, signed, balance, toneOf, hidden } = useMoneyFormat();
   const s = useStyles();
   const t = useTheme();
+  const { wide } = useFrame();
   const today = todayIso();
   const snap = useInvestments();
   const { notFound } = useRefreshQuotes(snap);
@@ -135,8 +136,7 @@ export function InvestmentsScreen() {
 
   if (snap.assets.length === 0)
     return (
-      <Screen footer={<Button label="Adicionar primeiro ativo" icon={Plus} fullWidth onPress={() => newAsset()} />}>
-        <BackHeader title="Investimentos" fallback="/financas" right={<IconButton icon={Plus} label="Novo ativo" onPress={() => newAsset()} />} />
+      <Screen header={<BackHeader title="Investimentos" subtitle="Finanças" fallback="/financas" />} footer={<Button label="Adicionar primeiro ativo" icon={Plus} fullWidth onPress={() => newAsset()} />}>
         <Reveal>
           <InvestmentsEmpty onAdd={newAsset} onOpenMarket={openMarket} />
         </Reveal>
@@ -161,6 +161,13 @@ export function InvestmentsScreen() {
     ...upcomingMaturities(p, today).map((m) => ({ key: `v-${m.asset.id}`, date: m.date, amount: null, title: `Vencimento ${ofName(assetTitle(m.asset))}`, sub: `${dmy(m.date)} · ${maturityText(m.days)}`, assetId: m.asset.id })),
   ].sort((a, b) => (a.date < b.date ? -1 : 1));
 
+  const distribution = open.length > 0 && (
+          <Block>
+            <SectionHeader title="Distribuição" />
+            <DistributionCard portfolio={p} />
+          </Block>
+        );
+
   const concentrated = portfolioHeadline(p, snap.targets);
   const insightCard: { text: string; action: string; q: PortfolioQuestion } = reserve
     ? { text: reserveHeadline(reserve, money), action: 'Ver plano da reserva', q: 'reserva' }
@@ -169,8 +176,84 @@ export function InvestmentsScreen() {
       : { text: `Você aplicou ${money(p.invested)} e o resultado é ${signed(p.result)}. Quer ver o que mais rendeu?`, action: 'Ver análise', q: 'melhor' };
 
   return (
-    <Screen header={header}>
-      <Reveal duration={t.motion.expand}>
+    <Screen header={header} footer={wide ? <Button label="Novo ativo" icon={Plus} onPress={() => newAsset()} /> : undefined}>
+      <Columns
+ side={<Reveal>
+{!wide && distribution}
+        <Block>
+          <SectionHeader title="Seus ativos" actionLabel={wide ? 'Todos' : 'Adicionar'} onAction={() => (wide ? router.push('/financas/ativos') : newAsset())} />
+          {open.length > 0 && (
+            <InvestList>
+              {open.map((x) => {
+                const change = periodReturns(returns?.byAsset.get(x.asset.id) ?? [], '1M', today).pct.at(-1) ?? 0;
+                return (
+<HoldingRow
+                        key={x.asset.id}
+                        icon={KIND_ICONS[x.asset.kind]}
+                        hue={assetHue[x.asset.kind]}
+                        name={assetTitle(x.asset)}
+                        sub={subOf(x, notFound)}
+                        share={p.total > 0 ? x.position.current / p.total : 0}
+                        width={x.position.current / largest}
+                        value={<Grown value={x.position.current}>{(k) => money(Math.round(x.position.current * k))}</Grown>}
+                        valueLabel={money(x.position.current)}
+                        change={returns ? pctSigned(change) : ' '}
+                        changeTone={toneOf(resultTone(change), 'tertiary')}
+                        onPress={() => openAsset(x.asset.id)}
+                      />
+                );
+              })}
+            </InvestList>
+          )}
+          {p.closed.length > 0 && <ClosedToggle count={p.closed.length} open={closedOpen} onPress={() => setClosedOpen((o) => !o)} />}
+          {closedOpen && p.closed.length > 0 && (
+            <ListGroup>
+              {p.closed.map((x) => (
+                <AssetRow
+                  key={x.asset.id}
+                  closed
+                  name={assetTitle(x.asset)}
+                  sub={withName(x.asset, [x.asset.institution ?? '', x.position.lastDate ? `encerrado em ${dmy(x.position.lastDate)}` : ''])}
+                  value={money(0)}
+                  pct={signed(x.position.result)}
+                  pctTone={toneOf(resultTone(x.position.result), 'tertiary')}
+                  onPress={() => openAsset(x.asset.id)}
+                />
+              ))}
+            </ListGroup>
+          )}
+        </Block>
+
+        {wide && distribution}
+        <Block>
+          <SectionHeader title="Próximos eventos" meta={eventMonths(events, today)} />
+          {events.length > 0 ? (
+            <InvestList>
+              {events.map((e) => (
+                <EventRow
+                  key={e.key}
+                  icon={e.amount === null ? CalendarClock : Coins}
+                  hue={moduleHue.agenda}
+                  title={e.title}
+                  sub={e.sub}
+                  value={e.amount === null ? undefined : signed(e.amount)}
+                  valueTone={toneOf('success', 'primary')}
+                  onPress={() => openAsset(e.assetId)}
+                />
+              ))}
+            </InvestList>
+          ) : (
+            <Card padding="sm">
+              <Text variant="small" tone="tertiary">
+                Vencimentos e proventos esperados aparecem aqui.
+              </Text>
+            </Card>
+          )}
+        </Block>
+      </Reveal>}
+>
+<Reveal>
+
         <View style={s.top}>
           <View style={s.hero}>
             <Text variant="small" tone="tertiary">
@@ -187,12 +270,13 @@ export function InvestmentsScreen() {
             </View>
           </View>
           <View style={s.actions}>
-            <Button label="Aportar" icon={ArrowDownToLine} size="compact" flat grow onPress={() => startFlow('contribution')} />
-            <Button label="Resgatar" icon={ArrowUpFromLine} size="compact" variant="secondary" grow disabled={open.length === 0} onPress={() => startFlow('withdrawal')} />
+            <Button label="Aportar" icon={ArrowDownToLine} size="compact" variant={wide ? 'neutral' : 'primary'} flat grow onPress={() => startFlow('contribution')} />
+            <Button label="Resgatar" icon={ArrowUpFromLine} size="compact" variant={wide ? 'neutral' : 'secondary'} grow disabled={open.length === 0} onPress={() => startFlow('withdrawal')} />
           </View>
         </View>
 
-        <Card padding="none" gap={t.space[3.5]} style={s.chartCard}>
+        <Block fill>
+<Card padding="none" gap={t.space[3.5]} style={s.chartCard}>
           {inPeriod.pct.length > 1 ? (
             <InvestLineChart
               series={[{ values: inPeriod.pct, label: 'Sua carteira' }, ...(cdiPct ? [{ values: cdiPct, label: 'CDI' }] : [])]}
@@ -236,6 +320,7 @@ export function InvestmentsScreen() {
             </>
           )}
         </Card>
+</Block>
 
         <Grown value={p.total}>
           {(k) => (
@@ -252,85 +337,8 @@ export function InvestmentsScreen() {
 
         <AIInsight label="Glife IA" text={insightCard.text} actionLabel={insightCard.action} onAction={() => setInsight(insightCard.q)} />
 
-        {open.length > 0 && (
-          <View style={s.group}>
-            <SectionHeader title="Distribuição" />
-            <DistributionCard portfolio={p} />
-          </View>
-        )}
-
-        <View style={s.group}>
-          <SectionHeader title="Seus ativos" actionLabel="Adicionar" onAction={() => newAsset()} />
-          {open.length > 0 && (
-            <InvestList>
-              {open.map((x) => {
-                const change = periodReturns(returns?.byAsset.get(x.asset.id) ?? [], '1M', today).pct.at(-1) ?? 0;
-                return (
-                  <Grown key={x.asset.id} value={x.position.current}>
-                    {(k) => (
-                      <HoldingRow
-                        icon={KIND_ICONS[x.asset.kind]}
-                        hue={assetHue[x.asset.kind]}
-                        name={assetTitle(x.asset)}
-                        sub={subOf(x, notFound)}
-                        share={p.total > 0 ? x.position.current / p.total : 0}
-                        width={x.position.current / largest}
-                        value={money(Math.round(x.position.current * k))}
-                        change={returns ? pctSigned(change) : ' '}
-                        changeTone={toneOf(resultTone(change), 'tertiary')}
-                        onPress={() => openAsset(x.asset.id)}
-                      />
-                    )}
-                  </Grown>
-                );
-              })}
-            </InvestList>
-          )}
-          {p.closed.length > 0 && <ClosedToggle count={p.closed.length} open={closedOpen} onPress={() => setClosedOpen((o) => !o)} />}
-          {closedOpen && p.closed.length > 0 && (
-            <ListGroup>
-              {p.closed.map((x) => (
-                <AssetRow
-                  key={x.asset.id}
-                  closed
-                  name={assetTitle(x.asset)}
-                  sub={withName(x.asset, [x.asset.institution ?? '', x.position.lastDate ? `encerrado em ${dmy(x.position.lastDate)}` : ''])}
-                  value={money(0)}
-                  pct={signed(x.position.result)}
-                  pctTone={toneOf(resultTone(x.position.result), 'tertiary')}
-                  onPress={() => openAsset(x.asset.id)}
-                />
-              ))}
-            </ListGroup>
-          )}
-        </View>
-
-        <View style={s.group}>
-          <SectionHeader title="Próximos eventos" meta={eventMonths(events, today)} />
-          {events.length > 0 ? (
-            <InvestList>
-              {events.map((e) => (
-                <EventRow
-                  key={e.key}
-                  icon={e.amount === null ? CalendarClock : Coins}
-                  hue={moduleHue.agenda}
-                  title={e.title}
-                  sub={e.sub}
-                  value={e.amount === null ? undefined : signed(e.amount)}
-                  valueTone={toneOf('success', 'primary')}
-                  onPress={() => openAsset(e.assetId)}
-                />
-              ))}
-            </InvestList>
-          ) : (
-            <Card padding="sm">
-              <Text variant="small" tone="tertiary">
-                Vencimentos e proventos esperados aparecem aqui.
-              </Text>
-            </Card>
-          )}
-        </View>
-      </Reveal>
+</Reveal>
+</Columns>
 
       <PickAssetSheet
         action={flow}
@@ -389,10 +397,9 @@ const useStyles = makeStyles((t) => ({
   hero: { gap: t.space[1.5] },
   tagLine: { marginTop: t.space[0.5], flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space[2], minHeight: t.size.tagLarge },
   actions: { flexDirection: 'row', gap: t.space[3] },
-  chartCard: { minHeight: t.size.investChartCard, paddingTop: t.space[4.5], paddingHorizontal: t.space[4], paddingBottom: t.space[4] },
+  chartCard: { flexGrow: 1, minHeight: t.size.investChartCard, paddingTop: t.space[4.5], paddingHorizontal: t.space[4], paddingBottom: t.space[4] },
   legend: { flexDirection: 'row', gap: t.space[4] },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] },
   legendLine: { width: t.space[3.5], height: t.size.barEmpty, borderRadius: t.size.chartStroke, backgroundColor: t.colors.accent },
   legendDash: { width: t.space[3.5], height: 0, borderTopWidth: t.size.chartStroke, borderStyle: 'dashed', borderColor: t.colors.textQuaternary },
-  group: { gap: t.space[3] },
 }));

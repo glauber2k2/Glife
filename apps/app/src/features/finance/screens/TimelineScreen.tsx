@@ -9,24 +9,26 @@ import {
   plannedItems,
   type PlannedItem,
   type Transaction,
+  monthOverview,
 } from '@glife/domain/finance';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowDown, ArrowUp, Eye, EyeOff, List, Repeat, type LucideIcon } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Eye, EyeOff, List, Plus, Repeat, type LucideIcon } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Button, Card, ListGroup, OverflowMenu, Screen, Text, makeStyles, useTheme, type OverflowMenuItem, type TextTone } from '@/shared/ui';
+import { BackHeader, Button, Card, ListGroup, OverflowMenu, Screen, Text, makeStyles, useTheme, type OverflowMenuItem, type TextTone, Block, Chip, Columns, ProgressBar, SectionHeader, useFrame } from '@/shared/ui';
 
 import { categoryHue, categoryIcon, TRANSFER_ICON } from '../components/categories';
 import { dm, monthName, todayIso, weekday } from '../components/format';
-import { FinanceRow, type RowTag, type RowValueTone } from '../components/kit';
+import { FinanceRow, type RowTag, type RowValueTone, MonthPill, StatPair } from '../components/kit';
+import { NewEntrySheet } from '../components/NewEntrySheet';
 import { useFinance } from '../hooks/FinanceData';
 import { useOccurrences } from '../hooks/useFlows';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
-import { buildTimeline, monthEntries, type TimelineBlock, type TimelineEntry } from '../view/timeline';
+import { buildTimeline, inOut, monthEntries, type TimelineBlock, type TimelineEntry } from '../view/timeline';
 
 /** O que cada linha precisa, já resolvido (lançado, previsto ou fatura a vencer). */
 interface Row {
@@ -42,9 +44,18 @@ const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const dayTitle = (d: string) => `${capitalize(weekday(d))}, ${dm(d)}`;
 /** Espaço acima do marcador ao abrir (o marcador não cola no cabeçalho). */
 const MARK_OFFSET = 96;
+const CATEGORIES_SHOWN = 6;
+type Filter = 'all' | 'expense' | 'income' | 'transfer';
+const FILTERS: readonly { value: Filter; label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'expense', label: 'Gastos' },
+  { value: 'income', label: 'Receitas' },
+  { value: 'transfer', label: 'Transferências' },
+];
 
 export function TimelineScreen() {
-  const { signed, toneOf, hidden } = useMoneyFormat();
+  const { money, signed, toneOf, hidden } = useMoneyFormat();
+  const { wide } = useFrame();
   const { toggle } = useMoneyVisibility();
   const s = useStyles();
   const t = useTheme();
@@ -59,6 +70,8 @@ export function TimelineScreen() {
   const listY = useRef(0);
   const markY = useRef<number | null>(null);
   const scrolled = useRef(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [entryOpen, setEntryOpen] = useState(false);
   const [toToday, setToToday] = useState<-1 | 0 | 1>(0);
 
   const model = useMemo(() => {
@@ -80,11 +93,15 @@ export function TimelineScreen() {
       return { icon: v.icon, hue: v.hue, title: x.description || v.name, meta: `${x.type === 'transfer' ? 'Transferência' : v.name} · ${accounts.get(x.account_id) ?? ''}`, tag: { label: 'Previsto', tone: 'neutral' }, open: toAccount(x.account_id) };
     };
 
-    const raw = monthEntries({ month, transactions: data.transactions, planned: plannedItems(data.transactions, occurrences) });
+    const all = monthEntries({ month, transactions: data.transactions, planned: plannedItems(data.transactions, occurrences) });
+    const keep = (e: TimelineEntry) => filter === 'all' || (filter === 'transfer' ? e.transfer : !e.transfer && (filter === 'income' ? e.cents > 0 : e.cents < 0));
+    const raw = { done: all.done.filter(keep), planned: all.planned.filter(keep) };
+    const flow = inOut(all.done);
     const done: TimelineEntry<Row>[] = raw.done.map((e) => ({ ...e, ref: fromTx(e.ref) }));
     const planned: TimelineEntry<Row>[] = raw.planned.map((e) => ({ ...e, ref: fromPlanned(e.ref) }));
     // Faturas que vencem no mês: saem da conta que paga (transferência para o cartão; não conta como gasto).
     for (const due of invoiceDues(data, occurrences, today, `${month}-01`, monthEnd)) {
+      if (filter !== 'all' && filter !== 'transfer') break;
       if (due.remaining <= 0 || due.dueDate.slice(0, 7) !== month) continue;
       planned.push({
         id: `${due.cardId}|${due.invoiceMonth}`,
@@ -106,8 +123,14 @@ export function TimelineScreen() {
     if (!current && month < monthOf(today)) blocks = blocks.filter((b) => b.kind === 'day' || (b.kind === 'label' && !b.planned));
     if (!current && month > monthOf(today)) blocks = blocks.filter((b) => (b.kind === 'day' && b.planned) || (b.kind === 'label' && b.planned));
     const plannedCount = planned.filter((x) => x.date > today).length;
-    return { blocks, doneCount: done.length, plannedCount, current };
-  }, [data, occurrences, month, monthEnd, today]);
+    return { blocks, flow, doneCount: done.length, plannedCount, current };
+  }, [data, occurrences, month, monthEnd, today, filter]);
+  const budgets = useMemo(() => (data ? monthOverview(data, occurrences, today, month).budgets.filter((b) => b.spent > 0).sort((a, b) => b.spent - a.spent).slice(0, CATEGORIES_SHOWN) : []), [data, occurrences, today, month]);
+  const goMonth = (delta: number) => {
+    markY.current = null;
+    setToToday(0);
+    router.setParams({ mes: addMonths(month, delta) });
+  };
 
   const scrollToToday = (animated: boolean) => {
     if (markY.current === null) return;
@@ -138,7 +161,8 @@ export function TimelineScreen() {
 
   return (
     <Screen
-      header={<BackHeader title="Lançamentos" subtitle={subtitle} fallback="/financas" right={<OverflowMenu label="Mais opções de Lançamentos" items={menu} />} />}
+      header={<BackHeader title="Lançamentos" subtitle={subtitle} fallback="/financas" right={<><OverflowMenu label="Mais opções de Lançamentos" items={menu} />{wide && <Button label="Novo lançamento" icon={Plus} variant="secondary" size="compact" selfAlign="center" onPress={() => setEntryOpen(true)} />}</>} />}
+      toolbar={<MonthPill label={`${capitalize(monthName(month, `${month}-01`))} ${month.slice(0, 4)}`} onPrev={() => goMonth(-1)} onNext={() => goMonth(1)} />}
       scrollRef={scroller}
       onScroll={onScroll}
       gap={t.space[2.5]}
@@ -152,20 +176,71 @@ export function TimelineScreen() {
     >
       {model && (
         <MoneyFade>
+<Columns
+            hug
+            follow
+            side={
+              wide && (
+                <>
+                  <StatPair
+                    items={[
+                      { label: 'Entrou', dot: 'positive', value: money(model.flow.inflow), valueTone: toneOf('success', 'primary') },
+                      { label: 'Saiu', dot: 'neutral', value: money(model.flow.outflow) },
+                    ]}
+                  />
+                  {model.flow.inflow > 0 && (
+                    <View style={s.share}>
+                      <ProgressBar value={Math.min(1, model.flow.outflow / model.flow.inflow)} tone="neutral" thickness="budget" label="Quanto do que entrou já saiu" />
+                      <Text variant="caption" tone="tertiary" numeric>{`${Math.round((model.flow.outflow / model.flow.inflow) * 100)}% do que entrou já saiu`}</Text>
+                    </View>
+                  )}
+                  {budgets.length > 0 && (
+                    <Block>
+                      <SectionHeader title="Por categoria" actionLabel="Gráficos" onAction={() => router.push({ pathname: '/financas/graficos', params: { modo: 'month', mes: month } })} />
+                      <ListGroup>
+                        {budgets.map((b) => {
+                          const limit = b.budget ?? 0;
+                          return (
+                            <FinanceRow
+                              key={b.category.id}
+                              icon={categoryIcon(b.category.icon)}
+                              hue={categoryHue(b.category.color)}
+                              title={b.category.name}
+                              meta={limit > 0 ? `de ${money(limit)}` : 'sem orçamento'}
+                              value={money(b.spent)}
+                              valueTone={limit > 0 && b.spent > limit ? toneOf('danger', 'default') : 'default'}
+                              onPress={() => router.push({ pathname: '/financas/grafico/[categoria]', params: { categoria: b.category.id } })}
+                            />
+                          );
+                        })}
+                      </ListGroup>
+                    </Block>
+                  )}
+                </>
+              )
+            }
+          >
+            <View style={s.filters}>
+              {FILTERS.map((f) => (
+                <Chip key={f.value} size="sm" label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
+              ))}
+            </View>
           <View style={s.list} onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}>
             {model.blocks.map((b, i) => (
-              <Block key={blockKey(b, i)} b={b} today={today} signed={signed} toneOf={toneOf} onMarkLayout={onMarkLayout} />
+              <TimelineItem key={blockKey(b, i)} b={b} today={today} signed={signed} toneOf={toneOf} onMarkLayout={onMarkLayout} />
             ))}
           </View>
+</Columns>
         </MoneyFade>
       )}
+      <NewEntrySheet visible={entryOpen} onClose={() => setEntryOpen(false)} today={today} />
     </Screen>
   );
 }
 
 const blockKey = (b: TimelineBlock<Row>, i: number) => (b.kind === 'day' ? `d${b.date}${b.planned ? 'p' : ''}` : `${b.kind}${i}`);
 
-function Block({
+function TimelineItem({
   b,
   today,
   signed,
@@ -247,6 +322,8 @@ function Block({
 }
 
 const useStyles = makeStyles((t) => ({
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] },
+  share: { gap: t.space[2] },
   list: { gap: t.space[2.5] },
   grow: { flex: 1, minWidth: 0 },
   bold: { fontFamily: t.type.pillLabel.font },

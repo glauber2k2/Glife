@@ -2,23 +2,26 @@
 // "Ajustar saldo", busca, filtro por tipo e os dias do mais novo ao mais antigo (previstos no topo, hoje marcado),
 // com o saldo ao fim de cada dia.
 import { ADJUSTMENT_DESCRIPTION, accountBalance, lastDayOf, monthOf, plannedItems, statement, type StatementEntry } from '@glife/domain/finance';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { Archive, ArrowLeftRight, Eye, EyeOff, Pencil, Scale, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useDetailBack, useDetailId } from '@/shared/navigation/Split';
 
 import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Button, Card, Chip, ListGroup, OverflowMenu, Reveal, Screen, SearchField, Text, makeStyles, useToast, type OverflowMenuItem, type TextTone } from '@/shared/ui';
+import { BackHeader, Button, Card, Chip, ListGroup, OverflowMenu, Reveal, Screen, SearchField, Text, makeStyles, useToast, type OverflowMenuItem, type TextTone, Block, Columns, useFrame } from '@/shared/ui';
 
 import { BalanceAdjustSheet } from '../components/BalanceAdjustSheet';
 import { ACCOUNT_KIND_LABEL, ADJUSTMENT_ICON, TRANSFER_ICON, categoryHue, categoryIcon } from '../components/categories';
 import { DeleteAccountSheet, usePlannedSheet, useTransactionSheet } from '../components/deleteSheets';
 import { dm, todayIso, weekday } from '../components/format';
-import { FinanceRow, HeroBalance, useCountedMoney, type RowTag } from '../components/kit';
+import { FinanceRow, HeroBalance, useCountedMoney, type RowTag, StatPair } from '../components/kit';
 import { NewEntrySheet } from '../components/NewEntrySheet';
 import { useFinance } from '../hooks/FinanceData';
 import { useFinanceActions } from '../hooks/useFinanceActions';
 import { useOccurrences } from '../hooks/useFlows';
+import { ChartSection } from '../components/charts/ChartBlocks';
+import { LineChart } from '../components/charts/LineChart';
 import { useMoneyFormat } from '../hooks/useMoneyFormat';
 
 type Filter = 'all' | 'expense' | 'income' | 'transfer';
@@ -34,13 +37,15 @@ const matches = (e: StatementEntry, f: Filter) =>
   (f === 'transfer' ? e.type === 'transfer' || !!e.invoiceCardId : e.type === f && !e.invoiceCardId);
 
 export function StatementScreen() {
-  const { signed, balance, toneOf } = useMoneyFormat();
+  const { money, signed, balance, toneOf } = useMoneyFormat();
+  const { wide } = useFrame();
   const { hidden, toggle } = useMoneyVisibility();
   const s = useStyles();
   const toast = useToast();
   const today = todayIso();
   const end = lastDayOf(monthOf(today));
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useDetailId();
+  const back = useDetailBack('/financas/contas');
   const { data } = useFinance();
   const { archiveAccount } = useFinanceActions();
   const occurrences = useOccurrences(end);
@@ -58,8 +63,7 @@ export function StatementScreen() {
   if (!data) return <Screen>{null}</Screen>;
   if (!account || !st) {
     return (
-      <Screen>
-        <BackHeader title="Conta" fallback="/financas" />
+      <Screen header={<BackHeader title="Conta" fallback="/financas" />}>
         <Text tone="tertiary">Conta não encontrada.</Text>
       </Screen>
     );
@@ -76,6 +80,12 @@ export function StatementScreen() {
     .map((d) => ({ ...d, entries: d.entries.filter((e) => matches(e, filter) && (!query || titleOf(e).toLowerCase().includes(query))) }))
     .filter((d) => d.entries.length > 0);
 
+  // O mês em números e em linha (telas largas).
+  const monthDays = st.days.filter((d) => d.date.slice(0, 7) === monthOf(today));
+  const moves = monthDays.flatMap((d) => d.entries.filter((e) => !e.planned));
+  const flow = { inflow: moves.reduce((n, e) => n + Math.max(0, e.amount), 0), outflow: moves.reduce((n, e) => n + Math.max(0, -e.amount), 0) };
+  const line = [...monthDays].reverse().map((d) => ({ date: d.date, value: d.balance, future: d.date > today, today: d.date === today }));
+
   const archive = async () => {
     const pays = data.accounts.filter((c) => c.kind === 'credit_card' && !c.archived && c.payment_account_id === account.id);
     if (pays.length > 0) {
@@ -85,7 +95,7 @@ export function StatementScreen() {
     try {
       const undo = await archiveAccount(account.id);
       toast({ message: 'Conta arquivada', icon: Archive, actionLabel: 'Desfazer', onAction: () => void undo().catch((e) => console.warn('Falha ao desfazer', e)) });
-      router.back();
+      back();
     } catch (e) {
       console.warn('Falha ao arquivar a conta', e);
       toast({ message: 'Não foi possível arquivar a conta.' });
@@ -128,17 +138,49 @@ export function StatementScreen() {
     >
       <MoneyFade>
         <Reveal>
+{wide && line.length > 1 ? (
+<Columns variant="equal" hug side={<ChartSection title="Saldo no mês"><LineChart points={line} accessibilityLabel={`Saldo de ${account.name} no mês`} resetKey={account.id} /></ChartSection>}>
           <View style={s.top}>
             <HeroBalance label="Saldo hoje" value={hero} caption={`Projetado em ${dm(end)} · ${balance(st.projected)}`} />
+            {wide && (
+              <StatPair
+                items={[
+                  { label: 'Entrou no mês', dot: 'positive', value: money(flow.inflow), valueTone: toneOf('success', 'primary') },
+                  { label: 'Saiu no mês', dot: 'neutral', value: money(flow.outflow) },
+                ]}
+              />
+            )}
             <View style={s.actions}>
               <View style={s.flex}>
-                <Button label="Transferir" icon={ArrowLeftRight} variant="secondary" size="compact" fullWidth onPress={() => setTransferring(true)} />
+                <Button label="Transferir" icon={ArrowLeftRight} variant={wide ? 'neutral' : 'secondary'} size="compact" fullWidth onPress={() => setTransferring(true)} />
               </View>
               <View style={s.flex}>
-                <Button label="Ajustar saldo" icon={Scale} variant="secondary" size="compact" fullWidth onPress={() => setAdjusting(true)} />
+                <Button label="Ajustar saldo" icon={Scale} variant={wide ? 'neutral' : 'secondary'} size="compact" fullWidth onPress={() => setAdjusting(true)} />
               </View>
             </View>
           </View>
+</Columns>
+) : (
+          <View style={s.top}>
+            <HeroBalance label="Saldo hoje" value={hero} caption={`Projetado em ${dm(end)} · ${balance(st.projected)}`} />
+            {wide && (
+              <StatPair
+                items={[
+                  { label: 'Entrou no mês', dot: 'positive', value: money(flow.inflow), valueTone: toneOf('success', 'primary') },
+                  { label: 'Saiu no mês', dot: 'neutral', value: money(flow.outflow) },
+                ]}
+              />
+            )}
+            <View style={s.actions}>
+              <View style={s.flex}>
+                <Button label="Transferir" icon={ArrowLeftRight} variant={wide ? 'neutral' : 'secondary'} size="compact" fullWidth onPress={() => setTransferring(true)} />
+              </View>
+              <View style={s.flex}>
+                <Button label="Ajustar saldo" icon={Scale} variant={wide ? 'neutral' : 'secondary'} size="compact" fullWidth onPress={() => setAdjusting(true)} />
+              </View>
+            </View>
+          </View>)}
+
           <View style={s.filters}>
             <SearchField value={q} onChangeText={setQ} placeholder="Buscar no extrato" />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
@@ -159,7 +201,7 @@ export function StatementScreen() {
             const future = d.date > today;
             const labelTone: TextTone = isToday ? 'tonal' : future ? 'tertiary' : 'primary';
             return (
-              <View key={d.date} style={s.day}>
+              <Block key={d.date}>
                 <View style={s.dayHead}>
                   <Text variant="caption" tone={labelTone} style={s.bold} numberOfLines={1}>
                     {`${isToday ? 'Hoje · ' : future ? 'Previsto · ' : ''}${weekday(d.date)}, ${dm(d.date)}`}
@@ -188,7 +230,7 @@ export function StatementScreen() {
                     );
                   })}
                 </ListGroup>
-              </View>
+              </Block>
             );
           })}
         </Reveal>
@@ -212,10 +254,9 @@ const useStyles = makeStyles((t) => ({
   actions: { flexDirection: 'row', gap: t.space[3] },
   flex: { flex: 1, minWidth: 0 },
   filters: { gap: t.space[3] },
-  chipScroll: { marginHorizontal: -t.layout.gutter },
+  chipScroll: { flexGrow: 0, marginHorizontal: -t.layout.gutter },
   chips: { gap: t.space[2], paddingHorizontal: t.layout.gutter, paddingVertical: t.space[0.5] },
   center: { textAlign: 'center' },
-  day: { gap: t.space[2] },
   dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3], paddingHorizontal: t.space[1] },
   bold: { fontFamily: t.type.pillLabel.font, flexShrink: 1 },
 }));

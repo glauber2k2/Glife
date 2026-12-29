@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { useInListGroup } from './Card';
+import { useInListGroup, useRowHover } from './Card';
 import { Icon } from './Icon';
 import { ModuleIcon } from './ModuleIcon';
+import { usePane } from './pane';
 import { Text } from './Text';
 import { makeStyles, useTheme, type ModuleKey } from './theme';
 import { usePress } from './usePress';
@@ -16,12 +17,14 @@ export interface NavRowProps {
   /** cor do bloco do ícone: módulo ou matiz; sem eles o bloco é neutro (cinza) */
   module?: ModuleKey;
   hue?: number;
-  /** bloco de 32 (padrão nas linhas de ajuste) ou 40 */
+  /** bloco de 38 (padrão) ou 32 */
   iconSize?: 'sm' | 'md';
   /** linha de apoio sob o título (contagem, tipo, pasta) */
   meta?: string;
   /** conteúdo à direita (tag, interruptor, valor); substitui o chevron */
   trailing?: ReactNode;
+  /** item aberto ao lado (lista + detalhe) */
+  selected?: boolean;
   onPress?: () => void;
   /** 56 (padrão) ou 60 px */
   tall?: boolean;
@@ -41,9 +44,10 @@ export function NavRow({
   icon,
   module,
   hue,
-  iconSize = 'sm',
+  iconSize = 'md',
   meta,
   trailing,
+  selected,
   onPress,
   tall,
   accent,
@@ -54,6 +58,8 @@ export function NavRow({
   const s = useStyles();
   const t = useTheme();
   const inGroup = useInListGroup();
+  const { flat } = usePane();
+  const hover = useRowHover();
   const press = usePress(!onPress);
   const tone = danger ? 'danger' : accent ? 'accent' : 'primary';
   const leading = icon ? (
@@ -70,14 +76,15 @@ export function NavRow({
       accessibilityRole="button"
       accessibilityLabel={meta ? `${label}, ${meta}` : label}
       onPress={onPress}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={!onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
     >
-      <Animated.View style={[s.row, tall && s.tall, divider && !inGroup && s.divider, press.style]}>
+      <Animated.View style={[s.row, tall && s.tall, divider && !inGroup && s.divider, flat && inGroup && s.rowPane, press.style]}>
         {leading}
         <View style={s.texts}>
-          <Text variant="item" tone={tone} numberOfLines={2}>
+          <Text variant="rowTitle" tone={tone} numberOfLines={2}>
             {label}
           </Text>
           {meta !== undefined && (
@@ -87,7 +94,11 @@ export function NavRow({
           )}
         </View>
         {trailing}
-        {!trailing && !accent && !danger && onPress && <Icon icon={ChevronRight} size={t.icon.small + t.space[0.5]} color="textQuaternary" />}
+        {!trailing && !accent && !danger && onPress && (
+          <View style={flat && !hover && s.quiet}>
+            <Icon icon={ChevronRight} size={t.icon.small} color="textQuaternary" />
+          </View>
+        )}
       </Animated.View>
     </Pressable>
   );
@@ -95,6 +106,8 @@ export function NavRow({
 
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.navRow, paddingVertical: t.space[3] },
+  rowPane: { minHeight: t.pane.rowIcon, paddingVertical: t.space[2] },
+  quiet: { opacity: t.opacity.hidden },
   tall: { minHeight: t.size.navRowTall },
   divider: { borderTopWidth: t.hairline, borderTopColor: t.colors.hairline },
   texts: { flex: 1, minWidth: 0, gap: t.space[0.5] },

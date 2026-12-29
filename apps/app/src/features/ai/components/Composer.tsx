@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 
-import { Icon, Spinner, makeStyles, useReduceMotion, useTheme } from '@/shared/ui';
+import { Icon, Spinner, makeStyles, useReduceMotion, useTheme, usePane } from '@/shared/ui';
 
 import { Elapsed, Wave } from './GlifeBubble';
 import { HOLD_MS, holdStep, type HoldEffect, type HoldEvent, type HoldState } from './holdGesture';
@@ -56,6 +56,7 @@ export interface ComposerProps {
 
 export function Composer({ text, onChangeText, onSend, busy, onStop, hold, dispatch, since, canSend, onAttach, attachDisabled, attaching, maxLength }: ComposerProps) {
   const s = useStyles();
+  const { flat } = usePane();
   const t = useTheme();
   const g = t.glife;
   const reduceMotion = useReduceMotion();
@@ -120,9 +121,9 @@ export function Composer({ text, onChangeText, onSend, busy, onStop, hold, dispa
   const onPress = action === 'stop' ? onStop : action === 'sendVoice' ? () => dispatch({ type: 'send' }) : action === 'send' ? onSend : undefined;
 
   return (
-    <View style={s.capsule}>
+    <View style={[s.capsule, flat ? s.capsulePane : s.capsuleFloat]}>
       {locked ? (
-        <Pressable onPress={() => dispatch({ type: 'cancel' })} accessibilityRole="button" accessibilityLabel="Cancelar gravação" style={({ pressed }) => [s.round, pressed && s.pressed]}>
+        <Pressable onPress={() => dispatch({ type: 'cancel' })} accessibilityRole="button" accessibilityLabel="Cancelar gravação" style={({ pressed }) => [s.round, flat && s.roundPane, pressed && s.pressed]}>
           <Icon icon={X} size={t.icon.size} color="textSecondary" />
         </Pressable>
       ) : null}
@@ -146,7 +147,7 @@ export function Composer({ text, onChangeText, onSend, busy, onStop, hold, dispa
         </View>
       ) : (
         <>
-          <Pressable onPress={onAttach} disabled={attachDisabled} accessibilityRole="button" accessibilityLabel="Anexar" style={({ pressed }) => [s.round, pressed && s.pressed, attachDisabled && s.disabled]}>
+          <Pressable onPress={onAttach} disabled={attachDisabled} accessibilityRole="button" accessibilityLabel="Anexar" style={({ pressed }) => [s.round, flat && s.roundPane, pressed && s.pressed, attachDisabled && s.disabled]}>
             {attaching ? <Spinner /> : <Icon icon={Plus} size={t.icon.size} color="textSecondary" />}
           </Pressable>
           <TextInput
@@ -186,12 +187,14 @@ const useStyles = makeStyles((t) => ({
     height: t.glife.composer,
     borderRadius: t.radius.full,
     backgroundColor: t.colors.card,
-    boxShadow: t.colors.shadow.level2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.space[2],
     padding: t.glife.composerPad,
   },
+  capsuleFloat: { boxShadow: t.colors.shadow.level2 },
+  capsulePane: { backgroundColor: t.colors.bg },
+  roundPane: { backgroundColor: t.colors.card },
   round: { width: t.glife.composerButton, height: t.glife.composerButton, borderRadius: t.radius.full, backgroundColor: t.colors.bg, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: t.opacity.pressed },
   disabled: { opacity: t.opacity.disabled },

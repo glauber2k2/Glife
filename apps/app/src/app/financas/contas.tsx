@@ -1,1 +1,1 @@
-export { AccountsScreen as default } from '@/features/finance';
+export { AccountsRoute as default } from '@/features/finance';

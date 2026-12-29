@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { Icon, ModuleIcon, Text, makeStyles, resolveSpring, useInListGroup, useReduceMotion, useTheme, type TextTone } from '@/shared/ui';
+import { Icon, ModuleIcon, Text, makeStyles, resolveSpring, useInListGroup, useReduceMotion, useTheme, type TextTone, usePane } from '@/shared/ui';
 
 export const MOVEMENT_LABELS: Record<MovementKind, string> = {
   contribution: 'Aporte',
@@ -64,6 +64,7 @@ export function AssetRow(p: {
 /** "Encerrados" com a contagem; a seta gira 180° ao abrir. */
 export function ClosedToggle({ count, open, onPress }: { count: number; open: boolean; onPress: () => void }) {
   const s = useStyles();
+  const { flat } = usePane();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
   const spring = resolveSpring('standard', reduceMotion);
@@ -77,7 +78,7 @@ export function ClosedToggle({ count, open, onPress }: { count: number; open: bo
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={onPress}
-      style={({ pressed }) => [s.closedRow, pressed && s.pressed]}
+      style={({ pressed }) => [s.closedRow, flat && s.closedPane, pressed && s.pressed]}
     >
       <Text tone="secondary" style={[s.grow, s.medium]}>
         Encerrados
@@ -115,4 +116,5 @@ const useStyles = makeStyles((t) => ({
     borderRadius: t.radius.card,
     backgroundColor: t.colors.card,
   },
+  closedPane: { backgroundColor: 'transparent', paddingHorizontal: t.space[0], borderRadius: t.space[0] },
 }));

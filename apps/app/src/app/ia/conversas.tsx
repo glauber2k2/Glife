@@ -1,1 +1,1 @@
-export { AiHistoryScreen as default } from '@/features/ai';
+export { AiHistoryRoute as default } from '@/features/ai';

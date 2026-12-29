@@ -1,11 +1,12 @@
 import { folderBreadcrumbs, folderChildren, folderPath, type NoteFolder, type NoteFolderSummary } from '@glife/domain/notes';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { Folder, FolderPlus } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useLinksData } from '@/features/links';
 import { Button, Chip, EmptyState, ListGroup, NavRow, Screen, Section, Text, makeStyles } from '@/shared/ui';
+import { useDetailId, useOpenItem, useSplit } from '@/shared/navigation/Split';
 import { replaceBack } from '@/shared/navigation/backNavigation';
 
 import { NoteRows } from '../components/NoteRows';
@@ -15,7 +16,7 @@ import { SubHeader } from '../components/SubHeader';
 import { folderUpAction } from '../hooks/folderNavigation';
 import { useNotesData } from '../hooks/NotesData';
 import { useNoteList } from '../hooks/useNoteList';
-import { openNote, useCreateNote } from '../hooks/useNoteActions';
+import { useCreateNote, useOpenNote } from '../hooks/useNoteActions';
 
 interface TagIndex {
   id: string;
@@ -26,7 +27,10 @@ interface TagIndex {
 /** Notas de uma pasta; as tags dessas notas viram filtros em chip. */
 export function FolderScreen() {
   const s = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useDetailId();
+  const split = useSplit('folder');
+  const openFolder = useOpenItem('folder', (next) => router.push({ pathname: '/pasta/[id]', params: { id: next } }));
+  const openNote = useOpenNote();
   const navigation = useNavigation();
   const { folders } = useNotesData();
   const { tags } = useLinksData();
@@ -34,7 +38,10 @@ export function FolderScreen() {
   const [summaries, setSummaries] = useState<NoteFolderSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [version, setVersion] = useState(0);
-  const reload = () => setVersion((v) => v + 1);
+  const reload = () => {
+    setVersion((v) => v + 1);
+    split?.changed();
+  };
   const [tagIndex, setTagIndex] = useState<TagIndex[]>([]);
   const [tagId, setTagId] = useState<string | null>(null);
   const { items } = useNoteList({ folderId: id, limit: 200 });
@@ -81,6 +88,7 @@ export function FolderScreen() {
   const parent = path.at(-2);
   // Volta quando a tela anterior já é a mãe (como goBack() das notas); senão troca, sem empilhar a mãe duas vezes.
   const goUp = () => {
+    if (split) return parent ? split.select(parent.id) : split.leave();
     const state = navigation.getState() as Parameters<typeof folderUpAction>[0];
     if (folderUpAction(state, parent?.id ?? null) === 'back' && router.canGoBack()) router.back();
     else if (parent) replaceBack({ pathname: '/pasta/[id]', params: { id: parent.id } });
@@ -101,7 +109,7 @@ export function FolderScreen() {
       header={
         <SubHeader
           title={folder?.name ?? ' '}
-          text={folder ? folderPath(allFolders, folder.id) : undefined}
+          text={folder && parent ? folderPath(allFolders, folder.id) : undefined}
           plusLabel="Nova nota nesta pasta"
           onPlus={newHere}
           moreLabel="Mais ações da pasta"
@@ -111,7 +119,7 @@ export function FolderScreen() {
     >
       {folder && (
         <View style={s.actions}>
-          <Button label={parent ? 'Pasta acima' : 'Todas as pastas'} size="sm" variant="secondary" selfAlign="center" onPress={goUp} />
+          {(!split || parent) && <Button label={parent ? 'Pasta acima' : 'Todas as pastas'} size="sm" variant="secondary" selfAlign="center" onPress={goUp} />}
           <Button label="Nova subpasta" size="sm" variant="secondary" icon={FolderPlus} selfAlign="center" onPress={() => setCreating(true)} />
         </View>
       )}
@@ -119,7 +127,7 @@ export function FolderScreen() {
         <Section title="Subpastas">
           <ListGroup>
             {subfolders.map((f) => (
-              <NavRow key={f.id} label={f.name} icon={Folder} module="notes" onPress={() => router.push({ pathname: '/pasta/[id]', params: { id: f.id } })} />
+              <NavRow key={f.id} label={f.name} icon={Folder} module="notes" onPress={() => openFolder(f.id)} />
             ))}
           </ListGroup>
         </Section>
@@ -148,7 +156,7 @@ export function FolderScreen() {
           onClose={() => setMenu(false)}
           onRenamed={reload}
           onMoved={reload}
-          onDeleted={goUp}
+          onDeleted={split ? split.leave : goUp}
         />
       )}
       <FolderNameSheet visible={creating} parentId={id} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); reload(); }} />
@@ -158,6 +166,6 @@ export function FolderScreen() {
 
 const useStyles = makeStyles((t) => ({
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] },
-  bleed: { marginHorizontal: -t.layout.gutter },
+  bleed: { flexGrow: 0, marginHorizontal: -t.layout.gutter },
   chips: { gap: t.space[2], paddingHorizontal: t.layout.gutter },
 }));

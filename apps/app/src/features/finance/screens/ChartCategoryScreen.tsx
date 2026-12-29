@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { MoneyFade } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Card, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, Text, makeStyles, useTheme, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, Card, ListGroup, OverflowMenu, Reveal, Screen, SectionHeader, Text, makeStyles, useTheme, type OverflowMenuItem, Block, Columns } from '@/shared/ui';
 
 import { BarChart } from '../components/charts/BarChart';
 import { BigAmount, ChartSection, Empty, SpendTrack } from '../components/charts/ChartBlocks';
@@ -84,7 +84,26 @@ export function ChartCategoryScreen() {
       }
     >
       <MoneyFade>
-        <Reveal>
+        <Columns
+ side={<Reveal>
+          {b ? (
+            <ChartSection key="budget" title={`Orçamento de ${monthLower(b.month)}`} gap={t.space[3]}>
+              <View style={s.budgetRow}>
+                <Text variant="small" tone="secondary" numeric>{`${money(b.spent)} de ${money(b.budget)}`}</Text>
+                <Text variant="small" tone={fmt.toneOf(over ? 'danger' : 'secondary', 'secondary')} numeric>
+                  {over ? `Passou ${money(b.spent - b.budget)} do limite` : `Restam ${money(b.budget - b.spent)}`}
+                </Text>
+              </View>
+              <SpendTrack spent={b.spent} planned={b.planned} budget={b.budget} />
+            </ChartSection>
+          ) : editable ? (
+            <InfoNote key="budget">Sem orçamento: defina em Orçamentos.</InfoNote>
+          ) : null}
+          <EntryList key="list" entries={detail.entries} outras={outras} categories={categories} accounts={accounts} />
+        </Reveal>}
+>
+<Reveal>
+
           <View style={s.hero}>
             {outras && ids.length > 0 && (
               <Text variant="small" tone="tertiary">
@@ -104,20 +123,7 @@ export function ChartCategoryScreen() {
               </Text>
             )}
           </View>
-          {b ? (
-            <ChartSection key="budget" title={`Orçamento de ${monthLower(b.month)}`} gap={t.space[3]}>
-              <View style={s.budgetRow}>
-                <Text variant="small" tone="secondary" numeric>{`${money(b.spent)} de ${money(b.budget)}`}</Text>
-                <Text variant="small" tone={fmt.toneOf(over ? 'danger' : 'secondary', 'secondary')} numeric>
-                  {over ? `Passou ${money(b.spent - b.budget)} do limite` : `Restam ${money(b.budget - b.spent)}`}
-                </Text>
-              </View>
-              <SpendTrack spent={b.spent} planned={b.planned} budget={b.budget} />
-            </ChartSection>
-          ) : editable ? (
-            <InfoNote key="budget">Sem orçamento: defina em Orçamentos.</InfoNote>
-          ) : null}
-          <ChartSection key="months" title="Por mês" meta={`média ${money(average)}`}>
+          <ChartSection fill key="months" title="Por mês" meta={`média ${money(average)}`}>
             <BarChart
               slots={expenseSlots(detail.byMonth, chartCurrent, fmt)}
               barWidth={mode === '12m' ? t.size.barCategoryThin : t.size.barCategory}
@@ -126,8 +132,8 @@ export function ChartCategoryScreen() {
               resetKey={resetKey}
             />
           </ChartSection>
-          <EntryList key="list" entries={detail.entries} outras={outras} categories={categories} accounts={accounts} />
-        </Reveal>
+</Reveal>
+</Columns>
       </MoneyFade>
     </Screen>
   );
@@ -141,10 +147,9 @@ function EntryList(p: {
   accounts: ReadonlyMap<string, string>;
 }) {
   const fmt = useMoneyFormat();
-  const s = useStyles();
   const catName = (id: string | null) => (id === null ? 'Sem categoria' : (p.categories.get(id)?.name ?? 'Categoria excluída'));
   return (
-    <View style={s.section}>
+    <Block>
       <SectionHeader title="Lançamentos" meta={p.entries.length ? `${p.entries.length}` : undefined} />
       {p.entries.length === 0 ? (
         <Card>
@@ -169,12 +174,11 @@ function EntryList(p: {
           })}
         </ListGroup>
       )}
-    </View>
+    </Block>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   hero: { gap: t.space[1.5] },
-  section: { gap: t.space[3] },
   budgetRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: t.space[3], rowGap: t.space[1] },
 }));

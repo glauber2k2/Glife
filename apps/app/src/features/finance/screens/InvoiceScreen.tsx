@@ -5,9 +5,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Archive, CalendarCheck, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useDetailBack, useDetailId } from '@/shared/navigation/Split';
 
 import { MoneyFade, useMoneyVisibility } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Button, Card, ListGroup, OverflowMenu, ProgressBar, Reveal, Screen, SectionHeader, Tag, Text, makeStyles, useToast, type OverflowMenuItem, type TextTone } from '@/shared/ui';
+import { BackHeader, Button, Card, ListGroup, OverflowMenu, ProgressBar, Reveal, Screen, SectionHeader, Tag, Text, makeStyles, useToast, type OverflowMenuItem, type TextTone, Block, Columns } from '@/shared/ui';
 
 import { TRANSFER_ICON, categoryHue, categoryIcon } from '../components/categories';
 import { DeleteAccountSheet, usePlannedSheet, useTransactionSheet } from '../components/deleteSheets';
@@ -30,10 +31,12 @@ export function InvoiceScreen() {
   const s = useStyles();
   const toast = useToast();
   const today = todayIso();
-  const params = useLocalSearchParams<{ id: string; mes?: string }>();
+  const params = useLocalSearchParams<{ mes?: string }>();
+  const id = useDetailId();
+  const back = useDetailBack('/financas/contas');
   const { data } = useFinance();
   const { archiveAccount } = useFinanceActions();
-  const card = data?.accounts.find((a) => a.id === params.id && a.kind === 'credit_card') ?? null;
+  const card = data?.accounts.find((a) => a.id === id && a.kind === 'credit_card') ?? null;
   const [month, setMonth] = useState<Month>(monthOk(params.mes) ? params.mes : monthOf(today));
   const [dir, setDir] = useState(1);
   const occurrences = useOccurrences(lastDayOf(addMonths(month, 1)));
@@ -89,7 +92,7 @@ export function InvoiceScreen() {
     try {
       const undo = await archiveAccount(card.id);
       toast({ message: 'Cartão arquivado · faturas guardadas', icon: Archive, actionLabel: 'Desfazer', onAction: () => void undo().catch((e) => console.warn('Falha ao desfazer', e)) });
-      router.back();
+      back();
     } catch (e) {
       console.warn('Falha ao arquivar o cartão', e);
       toast({ message: 'Não foi possível arquivar o cartão.' });
@@ -129,7 +132,86 @@ export function InvoiceScreen() {
     >
       <MoneyFade>
         <MonthSlide id={month} direction={dir}>
-          <Reveal>
+          <Columns
+ side={<Reveal>
+<Block>
+              <SectionHeader title="Compras e estornos" meta={`${detail.items.length} ${detail.items.length === 1 ? 'item' : 'itens'}`} />
+              {detail.items.length === 0 ? (
+                <Card>
+                  <Text tone="tertiary" style={s.center}>
+                    Nenhuma compra nesta fatura.
+                  </Text>
+                </Card>
+              ) : (
+                <ListGroup>
+                  {detail.items.map((x) => {
+                    const cat = categories.get(x.category_id ?? '');
+                    const refund = x.type !== 'expense';
+                    return (
+                      <FinanceRow
+                        key={x.id}
+                        icon={categoryIcon(cat?.icon)}
+                        hue={categoryHue(cat?.color)}
+                        title={x.description || cat?.name || 'Compra'}
+                        tag={x.installment_index ? { label: `${x.installment_index}/${x.installment_count}`, tone: 'neutral' } : refund ? { label: 'Estorno', tone: 'success' } : null}
+                        meta={x.installment_index ? `Parcela ${x.installment_index} · compra de ${dm(x.date)}` : `${dm(x.date)}${cat ? ` · ${cat.name}` : ''}`}
+                        value={refund ? signed(x.amount_cents) : money(x.amount_cents)}
+                        valueTone={refund ? toneOf('positive', 'default') : 'default'}
+                        onPress={() => txSheet.open(x)}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              )}
+            </Block>
+
+            {detail.planned.length > 0 && (
+              <Block>
+                <SectionHeader title="Previstos nesta fatura" meta={money(plannedSum)} />
+                <ListGroup>
+                  {detail.planned.map((p) => {
+                    const cat = categories.get(p.category_id ?? '');
+                    return (
+                      <FinanceRow
+                        key={p.key}
+                        icon={categoryIcon(cat?.icon)}
+                        hue={categoryHue(cat?.color)}
+                        title={p.description || cat?.name || 'Previsto'}
+                        tag={{ label: 'Previsto', tone: 'neutral' }}
+                        meta={`${dm(p.date)}${p.recurrenceId ? ' · recorrente' : cat ? ` · ${cat.name}` : ''}`}
+                        value={money(p.amount_cents)}
+                        valueTone="planned"
+                        onPress={() => plannedSheet.open(p)}
+                      />
+                    );
+                  })}
+                </ListGroup>
+              </Block>
+            )}
+
+            {detail.payments.length > 0 && (
+              <Block>
+                <SectionHeader title="Pagamentos" />
+                <ListGroup>
+                  {detail.payments.map((p) => (
+                    <FinanceRow
+                      key={p.id}
+                      icon={TRANSFER_ICON}
+                      title="Pagamento da fatura"
+                      meta={`${dm(p.date)} · do ${data.accounts.find((a) => a.id === p.account_id)?.name ?? ''}`}
+                      value={money(p.amount_cents)}
+                      valueTone={toneOf('positive', 'default')}
+                      onPress={() => txSheet.open(p)}
+                    />
+                  ))}
+                </ListGroup>
+              </Block>
+            )}
+            <InfoNote>{note}</InfoNote>
+          </Reveal>}
+>
+<Reveal>
+
             <View style={s.hero}>
               <Text variant="small" tone="tertiary">
                 {invoiceTitle(month)}
@@ -177,81 +259,8 @@ export function InvoiceScreen() {
               </Card>
             )}
 
-            <View style={s.block}>
-              <SectionHeader title="Compras e estornos" meta={`${detail.items.length} ${detail.items.length === 1 ? 'item' : 'itens'}`} />
-              {detail.items.length === 0 ? (
-                <Card>
-                  <Text tone="tertiary" style={s.center}>
-                    Nenhuma compra nesta fatura.
-                  </Text>
-                </Card>
-              ) : (
-                <ListGroup>
-                  {detail.items.map((x) => {
-                    const cat = categories.get(x.category_id ?? '');
-                    const refund = x.type !== 'expense';
-                    return (
-                      <FinanceRow
-                        key={x.id}
-                        icon={categoryIcon(cat?.icon)}
-                        hue={categoryHue(cat?.color)}
-                        title={x.description || cat?.name || 'Compra'}
-                        tag={x.installment_index ? { label: `${x.installment_index}/${x.installment_count}`, tone: 'neutral' } : refund ? { label: 'Estorno', tone: 'success' } : null}
-                        meta={x.installment_index ? `Parcela ${x.installment_index} · compra de ${dm(x.date)}` : `${dm(x.date)}${cat ? ` · ${cat.name}` : ''}`}
-                        value={refund ? signed(x.amount_cents) : money(x.amount_cents)}
-                        valueTone={refund ? toneOf('positive', 'default') : 'default'}
-                        onPress={() => txSheet.open(x)}
-                      />
-                    );
-                  })}
-                </ListGroup>
-              )}
-            </View>
-
-            {detail.planned.length > 0 && (
-              <View style={s.block}>
-                <SectionHeader title="Previstos nesta fatura" meta={money(plannedSum)} />
-                <ListGroup>
-                  {detail.planned.map((p) => {
-                    const cat = categories.get(p.category_id ?? '');
-                    return (
-                      <FinanceRow
-                        key={p.key}
-                        icon={categoryIcon(cat?.icon)}
-                        hue={categoryHue(cat?.color)}
-                        title={p.description || cat?.name || 'Previsto'}
-                        tag={{ label: 'Previsto', tone: 'neutral' }}
-                        meta={`${dm(p.date)}${p.recurrenceId ? ' · recorrente' : cat ? ` · ${cat.name}` : ''}`}
-                        value={money(p.amount_cents)}
-                        valueTone="planned"
-                        onPress={() => plannedSheet.open(p)}
-                      />
-                    );
-                  })}
-                </ListGroup>
-              </View>
-            )}
-
-            {detail.payments.length > 0 && (
-              <View style={s.block}>
-                <SectionHeader title="Pagamentos" />
-                <ListGroup>
-                  {detail.payments.map((p) => (
-                    <FinanceRow
-                      key={p.id}
-                      icon={TRANSFER_ICON}
-                      title="Pagamento da fatura"
-                      meta={`${dm(p.date)} · do ${data.accounts.find((a) => a.id === p.account_id)?.name ?? ''}`}
-                      value={money(p.amount_cents)}
-                      valueTone={toneOf('positive', 'default')}
-                      onPress={() => txSheet.open(p)}
-                    />
-                  ))}
-                </ListGroup>
-              </View>
-            )}
-            <InfoNote>{note}</InfoNote>
-          </Reveal>
+            </Reveal>
+</Columns>
         </MonthSlide>
       </MoneyFade>
       {pay.element}
@@ -271,6 +280,5 @@ const useStyles = makeStyles((t) => ({
   semibold: { fontFamily: t.type.pillLabel.font },
   limit: { gap: t.space[2.5] },
   limitHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3] },
-  block: { gap: t.space[3] },
   center: { textAlign: 'center' },
 }));

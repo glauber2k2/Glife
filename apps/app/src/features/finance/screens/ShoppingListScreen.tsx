@@ -1,31 +1,13 @@
 // Lista de compras (protótipo v2, `is.lista`): adicionar no topo; "Falta comprar" em cima e, ao marcar, o risco corre
 // e o item desce para "No carrinho" depois de 650 ms. Rodapé "Comprei · total" abre a folha da compra.
 import { SHOPPING_ITEM_NAME_MAX, cartOf, listSummary, type ShoppingItem } from '@glife/domain/finance';
-import { router, useLocalSearchParams } from 'expo-router';
 import { Pencil, Plus, RotateCcw, Shapes, ShoppingBag, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
-import {
-  BackHeader,
-  Button,
-  Card,
-  EmptyState,
-  IconButton,
-  Input,
-  ListGroup,
-  OverflowMenu,
-  Screen,
-  SectionHeader,
-  Text,
-  type OverflowMenuItem,
-  makeStyles,
-  riseIn,
-  useReduceMotion,
-  useTheme,
-  useToast,
-} from '@/shared/ui';
+import { BackHeader, Button, EmptyState, IconButton, Input, ListGroup, OverflowMenu, Screen, SectionHeader, type OverflowMenuItem, makeStyles, riseIn, useReduceMotion, useTheme, useToast, Block, Columns, useFrame } from '@/shared/ui';
+import { useDetailBack, useDetailId } from '@/shared/navigation/Split';
 
 import { PurchaseSheet, type PurchaseDone } from '../components/PurchaseSheet';
 import { dm, todayIso } from '../components/format';
@@ -44,7 +26,9 @@ export function ShoppingListScreen() {
   const toast = useToast();
   const reduceMotion = useReduceMotion();
   const today = todayIso();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useDetailId();
+  const back = useDetailBack('/financas/compras');
+  const { wide } = useFrame();
   const { repos, data } = useFinance();
   const snap = useShopping();
 
@@ -132,7 +116,7 @@ export function ShoppingListScreen() {
     setSettings(false);
     try {
       const itemIds = await repos.shopping.removeList(list.id);
-      router.back();
+      back();
       toast({
         message: 'Lista excluída',
         actionLabel: 'Desfazer',
@@ -222,24 +206,30 @@ export function ShoppingListScreen() {
         <EmptyState title="Lista vazia" message="Digite acima e toque em + para adicionar." mood="feliz" />
       ) : (
         <>
-          <View style={s.block}>
+          <Columns
+            variant="equal"
+            side={
+              (wide || inCart.length > 0) && (
+<Animated.View layout={layout}>
+              <SectionHeader title="No carrinho" meta={cart.count ? cartText : undefined} />
+              {inCart.length === 0 ? (
+<EmptyState compact title="Carrinho vazio" message="Marque um item e ele vem para cá." />
+) : (
+<ListGroup>{inCart.map((item, i) => row(item, pending.length + i, true))}</ListGroup>
+)}
+            </Animated.View>
+              )
+            }
+          >
+          <Block>
             <SectionHeader title="Falta comprar" meta={todoSum.priced ? `${todoSum.approx ? '≈ ' : ''}${money(todoSum.totalCents)}` : todoSum.count ? undefined : 'nada faltando'} />
             {pending.length === 0 ? (
-              <Card>
-                <Text variant="small" tone="tertiary">
-                  Tudo no carrinho.
-                </Text>
-              </Card>
+              <EmptyState compact title="Tudo no carrinho" message="Quando pagar, toque em Comprei e o gasto entra em Finanças." mood="feliz" />
             ) : (
               <ListGroup>{pending.map((item, i) => row(item, i, item.in_cart))}</ListGroup>
             )}
-          </View>
-          {inCart.length > 0 && (
-            <Animated.View layout={layout} style={s.block}>
-              <SectionHeader title="No carrinho" meta={cartText} />
-              <ListGroup>{inCart.map((item, i) => row(item, pending.length + i, true))}</ListGroup>
-            </Animated.View>
-          )}
+          </Block>
+          </Columns>
         </>
       )}
 
@@ -294,5 +284,4 @@ export function ShoppingListScreen() {
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: t.space[3] },
-  block: { gap: t.space[3] },
 }));

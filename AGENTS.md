@@ -79,10 +79,18 @@ O Claude é o agente principal; o Codex só assume quando os créditos do Claude
 ## Interface e movimento
 
 - Direção **Glife Cobalto v1.0** (`docs/design-system-cobalto/`, desde 26/11/2026; o Glaciar foi aposentado na Fase R):
-  Outfit em tudo, menos o texto bíblico do leitor, que usa Literata (usuário, 08/12/2026; DM Mono em rótulos técnicos), fundo cinza `#F1F3F6`, cartões brancos
+  Outfit em tudo, menos o texto bíblico (leitor e versículos), que usa Literata (usuário, 08/12/2026; DM Mono em rótulos técnicos), fundo cinza `#F1F3F6`, cartões brancos
   r24 sem borda nem sombra, cobalto `#2D5BFF` só em ações e itens ativos, tonal para ação secundária, cor por módulo só
   em blocos de ícone (`ModuleIcon`, `moduleColors`), sombra **só no que flutua** (barra de abas, folha, diálogo, aviso,
   CTA). Margem 20 (24 no web), 24 entre blocos. Tela nova segue a ficha da tela no protótipo `docs/prototipos/redesign-cobalto/`.
+- **Tamanhos de tela ("folha", aprovado em 29/12/2026; limites em `frame`, medidas em `t.pane`):** abaixo de 600 é celular (barra de
+  abas e cartões). De 600 em diante, menu à esquerda (`SideNav`: trilho; com nomes a partir de 1360) e cada página é **uma
+  folha branca** (`Pane`): título à esquerda com o subtítulo acima, ações e CTA tonal no cabeçalho, sem cartão dentro de cartão,
+  linhas que dividem a sobra de altura (`Block`, `ListGroup`; `still` quando a linha tem botões dentro). `Columns` = principal +
+  lateral a partir de 860 de folha (`useColumns` só funciona dentro do `Screen`; `InColumns` mostra conteúdo só numa das formas).
+  Lista e item aberto lado a lado a partir de 760 (`Split`, em `splits.tsx` da feature). Criação e edição abrem em janela
+  central (`WindowFooter`: Cancelar + ação). Acesso e bloqueio usam `FocusLayout`. A partir de 1500 tudo cresce junto.
+  Nunca preencha espaço com bloco inventado.
 - Só tokens de `shared/ui/theme/tokens.ts` (`t.space`, `t.colors`, `t.size`, `t.layout`, `t.radius`, `t.easing`…): **nada
   de hex ou número solto** — crie um token. Sem NativeWind nem gradientes. Listas vão num `ListGroup` (cartão com divisórias
   recuadas); blocos num `Card`. Modo escuro de primeira classe. Sem emoji; Lucide só contorno 1,5. Textos em pt-BR.

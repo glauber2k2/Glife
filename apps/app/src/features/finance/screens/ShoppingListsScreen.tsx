@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Plus, ShoppingBasket } from 'lucide-react-native';
 import { useState } from 'react';
 
+import { useOpenItem, useSplit, useSplitItems } from '@/shared/navigation/Split';
 import { BackHeader, Button, EmptyState, Input, ListGroup, Reveal, Screen, Sheet, Text, useToast } from '@/shared/ui';
 
 import { categoryHue, categoryIcon } from '../components/categories';
@@ -14,6 +15,8 @@ import { useMoneyFormat } from '../hooks/useMoneyFormat';
 import { suggestCategory, useShopping } from '../hooks/useShopping';
 
 export function ShoppingListsScreen() {
+  const split = useSplit('list');
+  const openList = useOpenItem('list', (id) => router.push({ pathname: '/financas/compra/[id]', params: { id } }));
   const { money } = useMoneyFormat();
   const toast = useToast();
   const { repos, data } = useFinance();
@@ -47,6 +50,7 @@ export function ShoppingListsScreen() {
     setCreating(true);
   };
 
+  useSplitItems(snap?.lists.map((l) => l.id) ?? []);
   return (
     <Screen
       header={<BackHeader title="Compras" subtitle="Finanças" fallback="/financas" />}
@@ -75,7 +79,8 @@ export function ShoppingListsScreen() {
                     meta={status}
                     value={sum.priced ? `${sum.approx ? '≈ ' : ''}${money(sum.totalCents)}` : undefined}
                     chevron
-                    onPress={() => router.push({ pathname: '/financas/compra/[id]', params: { id: l.id } })}
+                    selected={split?.selected === l.id}
+                    onPress={() => openList(l.id)}
                   />
                 );
               })}

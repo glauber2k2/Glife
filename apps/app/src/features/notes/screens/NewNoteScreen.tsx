@@ -26,7 +26,7 @@ export function NewNoteScreen() {
     const title = (typeof titulo === 'string' ? titulo : '').trim().slice(0, NOTE_TITLE_MAX);
     const body = (typeof corpo === 'string' ? corpo : '').slice(0, NOTE_BODY_MAX);
     void createNoteWithBody({ notes, links }, { title, body })
-      .then((n) => router.replace({ pathname: '/nota/[id]', params: { id: n.id, nova: '1' } }))
+      .then((n) => router.replace({ pathname: '/nota/[id]', params: { id: n.id, nova: n.id } }))
       .catch((e: unknown) => {
         if (body) toast({ message: `Não deu para criar a nota ligada ao trecho: ${errorText(e)}` });
         goBackOr('/notas');

@@ -4,29 +4,13 @@
 import { relativeTime, type AppNotification, type FeedItem } from '@glife/domain/notifications';
 import { router } from 'expo-router';
 import { AlarmClock, Apple, Check, CheckCheck, CreditCard, Receipt, Settings2, type LucideIcon } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { Easing, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { useOpenRoute } from '@/features/links';
 import { errorText } from '@/shared/lib/errorText';
-import {
-  BackHeader,
-  Button,
-  EmptyState,
-  IconButton,
-  ListGroup,
-  ModuleIcon,
-  Reveal,
-  Screen,
-  Text,
-  makeStyles,
-  usePress,
-  useReduceMotion,
-  useTheme,
-  useToast,
-  type ModuleKey,
-} from '@/shared/ui';
+import { BackHeader, Button, EmptyState, IconButton, ListGroup, ModuleIcon, Reveal, Screen, Text, makeStyles, usePress, useReduceMotion, useTheme, useToast, type ModuleKey, Block, SectionHeader, Columns, useColumns } from '@/shared/ui';
 
 import { useNotifications } from '../notifications/NotificationsData';
 import { noticeForSnooze } from '../notifications/snooze';
@@ -44,7 +28,6 @@ function iconOf(n: AppNotification): LucideIcon {
 const resolvedText = (n: AppNotification) => (n.module === 'agenda' ? 'Lembrete concluído' : 'Previsto confirmado');
 
 export function NotificationsScreen() {
-  const s = useStyles();
   const toast = useToast();
   const { feed, ready, now, markAllRead, resolve, snooze } = useNotifications();
   const [snoozing, setSnoozing] = useState<AppNotification | null>(null);
@@ -86,6 +69,16 @@ export function NotificationsScreen() {
   // Posição de cada ponto não lido na tela, para a cascata ao marcar como lidas.
   let dotIndex = 0;
 
+  const section = (g: (typeof groups)[number]) => (
+    <Block key={g.label}>
+              <SectionHeader title={g.label} />
+              <ListGroup still>
+                {g.items.map((n) => (
+                  <NotificationRow key={n.id} n={n} now={now} dotIndex={n.unread ? dotIndex++ : 0} onAction={() => void act(n)} onSnooze={() => setSnoozing(n)} />
+                ))}
+              </ListGroup>
+            </Block>
+  );
   return (
     <Screen
       header={
@@ -106,20 +99,7 @@ export function NotificationsScreen() {
       {empty ? (
         <EmptyState title="Nada novo por aqui" message="Quando algo pedir sua atenção, eu aviso aqui e no celular." mood="dormindo" />
       ) : (
-        <Reveal>
-          {groups.map((g) => (
-            <View key={g.label} style={s.section}>
-              <Text variant="label" tone="tertiary">
-                {g.label}
-              </Text>
-              <ListGroup>
-                {g.items.map((n) => (
-                  <NotificationRow key={n.id} n={n} now={now} dotIndex={n.unread ? dotIndex++ : 0} onAction={() => void act(n)} onSnooze={() => setSnoozing(n)} />
-                ))}
-              </ListGroup>
-            </View>
-          ))}
-        </Reveal>
+        <NoticeColumns sections={groups.map(section)} />
       )}
       <SnoozeSheet notification={snoozing} onClose={() => setSnoozing(null)} onSnooze={snooze} />
     </Screen>
@@ -204,8 +184,18 @@ function UnreadDot({ unread, index }: { unread: boolean; index: number }) {
   return <Animated.View style={[s.dot, style]} />;
 }
 
+/** Em duas colunas, o mais recente à esquerda e o resto à direita. */
+function NoticeColumns({ sections }: { sections: readonly ReactNode[] }) {
+  const t = useTheme();
+  const two = useColumns() && sections.length > 1;
+  return (
+    <Columns variant="equal" side={two && <Reveal delay={2 * t.motion.stagger}>{sections.slice(1)}</Reveal>}>
+      <Reveal>{two ? sections.slice(0, 1) : sections}</Reveal>
+    </Columns>
+  );
+}
+
 const useStyles = makeStyles((t) => ({
-  section: { gap: t.space[2.5] },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',

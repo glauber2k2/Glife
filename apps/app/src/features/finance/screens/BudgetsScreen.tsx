@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { MoneyFade } from '@/shared/lib/MoneyVisibility';
-import { BackHeader, Card, ListGroup, OverflowMenu, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, useToast, type OverflowMenuItem } from '@/shared/ui';
+import { BackHeader, Card, ListGroup, OverflowMenu, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, useToast, type OverflowMenuItem, Block, Columns } from '@/shared/ui';
 
 import { BudgetLimitSheet } from '../components/BudgetLimitSheet';
 import { categoryHue, categoryIcon } from '../components/categories';
@@ -82,7 +82,9 @@ export function BudgetsScreen() {
     >
       <MoneyFade>
         <MonthSlide id={month} direction={dir}>
-          <Reveal>
+          <Columns variant="side" sideFirst
+ side={<Reveal>
+
             <View style={s.hero}>
               <Text variant="small" tone="tertiary">
                 {caption}
@@ -105,7 +107,10 @@ export function BudgetsScreen() {
               )}
             </View>
 
-            <View style={s.block}>
+            </Reveal>}
+>
+<Reveal>
+<Block>
               <SectionHeader title="Por categoria" meta={withBudget.length ? (overCount ? `${overCount} passou do limite` : 'tudo dentro') : undefined} />
               {withBudget.length === 0 ? (
                 <Card>
@@ -114,7 +119,7 @@ export function BudgetsScreen() {
                   </Text>
                 </Card>
               ) : (
-                <ListGroup inset={0}>
+                <ListGroup>
                   {withBudget.map((b) => {
                     const limit = b.budget!;
                     const note = budgetNote({ spent: b.spent, planned: b.planned, limit }, money);
@@ -137,10 +142,10 @@ export function BudgetsScreen() {
                   })}
                 </ListGroup>
               )}
-            </View>
+            </Block>
 
             {without.length > 0 && (
-              <View style={s.block}>
+              <Block>
                 <SectionHeader title="Sem orçamento" />
                 <ListGroup>
                   {without.map((b) => (
@@ -154,10 +159,11 @@ export function BudgetsScreen() {
                     />
                   ))}
                 </ListGroup>
-              </View>
+              </Block>
             )}
             <InfoNote>Compras no cartão contam no mês em que a fatura vence. Pagamento de fatura não entra no orçamento.</InfoNote>
           </Reveal>
+</Columns>
         </MonthSlide>
       </MoneyFade>
 
@@ -205,6 +211,5 @@ const useStyles = makeStyles((t) => ({
   dotNeutral: { backgroundColor: t.colors.textSecondary },
   dotPlanned: { backgroundColor: t.colors.planned },
   dotDanger: { backgroundColor: t.colors.dangerStrong },
-  block: { gap: t.space[3] },
   center: { textAlign: 'center' },
 }));

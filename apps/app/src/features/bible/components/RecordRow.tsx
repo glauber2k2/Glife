@@ -47,9 +47,9 @@ export function RecordRow({ record, onPress }: { record: BibleRecord; onPress():
   const notes = moduleColors(moduleHue.notes, t.scheme);
   const leading =
     record.kind === 'note'
-      ? { icon: StickyNote, bg: notes.soft, fg: notes.strong }
+      ? { icon: StickyNote, fg: notes.strong }
       : record.kind === 'underline'
-        ? { icon: Underline, bg: t.colors.bg, fg: t.colors.highlightLine[record.color] }
+        ? { icon: Underline, fg: t.colors.highlightLine[record.color] }
         : { icon: Highlighter, bg: t.colors.highlight[record.color], fg: moduleColors(HIGHLIGHT_HUE[record.color], t.scheme).strong };
   const title = record.kind === 'note' ? record.title || label : label;
   const meta = record.kind === 'note' ? `Nota · ${label}${record.extra > 0 ? ` e mais ${record.extra}` : ''}` : excerpt || kindLabel;

@@ -4,7 +4,7 @@ import { getBook } from '@glife/domain/bible';
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button, SectionHeader, Text, makeStyles } from '@/shared/ui';
+import { Button, SectionHeader, Text, makeStyles, Block, Card, useTheme } from '@/shared/ui';
 
 import { useBibleText } from '../../hooks/BibleData';
 import { useChapter } from '../../hooks/useChapter';
@@ -33,6 +33,7 @@ const DATE = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric'
 
 export function DailyVerse({ today }: { today: string }) {
   const s = useStyles();
+  const t = useTheme();
   const { translation } = useBibleText();
   const [book, chapter, verse] = dailyVerse(today);
   const state = useChapter(translation.id, book, chapter);
@@ -42,24 +43,22 @@ export function DailyVerse({ today }: { today: string }) {
   const label = DATE.format(new Date(y, m - 1, d)).replace('.', '').replace(/^\w/, (c) => c.toUpperCase());
   const ref = `${getBook(book)!.name} ${chapter}:${verse}`;
   return (
-    <View style={s.section}>
+    <Block>
       <SectionHeader title="Versículo do dia" meta={label} />
-      <View style={s.card}>
-        <Text variant="quote">“{text.trim()}”</Text>
+      <Card gap={t.space[3]}>
+        <Text variant="scriptureCard">“{text.trim()}”</Text>
         <View style={s.foot}>
           <Text variant="small" tone="tertiary" style={s.grow} numberOfLines={1}>
             {ref} · {translation.abbr}
           </Text>
           <Button label="Ler capítulo" variant="ghost" size="sm" selfAlign="center" onPress={() => router.push(`${chapterHref(book, chapter)}?v=${verse}` as Href)} />
         </View>
-      </View>
-    </View>
+      </Card>
+    </Block>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  section: { gap: t.space[3] },
-  card: { backgroundColor: t.colors.card, borderRadius: t.radius.card, padding: t.space[4.5], gap: t.space[3] },
   foot: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
   grow: { flex: 1, minWidth: t.space[0] },
 }));

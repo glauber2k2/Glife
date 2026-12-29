@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Button, Mascot, Reveal, Screen, Text, makeStyles, useTheme } from '@/shared/ui';
+import { Button, Mascot, Reveal, Screen, Text, makeStyles, useTheme, FocusLayout, type FocusPhrase, useFocusEyes, useFrame } from '@/shared/ui';
 
-/** Coluna de no máximo 420 px, centrada no web, com o fundo da própria página. */
-export function AuthScreen({ children, header }: { children: ReactNode; header?: ReactNode }) {
+/** Coluna no celular; em telas largas, a moldura de acesso. */
+const PHRASE: FocusPhrase = { title: 'Um lugar para a sua vida inteira.', text: 'Notas, agenda, finanças e leituras ligadas entre si, guardadas neste aparelho.' };
+
+export function AuthScreen({ children, header, phrase = PHRASE }: { children: ReactNode; header?: ReactNode; phrase?: FocusPhrase }) {
   const t = useTheme();
+  const { wide } = useFrame();
+  if (wide)
+    return (
+      <FocusLayout phrase={phrase}>
+        {header}
+        {children}
+      </FocusLayout>
+    );
   return (
     <Screen maxWidth={t.layout.authMaxWidth} header={header}>
       {children}
@@ -16,10 +26,9 @@ export function AuthScreen({ children, header }: { children: ReactNode; header?:
 /** Marca: mascote e "Glife" lado a lado. */
 export function Lockup({ size }: { size: number }) {
   const s = useStyles();
-  const t = useTheme();
   return (
     <View style={s.lockup} accessibilityRole="header" accessibilityLabel="Glife">
-      <Mascot size={Math.round(size * 0.9)} eyes={t.colors.bg} />
+      <Mascot size={Math.round(size * 0.9)} eyes={useFocusEyes()} />
       <Text variant="wordmarkSmall" style={{ fontSize: size, lineHeight: size }}>
         Glife
       </Text>
@@ -42,6 +51,7 @@ interface AuthStepProps {
 export function AuthStep({ title, intro, onSignOut, children }: AuthStepProps) {
   const s = useStyles();
   const t = useTheme();
+  const { wide } = useFrame();
   return (
     <AuthScreen
       header={
@@ -52,7 +62,7 @@ export function AuthStep({ title, intro, onSignOut, children }: AuthStepProps) {
       }
     >
       <Reveal delay={t.motion.stepDelay}>
-        <View style={s.titles}>
+        <View style={[s.titles, wide && s.titlesWide]}>
           <Text variant="title" accessibilityRole="header">
             {title}
           </Text>
@@ -81,6 +91,7 @@ const useStyles = makeStyles((t) => ({
   lockup: { flexDirection: 'row', alignItems: 'center', gap: t.space[2.5] },
   header: { minHeight: t.touch.minTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titles: { gap: t.space[2] },
+  titlesWide: { marginTop: t.space[5] },
   intro: { gap: t.space[3] },
   body: { gap: t.space[6], marginTop: t.space[6] },
   block: { gap: t.space[3] },

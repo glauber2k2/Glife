@@ -146,7 +146,7 @@ export const VerseRow = memo(function VerseRow({ verse, text, highlight, selecte
         {linked > 0 && (
           <Pressable
             onPress={() => onLinkedPress(verse)}
-            accessibilityRole="button"
+            accessibilityRole="link"
             accessibilityLabel={`Ver ${linked === 1 ? 'a nota ligada' : `as ${linked} notas ligadas`} ao versículo ${verse}`}
             hitSlop={t.space[2]}
             style={s.marker}

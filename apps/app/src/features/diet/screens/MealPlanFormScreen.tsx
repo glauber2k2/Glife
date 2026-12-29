@@ -32,8 +32,7 @@ export function MealPlanFormScreen() {
 
   if (f.state === 'missing') {
     return (
-      <Screen>
-        <BackHeader title="Refeição" fallback="/dieta" />
+      <Screen header={<BackHeader title="Refeição" fallback="/dieta" />}>
         <EmptyState title="Não encontrado" message="Refeição não encontrada." mood="pensando" />
       </Screen>
     );
@@ -41,8 +40,7 @@ export function MealPlanFormScreen() {
   if (f.state === 'loading') return <Screen>{null}</Screen>;
 
   return (
-    <Screen>
-      <CreateHeader title={f.isNew ? 'Nova refeição' : 'Refeição do plano'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/dieta" />
+    <Screen header={<CreateHeader title={f.isNew ? 'Nova refeição' : 'Refeição do plano'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/dieta" />}>
       <Input label="Nome (ex.: Almoço)" value={form.name} onChangeText={(name) => setForm({ name })} maxLength={80} />
       <FieldPair>
         {[

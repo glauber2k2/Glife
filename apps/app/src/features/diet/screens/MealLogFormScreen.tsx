@@ -55,8 +55,7 @@ export function MealLogFormScreen() {
 
   if (f.state === 'missing') {
     return (
-      <Screen>
-        <BackHeader title="Registro" fallback="/dieta" />
+      <Screen header={<BackHeader title="Registro" fallback="/dieta" />}>
         <EmptyState title="Não encontrado" message="Registro não encontrado." mood="pensando" />
       </Screen>
     );
@@ -68,8 +67,7 @@ export function MealLogFormScreen() {
   const options = data && date ? planFor(data.plan, date) : [];
 
   return (
-    <Screen>
-      <CreateHeader title={f.isNew ? 'Registrar refeição' : 'Registro'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/dieta" />
+    <Screen header={<CreateHeader title={f.isNew ? 'Registrar refeição' : 'Registro'} onSave={() => void f.save()} saving={f.saving} dirty={f.dirty} fallback="/dieta" />}>
       <View style={s.pair}>
         <View style={s.grow}>
           <DateInput label="Data" value={form.date} onChange={(d) => setForm({ date: d })} />

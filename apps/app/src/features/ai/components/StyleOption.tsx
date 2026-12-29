@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import { Icon, Text, makeStyles, usePress, useTheme } from '@/shared/ui';
+import { Icon, Text, makeStyles, usePress, useTheme, usePane } from '@/shared/ui';
 
 export interface StyleOptionProps {
   title: string;
@@ -17,6 +17,7 @@ export interface StyleOptionProps {
 
 export function StyleOption({ title, description, example, selected, onPress }: StyleOptionProps) {
   const s = useStyles();
+  const { flat } = usePane();
   const t = useTheme();
   const press = usePress();
   const on = useSharedValue(selected ? 1 : 0);
@@ -33,7 +34,7 @@ export function StyleOption({ title, description, example, selected, onPress }: 
       accessibilityState={{ checked: selected }}
       accessibilityLabel={`${title}. ${description}`}
     >
-      <Animated.View style={[s.card, selected && s.selected, press.style]}>
+      <Animated.View style={[s.card, flat && s.cardPane, selected && s.selected, press.style]}>
         <View style={s.texts}>
           <Text variant="aiOption">{title}</Text>
           <Text variant="caption" tone="tertiary">
@@ -66,6 +67,7 @@ const useStyles = makeStyles((t) => ({
     borderWidth: t.glife.styleRing,
     borderColor: 'transparent',
   },
+  cardPane: { backgroundColor: t.colors.bg },
   selected: { borderColor: t.colors.accent },
   texts: { flex: 1, minWidth: 0, gap: t.space[0.5] },
   example: { marginTop: t.space[1], fontStyle: 'italic' },

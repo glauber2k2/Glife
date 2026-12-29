@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useOpenTarget } from '@/features/links';
-import { Button, ModuleIcon, ProgressBar, Text, makeStyles, usePress, type ModuleKey } from '@/shared/ui';
+import { Button, ModuleIcon, ProgressBar, Text, makeStyles, usePress, type ModuleKey, usePane } from '@/shared/ui';
 
 import type { AiActionEntry } from '../executor';
 import { actionTarget } from './actionTarget';
@@ -35,8 +35,16 @@ export interface AiCardProps {
   onOpen?: () => void;
 }
 
+/** Na folha branca o cartão da resposta fica cinza. */
+function useBox(surface: AiCardProps['surface']) {
+  const s = useStyles();
+  const { flat } = usePane();
+  return surface === 'sunken' || flat ? s.sunken : s.raised;
+}
+
 function ActionCard({ display, entry, redoable = true, surface, onUndo, onRedo, onOpen }: { display: Extract<AiDisplay, { kind: 'action' }>; entry: AiActionEntry | null; redoable?: boolean; surface: AiCardProps['surface']; onUndo?: AiCardProps['onUndo']; onRedo?: AiCardProps['onRedo']; onOpen?: AiCardProps['onOpen'] }) {
   const s = useStyles();
+  const box = useBox(surface);
   const undone = entry?.undone_at != null;
   const { icon, module } = aiIcon(display.module);
   const target = actionTarget(entry);
@@ -61,7 +69,7 @@ function ActionCard({ display, entry, redoable = true, surface, onUndo, onRedo, 
     </>
   );
   return (
-    <View style={[s.action, surface === 'sunken' ? s.sunken : s.raised]}>
+    <View style={[s.action, box]}>
       {target ? (
         <Pressable style={s.grow} accessibilityRole="button" accessibilityLabel={`Abrir ${display.title}`} onPress={open} onPressIn={press.onPressIn} onPressOut={press.onPressOut}>
           <Animated.View style={[s.row, press.style]}>{info}</Animated.View>
@@ -82,9 +90,10 @@ function ActionCard({ display, entry, redoable = true, surface, onUndo, onRedo, 
 
 function StatCard({ display, surface }: { display: Extract<AiDisplay, { kind: 'stat' }>; surface: AiCardProps['surface'] }) {
   const s = useStyles();
+  const box = useBox(surface);
   const { icon, module } = aiIcon(display.module);
   return (
-    <View style={[s.stat, surface === 'sunken' ? s.sunken : s.raised]}>
+    <View style={[s.stat, box]}>
       <View style={s.row}>
         <ModuleIcon icon={icon} module={module} size="sm" />
         <Text variant="caption" tone="tertiary" numberOfLines={1} style={s.grow}>
@@ -104,16 +113,17 @@ function StatCard({ display, surface }: { display: Extract<AiDisplay, { kind: 's
 
 function ListCard({ display, surface }: { display: Extract<AiDisplay, { kind: 'list' }>; surface: AiCardProps['surface'] }) {
   const s = useStyles();
+  const box = useBox(surface);
   if (!display.rows.length)
     return (
-      <View style={[s.listRow, s.list, surface === 'sunken' ? s.sunken : s.raised]}>
+      <View style={[s.listRow, s.list, box]}>
         <Text variant="small" tone="tertiary">
           Nada marcado.
         </Text>
       </View>
     );
   return (
-    <View style={[s.list, surface === 'sunken' ? s.sunken : s.raised]}>
+    <View style={[s.list, box]}>
       {display.rows.map((r, i) => {
         const { icon, module } = aiIcon(r.module);
         return (

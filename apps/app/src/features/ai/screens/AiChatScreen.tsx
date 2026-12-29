@@ -9,7 +9,7 @@ import type { UIMessage } from 'ai';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
-import { BookOpen, X } from 'lucide-react-native';
+import { BookOpen, History, SquarePen, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -18,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { aiContext } from '@/shared/lib/aiPrompt';
 import { goBackOr } from '@/shared/navigation/backNavigation';
-import { Alert, Icon, Mascot, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast, type MascotActivity } from '@/shared/ui';
+import { Alert, Icon, Mascot, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast, type MascotActivity, BackHeader, IconButton, Pane, usePane } from '@/shared/ui';
 
 import { useAiChat } from '../AiChatProvider';
 import { voice, type VoiceSession } from '../data/speech';
@@ -33,6 +33,7 @@ import { Composer, useComposerHold } from '../components/Composer';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { Blink, GlifeAvatar, TypingDots } from '../components/GlifeBubble';
 import { ReplyMarkdown } from '../components/ReplyMarkdown';
+import { useConversations } from '../hooks/useConversations';
 import type { HoldEffect } from '../components/holdGesture';
 import { ReplyActionsSheet } from '../components/ReplyActionsSheet';
 
@@ -77,6 +78,16 @@ function EmptyHello() {
 }
 
 export function AiChatScreen() {
+  return (
+    <Pane>
+      <Chat />
+    </Pane>
+  );
+}
+
+function Chat() {
+  const { flat, kind } = usePane();
+  const conversations = useConversations().list;
   const s = useStyles();
   const t = useTheme();
   const g = t.glife;
@@ -206,9 +217,28 @@ export function AiChatScreen() {
   const mood = smiling ? 'feliz' : 'normal';
   const empty = chat.messages.length === 0 && !listening;
 
+  const startNew = () => {
+    setHappy(false);
+    chat.newConversation();
+  };
   return (
-    <SafeAreaView style={s.root} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={[s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right', 'bottom']}>
       <KeyboardAvoidingView style={s.frame} behavior="height" automaticOffset enabled={Platform.OS !== 'web'}>
+        {flat ? (
+          <View style={s.headPane}>
+            <BackHeader
+              title={conversations?.find((c) => c.id === chat.conversationId)?.title ?? 'Nova conversa'}
+              subtitle={busy ? status : 'Glife IA'}
+              fallback="/"
+              right={
+                <>
+                  {kind !== 'detail' && <IconButton icon={History} label="Conversas antigas" onPress={() => router.push('/ia/conversas' as Href)} />}
+                  <IconButton icon={SquarePen} label="Nova conversa" onPress={startNew} />
+                </>
+              }
+            />
+          </View>
+        ) : (
         <ChatHeader
           status={status}
           busy={busy}
@@ -218,11 +248,9 @@ export function AiChatScreen() {
           onBack={() => goBackOr('/')}
           onSettings={() => router.push('/ia/ajustes' as Href)}
           onHistory={() => router.push('/ia/conversas' as Href)}
-          onNew={() => {
-            setHappy(false);
-            chat.newConversation();
-          }}
+          onNew={startNew}
         />
+        )}
         <ScrollView
           ref={scroll}
           style={s.viewport}
@@ -260,7 +288,7 @@ export function AiChatScreen() {
           {empty && <EmptyHello />}
 
           {chat.startedAt && chat.messages.length > 0 && (
-            <View style={s.dateTag}>
+            <View style={[s.dateTag, flat && s.tagPane]}>
               <Text variant="caption" tone="tertiary">
                 {chatDateTag(chat.startedAt, localNow().date)}
               </Text>
@@ -304,7 +332,7 @@ export function AiChatScreen() {
                           setMenu({ body: chat.unmask(textOf(m)), last: m === lastReply });
                         }}
                         accessibilityHint="Segure para salvar, copiar ou gerar outra"
-                        style={({ pressed }) => [s.theirs, pressed && s.pressed]}
+                        style={({ pressed }) => [s.theirs, flat && s.plain, pressed && s.pressed]}
                       >
                         <ReplyMarkdown markdown={body} />
                       </Pressable>
@@ -341,7 +369,7 @@ export function AiChatScreen() {
           {thinking && !chat.pending && (
             <View style={s.glifeRow}>
               <GlifeAvatar size="chat" activity="typing" />
-              <View style={s.dots}>
+              <View style={[s.dots, flat && s.plain]}>
                 <TypingDots />
               </View>
             </View>
@@ -391,6 +419,10 @@ export function AiChatScreen() {
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: t.colors.bg },
+  rootPane: { backgroundColor: 'transparent' },
+  headPane: { paddingTop: t.pane.headerTop, minHeight: t.pane.headerHeight },
+  plain: { backgroundColor: 'transparent', paddingHorizontal: t.space[0], paddingVertical: t.space[1], borderRadius: t.space[0] },
+  tagPane: { backgroundColor: t.colors.bg },
   frame: { flex: 1, minHeight: 0 },
   viewport: { flex: 1, minHeight: 0 },
   messages: {
