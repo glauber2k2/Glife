@@ -571,7 +571,6 @@ export const size = {
   aiConversationRow: 72,
   editorBar: 56,
   formatBar: 48,
-  swatch: 32,
   /** bolinha de cor do marca-texto na barra de seleção do leitor (protótipo: 36) */
   colorDot: 36,
   /** traço do sublinhado no leitor (protótipo: 2 px) */

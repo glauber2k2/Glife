@@ -193,7 +193,7 @@ Telas do protótipo: Exportar tudo (Ajustes), Nota trancada (abrir, aberta, tran
 - [x] Plano de implementação
 - [x] 0.1 Monorepo pnpm
 - [x] 0.2 App Expo SDK 58 + Router + TS (build web compilando)
-- [x] 0.3 Design system: tokens, fontes, claro/escuro, componentes base (prévia em Ajustes)
+- [x] 0.3 Design system: tokens, fontes, claro/escuro, componentes base
 - [~] 0.4 Navegação: 4 abas + botão da caixa de entrada no web; falta validar Android
 - [x] 0.5 Domain: core, links (URIs, wikilinks, diff), bible (refs pt-BR → OSIS) — 55 testes
 - [x] 0.6 ESLint de fronteiras (verificado com violações propositais)
