@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.1 — 2026-12-30
+
+- Telas em colunas: o conteúdo preenche só até a altura à vista, sem vão no meio (Investimentos, Histórico e outras).
+- Campos: o rótulo fica no meio em qualquer tamanho de tela, em todos os formulários.
+- Ajustes visuais em Compras, Caixinhas, Agenda do mês, Traduções, Open Finance e Trocar senha. Sem migração de banco.
+
+Validação: lint, tipos e testes aprovados (1.401 no app, 1.111 no domain, 444 no supabase). Telas conferidas no navegador;
+nada testado no aparelho.
+
 ## 0.25.0 — 2026-12-30
 
 - Galeria (etapa 2): álbuns com colagem que ocupa a largura toda, legenda, foto inteira com ampliação e lixeira própria de 30 dias.
