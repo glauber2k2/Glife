@@ -103,7 +103,7 @@ export function TranslationsScreen() {
   ];
   const abbrBlock = (abbr: string, on: boolean) => (
     <View style={[s.abbr, { backgroundColor: theme.colors.bg }]}>
-      <Text variant="verseNumber" style={[{ color: on ? pink.strong : theme.colors.textSecondary }]} numberOfLines={1}>
+      <Text variant={abbr.length > 4 ? 'abbrLong' : 'verseNumber'} style={[{ color: on ? pink.strong : theme.colors.textSecondary }]} numberOfLines={1}>
         {abbr}
       </Text>
     </View>

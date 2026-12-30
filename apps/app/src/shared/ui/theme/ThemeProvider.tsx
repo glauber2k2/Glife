@@ -3,7 +3,6 @@ import { AccessibilityInfo, StyleSheet, useColorScheme, useWindowDimensions, typ
 
 import {
   easing,
-  field,
   hairlineWidth,
   motion,
   opacity,
@@ -33,7 +32,6 @@ export interface Theme extends Scaled {
   pressScale: typeof pressScale;
   opacity: typeof opacity;
   layer: typeof layer;
-  field: typeof field;
   reading: typeof reading;
   hairline: number;
 }
@@ -55,7 +53,7 @@ function buildTheme(scheme: ColorScheme, scale: number): Theme {
   const key = `${scheme}/${scale}`;
   let theme = themes.get(key);
   if (!theme) {
-    theme = { ...scaleTokens(scale), scheme, scale, colors: palettes[scheme], motion, easing, spring, pressScale, opacity, layer, field, reading, hairline: hairlineWidth };
+    theme = { ...scaleTokens(scale), scheme, scale, colors: palettes[scheme], motion, easing, spring, pressScale, opacity, layer, reading, hairline: hairlineWidth };
     themes.set(key, theme);
   }
   return theme;

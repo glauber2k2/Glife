@@ -1,6 +1,6 @@
 // Faixas de largura do layout responsivo e a escala das telas grandes. TS puro (testado): quem mede a janela é o
 // ThemeProvider. As medidas de `Frame` já vêm divididas pela escala, na mesma régua dos tokens originais.
-import { frame, glife, icon, layout, pane, radius, size, space, touch, typeScale } from './tokens';
+import { field, frame, glife, icon, layout, pane, radius, size, space, touch, typeScale } from './tokens';
 
 /** phone: barra de abas embaixo · rail: trilho à esquerda · sidebar: menu com nomes, recolhível */
 export type FrameKind = 'phone' | 'rail' | 'sidebar';
@@ -57,7 +57,7 @@ export function listPaneWidth(width: number): number {
 
 /** Números que não são medidas em px (colunas, proporções, limites comparados com a janela). */
 const NOT_PIXELS = new Set([
-  'full', 'strokeWidth', 'narrowScreen', 'chapterGridColumns', 'planGridColumns', 'artTileColumns', 'fadeSolidAt', 'previewRatio', 'previewRatioLarge',
+  'full', 'strokeWidth', 'narrowScreen', 'chapterGridColumns', 'planGridColumns', 'artTileColumns', 'fadeSolidAt', 'previewRatio', 'previewRatioLarge', 'labelScale',
 ]);
 /** De `glife` só crescem as medidas; tempos, escalas e contagens ficam. */
 const GLIFE_PIXELS = [
@@ -86,7 +86,7 @@ function growType(scale: number): typeof typeScale {
 
 /** Tokens de medida na escala da janela; em 1 devolve os originais. */
 export function scaleTokens(scale: number) {
-  if (scale === 1) return { space, radius, icon, touch, layout, size, pane, glife, type: typeScale };
+  if (scale === 1) return { space, radius, icon, touch, layout, size, pane, field, glife, type: typeScale };
   const glifeGrown = Object.fromEntries(GLIFE_PIXELS.map((k) => [k, half(glife[k] * scale)]));
   return {
     space: grow(space, scale),
@@ -96,6 +96,7 @@ export function scaleTokens(scale: number) {
     layout: grow(layout, scale),
     size: grow(size, scale),
     pane: grow(pane, scale),
+    field: grow(field, scale),
     glife: { ...glife, ...glifeGrown } as typeof glife,
     type: growType(scale),
   };

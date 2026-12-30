@@ -126,7 +126,7 @@ export function ChangePasswordScreen() {
         </View>
         )}
         <View style={s.center}>
-          <Button label="Esqueci a senha atual" variant="subtle" size="sm" onPress={() => setForgot(true)} />
+          <Button label="Esqueci a senha atual" variant="subtle" size="sm" selfAlign="center" onPress={() => setForgot(true)} />
         </View>
       </View>
 

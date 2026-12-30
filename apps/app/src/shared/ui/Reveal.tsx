@@ -3,6 +3,7 @@ import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, Keyframe, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { BlockContext, useGrowBlock } from './block';
+import { InColumns, useColumns } from './pane';
 import { useTheme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
 
@@ -51,11 +52,16 @@ function Rise({ children, duration, delay, itemStyle }: { children: ReactNode; d
   );
 }
 
-/** Abre os fragmentos: cada bloco de dentro entra (e recebe o espaço entre blocos) por conta própria. */
-function blocks(children: ReactNode, prefix = ''): { key: string; node: ReactNode }[] {
+/**
+ * Abre os fragmentos: cada bloco de dentro entra (e recebe o espaço entre blocos) por conta própria. `InColumns` que
+ * não aparece nesta largura sai da conta, senão a caixa vazia dele dobraria o espaço.
+ */
+function blocks(children: ReactNode, two: boolean, prefix = ''): { key: string; node: ReactNode }[] {
   return Children.toArray(children).flatMap((node, i) => {
     const key = `${prefix}${isValidElement(node) ? node.key : i}`;
-    return isValidElement<{ children?: ReactNode }>(node) && node.type === Fragment ? blocks(node.props.children, `${key}/`) : [{ key, node }];
+    if (!isValidElement<{ children?: ReactNode; not?: boolean }>(node)) return [{ key, node }];
+    if (node.type === InColumns) return two === !!node.props.not ? [] : blocks(node.props.children, two, `${key}/`);
+    return node.type === Fragment ? blocks(node.props.children, two, `${key}/`) : [{ key, node }];
   });
 }
 
@@ -65,9 +71,10 @@ function blocks(children: ReactNode, prefix = ''): { key: string; node: ReactNod
  */
 export function Reveal({ children, delay = 0, duration, itemStyle }: RevealProps) {
   const t = useTheme();
+  const two = useColumns();
   return (
     <>
-      {blocks(children).map(({ key, node }, index) => (
+      {blocks(children, two).map(({ key, node }, index) => (
         <Rise key={key} itemStyle={itemStyle} duration={duration ?? t.motion.standard} delay={delay + Math.min(index, t.motion.staggerMax - 1) * t.motion.stagger}>
           {node}
         </Rise>

@@ -7,7 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackHeader, CreateFooter, WindowFooter, CreateHeader, type CreateHeaderProps } from './BackHeader';
 import { EdgeFade } from './EdgeFade';
 import { HeaderSlotsContext, PaneHeader, isCta, useCtaInHeader, useToolbarInHeader } from './PaneHeader';
-import { Pane, usePane, usePaneGap } from './pane';
+import { Pane, VisibleHeightProvider, usePane, usePaneGap } from './pane';
 import { Text } from './Text';
 import { useToastClearance } from './toastClearance';
 import { makeStyles, useTheme } from './theme';
@@ -72,6 +72,7 @@ function ScreenBody({ title, eyebrow, subtitle, children, scroll = true, maxWidt
   const internalScroller = useRef<KeyboardAwareScrollViewRef>(null);
   const scroller = scrollRef ?? internalScroller;
   const [footerHeight, setFooterHeight] = useState(0);
+  const [areaHeight, setAreaHeight] = useState(0);
   const scrolled = useRef(false);
   const line = useSharedValue(0);
   useEffect(() => {
@@ -187,10 +188,11 @@ function ScreenBody({ title, eyebrow, subtitle, children, scroll = true, maxWidt
         ? (pane.kind === 'page' ? t.pane.gutter : t.space[5])
         : t.space[10] + bottomInset;
   const pad = [s.scroll, !hasFrame && s.noFrame, flat && s.scrollPane, flat && pane.kind === 'list' && s.scrollList, window && s.scrollWindow, { paddingBottom: end }];
+  const visible = flat && scroll && areaHeight > 0 ? areaHeight - t.layout.contentTop - end : 0;
   return (
     <SafeAreaView style={window ? s.rootWindow : [s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right']}>
       {frame}
-      <View style={window ? s.shrink : s.fill}>
+      <View style={window ? s.shrink : s.fill} onLayout={flat && scroll ? (e) => setAreaHeight(e.nativeEvent.layout.height) : undefined}>
         {scroll ? (
           // Ao focar um campo, rola até ele ficar acima do teclado (com folga para o texto de ajuda).
           <KeyboardAwareScrollView
@@ -203,7 +205,7 @@ function ScreenBody({ title, eyebrow, subtitle, children, scroll = true, maxWidt
             onScroll={onScroll}
             scrollEventThrottle={16}
           >
-            {content}
+            <VisibleHeightProvider value={visible}>{content}</VisibleHeightProvider>
           </KeyboardAwareScrollView>
         ) : (
           <View style={[...pad, s.fill]}>{content}</View>

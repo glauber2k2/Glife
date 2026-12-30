@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { frameOf, frameScale, listPaneWidth, scaleTokens } from '../src/shared/ui/theme/frame';
-import { size, space, typeScale } from '../src/shared/ui/theme/tokens';
+import { field, size, space, typeScale } from '../src/shared/ui/theme/tokens';
 
 describe('faixas do layout responsivo', () => {
   it.each([
@@ -33,5 +33,13 @@ describe('faixas do layout responsivo', () => {
     expect(big.size.previewRatio).toBe(size.previewRatio);
     expect(big.icon.strokeWidth).toBe(1.5);
     expect(big.glife.hello).toBe(900);
+  });
+
+  it('o campo cresce junto com o rótulo flutuante, que encolhe sempre na mesma proporção', () => {
+    const big = scaleTokens(1.25);
+    expect(big.field.paddingX).toBe(field.paddingX * 1.25);
+    expect(big.field.paddingTop).toBe(field.paddingTop * 1.25);
+    expect(big.field.labelScale).toBe(field.labelScale);
+    expect(scaleTokens(1).field).toBe(field);
   });
 });

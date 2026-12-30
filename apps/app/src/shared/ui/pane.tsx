@@ -1,6 +1,6 @@
 // Peças do layout "folha": do tablet em diante cada página é uma folha branca ao lado do menu, sem caixas dentro.
 // A árvore é a mesma em qualquer largura (só estilos mudam): girar o aparelho nunca desmonta um rascunho.
-import { createContext, useContext, useEffect, useId, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { SurfaceProvider } from './surface';
@@ -105,6 +105,10 @@ export function useColumns(): boolean {
   return pane.flat && pane.width >= limits.columns;
 }
 
+/** Altura à vista para o conteúdo da página, medida pelo `Screen` (0 enquanto não mediu). */
+const VisibleHeightContext = createContext(0);
+export const VisibleHeightProvider = VisibleHeightContext.Provider;
+
 const GrowContext = createContext(false);
 /** A sobra de altura da coluna é dividida entre as linhas das listas. */
 export const useGrow = () => useContext(GrowContext);
@@ -149,26 +153,33 @@ export function Columns({ children, side, variant = 'main', sideFirst, hug, foll
   const sideWidth = large ? t.pane.sideWide : t.pane.side;
   const left = variant === 'side';
   const gap = { gap: usePaneGap() };
+  // Cada coluna preenche até a altura à vista. Se a vizinha for mais comprida, a sobra fica no fim da coluna:
+  // esticar até ela abriria um vão no meio do conteúdo (o gráfico para no próprio máximo).
+  const visible = useContext(VisibleHeightContext);
+  const [rowHeight, setRowHeight] = useState(0);
+  const target = Math.min(rowHeight, visible, t.pane.columnFillMax);
+  const filled = fill && (target > 0 ? { minHeight: target } : s.fillColumn);
   const main = (
-    <View key="main" style={[gap, two && s.grow, two && (left ? { paddingLeft: pad } : { paddingRight: pad })]}>
-      {children}
+    <View key="main" style={[two && s.grow, two && (left ? { paddingLeft: pad } : { paddingRight: pad })]}>
+      <View style={[gap, filled]}>{children}</View>
     </View>
   );
   const aside = (
     <View
       key="side"
       style={[
-        gap,
         two && (variant === 'equal' ? s.grow : { width: sideWidth }),
         two && (left ? [s.lineRight, { paddingRight: pad }] : [s.lineLeft, { paddingLeft: pad }]),
       ]}
     >
-      {follow && two && Platform.OS === 'web' ? <View style={[gap, s.follow]}>{side}</View> : side}
+      <View style={[gap, follow && two && Platform.OS === 'web' ? s.follow : filled]}>{side}</View>
     </View>
   );
   return (
-    <GrowContext.Provider value={two && !hug}>
-      <View style={[two ? s.columns : gap, two && !hug && s.columnsFill]}>{(two ? left : sideFirst) ? [aside, main] : [main, aside]}</View>
+    <GrowContext.Provider value={fill}>
+      <View onLayout={fill ? (e) => setRowHeight(Math.floor(e.nativeEvent.layout.height)) : undefined} style={[two ? s.columns : gap, fill && s.columnsFill]}>
+        {(two ? left : sideFirst) ? [aside, main] : [main, aside]}
+      </View>
     </GrowContext.Provider>
   );
 }
@@ -212,6 +223,7 @@ const useStyles = makeStyles((t) => ({
   // No navegador a lateral fica à vista enquanto a coluna principal rola.
   follow: { position: 'sticky' as 'relative', top: t.space[2] },
   columnsFill: { flexGrow: 1 },
+  fillColumn: { flexGrow: 1 },
   lineLeft: { borderLeftWidth: t.hairline, borderLeftColor: t.colors.hairline },
   lineRight: { borderRightWidth: t.hairline, borderRightColor: t.colors.hairline },
   pair: { flexDirection: 'row', gap: t.pane.columnPadWide },

@@ -188,7 +188,7 @@ export function OpenFinanceSettingsScreen() {
           <Button
             label="Remover integração"
             accessibilityLabel={`Remover integração com ${live[0]!.bank_name}`}
-            variant="ghostDanger"
+            variant={wide ? 'danger' : 'ghostDanger'}
             fullWidth={!wide}
             selfAlign={wide ? 'start' : undefined}
             disabled={busy !== null}

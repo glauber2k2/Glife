@@ -283,5 +283,5 @@ export function ShoppingListScreen() {
 
 const useStyles = makeStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
-  addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: t.space[3] },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
 }));

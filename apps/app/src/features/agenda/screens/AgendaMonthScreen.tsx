@@ -110,7 +110,7 @@ export function AgendaMonthScreen() {
   const dayBlock = (
     <Block>
         <SectionHeader title={capital(longDay(selected))} />
-        <Animated.View key={selected} entering={reduceMotion ? undefined : FadeIn.duration(t.motion.standard)}>
+        <Animated.View key={selected} entering={reduceMotion ? undefined : FadeIn.duration(t.motion.standard)} style={s.grow}>
           {dayItems.length > 0 ? (
             <ListGroup>
               {dayItems.map((i) => (
@@ -318,5 +318,7 @@ const useStyles = makeStyles((t) => ({
   dots: { flexDirection: 'row', gap: t.space[0.5], height: t.size.dayDot },
   dot: { width: t.size.dayDot, height: t.size.dayDot, borderRadius: t.radius.full },
   actions: { flexDirection: 'row', alignItems: 'center', gap: t.space[2] },
+  // repassa a sobra de altura do bloco às linhas da lista
+  grow: { flexGrow: 1 },
   free: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[2], paddingVertical: t.space[2] },
 }));

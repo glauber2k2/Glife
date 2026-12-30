@@ -469,6 +469,8 @@ export const typeScale = {
   quote: { fontSize: 18, lineHeight: 28, font: fonts.sans.medium, letterSpacing: -0.2 },
   /** número de versículo no leitor (DM Mono) */
   verseNumber: { fontSize: 11, lineHeight: 14, font: fonts.mono.medium, letterSpacing: 0 },
+  /** sigla comprida (BLIVRE) no bloco da tradução */
+  abbrLong: { fontSize: 9, lineHeight: 12, font: fonts.mono.medium, letterSpacing: 0 },
   /** "39 versículos · cerca de 6 min" sob o número do capítulo */
   chapterMeta: { fontSize: 13.5, lineHeight: 18, font: fonts.sans.regular, letterSpacing: 0 },
   /** Bíblia: "Continuar lendo" e "lendo com você" (13/17, 500) */
@@ -613,6 +615,8 @@ export const pane = {
   columnPadWide: 40,
   side: 332,
   sideWide: 392,
+  /** altura que uma coluna preenche no máximo: em telas muito altas a sobra fica no fim da página */
+  columnFillMax: 820,
   listColumnGap: 48,
   row: 58,
   rowShort: 54,
@@ -971,8 +975,8 @@ export const field = {
   paddingX: 16,
   paddingTop: 20,
   paddingBottom: 6,
-  labelTop: 16,
-  labelLift: -9,
+  /** topo do rótulo recolhido; em repouso ele fica no meio do campo */
+  labelRaised: 3,
   labelScale: 0.8,
   ring: 2,
   halo: 6,

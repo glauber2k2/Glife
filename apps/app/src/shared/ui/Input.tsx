@@ -6,7 +6,7 @@ import { useSurface } from './surface';
 import { Text } from './Text';
 import { noFocusRing } from './webStyles';
 import { resolveSpring } from './motion';
-import { makeStyles, useTheme } from './theme';
+import { makeStyles, useTheme, type Theme } from './theme';
 import { useReduceMotion } from './theme/ThemeProvider';
 
 export interface InputProps extends TextInputProps {
@@ -42,7 +42,8 @@ export function Input({
   const [focused, setFocused] = useState(false);
   const raised = focused || !!value || !label;
   const lift = useSharedValue(raised ? 1 : 0);
-  const { labelLift, labelScale } = t.field;
+  const { labelScale } = t.field;
+  const labelLift = t.field.labelRaised - labelRest(t);
   const hasError = !!error || !!invalid;
   const surface = useSurface();
 
@@ -83,7 +84,7 @@ export function Input({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[s.field, noFocusRing, !label && s.fieldNoLabel, !!trailing && s.withTrailing, rest.multiline && s.multiline, style]}
+          style={[s.field, noFocusRing, !label && s.fieldNoLabel, !!trailing && s.withTrailing, rest.multiline && s.multiline, rest.multiline && !!label && s.multilineLabelled, style]}
           accessibilityLabel={label}
           {...rest}
         />
@@ -98,6 +99,9 @@ export function Input({
   );
 }
 
+/** Rótulo em repouso: no meio do campo, em qualquer escala. */
+const labelRest = (t: Theme) => (t.size.field - t.type.body.lineHeight) / 2;
+
 const useStyles = makeStyles((t) => {
   return {
     root: { gap: t.space[1.5], alignSelf: 'stretch' },
@@ -111,7 +115,7 @@ const useStyles = makeStyles((t) => {
       position: 'absolute',
       left: t.field.paddingX,
       right: t.field.paddingX,
-      top: t.field.labelTop - (t.type.body.lineHeight - t.type.body.fontSize) / 2,
+      top: labelRest(t),
       // Escala a partir do canto, como no design system.
       transformOrigin: 'left top',
     },
@@ -131,6 +135,8 @@ const useStyles = makeStyles((t) => {
     },
     labelWithTrailing: { right: t.touch.minTarget + t.space[2] },
     multiline: { textAlignVertical: 'top' },
+    // o texto começa no topo da área, não no meio: folga para não encostar no rótulo recolhido
+    multilineLabelled: { paddingTop: t.field.paddingTop + t.space[1] },
     fieldNoLabel: { paddingTop: t.space[4], paddingBottom: t.space[4] },
     withTrailing: { paddingRight: t.touch.minTarget + t.space[2] },
     trailing: { position: 'absolute', right: t.space[1], top: t.space[1] },
