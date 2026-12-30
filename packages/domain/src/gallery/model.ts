@@ -2,7 +2,7 @@
 // data, legenda e se ele já está na nuvem.
 import { z } from 'zod';
 
-import { createEntity, isoDateTime, type BaseEntity } from '../core/index.ts';
+import { baseEntitySchema, createEntity, isoDateTime, type BaseEntity } from '../core/index.ts';
 
 export const MEDIA = {
   /** lado maior da foto e da miniatura, em pixels */
@@ -37,6 +37,8 @@ const mediaFields = z.object({
 });
 
 export type MediaItem = z.infer<typeof mediaFields> & BaseEntity;
+/** Linha completa, para conferir o que veio de fora (ex.: registro guardado ao lado do arquivo). */
+export const mediaItemSchema: z.ZodType<MediaItem> = z.object({ ...baseEntitySchema.shape, ...mediaFields.shape });
 export type MediaDraft = Pick<MediaItem, 'taken_at' | 'mime' | 'width' | 'height' | 'bytes' | 'thumb_bytes'> & { caption?: string };
 
 export function newMedia(draft: MediaDraft, userId: string, clock?: () => Date): MediaItem {
