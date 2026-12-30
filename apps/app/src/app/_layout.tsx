@@ -278,6 +278,8 @@ function RootStack() {
                   <Stack.Screen name="dieta/refeicao/[id]" />
                   <Stack.Screen name="dieta/registro/novo" />
                   <Stack.Screen name="dieta/registro/[id]" />
+                  <Stack.Screen name="galeria/index" />
+                  <Stack.Screen name="galeria/foto/[id]" />
                   <Stack.Screen name="seguranca" />
                   <Stack.Screen name="trocar-senha" />
                 </Stack.Protected>

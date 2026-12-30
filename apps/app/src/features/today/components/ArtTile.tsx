@@ -7,7 +7,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { Text, makeStyles, moduleColors, useTheme, usePress, type ModuleColors } from '@/shared/ui';
 
-export type TileArt = 'finance' | 'investments' | 'inbox' | 'diet' | 'shopping' | 'ai';
+export type TileArt = 'finance' | 'investments' | 'inbox' | 'diet' | 'shopping' | 'gallery' | 'ai';
 
 export interface ArtTileProps {
   title: string;
@@ -118,6 +118,15 @@ function drawArt(art: TileArt, c: ModuleColors): ReactNode {
           <Circle cx={35} cy={14} r={6} fill={c.mid} />
           <Path d="M5 18 H51 L46 38 H10Z" fill={ink} />
           <Path d="M20 23 V33 M28 23 V33 M36 23 V33" stroke={c.soft} strokeWidth={1.5} strokeLinecap="round" opacity={0.35} />
+        </Svg>
+      );
+    case 'gallery':
+      return (
+        <Svg width={56} height={40} viewBox="0 0 56 40">
+          <Rect x={20} y={3} width={32} height={26} rx={5} fill={c.mid} transform="rotate(9 36 16)" />
+          <Rect x={4} y={8} width={38} height={30} rx={5} fill={c.wash} />
+          <Circle cx={14} cy={18} r={3.5} fill={c.mid} />
+          <Path d="M7 35 L18 24 L25 30 L31 25 L39 33 V32 A3 3 0 0 1 36 35Z" fill={ink} strokeLinejoin="round" />
         </Svg>
       );
     case 'ai':

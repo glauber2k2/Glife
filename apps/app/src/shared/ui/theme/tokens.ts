@@ -93,6 +93,11 @@ export interface Palette {
   onAccentSoft: string;
   /** botão sobre cartão inverso (ações da barra do trecho) */
   onInverseFaint: string;
+  /** sobre fotos, igual nos dois temas: selo, botões de passar, texto e trilho do anel de envio */
+  photoVeil: string;
+  photoButton: string;
+  onPhoto: string;
+  onPhotoTrack: string;
   /** valor previsto nas barras: listrado com esta cor */
   planned: string;
   /** fundo do QR code: claro nos dois temas, para qualquer leitor conseguir ler */
@@ -153,6 +158,10 @@ const light: Palette = {
   onInverseSoft: 'rgba(255,255,255,0.12)',
   onAccentSoft: 'rgba(255,255,255,0.16)',
   onInverseFaint: 'rgba(255,255,255,0.08)',
+  photoVeil: 'rgba(14,17,22,0.62)',
+  photoButton: 'rgba(14,17,22,0.42)',
+  onPhoto: '#FFFFFF',
+  onPhotoTrack: 'rgba(255,255,255,0.3)',
   planned: '#C9CED8',
   qrPaper: '#FFFFFF',
   qrInk: '#0E1116',
@@ -216,6 +225,10 @@ const dark: Palette = {
   onInverseSoft: 'rgba(255,255,255,0.12)',
   onAccentSoft: 'rgba(255,255,255,0.16)',
   onInverseFaint: 'rgba(255,255,255,0.08)',
+  photoVeil: 'rgba(14,17,22,0.62)',
+  photoButton: 'rgba(14,17,22,0.42)',
+  onPhoto: '#FFFFFF',
+  onPhotoTrack: 'rgba(255,255,255,0.3)',
   planned: '#3A4252',
   qrPaper: '#FFFFFF',
   qrInk: '#0E1116',
@@ -298,6 +311,10 @@ export const radius = {
   field: 16,
   fieldLarge: 18,
   tile: 20,
+  /** miniatura da galeria e foto aberta */
+  photo: 16,
+  photoOpen: 24,
+  photoStage: 20,
   /** atalho em arte do Início */
   artTile: 22,
   /** células da grade de planos, chips de capítulo, avatar do Glife e rabo de balão */
@@ -629,7 +646,7 @@ export const pane = {
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7, meta: 0.75 } as const;
+export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7, meta: 0.75, veil: 0.95 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -923,6 +940,17 @@ export const size = {
   markLine: 18,
   markLineHeight: 3,
   passageAction: 60,
+  /** Galeria: selo sobre a miniatura e o anel de envio, altura mínima da foto aberta, área de arrastar, desfoque do fundo */
+  photoBadge: 24,
+  photoRing: 16,
+  photoRingStroke: 2.5,
+  photoStageMin: 260,
+  photoDrop: 232,
+  photoBlur: 28,
+  /** quanto o dedo anda para passar de foto */
+  photoSwipe: 36,
+  /** quanto a foto desliza ao entrar e sair */
+  photoSlide: 120,
   /** menu do "…": 248 de largura (itens em menuItem) */
   popMenu: 248,
 } as const;
@@ -1055,7 +1083,7 @@ export const spring = {
   gentle: { duration: 300, dampingRatio: 0.95 },
 } as const;
 
-export const pressScale = { rest: 1, pressed: 0.96, pressedSmall: 0.96, pop: 0.92 } as const;
+export const pressScale = { rest: 1, pressed: 0.96, pressedSmall: 0.96, pop: 0.92, /** foto sob o mouse */ hover: 1.03 } as const;
 
 /**
  * Botão da Glife IA no centro da barra e o balão (protótipo "Glife IA" de 04/12/2026, que substitui o "Glife IA

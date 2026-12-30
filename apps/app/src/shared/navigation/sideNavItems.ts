@@ -1,5 +1,5 @@
 // Itens do menu lateral e qual deles está aceso em cada rota. TS puro (testado): os ícones ficam em SideNav.
-export type NavKey = 'home' | 'agenda' | 'notes' | 'bible' | 'finance' | 'investments' | 'shopping' | 'diet' | 'ai' | 'settings';
+export type NavKey = 'home' | 'agenda' | 'notes' | 'bible' | 'finance' | 'investments' | 'shopping' | 'diet' | 'gallery' | 'ai' | 'settings';
 
 export interface NavItem {
   key: NavKey;
@@ -18,6 +18,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'investments', label: 'Investir', href: '/financas/investimentos', group: 'spaces' },
   { key: 'shopping', label: 'Compras', href: '/financas/compras', group: 'spaces' },
   { key: 'diet', label: 'Dieta', href: '/dieta', group: 'spaces' },
+  { key: 'gallery', label: 'Galeria', href: '/galeria', group: 'spaces' },
   { key: 'ai', label: 'Glife IA', href: '/ia', group: 'end' },
   { key: 'settings', label: 'Ajustes', href: '/ajustes', group: 'end' },
 ];
@@ -31,6 +32,7 @@ export function navKeyOf(segments: readonly string[]): NavKey {
   if (first === 'agenda') return 'agenda';
   if (first === 'biblia') return 'bible';
   if (first === 'dieta') return 'diet';
+  if (first === 'galeria') return 'gallery';
   if (first === 'ia') return 'ai';
   if (first && NOTES.includes(first)) return 'notes';
   if (first && SETTINGS.includes(first)) return 'settings';

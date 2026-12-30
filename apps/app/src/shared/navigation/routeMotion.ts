@@ -1,7 +1,7 @@
 import { screenMotion } from '../ui/theme/tokens';
 
 /** Telas abertas direto pelo menu lateral: não têm voltar quando ele está à vista. */
-const ROOTS = ['financas/index', 'financas/investimentos', 'financas/compras', 'dieta', 'ia/index', 'ajustes'];
+const ROOTS = ['financas/index', 'financas/investimentos', 'financas/compras', 'dieta', 'galeria/index', 'ia/index', 'ajustes'];
 export const isRootRoute = (name: string) => name.startsWith('(tabs)') || ROOTS.includes(name);
 
 /** Criação e edição: do tablet em diante, janela centrada sobre a tela de onde se veio. */
@@ -37,12 +37,14 @@ export function allowsBackGesture(name: string): boolean {
     'financas/graficos', 'financas/grafico/[categoria]',
     'biblia', 'biblia/livros', 'biblia/busca', 'biblia/registros', 'biblia/traducoes',
     'biblia/planos/index', 'biblia/planos/[id]/index',
-    'agenda/mes', 'dieta/historico', 'financas/index',
+    'agenda/mes', 'dieta/historico', 'galeria/index', 'financas/index',
   ].includes(name);
 }
 
 /** Política única, também usada pelas rotas que o Expo Router descobre automaticamente. */
 export function getRouteMotion(name: string, params?: object): RouteMotion {
+  // A foto cresce da miniatura (animação da própria tela); a rota só esmaece.
+  if (name === 'galeria/foto/[id]') return 'fade';
   if (['(tabs)', 'entrar', 'verificacao', 'nao-encontrado', 'financas/investimentos'].includes(name)) return 'fade';
   if (name === 'biblia/planos/novo' || name === 'biblia/planos/[id]/editar') return 'rise';
   if (name.startsWith('biblia/')) return 'push';

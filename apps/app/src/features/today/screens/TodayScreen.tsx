@@ -5,6 +5,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { TodayAgendaSummary, type TodayAgenda } from '@/features/agenda';
 import { TodayDietSummary, type TodayMeal } from '@/features/diet';
 import { TodayBankReviewBlock, TodayFinanceSummary, type TodayFinance } from '@/features/finance';
+import { photoCountText, usePhotoCount } from '@/features/gallery';
 import { useInboxMaybe } from '@/features/inbox';
 import { openSearch } from '@/features/search';
 import { Button, IconButton, ListGroup, ListItem, ProgressBar, Reveal, Screen, SectionHeader, Text, makeStyles, moduleHue, useTheme, type ModuleKey, Block, Card, Columns, useFrame, useColumns } from '@/shared/ui';
@@ -175,9 +176,10 @@ function Spaces({ finance }: { finance: TodayFinance | null }) {
   const t = useTheme();
   const inbox = useInboxMaybe();
   const pending = inbox?.entries?.length;
+  const photos = usePhotoCount();
   const frame = useFrame();
-  // Na lateral, as três fileiras dividem a altura da folha (até um limite, para a arte não se perder).
-  const row = useColumns() ? Math.min(t.size.artTileRowMax, Math.max(t.size.artTileRow, Math.floor((frame.height * t.scale - t.size.homeChrome) / 3))) : t.size.artTileRow;
+  // Na lateral, as quatro fileiras dividem a altura da folha (até um limite, para a arte não se perder).
+  const row = useColumns() ? Math.min(t.size.artTileRowMax, Math.max(t.size.artTileRow, Math.floor((frame.height * t.scale - t.size.homeChrome) / 4))) : t.size.artTileRow;
   const tall = row * 2 + t.space[1.5];
   return (
     <Block>
@@ -196,21 +198,23 @@ function Spaces({ finance }: { finance: TodayFinance | null }) {
           />
           <View style={s.gridColumn}>
             <ArtTile art="investments" hue={moduleHue.investments} title="Investimentos" caption={finance ? (finance.investments ?? 'Monte sua carteira') : DASH} height={row} onPress={() => router.push('/financas/investimentos')} />
-            <View style={s.gridRow}>
-              <ArtTile
-                art="inbox"
-                hue={moduleHue.inbox}
-                title="Entrada"
-                height={row}
-                accessibilityLabel={pending ? `Caixa de entrada, ${pending} ${pending === 1 ? 'captura' : 'capturas'} para organizar` : 'Caixa de entrada'}
-                onPress={() => router.push('/caixa-de-entrada')}
-              />
-              <ArtTile art="diet" hue={moduleHue.diet} title="Dieta" height={row} onPress={() => router.push('/dieta')} />
-            </View>
+            <ArtTile
+              art="inbox"
+              hue={moduleHue.inbox}
+              title="Entrada"
+              caption={pending ? `${pending} ${pending === 1 ? 'captura' : 'capturas'}` : 'Em dia'}
+              height={row}
+              accessibilityLabel={pending ? `Caixa de entrada, ${pending} ${pending === 1 ? 'captura' : 'capturas'} para organizar` : 'Caixa de entrada'}
+              onPress={() => router.push('/caixa-de-entrada')}
+            />
           </View>
         </View>
         <View style={s.gridRow}>
           <ArtTile art="shopping" hue={moduleHue.shopping} title="Compras" caption="Listas de compras" height={row} onPress={() => router.push('/financas/compras')} />
+          <ArtTile art="diet" hue={moduleHue.diet} title="Dieta" caption="Plano e registros" height={row} onPress={() => router.push('/dieta')} />
+        </View>
+        <View style={s.gridRow}>
+          <ArtTile art="gallery" hue={moduleHue.gallery} title="Galeria" caption={photos === null ? DASH : photoCountText(photos)} height={row} onPress={() => router.push('/galeria')} />
           <ArtTile art="ai" hue={moduleHue.ai} title="Glife IA" caption="Pergunte ou peça" height={row} onPress={() => router.push('/ia')} />
         </View>
       </View>

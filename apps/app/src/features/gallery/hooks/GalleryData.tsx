@@ -20,6 +20,9 @@ import { createUploader, type Uploader } from '../data/uploader';
 import { uploadPart } from '../data/uploadPart';
 
 const gallery = createSnapshotProvider<GalleryRepository, GallerySnapshot>('a galeria', (db, userId) => createLocalGallery(db, userId));
+// Com nome de hook: chamar pelo objeto congelaria a tela (o React Compiler guarda o resultado).
+const useSnapshot = gallery.use;
+const useSnapshotMaybe = gallery.useMaybe;
 
 interface Live {
   session: GallerySession;
@@ -40,7 +43,7 @@ export function GalleryProvider({ db, userId, api, children }: { db: LocalDb; us
 }
 
 function GalleryRunner({ userId, api, children }: { userId: string | null; api: MediaApi; children: ReactNode }) {
-  const repo = gallery.useMaybe()?.repo ?? null;
+  const repo = useSnapshotMaybe()?.repo ?? null;
   const online = useSyncOnline();
   const [live, setLive] = useState<Live | null>(null);
 
@@ -84,7 +87,7 @@ export interface Gallery {
 
 /** Telas da galeria (só existem com conta aberta). */
 export function useGallery(): Gallery {
-  const { data } = gallery.use();
+  const { data } = useSnapshot();
   const live = useContext(LiveContext);
   const online = useSyncOnline();
   return useMemo(
@@ -99,11 +102,11 @@ export function useGallery(): Gallery {
 }
 
 /** Quantas fotos há (bloco do Início); null sem conta ou antes da primeira leitura. */
-export const usePhotoCount = (): number | null => gallery.useMaybe()?.data?.media.length ?? null;
+export const usePhotoCount = (): number | null => useSnapshotMaybe()?.data?.media.length ?? null;
 
 /** Situação da fila e sessão, para a saída da conta. */
 export function useGalleryExit() {
-  const snapshot = gallery.useMaybe()?.data ?? null;
+  const snapshot = useSnapshotMaybe()?.data ?? null;
   const live = useContext(LiveContext);
   const online = useSyncOnline();
   return { queue: snapshot?.queue ?? null, session: live?.session ?? null, online };

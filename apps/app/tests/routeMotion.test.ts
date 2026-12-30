@@ -20,6 +20,7 @@ describe('movimento escolhido pelo contexto', () => {
     ['agenda/mes', 'detail'], ['agenda/evento/[id]', 'form'], ['agenda/lembrete/[id]', 'form'],
     ['dieta/refeicao/[id]', 'form'], ['dieta/registro/[id]', 'form'], ['dieta/historico', 'detail'],
     ['financas/categoria/[id]', 'form'], ['trocar-senha', 'form'],
+    ['galeria/index', 'detail'], ['galeria/foto/[id]', 'fade'],
     ['pasta/[id]', 'detail'], ['tags/[id]', 'detail'], ['biblia/traducoes', 'push'],
     ['biblia/planos/[id]/index', 'push'], ['modulo-futuro/detalhe', 'detail'],
   ])('%s recebe perfil %s', (route, want) => {

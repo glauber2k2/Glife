@@ -12,6 +12,7 @@ describe('menu lateral', () => {
     [['financas', 'conta', '[id]'], 'finance'],
     [['financas', 'investimento', '[id]'], 'investments'],
     [['financas', 'compra', '[id]'], 'shopping'],
+    [['galeria', 'foto', '[id]'], 'gallery'],
     [['seguranca'], 'settings'],
     [['notificacoes'], 'home'],
   ])('%j acende %s', (segments, key) => {
@@ -29,5 +30,7 @@ describe('menu lateral', () => {
     expect(isWindowRoute('financas/contas')).toBe(false);
     expect(isRootRoute('(tabs)/agenda')).toBe(true);
     expect(isRootRoute('financas/contas')).toBe(false);
+    expect(isRootRoute('galeria/index')).toBe(true);
+    expect(isWindowRoute('galeria/foto/[id]')).toBe(false);
   });
 });
