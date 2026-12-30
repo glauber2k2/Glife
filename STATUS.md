@@ -1,7 +1,7 @@
 # Status: 2026-12-29
-- Tarefa atual: responsividade "folha" em todas as telas, concluída no web
+- Tarefa atual: Fase 5, etapa 1 da galeria (base): código pronto, nada publicado no servidor
 - Branch: main
-- Feito: 65 telas de 320 a 2560 px, claro e escuro (menu lateral, folhas, lista + item, janelas, acesso e bloqueio); padrão descrito no AGENTS.md
-- Falta: conferir no Android (celular e tablet) com APK novo
-- Atenção (riscos/decisões): botão dentro de botão no versículo do leitor e no "Pagar" de Finanças gera aviso no console do web (antigo); a lateral que acompanha a rolagem em Lançamentos só existe no navegador
-- Último commit: feat(ui): responsividade em folha em todas as telas (este)
+- Feito: telas Fotos e Foto aberta, fila de envio própria, migração, função `media-sign`; revisão independente corrigida; suíte 2865 verde
+- Falta (com ok do dono a cada passo, nesta ordem): backup + migração, `media-sign`, `sync-streams.yaml`, APK e teste no aparelho (tarefa 12 do plano)
+- Atenção (riscos/decisões): envio real e Android (seletor, câmera, aparelho cheio) nunca testados; responsividade "folha" também espera o Android
+- Último commit: docs(status): base da galeria pronta, falta publicar (este)
