@@ -28,7 +28,7 @@ export {
   type ReminderPatch,
   type ReminderTimeMode,
 } from './model.ts';
-export { agendaBetween, agendaNotices, byWhen, lateReminders, nextEvent, overdueReminders, type AgendaItem, type NextEvent } from './schedule.ts';
+export { agendaBetween, agendaNotices, byWhen, lateReminders, nextEvent, overdueReminders, reminderNoticeKey, type AgendaItem, type NextEvent } from './schedule.ts';
 export { agendaNotifications, isReminderPending } from './notifications.ts';
 export {
   AGENDA_TABLES,

@@ -1,7 +1,7 @@
 {
   "name": "app",
   "version": "0.1.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "dependencies": {
     "@ai-sdk/react": "4.0.134",
     "@expo-google-fonts/dm-mono": "^0.4.2",
@@ -51,6 +51,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-android-widget": "^0.26.1",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-keyboard-controller": "1.22.7",
     "react-native-nitro-modules": "0.37.2",

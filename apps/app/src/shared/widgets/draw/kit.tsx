@@ -1,0 +1,207 @@
+'use no memo';
+// Peças dos widgets. O widget é uma imagem: as medidas são as do protótipo (células de 178 × 178) vezes `k`, a escala
+// do espaço que a tela inicial deu. O texto não segue o tamanho de fonte do aparelho, porque não teria para onde crescer.
+import { createElement, type ReactElement } from 'react';
+import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type FlexWidgetStyle } from 'react-native-android-widget';
+
+import { moduleColors, type ModuleColors } from '@/shared/ui/theme/moduleColors';
+import { moduleHue, palettes, type ColorScheme, type ModuleKey, type Palette } from '@/shared/ui/theme/tokens';
+
+import type { WidgetAction } from '../actions';
+import { ACT, TOGGLE_MONEY } from '../clicks';
+import type { Now } from '../views';
+import type { WidgetState } from '../store';
+import { WIDGET_ICONS, type WidgetIcon } from './icons';
+
+export type El = ReactElement | null | false;
+/** O que o toque faz: abre uma tela, grava sem abrir ou troca o olho. */
+export type Tap = { href: string } | { act: WidgetAction } | { money: true };
+
+export interface Frame extends WidgetState {
+  scheme: ColorScheme;
+  now: Now;
+  /** espaço do widget, em dp */
+  w: number;
+  h: number;
+}
+
+interface TextOptions {
+  w?: 400 | 500 | 600;
+  c?: string;
+  lh?: number;
+  lines?: number;
+  /** ocupa a sobra da linha */
+  grow?: boolean;
+  /** ocupa a largura toda */
+  full?: boolean;
+  align?: 'left' | 'center' | 'right';
+  serif?: boolean;
+}
+
+interface BoxOptions {
+  gap?: number;
+  /** topo, direita, baixo, esquerda */
+  pad?: [number, number, number, number];
+  bg?: string;
+  r?: number;
+  w?: number | 'full';
+  h?: number | 'full';
+  grow?: boolean;
+  justify?: FlexWidgetStyle['justifyContent'];
+  align?: FlexWidgetStyle['alignItems'];
+  tap?: Tap;
+  label?: string;
+  /** linha divisória em cima */
+  line?: boolean;
+  border?: string;
+}
+
+const FONT = { 400: 'Outfit_400Regular', 500: 'Outfit_500Medium', 600: 'Outfit_600SemiBold' } as const;
+
+const click = (tap?: Tap, label?: string) => {
+  if (!tap) return {};
+  const accessibilityLabel = label ? { accessibilityLabel: label } : {};
+  if ('href' in tap) return { clickAction: 'OPEN_URI', clickActionData: { uri: `glife:/${tap.href}` }, ...accessibilityLabel };
+  if ('act' in tap) return { clickAction: ACT, clickActionData: { action: tap.act }, ...accessibilityLabel };
+  return { clickAction: TOGGLE_MONEY, clickActionData: {}, ...accessibilityLabel };
+};
+
+export function kit(f: Frame, base: { w: number; h: number }) {
+  const k = Math.max(0.6, Math.min(1.35, f.w / base.w, f.h / base.h));
+  const c: Palette = palettes[f.scheme];
+  const px = (n: number) => Math.round(n * k * 10) / 10;
+  const mod = (m: ModuleKey): ModuleColors => moduleColors(moduleHue[m], f.scheme);
+
+  const text = (s: string, size: number, o: TextOptions = {}) => (
+    <TextWidget
+      text={s}
+      allowFontScaling={false}
+      maxLines={o.lines ?? 1}
+      truncate="END"
+      style={{
+        fontSize: px(size),
+        lineHeight: px(o.lh ?? size * 1.3),
+        letterSpacing: o.serif ? 0 : size >= 20 ? -0.5 : -0.1,
+        fontFamily: o.serif ? 'Literata_400Regular' : FONT[o.w ?? 400],
+        color: (o.c ?? c.text) as `#${string}`,
+        ...(o.align ? { textAlign: o.align } : {}),
+        ...(o.full ? { width: 'match_parent' as const } : {}),
+      }}
+    />
+  );
+
+  const box = (dir: 'row' | 'column', kids: El[], o: BoxOptions = {}) => {
+    const [t, r, b, l] = o.pad ?? [0, 0, 0, 0];
+    const size = (v: number | 'full') => (v === 'full' ? ('match_parent' as const) : px(v));
+    const style: FlexWidgetStyle = {
+      flexDirection: dir,
+      alignItems: o.align ?? (dir === 'row' ? 'center' : 'flex-start'),
+      ...(o.justify ? { justifyContent: o.justify } : {}),
+      ...(o.gap ? { flexGap: px(o.gap) } : {}),
+      ...(o.pad ? { paddingTop: px(t), paddingRight: px(r), paddingBottom: px(b), paddingLeft: px(l) } : {}),
+      ...(o.bg ? { backgroundColor: o.bg as `#${string}` } : {}),
+      ...(o.r ? { borderRadius: px(o.r) } : {}),
+      ...(o.w !== undefined ? { width: size(o.w) } : {}),
+      ...(o.h !== undefined ? { height: size(o.h) } : {}),
+      ...(o.grow ? { flex: 1 } : {}),
+      ...(o.line ? { borderTopWidth: 1, borderTopColor: c.hairline as `#${string}` } : {}),
+      ...(o.border ? { borderWidth: px(1.5), borderColor: o.border as `#${string}` } : {}),
+    };
+    return createElement(FlexWidget, { style, ...click(o.tap, o.label) }, ...kids.filter(Boolean));
+  };
+  const row = (kids: El[], o?: BoxOptions) => box('row', kids, o);
+  const col = (kids: El[], o?: BoxOptions) => box('column', kids, o);
+  /** Coluna que ocupa a sobra da linha. */
+  const side = (kids: El[], o?: BoxOptions) => box('column', kids, { w: 0, grow: true, ...o });
+  /** Linha da largura toda, com as pontas afastadas. */
+  const ends = (left: El, right: El, o?: BoxOptions) => box('row', [left, box('row', [], { w: 0, grow: true }), right], { w: 'full', ...o });
+
+  const svg = (body: string, w: number, h: number, view: [number, number] = [w, h]) => (
+    <SvgWidget style={{ width: px(w), height: px(h) }} svg={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${view[0]} ${view[1]}">${body}</svg>`} />
+  );
+  const icon = (n: WidgetIcon, size: number, color: string, stroke = 1.5) =>
+    svg(`<g fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${WIDGET_ICONS[n]}</g>`, size, size, [24, 24]);
+
+  const mascot = (size: number, body: string, eyes: string, happy = false) =>
+    svg(
+      `<path d="M24 24 V8 A16 16 0 1 0 40 24 Z" fill="${body}" stroke="${body}" stroke-width="3" stroke-linejoin="round"/><rect x="24" y="18" width="13" height="7" rx="2.5" fill="${body}"/>` +
+        [16.5, 26.5]
+          .map((x) =>
+            happy
+              ? `<path d="M${x - 3.2} 29.2 Q${x} 22.8 ${x + 3.2} 29.2" fill="none" stroke="${eyes}" stroke-width="2.2" stroke-linecap="round"/>`
+              : `<ellipse cx="${x}" cy="28" rx="2.6" ry="3.6" fill="${eyes}"/>`,
+          )
+          .join(''),
+      size,
+      size,
+      [48, 48],
+    );
+
+  const block = (i: WidgetIcon, m: ModuleKey, s: number) =>
+    row([icon(i, s >= 40 ? 21 : 18, mod(m).strong)], { w: s, h: s, r: s >= 40 ? 13 : 10, bg: c.bg, justify: 'center' });
+
+  const round = (i: WidgetIcon, s: number, o: { bg: string; c: string; tap: Tap; label: string; stroke?: number; size?: number }) =>
+    row([icon(i, o.size ?? Math.round(s * 0.46), o.c, o.stroke ?? 2)], { w: s, h: s, r: s / 2, bg: o.bg, justify: 'center', tap: o.tap, label: o.label });
+
+  const button = (label: string, o: { bg: string; c: string; tap: Tap; icon?: WidgetIcon; h?: number; full?: boolean; pad?: number }) => {
+    const h = o.h ?? 38;
+    return row([o.icon ? icon(o.icon, 17, o.c, 2) : null, text(label, 13.5, { w: 600, c: o.c })], {
+      h,
+      r: h / 2,
+      bg: o.bg,
+      gap: 6,
+      justify: 'center',
+      tap: o.tap,
+      label,
+      ...(o.full === false ? { pad: [0, o.pad ?? 14, 0, o.pad ?? 14] as [number, number, number, number] } : { w: 'full' as const }),
+    });
+  };
+
+  const bar = (p: number, color: string, h = 6, track: string = c.track) => {
+    const on = Math.round(Math.max(0, Math.min(1, p)) * 100);
+    const part = (flex: number, bg?: string) => (flex > 0 ? <FlexWidget style={{ width: 0, height: px(h), flex, ...(bg ? { backgroundColor: bg as `#${string}`, borderRadius: px(h / 2) } : {}) }} /> : null);
+    return row([part(on, color), part(100 - on)], { w: 'full', h, r: h / 2, bg: track });
+  };
+
+  const check = (on: boolean, s = 22) =>
+    on
+      ? row([icon('check', 14, c.onAccent, 2.5)], { w: s, h: s, r: 7, bg: c.accent, justify: 'center' })
+      : row([], { w: s, h: s, r: 7, border: c.textTertiary });
+
+  const overlap = (kids: El[], w: number | 'full', h: number | 'full') =>
+    createElement(OverlapWidget, { style: { width: w === 'full' ? 'match_parent' : px(w), height: h === 'full' ? 'match_parent' : px(h) } }, ...kids.filter(Boolean));
+
+  const ring = (p: number, size: number, sw: number, color: string, track: string, inner: El) => {
+    const r = (size - sw) / 2;
+    const len = 2 * Math.PI * r;
+    const on = Math.max(0, Math.min(1, p));
+    const circle = (stroke: string, extra: string) => `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
+    const arc = on > 0 ? circle(color, `stroke-linecap="round" stroke-dasharray="${(len * on).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"`) : '';
+    return overlap([svg(circle(track, '') + arc, size, size), col([inner], { w: size, h: size, align: 'center', justify: 'center' })], size, size);
+  };
+
+  /** A caixa do widget: o fundo inteiro abre `href`; o que tem toque próprio fica por cima. */
+  const card = (kids: El[], o: { href: string; label: string; pad: [number, number, number, number]; bg?: string; justify?: FlexWidgetStyle['justifyContent']; behind?: El }) => {
+    const inside = col(kids, { w: 'full', h: 'full', pad: o.pad, justify: o.justify ?? 'space-between' });
+    return (
+      <FlexWidget
+        {...click({ href: o.href }, o.label)}
+        style={{ width: 'match_parent', height: 'match_parent', backgroundColor: (o.bg ?? c.card) as `#${string}`, borderRadius: px(24), overflow: 'hidden' }}
+      >
+        {o.behind ? overlap([o.behind, inside], 'full', 'full') : inside}
+      </FlexWidget>
+    );
+  };
+
+  /** Maior letra (de `max` até `min`) em que o texto cabe na caixa; medidas do protótipo. */
+  const fit = (s: string, box: { w: number; h: number }, max: number, min: number, leading = 1.42) => {
+    for (let size = max; ; size -= 0.5) {
+      const lines = Math.max(1, Math.floor(box.h / (size * leading)));
+      if (size <= min || s.length <= lines * Math.floor(box.w / (size * 0.5)) * 0.94) return { size, lines, lh: size * leading };
+    }
+  };
+
+  return { f, k, c, w: f.w / k, h: f.h / k, mod, text, row, col, side, ends, svg, icon, mascot, block, round, button, bar, check, ring, overlap, card, fit };
+}
+
+export type Kit = ReturnType<typeof kit>;
