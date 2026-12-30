@@ -6,6 +6,7 @@
     "@glife/domain/core": "../../packages/domain/src/core/index.ts",
     "@glife/domain/diet": "../../packages/domain/src/diet/index.ts",
     "@glife/domain/finance": "../../packages/domain/src/finance/index.ts",
+    "@glife/domain/gallery": "../../packages/domain/src/gallery/index.ts",
     "@glife/domain/notes": "../../packages/domain/src/notes/index.ts",
     "@glife/domain/openfinance": "../../packages/domain/src/openfinance/index.ts",
     "@glife/domain/quotes": "../../packages/domain/src/quotes/index.ts",
