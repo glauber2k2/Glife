@@ -6,6 +6,7 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 
 - APK na pasta Glauber (versionCode 48, mesma assinatura; sem migração de banco). Vale por cima de qualquer versão anterior.
 - [ ] Instalar, abrir o app uma vez e desbloquear. Segurar num espaço vazio da tela inicial › Widgets › Glife.
+- O primeiro toque num widget recém-colocado pode só acertar o tamanho dele; do segundo em diante vale.
 - [ ] Conferir os widgets com os seus dados, no claro e no escuro, e se o tamanho encaixa na grade do seu aparelho.
 - [ ] Com o app fechado: concluir um lembrete e marcar um item da compra; depois abrir o app e ver se ficou gravado.
 - [ ] "Falar": abre a Glife IA já ouvindo, depois do desbloqueio.

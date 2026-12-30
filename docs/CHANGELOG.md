@@ -9,6 +9,9 @@
 - Nota e álbum: "Mostrar no widget" no menu de cada um. Sem escolha, valem a nota fixada mais recente e o álbum da foto mais nova.
 - Sem a conta aberta, os widgets não mostram dado nenhum. Sem migração de banco.
 
+Validação: lint, tipos e testes aprovados (1.554 no app, 1.111 no domain, 444 no supabase). Os 23 desenhos e os toques conferidos
+num emulador Android 15 com dados fictícios; com a conta aberta e num celular, ainda não.
+
 ## 0.25.1 — 2026-12-30
 
 - Telas em colunas: o conteúdo preenche só até a altura à vista, sem vão no meio (Investimentos, Histórico e outras).

@@ -148,6 +148,9 @@ O Claude é o agente principal; o Codex só assume quando os créditos do Claude
   no projeto **GLIFE** (o usuário tem vários).
 - Edge Functions que usam o import map (`@glife/domain/*`, `ai`, `zod`): publique com `pnpm sb functions deploy <nome> --import-map supabase/functions/deno.json` (sem a flag, o bundle falha com "Relative import path").
 - QR do MFA do Supabase vem como data URL SVG sem viewBox: `svgFromDataUrl` trata.
+- Arquivo de plataforma tem a mesma extensão do comum (`x.native.tsx` com `x.tsx`): o Metro acha `x.ts` antes de
+  `x.native.tsx` e o Android fica com a versão da web, sem aviso (`tests/platformFiles.test.ts`).
+- `prebuild` com lib nativa nova recria `android/`: reponha `local.properties` e o `buildStagingDirectory` (skill release-android).
 - PowerSync web: o worker vem de `public/@powersync` (`pnpm --filter app powersync:assets`, roda no postinstall).
   `op-sqlite` fixo em ~18.2. No navegador embutido do app Claude o banco local não abre ("Client has already been
   closed": lá o shared worker não cria worker aninhado); teste o web no Chrome.
