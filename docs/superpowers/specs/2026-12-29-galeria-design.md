@@ -69,7 +69,8 @@ Migração nova, no padrão da casa (`vida_apply_standard`, FK composta, publica
 - A foto pode subir antes de a linha em `media` chegar ao servidor: `media_objects` não tem chave estrangeira para ela.
 - `bytes` em `media` serve à tela. O limite usa só os tamanhos que o servidor mediu em `media_objects`.
 - Uma foto pode estar em vários álbuns. A capa é a colagem das três primeiras, como no protótipo; não há campo de capa.
-- Lixeira: `deleted_at`, 30 dias, igual às notas. A limpeza roda ao abrir o app.
+- Lixeira: `deleted_at`, 30 dias. A limpeza roda uma vez por abertura, só depois de a sincronização trazer o que há na nuvem:
+  outro aparelho pode ter restaurado a foto (30/12/2026).
 - **Exclusão definitiva, mesmo offline:** o `DELETE` em `media` sobe pela fila do PowerSync; um gatilho no banco marca o objeto
   como `discarded`; a `media-sign` apaga os arquivos marcados na próxima chamada. O arquivo é removido pela API do Storage,
   nunca por SQL (apagar por SQL deixa o arquivo órfão).

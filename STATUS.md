@@ -1,8 +1,8 @@
-# Status: 2026-12-29
-- Tarefa atual: Fase 5, etapa 1 da galeria (base): código pronto; migração, `media-sign` e sincronização em produção
+# Status: 2026-12-30
+- Tarefa atual: Fase 5, etapa 2 da galeria: código pronto na `main` local, sem publicar
 - Branch: main
-- Feito: telas Fotos e Foto aberta, fila de envio própria, migração, função `media-sign`; revisão independente corrigida; suíte 2865 verde
-- Falta: (usuário) instalar o APK 0.24.0 e testar no aparelho
-- Versão: 0.24.0 (versionCode 45), APK na pasta Glauber
-- Atenção (riscos/decisões): builds de prévia da Cloudflare desligados em 30/12/2026 (só a `main` publica o site); envio real e Android (seletor, câmera, aparelho cheio) nunca testados; responsividade "folha" também espera o Android
-- Último commit: docs(status): builds de prévia desligados na Cloudflare (este)
+- Feito: álbuns, seleção, busca, legenda, foto inteira, enviar/baixar (módulo `photo-export`), lixeira de 30 dias; revisão independente corrigida; suíte 2955 verde
+- Falta: ok do dono para subir (publica o site) e, à parte, para gerar o APK (módulo nativo novo); testar no Android
+- Versão: 0.24.0 (versionCode 45) publicada; a próxima leva a etapa 2
+- Atenção (riscos/decisões): nada da etapa 2 foi testado no Android; a limpeza de 30 dias das NOTAS ainda roda antes da sincronização e pode apagar nota restaurada em outro aparelho (`NotesData.tsx`; a galeria já usa `syncedAfter`)
+- Último commit: docs(galeria): etapa 2 pronta (este)

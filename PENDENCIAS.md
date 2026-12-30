@@ -2,6 +2,15 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Galeria, etapa 2 (30/12/2026) — espera a próxima versão do APK
+
+- [ ] Enviar 1 e depois 5 fotos para o WhatsApp.
+- [ ] Baixar uma foto e achar em Imagens › Glife. Baixar várias e tocar em "Cancelar" no meio: nenhuma fica.
+- [ ] Segurar uma foto para selecionar; o voltar do Android sai da seleção e da busca sem sair da galeria.
+- [ ] Ampliar a foto inteira com dois dedos e fechar com o voltar.
+- [ ] Em modo avião, adicionar uma foto, excluir e apagar de vez: ao voltar a rede ela não reaparece.
+- [ ] Criar um álbum, mudar o nome e a legenda de uma foto (o teclado abre sozinho e não cobre o campo).
+
 ## Galeria, etapa 1 (29/12/2026) — APK `0.24.0`
 
 - Banco, função `media-sign` e sincronização já em produção. APK e ZIP na pasta Glauber (versionCode 45, mesma assinatura).

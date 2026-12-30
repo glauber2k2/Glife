@@ -1,5 +1,14 @@
 # Changelog
 
+## Próxima versão
+
+- Galeria (etapa 2): álbuns com colagem que ocupa a largura toda, legenda, foto inteira com ampliação e lixeira própria de 30 dias.
+- Galeria: segurar uma foto (ou Ctrl + clique) seleciona várias para pôr num álbum, enviar ou mandar para a lixeira, com "Desfazer".
+- Galeria: enviar e baixar até 100 fotos de uma vez; no Android, por um módulo próprio (`modules/photo-export`), em Imagens › Glife.
+- Galeria: busca por legenda e nome do álbum; fotos e álbuns também aparecem na busca do app.
+- Apagar de vez tira a foto do aparelho e da nuvem; o que passa 30 dias na lixeira sai sozinho, só depois de receber o que há na nuvem.
+- Avisos do app com até duas linhas. Sem migração de banco.
+
 ## 0.24.0 — 2026-12-29
 
 - Galeria (etapa 1): telas Fotos e Foto aberta; adicionar da câmera ou do aparelho; fotos reduzidas e sem localização antes de subir.
