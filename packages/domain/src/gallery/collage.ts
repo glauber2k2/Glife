@@ -13,6 +13,8 @@ const REORDER_MAX = 4;
 const STRETCH = 1.35;
 /** peso de "uma foto muito maior que a outra" na escolha */
 const UNEVEN = 0.12;
+/** peso de "passa da altura da tela" na escolha */
+const TALL = 0.4;
 const COMPACT_ROWS: Sizes = { gap: 6, title: 0, cap: 2, stretch: 1.5, row: 150, maxHeight: 300 };
 const REGULAR_ROWS: Sizes = { gap: 8, title: 0, cap: 2, stretch: 1.3, row: 190, maxHeight: 300 };
 
@@ -73,7 +75,8 @@ export function planAlbum(photos: Tile[], width: number, height: number, compact
   for (const order of tiles.length <= REORDER_MAX ? orders(tiles) : [tiles]) {
     for (const node of splits(order)) {
       const parts = shares(node);
-      const cost = Math.abs(Math.log(node.ratio / (width / height))) + UNEVEN * Math.log(Math.max(...parts) / Math.min(...parts));
+      const over = Math.max(0, Math.log(width / node.ratio / (height * STRETCH)));
+      const cost = Math.abs(Math.log(node.ratio / (width / height))) + UNEVEN * Math.log(Math.max(...parts) / Math.min(...parts)) + TALL * over;
       if (cost < lowest - 1e-6) {
         lowest = cost;
         best = node;
@@ -82,8 +85,8 @@ export function planAlbum(photos: Tile[], width: number, height: number, compact
   }
   const { ratio } = best!;
   const natural = width / ratio;
-  const h = Math.round(Math.min(height, natural > height ? height : natural * STRETCH));
-  const w = Math.round(natural > height ? Math.min(width, height * ratio * STRETCH) : width);
-  place(best!, 0, 0, w, h, sizes.gap, placed);
+  // Sempre a largura toda. Se nem cortando até o limite couber na altura pedida, a colagem passa dela em vez de deixar uma faixa vazia ao lado.
+  const h = Math.round(natural > height ? Math.max(height, natural / STRETCH) : Math.min(height, natural * STRETCH));
+  place(best!, 0, 0, width, h, sizes.gap, placed);
   return { photos: placed, height: h };
 }

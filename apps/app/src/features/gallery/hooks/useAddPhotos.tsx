@@ -14,8 +14,8 @@ import { useGallery } from './GalleryData';
 type Problem = { kind: 'camera' } | { kind: 'photos'; message: string };
 
 /** Fluxo de adicionar: folha com as opções, avisos do que entrou e do que não entrou. */
-export function useAddPhotos(): { open: () => void; addFiles: (files: File[]) => void; element: ReactNode } {
-  const { add } = useGallery();
+export function useAddPhotos({ albumId }: { /** as que entrarem vão também para este álbum */ albumId?: string } = {}): { open: () => void; addFiles: (files: File[]) => void; element: ReactNode } {
+  const { add, repo } = useGallery();
   const toast = useToast();
   const [visible, setVisible] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -30,6 +30,7 @@ export function useAddPhotos(): { open: () => void; addFiles: (files: File[]) =>
         return;
       }
       const { added, notices } = await add(sources);
+      if (added.length && albumId) await repo.addToAlbum(albumId, added);
       if (added.length) toast({ message: addedText(added.length), icon: Check });
       if (notices.length) {
         setProblem({ kind: 'photos', message: notices.join('\n') });

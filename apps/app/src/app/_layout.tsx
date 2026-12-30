@@ -34,7 +34,7 @@ import {
   useFinanceAiTools,
   useFinanceTargetSources,
 } from '@/features/finance';
-import { GalleryProvider, clearGalleryOnSignOut, createMediaApi, galleryLocalTables, galleryTableLabels, galleryTables } from '@/features/gallery';
+import { GalleryProvider, useGallerySearchSources, clearGalleryOnSignOut, createMediaApi, galleryLocalTables, galleryTableLabels, galleryTables } from '@/features/gallery';
 import { InboxProvider, drainInboxWrites, inboxLocalTables } from '@/features/inbox';
 import { EventLinkerProvider, LinksProvider, NoteLinkerProvider, TaggedItemsProvider, TargetsProvider, linksTableLabels, linksTables, useLinksSearchSources } from '@/features/links';
 import {
@@ -128,7 +128,8 @@ function AiComposition({ db, userId, children }: { db: LocalDb | null; userId: s
 function SearchComposition({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const notes = useNotesSearchSources();
   const links = useLinksSearchSources();
-  const sources = useMemo(() => [...notes, ...links], [notes, links]);
+  const gallery = useGallerySearchSources();
+  const sources = useMemo(() => [...notes, ...links, ...gallery], [notes, links, gallery]);
   const { locked } = useAppLock();
   useSearchShortcut(enabled && !locked);
   return (
@@ -280,6 +281,8 @@ function RootStack() {
                   <Stack.Screen name="dieta/registro/[id]" />
                   <Stack.Screen name="galeria/index" />
                   <Stack.Screen name="galeria/foto/[id]" />
+                  <Stack.Screen name="galeria/album/[id]" />
+                  <Stack.Screen name="galeria/lixeira" />
                   <Stack.Screen name="seguranca" />
                   <Stack.Screen name="trocar-senha" />
                 </Stack.Protected>

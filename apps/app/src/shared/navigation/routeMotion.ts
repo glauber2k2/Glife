@@ -37,7 +37,7 @@ export function allowsBackGesture(name: string): boolean {
     'financas/graficos', 'financas/grafico/[categoria]',
     'biblia', 'biblia/livros', 'biblia/busca', 'biblia/registros', 'biblia/traducoes',
     'biblia/planos/index', 'biblia/planos/[id]/index',
-    'agenda/mes', 'dieta/historico', 'galeria/index', 'financas/index',
+    'agenda/mes', 'dieta/historico', 'galeria/index', 'galeria/album/[id]', 'galeria/lixeira', 'financas/index',
   ].includes(name);
 }
 

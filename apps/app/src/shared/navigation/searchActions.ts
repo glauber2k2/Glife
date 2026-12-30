@@ -21,7 +21,9 @@ export const SEARCH_ACTIONS: SearchAction[] = [
   go('notes', 'Ir para Notas', '/notas'),
   go('finance', 'Ir para Finanças', '/financas', ['dinheiro', 'gastos', 'contas']),
   go('bible', 'Ir para Bíblia', '/biblia', ['leitura']),
+  go('gallery', 'Ir para Galeria', '/galeria', ['fotos', 'imagens', 'albuns']),
   go('folders', 'Abrir Pastas', '/pastas'),
   go('trash', 'Abrir Lixeira', '/lixeira', ['excluidas', 'apagadas']),
+  go('photo-trash', 'Abrir Lixeira das fotos', '/galeria/lixeira', ['excluidas', 'apagadas', 'galeria']),
   go('settings', 'Abrir Ajustes', '/ajustes', ['configuracoes', 'tema', 'aparencia', 'escuro']),
 ];

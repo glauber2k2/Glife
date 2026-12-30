@@ -129,10 +129,10 @@ function TrashList() {
   return (
     <Screen header={<SubHeader title="Lixeira" />}>
       {items === null ? null : items.length === 0 ? (
-        <EmptyState title="Lixeira vazia" message="O que você apagar fica aqui até você esvaziar a lixeira." mood="dormindo" />
+        <EmptyState title="Lixeira vazia" message="O que você apagar fica aqui por 30 dias." mood="dormindo" />
       ) : (
         <View style={s.list}>
-          {!split && <Alert tone="neutral">As notas ficam aqui até você esvaziar a lixeira. Restaurar devolve a nota ao lugar dela.</Alert>}
+          {!split && <Alert tone="neutral">As notas ficam aqui por 30 dias e depois são apagadas de vez. Restaurar devolve a nota ao lugar dela.</Alert>}
           <ListGroup>
           {items.map((n) => split ? (
             <ListItem key={n.id} icon={StickyNote} title={n.title || 'Sem título'} subtitle={deletedLabel(n.deleted_at ?? n.updated_at)} selected={split.selected === n.id} onPress={() => split.select(n.id)} />

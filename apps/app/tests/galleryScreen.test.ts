@@ -1,6 +1,8 @@
+import { setIdGenerator } from '@glife/domain/core';
+import { newAlbum, newAlbumItem, newMedia, type GallerySnapshot, type MediaItem } from '@glife/domain/gallery';
 import { describe, expect, it } from 'vitest';
 
-import { addedText, countText, flightFrom, nearby, neighbor, photoDate, sizeText, stageBox } from '../src/features/gallery/data/photoText';
+import { addedText, albumCountText, countText, flightFrom, nearby, neighbor, periodText, photoDate, photoHeading, photoList, sizeText, stageBox, trashText } from '../src/features/gallery/data/photoText';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -43,5 +45,59 @@ describe('foto aberta', () => {
   });
   it('voo: parte do lugar e do tamanho da miniatura', () => {
     expect(flightFrom({ x: 10, y: 20, w: 100, h: 50 }, { x: 0, y: 100, w: 400, h: 200 })).toEqual({ dx: -140, dy: -155, sx: 0.25, sy: 0.25 });
+  });
+});
+
+const A = '11110000-0000-4000-8000-000000000001';
+let seq = 0;
+setIdGenerator(() => `c0000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`);
+const photo = (day: Date, caption = ''): MediaItem => newMedia({ caption, taken_at: day.toISOString(), mime: 'image/webp', width: 20, height: 10, bytes: 30, thumb_bytes: 10 }, A);
+const now = new Date(2026, 11, 29);
+
+describe('álbuns', () => {
+  it('contagem', () => {
+    expect([0, 1, 5].map(albumCountText)).toEqual(['Nenhum álbum', '1 álbum', '5 álbuns']);
+  });
+  it('período, do mais antigo ao mais novo; o ano só aparece quando algum não é este', () => {
+    const [a, b, c] = [photo(new Date(2026, 11, 24, 23, 30)), photo(new Date(2026, 11, 22)), photo(new Date(2025, 0, 2))];
+    expect(periodText([a, b], now)).toBe('22/12 a 24/12');
+    expect(periodText([a, a], now)).toBe('24/12');
+    expect(periodText([a, c], now)).toBe('02/01/2025 a 24/12/2026');
+    expect(periodText([c], now)).toBe('02/01/2025');
+    expect(periodText([], now)).toBe('');
+  });
+});
+
+describe('título da foto aberta', () => {
+  it('a legenda com a data embaixo; sem legenda, a data com a hora', () => {
+    expect(photoHeading(photo(new Date(2026, 11, 24, 20, 5), 'Mesa da ceia'), now)).toEqual({ title: 'Mesa da ceia', subtitle: 'Qui, 24 de dez · 20:05' });
+    expect(photoHeading(photo(new Date(2026, 11, 24, 20, 5)), now)).toEqual({ title: 'Qui, 24 de dez', subtitle: '20:05' });
+  });
+});
+
+describe('vizinhas da foto aberta', () => {
+  const media = [photo(new Date(2026, 11, 24), 'Ceia'), photo(new Date(2026, 11, 23), 'Praia'), photo(new Date(2026, 11, 22), 'Pão da ceia')];
+  const album = newAlbum('Serra', A);
+  const data: GallerySnapshot = { media, queue: [], trashed: [], trash: [], albums: [album], albumItems: [media[1]!, media[2]!].map((m) => newAlbumItem(album.id, m.id, A)) };
+  it('seguem o álbum ou a busca de onde a foto foi aberta', () => {
+    expect(photoList(data, media[1]!.id, { album: album.id })).toEqual([media[1], media[2]]);
+    expect(photoList(data, media[2]!.id, { busca: 'ceia' })).toEqual([media[0], media[2]]);
+  });
+  it('sem a foto aberta nessa lista, são as da galeria', () => {
+    expect(photoList(data, media[0]!.id, {})).toEqual(media);
+    expect(photoList(data, media[0]!.id, { album: album.id })).toEqual(media);
+    expect(photoList(data, media[1]!.id, { album: 'sumiu' })).toEqual(media);
+    expect(photoList(data, media[1]!.id, { busca: 'ceia' })).toEqual(media);
+  });
+});
+
+describe('lixeira', () => {
+  it('diz quantas vão embora e quantas nunca subiram', () => {
+    const sent = { ...photo(now), uploaded_at: now.toISOString() };
+    expect(trashText([sent])).toBe('1 foto será apagada de vez, neste e nos outros aparelhos. Não dá para desfazer.');
+    expect(trashText([sent, sent, sent, sent])).toBe('4 fotos serão apagadas de vez, neste e nos outros aparelhos. Não dá para desfazer.');
+    expect(trashText([sent, photo(now)])).toBe('2 fotos serão apagadas de vez, neste e nos outros aparelhos. Não dá para desfazer. 1 delas ainda não subiu.');
+    expect(trashText([photo(now), photo(now)])).toBe('2 fotos serão apagadas de vez, neste e nos outros aparelhos. Não dá para desfazer. 2 delas ainda não subiram.');
+    expect(trashText([photo(now)])).toBe('1 foto será apagada de vez, neste e nos outros aparelhos. Não dá para desfazer. Ela ainda não subiu.');
   });
 });

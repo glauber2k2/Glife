@@ -93,7 +93,9 @@ export interface Palette {
   onAccentSoft: string;
   /** botão sobre cartão inverso (ações da barra do trecho) */
   onInverseFaint: string;
-  /** sobre fotos, igual nos dois temas: selo, botões de passar, texto e trilho do anel de envio */
+  /** sobre fotos, igual nos dois temas: fundo da foto inteira, selo, botões de passar, círculo de marcar, texto e trilho do anel de envio */
+  photoFull: string;
+  photoMark: string;
   photoVeil: string;
   photoButton: string;
   onPhoto: string;
@@ -158,6 +160,8 @@ const light: Palette = {
   onInverseSoft: 'rgba(255,255,255,0.12)',
   onAccentSoft: 'rgba(255,255,255,0.16)',
   onInverseFaint: 'rgba(255,255,255,0.08)',
+  photoFull: '#06080C',
+  photoMark: 'rgba(14,17,22,0.28)',
   photoVeil: 'rgba(14,17,22,0.62)',
   photoButton: 'rgba(14,17,22,0.42)',
   onPhoto: '#FFFFFF',
@@ -225,6 +229,8 @@ const dark: Palette = {
   onInverseSoft: 'rgba(255,255,255,0.12)',
   onAccentSoft: 'rgba(255,255,255,0.16)',
   onInverseFaint: 'rgba(255,255,255,0.08)',
+  photoFull: '#06080C',
+  photoMark: 'rgba(14,17,22,0.28)',
   photoVeil: 'rgba(14,17,22,0.62)',
   photoButton: 'rgba(14,17,22,0.42)',
   onPhoto: '#FFFFFF',
@@ -947,6 +953,11 @@ export const size = {
   photoStageMin: 260,
   photoDrop: 232,
   photoBlur: 28,
+  /** capa de álbum (largura ÷ altura), foto no seletor do álbum novo e altura máxima dele */
+  albumCover: 1.12,
+  photoPick: 344,
+  /** ampliar a foto inteira com dois dedos */
+  photoZoom: 4,
   /** quanto o dedo anda para passar de foto */
   photoSwipe: 36,
   /** quanto a foto desliza ao entrar e sair */
@@ -1083,7 +1094,7 @@ export const spring = {
   gentle: { duration: 300, dampingRatio: 0.95 },
 } as const;
 
-export const pressScale = { rest: 1, pressed: 0.96, pressedSmall: 0.96, pop: 0.92, /** foto sob o mouse */ hover: 1.03 } as const;
+export const pressScale = { rest: 1, pressed: 0.96, pressedSmall: 0.96, pop: 0.92, /** foto sob o mouse */ hover: 1.03, /** seleção de fotos: marcada, sem marcar e círculo escondido */ photoOn: 0.9, photoOff: 0.98, photoMark: 0.4 } as const;
 
 /**
  * Botão da Glife IA no centro da barra e o balão (protótipo "Glife IA" de 04/12/2026, que substitui o "Glife IA

@@ -16,8 +16,9 @@ describe.each([
     expect(plan.photos.map((p) => p.id).sort()).toEqual(list(n).map((p) => p.id));
     plan.photos.forEach((a, i) => plan.photos.slice(i + 1).forEach((b) => expect(overlap(a, b)).toBe(false)));
     const right = Math.max(...plan.photos.map((p) => p.x + p.w));
-    expect(right).toBeLessThanOrEqual(width);
-    expect(plan.height).toBeLessThanOrEqual(height);
+    expect(right).toBe(width);
+    // Só passa da altura pedida quando cortar mais estragaria a foto.
+    expect(plan.height).toBeLessThanOrEqual(height * 1.4);
     expect(Math.max(...plan.photos.map((p) => p.y + p.h))).toBe(plan.height);
     // Crescendo cada foto pelo vão, os retângulos cobrem a área toda: não há buraco na colagem.
     const covered = plan.photos.reduce((sum, p) => sum + (p.w + gap) * (p.h + gap), 0);
@@ -42,5 +43,23 @@ describe('colagem', () => {
     expect(plan.photos).toHaveLength(300);
     expect(planAlbum(list(300), 706, 607, false)).toEqual(plan);
     expect(planAlbum(list(5), 706, 607, false)).toEqual(planAlbum(list(5), 706, 607, false));
+  });
+});
+
+describe('largura da colagem', () => {
+  it('ocupa a largura toda, sem faixa vazia ao lado, com qualquer formato de foto', () => {
+    for (const ratios of [[0.75], [0.5], [1, 1.333], [0.75, 0.75], [0.5, 0.5, 0.5], [2, 2], [1.5, 0.75, 1.5, 1]]) {
+      for (const [w, h] of [[320, 358], [800, 690], [560, 640]] as const) {
+        const photos = ratios.map((ratio, i) => ({ id: `${i}`, ratio }));
+        const plan = planAlbum(photos, w, h, w < 480);
+        expect(Math.max(...plan.photos.map((p) => p.x + p.w)), `${ratios} em ${w}`).toBe(w);
+      }
+    }
+  });
+  it('na folha larga, duas fotos ficam lado a lado em vez de passar da tela', () => {
+    const pair = [{ id: 'a', ratio: 1 }, { id: 'b', ratio: 1.333 }];
+    expect(planAlbum(pair, 760, 660, false).height).toBeLessThanOrEqual(660);
+    // No celular, uma sobre a outra: lado a lado sairiam pequenas.
+    expect(new Set(planAlbum(pair, 320, 358, true).photos.map((p) => p.y)).size).toBe(2);
   });
 });

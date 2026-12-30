@@ -2,7 +2,7 @@
 // a tela só conhece estes tipos (a composição fica na raiz do app).
 
 /** Grupos na ordem em que aparecem na tela. Módulos novos acrescentam o seu grupo aqui. */
-export const SEARCH_GROUPS = ['actions', 'notes', 'folders', 'tags'] as const;
+export const SEARCH_GROUPS = ['actions', 'notes', 'folders', 'tags', 'photos', 'albums'] as const;
 export type SearchGroup = (typeof SEARCH_GROUPS)[number];
 
 export interface SearchHit {
@@ -43,4 +43,4 @@ export interface SearchSection {
 export const SNIPPET_MARK_START = '\u0002';
 export const SNIPPET_MARK_END = '\u0003';
 
-export const DEFAULT_GROUP_LIMITS: Record<SearchGroup, number> = { actions: 5, notes: 20, folders: 5, tags: 5 };
+export const DEFAULT_GROUP_LIMITS: Record<SearchGroup, number> = { actions: 5, notes: 20, folders: 5, tags: 5, photos: 8, albums: 5 };

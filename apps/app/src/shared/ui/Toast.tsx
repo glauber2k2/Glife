@@ -109,7 +109,7 @@ function ToastView({
             <current.icon size={t.icon.small} strokeWidth={t.icon.strokeWidth} color={t.colors.inverseInk} />
           </View>
         )}
-        <Text variant="small" style={s.message} numberOfLines={1}>
+        <Text variant="small" style={s.message} numberOfLines={2}>
           {current.message}
         </Text>
         {current.actionLabel && (

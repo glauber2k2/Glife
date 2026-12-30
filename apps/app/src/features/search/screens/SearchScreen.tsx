@@ -1,6 +1,6 @@
 import { snippetParts, type SearchGroup, type SearchHit } from '@glife/domain/search';
 import { router, type Href } from 'expo-router';
-import { FileText, Folder, Hash, Zap, type LucideIcon } from 'lucide-react-native';
+import { FileText, Folder, Hash, Image, Images, Zap, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -14,6 +14,8 @@ const GROUP: Record<SearchGroup, { title: string; icon: LucideIcon; module?: Mod
   notes: { title: 'Notas', icon: FileText, module: 'notes' },
   folders: { title: 'Pastas', icon: Folder, module: 'notes' },
   tags: { title: 'Tags', icon: Hash, module: 'annotations' },
+  photos: { title: 'Fotos', icon: Image, module: 'gallery' },
+  albums: { title: 'Álbuns', icon: Images, module: 'gallery' },
 };
 
 function close() {
@@ -74,7 +76,7 @@ export function SearchScreen() {
           <Mascot size={t.size.moduleIconLarge} eyes={wide ? t.colors.card : t.colors.bg} mood="pensando" />
           <Text variant="heading" align="center">{`Nada com “${query.trim()}”`}</Text>
           <Text variant="small" tone="tertiary" align="center" style={s.nothingText}>
-            Procurei em notas, pastas, tags e ações.
+            Procurei em notas, pastas, tags, fotos, álbuns e ações.
           </Text>
         </View>
       ) : (

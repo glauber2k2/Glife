@@ -1,4 +1,4 @@
-import { monthLabel, planGallery, visibleIn, type GallerySnapshot, type MediaItem } from '@glife/domain/gallery';
+import { monthLabel, planGallery, visibleIn, type MediaItem, type QueueEntry } from '@glife/domain/gallery';
 import { localNow } from '@glife/domain/time';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -13,8 +13,20 @@ import { PhotoTile } from './PhotoTile';
 /** Quantas entram em cascata na abertura. */
 const CASCADE = 10;
 
+export interface PhotoGridProps {
+  media: MediaItem[];
+  queue: QueueEntry[];
+  online: boolean;
+  top: number;
+  onOpen?: (id: string) => void;
+  onSelect?: (id: string) => void;
+  /** null = fora da seleção */
+  selected?: ReadonlySet<string> | null;
+}
+const nothing = () => undefined;
+
 /** Fotos em linhas justificadas, por mês. Só monta as que estão perto da tela (`top`: quanto já rolou). */
-export function PhotoGrid({ data, online, top, onOpen }: { data: GallerySnapshot; online: boolean; top: number; onOpen: (id: string) => void }) {
+export function PhotoGrid({ media, queue, online, top, onOpen = nothing, onSelect, selected = null }: PhotoGridProps) {
   const s = useStyles();
   const t = useTheme();
   const { flat } = usePane();
@@ -29,7 +41,6 @@ export function PhotoGrid({ data, online, top, onOpen }: { data: GallerySnapshot
     return () => clearTimeout(id);
   }, [width, t]);
 
-  const { media, queue } = data;
   const byId = useMemo(() => new Map<string, MediaItem>(media.map((m) => [m.id, m])), [media]);
   const entries = useMemo(() => new Map(queue.map((q) => [q.id, q])), [queue]);
   // O encaixe é feito na régua dos tokens; no monitor grande tudo cresce junto.
@@ -41,7 +52,7 @@ export function PhotoGrid({ data, online, top, onOpen }: { data: GallerySnapshot
   const now = new Date();
 
   return (
-    <View style={{ height: plan.height * t.scale }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={{ height: plan.height * t.scale }} onLayout={(e) => e.nativeEvent.layout.width > 0 && setWidth(e.nativeEvent.layout.width)}>
       {plan.months.map((m) => (
         <Animated.View key={m.month} style={[s.month, { left: m.x * t.scale, top: m.y * t.scale, width: m.w * t.scale }, glide]}>
           <Text variant={flat ? 'paneSection' : 'heading'} accessibilityRole="header" numberOfLines={1} style={s.name}>
@@ -61,6 +72,8 @@ export function PhotoGrid({ data, online, top, onOpen }: { data: GallerySnapshot
           box={{ x: p.x * t.scale, y: p.y * t.scale, w: p.w * t.scale, h: p.h * t.scale }}
           order={opening ? Math.min(i, CASCADE) : entries.has(p.id) ? 0 : null}
           onOpen={onOpen}
+          onSelect={onSelect}
+          selected={selected && selected.has(p.id)}
         />
       ))}
     </View>

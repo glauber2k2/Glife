@@ -1,6 +1,7 @@
 // Galeria ao vivo (fotos e fila), composta na raiz com o banco local, o dono da sessão e a `media-sign`.
 import type { LocalDb } from '@glife/domain/core';
 import type { GalleryRepository, GallerySnapshot } from '@glife/domain/gallery';
+import type { SearchSource } from '@glife/domain/search';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
@@ -9,6 +10,7 @@ import { createSnapshotProvider } from '@/shared/lib/snapshotProvider';
 
 import { exclusive } from '../data/exclusive';
 import { galleryExit } from '../data/exit';
+import { createGallerySearchSources } from '../data/gallerySearch';
 import { createLocalGallery } from '../data/localGallery';
 import type { MediaApi } from '../data/mediaApi';
 import { createMediaFiles, dropOtherOwners } from '../data/mediaFiles';
@@ -77,28 +79,40 @@ function GalleryRunner({ userId, api, children }: { userId: string | null; api: 
 const NOTHING: AddResult = { added: [], notices: [] };
 
 export interface Gallery {
+  repo: GalleryRepository;
   /** null enquanto a primeira leitura não termina */
   data: GallerySnapshot | null;
   online: boolean;
   add(sources: PhotoSource[]): Promise<AddResult>;
   /** tenta de novo tudo o que está parado */
   retry(): void;
+  /** apaga de vez o que está na lixeira; devolve quantas */
+  remove(ids: string[]): Promise<number>;
 }
 
 /** Telas da galeria (só existem com conta aberta). */
 export function useGallery(): Gallery {
-  const { data } = useSnapshot();
+  const { data, repo } = useSnapshot();
   const live = useContext(LiveContext);
   const online = useSyncOnline();
   return useMemo(
     () => ({
+      repo,
       data,
       online,
       add: async (sources) => (live && sources.length ? live.session.add(sources) : NOTHING),
       retry: () => live?.session.kick('manual'),
+      remove: async (ids) => (live ? live.session.remove(ids) : 0),
     }),
-    [data, online, live],
+    [repo, data, online, live],
   );
+}
+
+const NO_SOURCES: SearchSource[] = [];
+/** Fontes da busca do app; vazias sem conta. */
+export function useGallerySearchSources(): SearchSource[] {
+  const repo = useSnapshotMaybe()?.repo;
+  return useMemo(() => (repo ? createGallerySearchSources(repo) : NO_SOURCES), [repo]);
 }
 
 /** Quantas fotos há (bloco do Início); null sem conta ou antes da primeira leitura. */

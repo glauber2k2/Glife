@@ -17,10 +17,12 @@ export interface PhotoStageProps {
   hasPrevious: boolean;
   hasNext: boolean;
   onStep: (step: -1 | 1) => void;
+  /** toque na foto: ver inteira */
+  onPress: () => void;
 }
 
 /** A foto inteira. Na abertura cresce da miniatura tocada; arrastar para o lado passa para a vizinha. */
-export function PhotoStage({ media, index, hasPrevious, hasNext, onStep }: PhotoStageProps) {
+export function PhotoStage({ media, index, hasPrevious, hasNext, onStep, onPress }: PhotoStageProps) {
   const s = useStyles();
   const t = useTheme();
   const { wide } = useFrame();
@@ -42,6 +44,8 @@ export function PhotoStage({ media, index, hasPrevious, hasNext, onStep }: Photo
     return () => clearTimeout(id);
   }, [leaving, t]);
   const drag = useSharedValue(0);
+  /** arrastando ou acabou de soltar: no navegador, soltar o dedo também conta como clique */
+  const dragged = useRef(false);
 
   const go = (to: -1 | 1) => {
     if (to === 1 ? !hasNext : !hasPrevious) return;
@@ -53,20 +57,29 @@ export function PhotoStage({ media, index, hasPrevious, hasNext, onStep }: Photo
   });
   const swipe = t.size.photoSwipe;
   const spring = t.spring.tap;
+  const settle = t.motion.tap;
   const pan = useMemo(
-    () =>
+    () => {
+      const rest = () => {
+        drag.set(withSpring(0, spring));
+        setTimeout(() => (dragged.current = false), settle);
+      };
       // eslint-disable-next-line react-hooks/refs -- o gesto lê a ação mais recente quando o dedo solta
-      PanResponder.create({
+      return PanResponder.create({
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_e, g) => drag.set(g.dx),
+        onPanResponderMove: (_e, g) => {
+          dragged.current = true;
+          drag.set(g.dx);
+        },
         onPanResponderRelease: (_e, g) => {
           if (Math.abs(g.dx) > swipe) latest.current(g.dx < 0 ? 1 : -1);
-          drag.set(withSpring(0, spring));
+          rest();
         },
-        onPanResponderTerminate: () => drag.set(withSpring(0, spring)),
-      }),
-    [drag, swipe, spring],
+        onPanResponderTerminate: rest,
+      });
+    },
+    [drag, swipe, spring, settle],
   );
 
   const waiting = from !== null && origin === null;
@@ -99,6 +112,7 @@ export function PhotoStage({ media, index, hasPrevious, hasNext, onStep }: Photo
                 box={stageBox(area, m.width / m.height)}
                 side={shown.side}
                 leaving={m.id !== media.id}
+                onPress={() => !dragged.current && onPress()}
                 drag={drag}
                 from={from && origin ? { ...from, x: from.x - origin.x, y: from.y - origin.y } : null}
               />
@@ -116,11 +130,12 @@ interface OpenPhotoProps {
   /** de que lado vem a que entra: 1 direita, -1 esquerda, 0 sem deslizar */
   side: number;
   leaving: boolean;
+  onPress: () => void;
   drag: SharedValue<number>;
   from: Box | null;
 }
 
-function OpenPhoto({ media, box, side, leaving, drag, from }: OpenPhotoProps) {
+function OpenPhoto({ media, box, side, leaving, onPress, drag, from }: OpenPhotoProps) {
   const s = useStyles();
   const t = useTheme();
   const reduceMotion = useReduceMotion();
@@ -149,9 +164,6 @@ function OpenPhoto({ media, box, side, leaving, drag, from }: OpenPhotoProps) {
   return (
     <Animated.View
       aria-hidden={leaving}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={`Foto de ${day}, ${time}`}
       style={[s.photo, { left: box.x, top: box.y, width: box.w, height: box.h }, style]}
     >
       {/* A miniatura aparece na hora; a inteira entra por cima quando estiver pronta. */}
@@ -159,6 +171,7 @@ function OpenPhoto({ media, box, side, leaving, drag, from }: OpenPhotoProps) {
       <View style={StyleSheet.absoluteFill}>
         <PhotoImage media={media} variant="photo" quiet />
       </View>
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={[media.caption, `Foto de ${day}, ${time}`, 'ver inteira'].filter(Boolean).join(', ')} onPress={onPress} style={StyleSheet.absoluteFill} />
     </Animated.View>
   );
 }

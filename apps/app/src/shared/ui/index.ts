@@ -14,6 +14,7 @@ export { Sheet, type SheetProps } from './Sheet';
 export { Screen, type ScreenProps } from './Screen';
 export { Block, Divider, EmptyState, Section, type SectionProps } from './Section';
 export { noFocusRing } from './webStyles';
+export { SelectionBar, type SelectionBarAction } from './SelectionBar';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { Pill, type PillProps } from './Pill';
 export { NavRow, type NavRowProps } from './NavRow';

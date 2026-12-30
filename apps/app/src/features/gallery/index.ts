@@ -1,7 +1,9 @@
-export { GalleryProvider, usePhotoCount } from './hooks/GalleryData';
+export { GalleryProvider, useGallerySearchSources, usePhotoCount } from './hooks/GalleryData';
 export { countText as photoCountText } from './data/photoText';
 export { GalleryScreen } from './screens/GalleryScreen';
 export { PhotoScreen } from './screens/PhotoScreen';
+export { AlbumScreen } from './screens/AlbumScreen';
+export { PhotoTrashScreen } from './screens/PhotoTrashScreen';
 export { useSignOutGuard } from './hooks/useSignOutGuard';
 export { clearGalleryOnSignOut } from './data/exit';
 export { createMediaApi } from './data/mediaApi';
