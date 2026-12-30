@@ -365,7 +365,7 @@ encerrada pelo servidor ou "Entrar com a conta" no bloqueio os mantém. No web, 
 
 - [x] **Passo 1:** skill `revisao-seguranca`, com atenção ao balde sem políticas, à `media-sign` e ao esquema `private`.
 - [x] **Passo 2:** com o ok do dono: backup (`pg_dump`) e `pnpm sb db push --remote`; rodar `supabase/tests/rls_check.sql` (zero linhas).
-- [ ] **Passo 3:** com o ok do dono: `pnpm sb functions deploy media-sign --import-map supabase/functions/deno.json`.
+- [x] **Passo 3:** com o ok do dono: `pnpm sb functions deploy media-sign --import-map supabase/functions/deno.json`.
 - [ ] **Passo 4:** com o ok do dono: `pnpm ps validate`, `pnpm ps deploy sync-config` (prévia) e `pnpm ps deploy sync-config --yes`.
 - [ ] **Passo 5:** abrir o endereço direto de um arquivo do balde sem assinatura: tem de ser recusado.
 - [ ] **Passo 6:** APK pela skill `release-android` e, no aparelho do dono: foto em modo avião sobe ao voltar a rede e aparece no Chrome;
