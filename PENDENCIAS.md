@@ -2,6 +2,14 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Galeria, etapa 1 (29/12/2026) — APK `0.24.0`
+
+- Banco, função `media-sign` e sincronização já em produção.
+- [ ] Instalar o APK `0.24.0` por cima no celular e conferir as telas também no tablet, se houver.
+- [ ] Foto em modo avião: sobe ao voltar a rede e aparece no Chrome. Fechar o app no meio do envio e reabrir.
+- [ ] Tirar foto pela câmera; escolher várias de uma vez; foto com localização chega sem ela.
+- [ ] Sair da conta com foto na fila: testar "Enviar e sair" e "Sair e perder as fotos".
+
 ## Editor de notas em texto rico (19/12/2026) — APK `0.23.0`
 
 - APK `Glife-0.23.0.apk` e ZIP na pasta Glauber (versionCode 44, mesma assinatura; sem migração de banco).

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.24.0 — 2026-12-29
+
+- Galeria (etapa 1): telas Fotos e Foto aberta; adicionar da câmera ou do aparelho; fotos reduzidas e sem localização antes de subir.
+- Galeria: fila de envio própria, que funciona sem internet, continua ao reabrir o app e avisa o motivo quando uma foto para.
+- Sair da conta com fotos que ainda não subiram pergunta antes.
+- Telas de 600 px em diante no padrão "folha": menu lateral, lista e item lado a lado, janelas centrais.
+- Ajustes: saiu a demonstração do design system.
+- Conector MCP: finanças, investimentos, compras e dieta.
+- Banco: migração `20261229000001_galeria`, função `media-sign` e três tabelas na sincronização, já em produção.
+
+Validação: lint, tipos e testes aprovados (1.342 no app, 1.079 no domain, 444 no supabase). Telas conferidas no navegador; envio real e
+conferência no aparelho pendentes.
+
 ## 0.23.0 — 2026-12-20
 
 - Notas: o corpo da nota virou editor de texto rico (TipTap); o cursor não passa mais por marcações escondidas. A nota continua gravada em markdown.
