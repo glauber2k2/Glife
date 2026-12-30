@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+# módulos nativos do próprio app: o código fica no repositório
+!modules/*/android/
+modules/*/android/build/

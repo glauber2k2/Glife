@@ -3,6 +3,7 @@ node_modules/
 dist/
 web-build/
 android/
+!apps/app/modules/*/android/
 ios/
 *.log
 .env
