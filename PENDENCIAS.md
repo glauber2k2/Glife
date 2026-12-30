@@ -2,12 +2,6 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Site na Cloudflare: aviso falso de falha (30/12/2026)
-
-- O site publica certo a cada push na `main`. O X vermelho no GitHub vem de um segundo build, de prévia (`npx wrangler preview`), que
-  roda no mesmo push e falha porque o `wrangler.jsonc` não tem o bloco `previews`.
-- [ ] Decidir: desligar "Builds for Preview branches" no painel (Worker `glife` → Settings → Builds → Previews Base).
-
 ## Galeria, etapa 1 (29/12/2026) — APK `0.24.0`
 
 - Banco, função `media-sign` e sincronização já em produção. APK e ZIP na pasta Glauber (versionCode 45, mesma assinatura).
