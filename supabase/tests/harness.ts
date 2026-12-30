@@ -5,7 +5,7 @@ import { PGlite, type Transaction } from '@electric-sql/pglite';
 
 export const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations');
 
-/** Stub mínimo do que o Supabase provê: papéis, auth.users, auth.uid(), auth.jwt() e grants padrão. */
+/** Stub mínimo do que o Supabase provê: papéis, auth.users, auth.uid(), auth.jwt(), storage.buckets e grants padrão. */
 const SUPABASE_STUB = `
   create role anon nologin;
   create role authenticated nologin;
@@ -20,6 +20,8 @@ const SUPABASE_STUB = `
   $$;
   grant usage on schema auth to anon, authenticated;
   grant execute on all functions in schema auth to anon, authenticated;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text not null, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   grant usage on schema public to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
