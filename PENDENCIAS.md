@@ -2,9 +2,15 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Site na Cloudflare: publicação falhando (29/12/2026)
+
+- O push na `main` dispara o build, mas ele falha em todos os commits consultados desde 14/12, mesmo depois da troca da branch.
+  `pnpm build:web` passa no computador; o motivo só aparece no registro do build, que pede login.
+- [ ] Entrar no painel (Worker `glife` → Builds), abrir o último build e passar o erro para o Claude corrigir.
+
 ## Galeria, etapa 1 (29/12/2026) — APK `0.24.0`
 
-- Banco, função `media-sign` e sincronização já em produção.
+- Banco, função `media-sign` e sincronização já em produção. APK e ZIP na pasta Glauber (versionCode 45, mesma assinatura).
 - [ ] Instalar o APK `0.24.0` por cima no celular e conferir as telas também no tablet, se houver.
 - [ ] Foto em modo avião: sobe ao voltar a rede e aparece no Chrome. Fechar o app no meio do envio e reabrir.
 - [ ] Tirar foto pela câmera; escolher várias de uma vez; foto com localização chega sem ela.
