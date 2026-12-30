@@ -15,8 +15,11 @@ export function maskEmail(email: string): string {
   return `${user.slice(0, 2)}•••@${domain}`;
 }
 
-/** Conteúdo da seção Conta em Ajustes. "Sair deste aparelho" encerra só a sessão local, sem cor de alerta. */
-export function AccountSection() {
+/**
+ * Conteúdo da seção Conta em Ajustes. "Sair deste aparelho" encerra só a sessão local, sem cor de alerta.
+ * `beforeSignOut`: pergunta de outro módulo antes de sair (fotos que não subiram); `false` cancela.
+ */
+export function AccountSection({ beforeSignOut }: { beforeSignOut?: () => Promise<boolean> }) {
   const s = useStyles();
   const { service, state } = useAuth();
   const { busy, error, run } = useAuthAction();
@@ -33,7 +36,9 @@ export function AccountSection() {
         variant="neutral"
         icon={LogOut}
         loading={busy}
-        onPress={() => void run(() => service.signOut())}
+        onPress={() => void run(async () => {
+          if (!beforeSignOut || (await beforeSignOut())) await service.signOut();
+        })}
       />
       {error && <AuthMessage message={authMessage(error, 'account')} />}
     </View>

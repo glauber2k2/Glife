@@ -10,6 +10,7 @@ export function createFakeDisk() {
     full: false,
     persisted: 0,
     downloads: 0,
+    failDownloads: false,
     downloadBytes: 10,
     paths: () => [...files.keys()],
     drop: (path: string) => void files.delete(path),
@@ -46,6 +47,7 @@ export function createFakeDisk() {
     uri: async (path) => (files.has(path) ? `file://${path}` : null),
     async download(path) {
       fake.downloads++;
+      if (fake.failDownloads) throw new Error('rede');
       step();
       files.set(path, { text: 'baixada', bytes: fake.downloadBytes });
     },

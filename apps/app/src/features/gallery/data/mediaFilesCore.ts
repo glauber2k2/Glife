@@ -191,6 +191,12 @@ export async function dropOwnersExcept(disk: PhotoDisk, userId: string): Promise
   await disk.remove(all.map((f) => f.path).filter((p) => p.split('/')[1] !== userId));
 }
 
+/** Saída da conta: de todos os donos, porque a sessão pode ter acabado antes de a galeria abrir. */
+export async function clearOwners(disk: PhotoDisk, what: 'cache' | 'all'): Promise<void> {
+  const all = [...(await disk.list('cache/')), ...(what === 'all' ? await disk.list('pending/') : [])];
+  await disk.remove(all.map((f) => f.path));
+}
+
 function parseRecord(text: string | null): MediaItem | null {
   if (!text) return null;
   try {

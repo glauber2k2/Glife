@@ -1,7 +1,7 @@
 // Arquivos das fotos no Android: pendentes na pasta de documentos do app, baixadas na de cache.
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { createMediaFilesOn, dropOwnersExcept, type MediaFiles, type PhotoDisk } from './mediaFilesCore';
+import { clearOwners, createMediaFilesOn, dropOwnersExcept, type MediaFiles, type PhotoDisk } from './mediaFilesCore';
 
 export type { MediaFiles, MediaPart, PreparedPhoto, Variant } from './mediaFilesCore';
 
@@ -80,3 +80,4 @@ const disk: PhotoDisk = {
 export const createMediaFiles = (userId: string): MediaFiles => createMediaFilesOn(disk, userId);
 /** Apaga pendentes e baixadas de qualquer outro usuário. */
 export const dropOtherOwners = (userId: string): Promise<void> => dropOwnersExcept(disk, userId);
+export const clearAllOwners = (what: 'cache' | 'all'): Promise<void> => clearOwners(disk, what);

@@ -34,6 +34,7 @@ import {
   useFinanceAiTools,
   useFinanceTargetSources,
 } from '@/features/finance';
+import { GalleryProvider, clearGalleryOnSignOut, createMediaApi, galleryLocalTables, galleryTableLabels, galleryTables } from '@/features/gallery';
 import { InboxProvider, drainInboxWrites, inboxLocalTables } from '@/features/inbox';
 import { EventLinkerProvider, LinksProvider, NoteLinkerProvider, TaggedItemsProvider, TargetsProvider, linksTableLabels, linksTables, useLinksSearchSources } from '@/features/links';
 import {
@@ -80,22 +81,25 @@ const quoteClient = createEdgeQuoteClient(getSupabase());
 // CDI do Banco Central, para comparar com a rentabilidade da carteira.
 const cdiClient = createCdiClient();
 const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
+// Fotos: endereços temporários do armazenamento pela Edge Function `media-sign`.
+const mediaApi = createMediaApi(getSupabase());
 const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 // Bloqueio local: senha do app (scrypt no armazenamento seguro) e biometria forte do aparelho.
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...bibleLocalTables, ...aiTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
+const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...galleryTables, ...galleryLocalTables, ...bibleTables, ...bibleLocalTables, ...aiTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
 const bibleDownloads = createBibleDownloadController(localSync.db);
 const clearSignedOutSession = async () => {
   await bibleDownloads.cancelAndDrain();
   await drainInboxWrites(localSync.db);
+  await clearGalleryOnSignOut();
   await localSync.clearForSignOut();
   await appLock.forget();
   await deviceBiometrics.disarm();
 };
 /** Nome de cada tabela (fila de envio e contagens de Ajustes › Sincronização), entregue por cada módulo. */
-const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...bibleTableLabels, ...aiTableLabels };
+const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...galleryTableLabels, ...bibleTableLabels, ...aiTableLabels };
 /** Avisos locais do aparelho (agenda e dieta); no web não faz nada. */
 const noticeScheduler = createNoticeScheduler();
 /** "Visto até" da central de notificações (preferência do aparelho). */
@@ -204,6 +208,7 @@ function RootStack() {
           <FinanceProvider db={localSync.db} userId={userId} quotes={quoteClient} cdi={cdiClient} openFinance={openFinanceClient} openFinancePrefs={openFinancePrefs} notify={noticeScheduler.showNow}>
           <AgendaProvider db={localSync.db} userId={userId}>
           <DietProvider db={localSync.db} userId={userId}>
+          <GalleryProvider db={localSync.db} userId={userId} api={mediaApi}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage} downloadController={bibleDownloads}>
           <InboxProvider db={localSync.db} userId={userId}>
           <NotificationsProvider store={seenStore} scheduler={noticeScheduler}>
@@ -298,6 +303,7 @@ function RootStack() {
           </NotificationsProvider>
           </InboxProvider>
           </BibleProvider>
+          </GalleryProvider>
           </DietProvider>
           </AgendaProvider>
           </FinanceProvider>
