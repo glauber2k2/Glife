@@ -2,7 +2,7 @@
 import { findPhotos, type GallerySnapshot } from '@glife/domain/gallery';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, CloudUpload, FolderPlus, Images, MapPinOff, Plus, Search, Share2, SquareCheck, Trash2, X } from 'lucide-react-native';
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
@@ -40,6 +40,14 @@ export function GalleryScreen() {
 
   const albums = useAlbumViews();
   const adding = useAddPhotos();
+  // `adicionar=1` (atalho "Foto" do widget): a folha de adicionar já aberta.
+  const { adicionar } = useLocalSearchParams<{ adicionar?: string }>();
+  const openAdding = useEffectEvent(adding.open);
+  useEffect(() => {
+    if (adicionar !== '1' || !data) return;
+    openAdding();
+    router.setParams({ adicionar: undefined });
+  }, [adicionar, data]);
   const actions = usePhotoActions();
   const sheets = useAlbumSheets(leaveSelection);
   const exporting = useExport();

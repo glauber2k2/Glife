@@ -8,7 +8,7 @@ import { localNow } from '@glife/domain/time';
 import type { UIMessage } from 'ai';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { BookOpen, History, SquarePen, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { aiContext } from '@/shared/lib/aiPrompt';
 import { goBackOr } from '@/shared/navigation/backNavigation';
 import { Alert, Icon, Mascot, Text, makeStyles, moduleColors, moduleHue, useReduceMotion, useTheme, useToast, type MascotActivity, BackHeader, IconButton, Pane, usePane } from '@/shared/ui';
+import { widgetStore } from '@/shared/widgets';
 
 import { useAiChat } from '../AiChatProvider';
 import { voice, type VoiceSession } from '../data/speech';
@@ -187,6 +188,14 @@ function Chat() {
     resetRef.current = hold.reset;
   }, [hold.reset]);
   useEffect(() => () => void session.current?.then((v) => v?.cancel()), []);
+  // Widget "Falar": abre já ouvindo. Só com a chave deste aparelho; um link de fora não liga o microfone.
+  const { voz } = useLocalSearchParams<{ voz?: string }>();
+  const { dispatch } = hold;
+  useEffect(() => {
+    if (!voz) return;
+    router.setParams({ voz: undefined });
+    void widgetStore.isVoiceKey(voz).then((ours) => ours && dispatch({ type: 'listen' }));
+  }, [voz, dispatch]);
   const listening = hold.state.phase === 'recording' || hold.state.phase === 'locked';
 
   // segurar um balão do Glife

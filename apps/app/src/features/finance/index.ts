@@ -33,3 +33,4 @@ export { TodayFinanceSummary, type TodayFinance } from './components/TodayFinanc
 export { useFinanceAiTools } from './ai/useFinanceAiTools';
 export { TimelineScreen } from './screens/TimelineScreen';
 export { AccountRoute, AccountsRoute, AssetRoute, AssetsRoute, ShoppingListRoute, ShoppingListsRoute, RecurrenceRoute, RecurrencesRoute } from './screens/splits';
+export { useInvestmentsWidgets, useShoppingWidgetActions, useShoppingWidgets } from './hooks/useFinanceWidgets';

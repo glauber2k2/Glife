@@ -1,10 +1,10 @@
 // Agenda (protótipo do redesign Cobalto): a semana numa faixa de dias, os lembretes do dia com check e os eventos
 // numa linha do tempo com a marca de agora. "+" abre a escolha entre evento e lembrete.
 import { agendaBetween, lateReminders, monthGrid, type AgendaItem } from '@glife/domain/agenda';
-import { addDays, localNow, type IsoDate } from '@glife/domain/time';
-import { router } from 'expo-router';
+import { addDays, isoDateSchema, localNow, type IsoDate } from '@glife/domain/time';
+import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
@@ -40,6 +40,14 @@ export function AgendaScreen() {
   const { repo, data } = useAgenda();
   const now = localNow();
   const [day, setDay] = useState<IsoDate>(now.date);
+  // `data=` (toque num dia do widget do mês): abre nele uma vez; o endereço fica limpo para o próximo toque.
+  const { data: asked } = useLocalSearchParams<{ data?: string }>();
+  useEffect(() => {
+    if (!asked) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isoDateSchema.safeParse(asked).success) setDay(asked);
+    router.setParams({ data: undefined });
+  }, [asked]);
   const start = weekStart(day);
   const week = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
 

@@ -49,7 +49,7 @@ import {
   useNotesTargetSource,
 } from '@/features/notes';
 import { SearchProvider, useSearchShortcut } from '@/features/search';
-import { FirstSyncGate, NoticesSync, NotificationsProvider } from '@/features/today';
+import { FirstSyncGate, NoticesSync, NotificationsProvider, WidgetsSync, clearWidgets } from '@/features/today';
 import { installIdGenerator } from '@/shared/lib/ids';
 import { MoneyVisibilityProvider } from '@/shared/lib/MoneyVisibility';
 import { createMoneyVisibilityStore } from '@/shared/lib/moneyVisibilityStore';
@@ -94,6 +94,8 @@ const clearSignedOutSession = async () => {
   await bibleDownloads.cancelAndDrain();
   await drainInboxWrites(localSync.db);
   await clearGalleryOnSignOut();
+  // Antes do banco: um widget que falhe não pode deixar os dados locais para trás.
+  await clearWidgets().catch((e) => console.warn('Widgets não limpos', e));
   await localSync.clearForSignOut();
   await appLock.forget();
   await deviceBiometrics.disarm();
@@ -220,6 +222,7 @@ function RootStack() {
           <ToastProvider>
             {/* Dentro do aviso (toast): um "Feito" do aviso que falhar diz o motivo. */}
             <NoticesSync scheduler={noticeScheduler} signedOut={stage === 'signed_out'} />
+            <WidgetsSync userId={userId} signedOut={stage === 'signed_out'} />
             <BibleDownloadNotice />
             {/* Depois do login e do MFA, volta para a autorização do conector que estava esperando. */}
             <ConsentResume />

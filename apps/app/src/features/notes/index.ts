@@ -10,3 +10,4 @@ export { useNotesTargetSource } from './hooks/useNotesTargetSource';
 export { useNotesLinkerPort } from './hooks/useNotesLinkerPort';
 export { useNotesAiTools } from './ai/useNotesAiTools';
 export { FolderRoute, FoldersRoute, NoteRoute, NotesRoute, TagRoute, TagsRoute } from './screens/splits';
+export { useNotesWidgets } from './hooks/useNotesWidgets';

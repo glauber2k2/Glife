@@ -14,6 +14,8 @@ export type HoldState =
   | { phase: 'locked' };
 
 export type HoldEvent =
+  /** já ouvindo, sem o dedo (widget "Falar") */
+  | { type: 'listen' }
   | { type: 'down'; at: number }
   | { type: 'tick'; at: number }
   | { type: 'move'; dy: number }
@@ -29,6 +31,7 @@ const RECORDING: HoldState = { phase: 'recording', lockProgress: 0 };
 export function holdStep(state: HoldState, event: HoldEvent): { state: HoldState; effect?: HoldEffect } {
   switch (state.phase) {
     case 'idle':
+      if (event.type === 'listen') return { state: { phase: 'locked' }, effect: 'startVoice' };
       return event.type === 'down' ? { state: { phase: 'pressing', since: event.at } } : { state };
     case 'pressing':
       if (event.type === 'tick' && event.at - state.since >= HOLD_MS) return { state: RECORDING, effect: 'startVoice' };

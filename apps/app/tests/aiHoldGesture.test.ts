@@ -22,6 +22,11 @@ describe('gesto do botão da Glife IA', () => {
     expect(run([{ type: 'down', at: 0 }, { type: 'tick', at: HOLD_MS }, { type: 'up', at: 900 }]).effects).toEqual(['startVoice', 'sendVoice']);
   });
 
+  it('pelo widget: já ouvindo e travado, sem o dedo; Enviar envia', () => {
+    expect(run([{ type: 'listen' }]).state).toEqual({ phase: 'locked' });
+    expect(run([{ type: 'listen' }, { type: 'listen' }, { type: 'send' }]).effects).toEqual(['startVoice', 'sendVoice']);
+  });
+
   it('tick antes do tempo não começa a ouvir', () => {
     expect(run([{ type: 'down', at: 0 }, { type: 'tick', at: HOLD_MS - 1 }]).effects).toEqual([]);
   });

@@ -28,6 +28,7 @@ import {
   Italic,
   KeyboardOff,
   List,
+  LayoutGrid,
   Pin,
   PinOff,
   Plus,
@@ -49,9 +50,11 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { canSuggest, useLinkSuggestions, useLinkTitles, useLinksData, useOpenAddress, useOpenTarget, type LinkSuggestion } from '@/features/links';
+import { errorText } from '@/shared/lib/errorText';
 import { useSyncOnline } from '@/shared/lib/powersync';
 import { useScreenSettled } from '@/shared/navigation/useScreenSettled';
 import { Button, EmptyState, Icon, IconButton, Input, ListGroup, NavRow, Pill, Sheet, Text, makeStyles, noFocusRing, useReduceMotion, useTheme, useToast, Pane, usePane } from '@/shared/ui';
+import { widgetStore, widgetsSupported } from '@/shared/widgets';
 
 import { useDetailId, useSplit } from '@/shared/navigation/Split';
 
@@ -287,6 +290,14 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
     await moveToTrash(id);
   };
 
+  const showInWidget = () => {
+    setSheet(null);
+    void widgetStore.choose({ note: id }).then(
+      () => toast({ message: 'Esta nota aparece no widget Nota fixada.', icon: LayoutGrid }),
+      (e: unknown) => toast({ message: errorText(e) }),
+    );
+  };
+
   // ---------- render ----------
   if (readError) return <SafeAreaView style={[s.root, flat && s.rootPane]}><EmptyState message="Não foi possível carregar a nota deste aparelho." actionLabel="Tentar novamente" onAction={retryRead} /></SafeAreaView>;
   if (note === undefined) return <SafeAreaView style={[s.root, flat && s.rootPane]} />;
@@ -518,6 +529,7 @@ function Editor({ id, isNew }: { id: string; isNew: boolean }) {
           <NavRow icon={Copy} label="Copiar texto" onPress={() => void copy(false)} />
           <NavRow icon={ClipboardCopy} label="Copiar com markdown" onPress={() => void copy(true)} />
           <NavRow icon={FolderInput} label="Mover para pasta" meta={folderName} onPress={() => setSheet('pasta')} />
+          {widgetsSupported && <NavRow icon={LayoutGrid} label="Mostrar no widget" onPress={showInWidget} />}
           <NavRow danger icon={Trash2} label="Mover para a lixeira" onPress={() => void trash()} />
         </ListGroup>
       </Sheet>

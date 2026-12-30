@@ -11,3 +11,4 @@ export { createBibleDownloadController } from './data/downloadController';
 export { ReaderScreen } from './screens/ReaderScreen';
 export { bibleHref } from './components/navigation';
 export { usePlanNotices } from './hooks/usePlanNotices';
+export { useBibleWidgets, useMarkPlanRead } from './hooks/useBibleWidgets';

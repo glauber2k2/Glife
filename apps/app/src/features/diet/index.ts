@@ -9,3 +9,4 @@ export { DietHistoryScreen } from './screens/DietHistoryScreen';
 export { useDietNotifications, usePendingMeal } from './hooks/useDietNotifications';
 export { useDietTargetSources } from './hooks/useDietTargetSource';
 export { TodayDietSummary, type TodayMeal } from './components/TodayDietSummary';
+export { useDietWidgets, useEatMeal } from './hooks/useDietWidgets';

@@ -1,11 +1,13 @@
 // Álbum aberto: colagem das fotos e, com espaço, a lateral com adicionar e detalhes.
 import { ALBUM_NAME_MAX, type AlbumView } from '@glife/domain/gallery';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Calendar, HardDrive, ImagePlus, Pencil, Share2, Trash2 } from 'lucide-react-native';
+import { Calendar, HardDrive, ImagePlus, LayoutGrid, Pencil, Share2, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 
+import { errorText } from '@/shared/lib/errorText';
 import { goBackOr } from '@/shared/navigation/backNavigation';
-import { BackHeader, Columns, EmptyState, IconButton, ListGroup, ListItem, NavRow, OverflowMenu, Screen, Section, useFrame } from '@/shared/ui';
+import { BackHeader, Columns, EmptyState, IconButton, ListGroup, ListItem, NavRow, OverflowMenu, Screen, Section, useFrame, useToast } from '@/shared/ui';
+import { widgetStore, widgetsSupported } from '@/shared/widgets';
 
 import { AlbumPhotos } from '../components/AlbumPhotos';
 import { FileDropZone } from '../components/FileDropZone';
@@ -43,6 +45,12 @@ function OpenedAlbum({ album }: { album: AlbumView }) {
   const { photos } = album;
   const period = periodText(photos);
   const share = () => exporting.share(photos);
+  const toast = useToast();
+  const showInWidget = () =>
+    void widgetStore.choose({ album: album.id }).then(
+      () => toast({ message: 'Este álbum aparece no widget Álbum.', icon: LayoutGrid }),
+      (e: unknown) => toast({ message: errorText(e) }),
+    );
   return (
     <>
       <Screen
@@ -59,6 +67,7 @@ function OpenedAlbum({ album }: { album: AlbumView }) {
                   items={[
                     { label: 'Adicionar fotos', icon: ImagePlus, onPress: adding.open },
                     { label: 'Mudar nome', icon: Pencil, onPress: () => setRenaming(true) },
+                    ...(widgetsSupported ? [{ label: 'Mostrar no widget', icon: LayoutGrid, onPress: showInWidget }] : []),
                     ...(photos.length ? [{ label: 'Enviar álbum', icon: Share2, onPress: share }] : []),
                     {
                       label: 'Excluir álbum',

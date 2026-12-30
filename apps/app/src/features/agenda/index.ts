@@ -12,3 +12,4 @@ export { useAgendaLinkerPort, useAgendaTaggedSource } from './hooks/useAgendaLin
 export { useAgendaAiTools } from './ai/useAgendaAiTools';
 export { TodayAgendaSummary } from './components/TodayAgendaSummary';
 export type { TodayAgenda, UpcomingAgendaItem } from './components/todaySummary';
+export { useAgendaWidgets } from './hooks/useAgendaWidgets';
