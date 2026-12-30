@@ -21,6 +21,8 @@ export interface MediaApi {
   /** id → endereço; foto que a nuvem não tem fica de fora */
   view(ids: string[], variant: Variant): Promise<Record<string, string>>;
   usage(): Promise<UsageResult>;
+  /** apaga os arquivos das fotos excluídas de vez */
+  sweep(): Promise<void>;
 }
 
 /** Erro da função: sem código HTTP = sem rede. */
@@ -53,5 +55,9 @@ export function createMediaApi(supabase: SupabaseClient): MediaApi {
     confirm: (id) => read({ action: 'confirm', id }, confirmResultSchema).catch((e: unknown) => (isMissing(e) ? 'expired' : outcomeOf(e))),
     view: async (ids, variant) => (await read({ action: 'view', ids, variant: variant === 'thumb' ? 'thumb' : 'full' }, viewResultSchema)).urls,
     usage: () => read({ action: 'usage' }, usageResultSchema),
+    sweep: async () => {
+      const { error } = await invoke({ action: 'sweep' });
+      if (error) throw error;
+    },
   };
 }

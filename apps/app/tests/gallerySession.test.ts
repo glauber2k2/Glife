@@ -54,6 +54,7 @@ const open = (over: Partial<Parameters<typeof openGallerySession>[0]> = {}) =>
     prepare: async () => prepared(photo()),
     lost: async () => [],
     dropOtherOwners: async () => void log.push('limpou outros donos'),
+    sweep: async () => undefined,
     ...over,
   });
 

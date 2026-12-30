@@ -34,7 +34,7 @@ async function add(name: string): Promise<MediaItem> {
 }
 const queue = async () => (await repo.snapshot()).queue.map((q) => [short.get(q.id), q.step, q.pause]);
 const build = (over: Partial<Parameters<typeof createUploader>[0]> = {}) =>
-  createUploader({ repo, files, api: { reserve: (m) => api.reserve(m), confirm: (i) => api.confirm(i), view: (i, v) => api.view(i, v), usage: () => api.usage() }, upload: (...a) => send(...a), exclusive: (fn) => fn(), ...over });
+  createUploader({ repo, files, api: { reserve: (m) => api.reserve(m), confirm: (i) => api.confirm(i), view: (i, v) => api.view(i, v), usage: () => api.usage(), sweep: () => api.sweep() }, upload: (...a) => send(...a), exclusive: (fn) => fn(), ...over });
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date('2026-12-29T15:00:00.000Z') });
@@ -53,6 +53,7 @@ beforeEach(async () => {
     },
     view: async () => ({}),
     usage: async () => ({ used: 0, limit: 1 }),
+    sweep: async () => undefined,
   };
   send = async (url, part, onProgress) => {
     calls.push(`enviar ${url}`);
@@ -201,7 +202,7 @@ describe('quando algo dá errado', () => {
     const m = await add('a');
     const full = await repo.snapshot();
     let n = 0;
-    repo.snapshot = async () => (n++ ? { media: [], queue: [], trashed: [] } : { ...full, media: [] });
+    repo.snapshot = async () => (n++ ? { ...full, media: [], queue: [] } : { ...full, media: [] });
     await run();
     expect(await files.pendingPart(m.id, 'photo')).not.toBeNull();
   });

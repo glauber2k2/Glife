@@ -1,12 +1,17 @@
 // A galeria enquanto a conta está aberta: recupera o que ficou pela metade, adiciona fotos e conversa com o enviador.
 // Fechar espera o que está em curso e garante que nada mais é gravado (o banco e os arquivos vão ser apagados).
+import { trashCutoff } from '@glife/domain/core';
 import type { GalleryRepository, KickReason } from '@glife/domain/gallery';
 
 import { addPhotos } from './addPhotos';
 import type { MediaFiles } from './mediaFilesCore';
 import type { PhotoSource, prepareImage } from './prepareImage';
 import { recoverPending } from './recover';
+import { removePhotos } from './removePhotos';
 import type { Uploader } from './uploader';
+
+/** Tempo para a exclusão chegar ao servidor antes de pedir a limpeza dos arquivos de lá. */
+export const SWEEP_WAIT_MS = 15_000;
 
 export interface AddResult {
   added: string[];
@@ -23,6 +28,8 @@ export interface GallerySession {
   pending(): Promise<number>;
   /** Tenta enviar todas agora; true = não falta nenhuma. */
   sendAll(): Promise<boolean>;
+  /** Apaga de vez o que está na lixeira. Devolve quantas. */
+  remove(ids: string[]): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -35,8 +42,10 @@ export function openGallerySession(deps: {
   /** fotos de quando o sistema fechou o app com a câmera aberta */
   lost: () => Promise<PhotoSource[]>;
   dropOtherOwners: (userId: string) => Promise<void>;
+  /** apaga da nuvem os arquivos das fotos excluídas de vez */
+  sweep: () => Promise<void>;
 }): GallerySession {
-  const { userId, repo, files, uploader, prepare, lost, dropOtherOwners } = deps;
+  const { userId, repo, files, uploader, prepare, lost, dropOtherOwners, sweep } = deps;
   let closing: Promise<void> | null = null;
   const isClosed = () => closing !== null;
 
@@ -55,7 +64,30 @@ export function openGallerySession(deps: {
     await attempt('recuperar fotos', () => recoverPending(files, repo));
     kick('session');
     kick('foreground');
+    const cutoff = trashCutoff();
+    await attempt('limpar a lixeira', async () => removePhotos(await repo.expired(cutoff), { repo, files }));
+    await attempt('limpar álbuns excluídos', () => repo.purgeAlbums(cutoff));
+    sweepCloud();
   })();
+
+  // Sem internet não faz mal: o próximo envio e a próxima abertura fazem a mesma limpeza.
+  function sweepCloud() {
+    if (!isClosed()) void sweep().catch(() => undefined);
+  }
+  let sweepTimer: ReturnType<typeof setTimeout> | null = null;
+  let removing: Promise<unknown> = Promise.resolve();
+  const remove = (ids: string[]): Promise<number> => {
+    if (isClosed()) return Promise.resolve(0);
+    const job = removePhotos(ids, { repo, files }).then(({ length }) => {
+      if (length && !isClosed()) {
+        if (sweepTimer) clearTimeout(sweepTimer);
+        sweepTimer = setTimeout(sweepCloud, SWEEP_WAIT_MS);
+      }
+      return length;
+    });
+    removing = Promise.allSettled([removing, job]);
+    return job;
+  };
 
   function kick(reason: KickReason) {
     if (!isClosed()) uploader.kick(reason);
@@ -93,6 +125,7 @@ export function openGallerySession(deps: {
     add,
     kick,
     pending,
+    remove,
     async sendAll() {
       await adding;
       kick('manual');
@@ -100,7 +133,9 @@ export function openGallerySession(deps: {
       return (await pending()) === 0;
     },
     close: () => (closing ??= (async () => {
+      if (sweepTimer) clearTimeout(sweepTimer);
       await uploader.stop();
+      await removing;
       await ready;
       await adding;
     })()),

@@ -51,7 +51,7 @@ function GalleryRunner({ userId, api, children }: { userId: string | null; api: 
     if (!repo || !userId) return;
     const files = createMediaFiles(userId);
     const uploader = createUploader({ repo, files, api, upload: uploadPart, exclusive });
-    const session = openGallerySession({ userId, repo, files, uploader, prepare: prepareImage, lost: photoPicker.lost, dropOtherOwners });
+    const session = openGallerySession({ userId, repo, files, uploader, prepare: prepareImage, lost: photoPicker.lost, dropOtherOwners, sweep: api.sweep });
     galleryExit.opened(session);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLive({ session, uploader, loader: createPhotoLoader({ files, view: api.view }) });
