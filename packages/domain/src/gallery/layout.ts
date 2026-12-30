@@ -49,13 +49,13 @@ const SHARED_MIN = 0.72;
 /** linha mais baixa que esta fração da desejada nunca é a melhor escolha (limita a busca) */
 const TOO_LOW = 0.3;
 
-type Sizes = typeof COMPACT & { row: number; maxHeight: number };
+export type Sizes = typeof COMPACT & { row: number; maxHeight: number };
 type Month = { month: string; photos: LayoutPhoto[]; ratio: number };
 
-const clampRatio = (r: number) => (r > 0 && Number.isFinite(r) ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, r)) : 1);
+export const clampRatio = (r: number) => (r > 0 && Number.isFinite(r) ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, r)) : 1);
 
 /** Divide a lista em linhas de altura parecida com a desejada (menor soma de log(altura/alvo)²). */
-function splitRows(photos: LayoutPhoto[], width: number, s: Sizes): LayoutPhoto[][] {
+export function splitRows<P extends Pick<LayoutPhoto, 'ratio'>>(photos: P[], width: number, s: Sizes): P[][] {
   const best = [0];
   const cut = [0];
   for (let end = 1; end <= photos.length; end++) {
@@ -72,13 +72,13 @@ function splitRows(photos: LayoutPhoto[], width: number, s: Sizes): LayoutPhoto[
       }
     }
   }
-  const rows: LayoutPhoto[][] = [];
+  const rows: P[][] = [];
   for (let end = photos.length; end > 0; end = cut[end]!) rows.unshift(photos.slice(cut[end]!, end));
   return rows;
 }
 
 /** Põe uma linha na largura dada; as que ficariam altas demais param no teto e esticam só um pouco. */
-function placeRow(row: LayoutPhoto[], x: number, y: number, width: number, maxHeight: number, s: Sizes, out: PlacedPhoto[]) {
+export function placeRow(row: Pick<LayoutPhoto, 'id' | 'ratio'>[], x: number, y: number, width: number, maxHeight: number, s: Sizes, out: PlacedPhoto[]) {
   const ratio = row.reduce((sum, p) => sum + p.ratio, 0);
   const free = width - s.gap * (row.length - 1);
   const h = Math.round(Math.min(free / ratio, maxHeight));

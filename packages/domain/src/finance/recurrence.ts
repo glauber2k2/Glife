@@ -1,7 +1,6 @@
 // Recorrências: a regra fica gravada; as ocorrências são calculadas na hora. Só vira linha o mês que foi confirmado,
 // pulado ou editado, com id determinístico (regra + data): dois aparelhos offline gravam o mesmo id, sem duplicata.
-import { sha1 } from '@noble/hashes/legacy.js';
-import { hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { uuidV5 } from '../core/uuid.ts';
 
 import { addDays, addMonths, compareDates, dateInMonth, localDateOf, monthOf, type IsoDate } from './calendar.ts';
 import { invoiceMonthFor } from './invoice.ts';
@@ -38,19 +37,6 @@ export function autoInvoicePaymentId(bankImportId: string): string {
 /** Id fixo do orçamento de uma categoria num mês: dois aparelhos offline gravam a mesma linha. */
 export function budgetId(categoryId: string, startsMonth: string): string {
   return uuidV5(FINANCE_BUDGET_NAMESPACE, `${categoryId}|${startsMonth}`);
-}
-
-function uuidV5(namespace: string, value: string): string {
-  const ns = hexToBytes(namespace.replaceAll('-', ''));
-  const name = utf8ToBytes(value);
-  const input = new Uint8Array(ns.length + name.length);
-  input.set(ns);
-  input.set(name, ns.length);
-  const bytes = sha1(input).slice(0, 16);
-  bytes[6] = (bytes[6]! & 0x0f) | 0x50;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export type Occurrence = Pick<Recurrence, 'type' | 'account_id' | 'to_account_id' | 'category_id' | 'description'> & {

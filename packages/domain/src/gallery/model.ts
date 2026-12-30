@@ -41,8 +41,13 @@ export type MediaItem = z.infer<typeof mediaFields> & BaseEntity;
 export const mediaItemSchema: z.ZodType<MediaItem> = z.object({ ...baseEntitySchema.shape, ...mediaFields.shape });
 export type MediaDraft = Pick<MediaItem, 'taken_at' | 'mime' | 'width' | 'height' | 'bytes' | 'thumb_bytes'> & { caption?: string };
 
+/** Aparado e no limite, sem partir um emoji ao meio (o servidor recusaria a linha). */
+export function clipText(text: string, max: number): string {
+  return text.trim().slice(0, max).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+}
+
 export function newMedia(draft: MediaDraft, userId: string, clock?: () => Date): MediaItem {
-  const caption = (draft.caption ?? '').trim().slice(0, CAPTION_MAX);
+  const caption = clipText(draft.caption ?? '', CAPTION_MAX);
   return createEntity(mediaFields, { uploaded_at: null }, { ...draft, caption }, userId, clock) as MediaItem;
 }
 

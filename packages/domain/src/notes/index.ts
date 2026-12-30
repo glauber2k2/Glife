@@ -1,8 +1,8 @@
+export { TRASH_RETENTION_DAYS, trashCutoff } from '../core/index.ts';
 export {
   FOLDER_NAME_MAX,
   NOTE_BODY_MAX,
   NOTE_TITLE_MAX,
-  TRASH_RETENTION_DAYS,
   applyNotePatch,
   folderNameSchema,
   newNote,
@@ -12,7 +12,6 @@ export {
   noteFolderSchema,
   notePatchSchema,
   noteSchema,
-  trashCutoff,
   FOLDER_CYCLE_MESSAGE,
   wouldCreateFolderCycle,
   type Note,

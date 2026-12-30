@@ -123,3 +123,4 @@ export {
 } from './repository.ts';
 export type { LocalDb, LocalQueries, SqlValue } from './localDb.ts';
 export { aliveRow, guardRules, repositoryErrorOf, type RowMap, type RowStore, type RowStoreReads, type RowStoreTx } from './rowStore.ts';
+export { TRASH_RETENTION_DAYS, trashCutoff } from './trash.ts';
