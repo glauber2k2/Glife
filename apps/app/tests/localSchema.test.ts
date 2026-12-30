@@ -8,6 +8,7 @@ import { bibleTables } from '../src/features/bible/data/schema';
 import { dietTables } from '../src/features/diet/data/schema';
 import { openFinanceTables } from '../src/features/finance/data/openFinanceSchema';
 import { financeTables } from '../src/features/finance/data/schema';
+import { galleryTables } from '../src/features/gallery/data/schema';
 import { linksTables } from '../src/features/links/data/schema';
 import { notesTables } from '../src/features/notes/data/schema';
 
@@ -51,7 +52,7 @@ function migrationColumns(): Map<string, string[]> {
   return tables;
 }
 
-const local = { ...notesTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...aiTables };
+const local = { ...notesTables, ...galleryTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...aiTables };
 const remote = migrationColumns();
 
 describe('schema local (PowerSync) espelha as migrações', () => {
@@ -62,6 +63,8 @@ describe('schema local (PowerSync) espelha as migrações', () => {
       'ai_memories',
       'ai_messages',
       'ai_preferences',
+      'album_items',
+      'albums',
       'bank_account_links',
       'bank_connections',
       'bank_imports',
@@ -79,6 +82,7 @@ describe('schema local (PowerSync) espelha as migrações', () => {
       'links',
       'meal_plans',
       'meals',
+      'media',
       'merchant_rules',
       'note_folders',
       'notes',
