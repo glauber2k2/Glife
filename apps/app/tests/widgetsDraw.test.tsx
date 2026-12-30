@@ -79,7 +79,7 @@ describe.each(WIDGET_NAMES)('widget %s', (name) => {
           if (p.style?.flex !== undefined) expect(Number.isInteger(p.style.flex)).toBe(true);
           for (const color of [p.style?.backgroundColor, p.style?.color]) if (color) expect(color).toMatch(/^(#[0-9a-f]{6}|rgba\()/i);
         }
-        expect(all[0]!.clickAction).toBe('OPEN_URI');
+        expect(all.find((p) => p.clickAction)!.clickAction).toBe('OPEN_URI');
       }
   });
 });

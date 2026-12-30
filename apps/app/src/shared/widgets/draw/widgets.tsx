@@ -2,7 +2,7 @@
 // Os widgets do protótipo aprovado em 30/12/2026. Cada um recebe a moldura (tema, hora, espaço e retrato) e devolve o
 // desenho; sem dados, convida a entrar ou a criar. Nada aqui lê o banco.
 import type { ReactElement } from 'react';
-import { ImageWidget } from 'react-native-android-widget';
+import { FlexWidget, ImageWidget } from 'react-native-android-widget';
 
 import type { WidgetName } from '../names';
 import { dayView, dayName, dietView, editedOn, investmentsView, longDay, mealView, monthView, nextItems, photoView, planView, shoppingView, shortDay, shortItem, verseView, type DayRow } from '../views';
@@ -298,7 +298,7 @@ const continuar: Draw = (u) => {
       u.col(
         [
           u.text(last.title, last.title.length > 16 ? 20 : last.title.length > 9 ? 25 : 32, { w: 600, c: c.onAccent, lh: last.title.length > 9 ? 29 : 38, lines: 2 }),
-          u.text(last.verse ? `Você parou no versículo ${last.verse}` : 'Do começo do capítulo', 13, { c: c.onAccent, lh: 18, lines: 2 }),
+          u.text(last.verse ? `Você parou no versículo\u00A0${last.verse}` : 'Do começo do capítulo', 13, { c: c.onAccent, lh: 18, lines: 2 }),
         ],
         { w: 'full', gap: 2 },
       ),
@@ -567,9 +567,9 @@ const album: Draw = (u) => {
 
 // ---------- Registro ----------
 
-const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; /** funciona sem conta aberta */ open?: true }> = {
-  SeuDiaGrande: { size: S43, draw: seuDia },
-  SeuDia: { size: S42, draw: seuDia },
+const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; /** funciona sem conta aberta */ open?: true; /** mais altura = mais linhas */ rows?: true }> = {
+  SeuDiaGrande: { size: S43, draw: seuDia, rows: true },
+  SeuDia: { size: S42, draw: seuDia, rows: true },
   Proximo: { size: S22, draw: proximo },
   ProximoLinha: { size: S41, draw: proximoLinha },
   Mes: { size: S22, draw: mes },
@@ -588,13 +588,25 @@ const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; 
   Dieta: { size: S22, draw: dieta },
   Investimentos: { size: S22, draw: investimentos },
   InvestimentosLinha: { size: S41, draw: investimentosLinha },
-  NotasRecentes: { size: S42, draw: notasRecentes },
+  NotasRecentes: { size: S42, draw: notasRecentes, rows: true },
   NotaFixada: { size: S22, draw: notaFixada },
   Album: { size: S22, draw: album },
 };
 
+/** Em célula alta o cartão cresce até aqui e fica centrado na célula, em vez de abrir vazio por dentro. */
+const TALLEST = 1.15;
+
 export function drawWidget(name: WidgetName, frame: Frame): ReactElement {
-  const { size, draw, open } = WIDGETS[name];
-  const u = kit({ ...frame, w: frame.w || size.w, h: frame.h || size.h }, size);
-  return !frame.snapshot && !open ? signedOut(u) : draw(u);
+  const { size, draw, open, rows } = WIDGETS[name];
+  const w = frame.w || size.w;
+  const room = frame.h || size.h;
+  const h = rows ? room : Math.min(room, Math.round(size.h * Math.min(1.35, w / size.w) * TALLEST));
+  const u = kit({ ...frame, w, h }, size);
+  const card = !frame.snapshot && !open ? signedOut(u) : draw(u);
+  if (h === room) return card;
+  return (
+    <FlexWidget style={{ width: 'match_parent', height: 'match_parent', justifyContent: 'center' }}>
+      <FlexWidget style={{ width: 'match_parent', height: h }}>{card}</FlexWidget>
+    </FlexWidget>
+  );
 }

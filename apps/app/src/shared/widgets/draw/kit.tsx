@@ -116,8 +116,9 @@ export function kit(f: Frame, base: { w: number; h: number }) {
   /** Linha da largura toda, com as pontas afastadas. */
   const ends = (left: El, right: El, o?: BoxOptions) => box('row', [left, box('row', [], { w: 0, grow: true }), right], { w: 'full', ...o });
 
+  // Com `width` e `height`: sem eles a biblioteca desenha num quadrado e encolhe o que não for quadrado.
   const svg = (body: string, w: number, h: number, view: [number, number] = [w, h]) => (
-    <SvgWidget style={{ width: px(w), height: px(h) }} svg={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${view[0]} ${view[1]}">${body}</svg>`} />
+    <SvgWidget style={{ width: px(w), height: px(h) }} svg={`<svg xmlns="http://www.w3.org/2000/svg" width="${view[0]}" height="${view[1]}" viewBox="0 0 ${view[0]} ${view[1]}">${body}</svg>`} />
   );
   const icon = (n: WidgetIcon, size: number, color: string, stroke = 1.5) =>
     svg(`<g fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${WIDGET_ICONS[n]}</g>`, size, size, [24, 24]);
@@ -173,10 +174,13 @@ export function kit(f: Frame, base: { w: number; h: number }) {
 
   const ring = (p: number, size: number, sw: number, color: string, track: string, inner: El) => {
     const r = (size - sw) / 2;
-    const len = 2 * Math.PI * r;
     const on = Math.max(0, Math.min(1, p));
     const circle = (stroke: string, extra: string) => `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
-    const arc = on > 0 ? circle(color, `stroke-linecap="round" stroke-dasharray="${(len * on).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"`) : '';
+    // Arco em caminho, do alto e no sentido do relógio: o Android e o navegador começam o traço do círculo em lugares diferentes.
+    const mid = size / 2;
+    const end = `${(mid + r * Math.sin(2 * Math.PI * on)).toFixed(2)} ${(mid - r * Math.cos(2 * Math.PI * on)).toFixed(2)}`;
+    const arc =
+      on === 0 ? '' : on > 0.995 ? circle(color, '') : `<path d="M${mid} ${mid - r} A${r} ${r} 0 ${on > 0.5 ? 1 : 0} 1 ${end}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
     return overlap([svg(circle(track, '') + arc, size, size), col([inner], { w: size, h: size, align: 'center', justify: 'center' })], size, size);
   };
 
