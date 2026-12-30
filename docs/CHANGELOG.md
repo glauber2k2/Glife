@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão
+## 0.25.0 — 2026-12-30
 
 - Galeria (etapa 2): álbuns com colagem que ocupa a largura toda, legenda, foto inteira com ampliação e lixeira própria de 30 dias.
 - Galeria: segurar uma foto (ou Ctrl + clique) seleciona várias para pôr num álbum, enviar ou mandar para a lixeira, com "Desfazer".
@@ -8,6 +8,9 @@
 - Galeria: busca por legenda e nome do álbum; fotos e álbuns também aparecem na busca do app.
 - Apagar de vez tira a foto do aparelho e da nuvem; o que passa 30 dias na lixeira sai sozinho, só depois de receber o que há na nuvem.
 - Avisos do app com até duas linhas. Sem migração de banco.
+
+Validação: lint, tipos e testes aprovados (1.400 no app, 1.111 no domain, 444 no supabase). Uso completo conferido no navegador;
+nada testado no aparelho.
 
 ## 0.24.0 — 2026-12-29
 

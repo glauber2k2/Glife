@@ -2,7 +2,7 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Galeria, etapa 2 (30/12/2026) — espera a próxima versão do APK
+## Galeria, etapa 2 (30/12/2026) — APK `0.25.0`
 
 - [ ] Enviar 1 e depois 5 fotos para o WhatsApp.
 - [ ] Baixar uma foto e achar em Imagens › Glife. Baixar várias e tocar em "Cancelar" no meio: nenhuma fica.
