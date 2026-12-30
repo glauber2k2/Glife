@@ -18,6 +18,7 @@ export function useExport(): { share: (media: MediaItem[]) => void; save: (media
   const [step, setStep] = useState<Step>({ kind: 'busy', done: 0, total: 0 });
   const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState<{ text: string; open: boolean }>({ text: '', open: false });
+  const [sending, setSending] = useState(false);
   const job = useRef<AbortController | null>(null);
   useEffect(() => () => job.current?.abort(), []);
 
@@ -41,7 +42,7 @@ export function useExport(): { share: (media: MediaItem[]) => void; save: (media
   );
 
   const run = useCallback(
-    async (media: MediaItem[], deliver: (files: ExportFile[]) => Promise<Shared>) => {
+    async (media: MediaItem[], deliver: (files: ExportFile[], signal: AbortSignal) => Promise<Shared>) => {
       if (!loader || !media.length) return;
       const tooMany = exportProblem({ asked: media.length, missing: 0 });
       if (tooMany) return toast({ message: tooMany });
@@ -54,7 +55,7 @@ export function useExport(): { share: (media: MediaItem[]) => void; save: (media
         const { files, missing: count } = await collectPhotos(media, loader.load, (done) => setStep({ kind: 'busy', done, total: media.length }), signal);
         if (signal.aborted) return;
         const left = exportProblem({ asked: media.length, missing: count });
-        const result = files.length ? await deliver(files) : 'cancelled';
+        const result = files.length ? await deliver(files, signal) : 'cancelled';
         clearTimeout(slow);
         if (!signal.aborted) finish(result, files, left);
       } catch (e) {
@@ -70,9 +71,10 @@ export function useExport(): { share: (media: MediaItem[]) => void; save: (media
   );
 
   const send = () => {
-    if (step.kind !== 'ready') return;
+    if (step.kind !== 'ready' || sending) return;
     const { files, missing: left } = step;
-    void shareFiles(files, true).then(
+    setSending(true);
+    void shareFiles(files, { tapped: true, signal: job.current?.signal }).finally(() => setSending(false)).then(
       (result) => finish(result, files, left),
       () => {
         setOpen(false);
@@ -95,7 +97,7 @@ export function useExport(): { share: (media: MediaItem[]) => void; save: (media
         ) : (
           <>
             <Text tone="secondary">Falta só escolher para onde elas vão.</Text>
-            <Button label="Enviar" fullWidth onPress={send} />
+            <Button label="Enviar" fullWidth loading={sending} onPress={send} />
           </>
         )}
       </Sheet>
@@ -109,7 +111,7 @@ export function useExport(): { share: (media: MediaItem[]) => void; save: (media
     </>
   );
   return {
-    share: (media) => void run(media, (files) => shareFiles(files)),
+    share: (media) => void run(media, (files, signal) => shareFiles(files, { signal })),
     save: (media) => void run(media, saveFiles),
     element,
   };

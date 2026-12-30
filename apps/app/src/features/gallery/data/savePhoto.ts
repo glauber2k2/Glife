@@ -22,9 +22,19 @@ async function toFile(f: ExportFile): Promise<File> {
 /** Baixar grava em arquivo próprio do aparelho? No navegador, vai para a pasta de downloads. */
 export const savesToDevice = false;
 
-export async function saveFiles(files: ExportFile[]): Promise<Shared> {
-  for (const f of files) {
-    const url = URL.createObjectURL(await toFile(f));
+export interface ShareOptions {
+  /** chamado direto de um toque, com as fotos prontas */
+  tapped?: boolean;
+  /** "Cancelar" */
+  signal?: AbortSignal;
+}
+
+export async function saveFiles(files: ExportFile[], signal?: AbortSignal): Promise<Shared> {
+  // Lê todas antes do primeiro download: se uma falhar, nenhuma sai pela metade.
+  const ready = await Promise.all(files.map(toFile));
+  for (const f of ready) {
+    if (signal?.aborted) return 'cancelled';
+    const url = URL.createObjectURL(f);
     const a = document.createElement('a');
     a.href = url;
     a.download = f.name;
@@ -37,18 +47,19 @@ export async function saveFiles(files: ExportFile[]): Promise<Shared> {
   return 'saved';
 }
 
-/** `tapped`: chamado direto de um toque, com as fotos prontas. */
-export async function shareFiles(files: ExportFile[], tapped = false): Promise<Shared> {
+export async function shareFiles(files: ExportFile[], { tapped = false, signal }: ShareOptions = {}): Promise<Shared> {
   const data = { files: await Promise.all(files.map(toFile)) };
-  if (!navigator.canShare?.(data)) return saveFiles(files);
+  if (signal?.aborted) return 'cancelled';
+  if (!navigator.canShare?.(data)) return saveFiles(files, signal);
   try {
     await navigator.share(data);
     return 'shared';
   } catch (e) {
     const name = (e as { name?: unknown }).name;
-    if (name === 'AbortError') return 'cancelled';
+    // Fechou a janela, ou já havia uma aberta (clique duplo).
+    if (name === 'AbortError' || name === 'InvalidStateError') return 'cancelled';
     // Recusou mesmo com o toque: passou do limite do navegador (o Chrome aceita poucas fotos por vez).
     if (name === 'NotAllowedError' && !tapped) return 'needs_tap';
-    return saveFiles(files);
+    return saveFiles(files, signal);
   }
 }

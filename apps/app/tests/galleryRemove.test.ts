@@ -89,7 +89,26 @@ describe('apagar de vez', () => {
   });
 });
 
-describe('limpeza na abertura', () => {
+describe('limpeza dos 30 dias', () => {
+  it('foto restaurada em outro aparelho não é apagada: só limpa depois de receber o que há na nuvem', async () => {
+    const m = await pending();
+    await repo.trash([m.id]);
+    await db.execute('UPDATE media SET deleted_at = ? WHERE id = ?', [daysAgo(31), m.id]);
+    const album = await repo.createAlbum('Velho', []);
+    await repo.trashAlbum(album);
+    await db.execute('UPDATE albums SET deleted_at = ?', [daysAgo(31)]);
+    const s = open();
+    await s.ready;
+    expect((await repo.snapshot()).trashed).toEqual([m.id]);
+    // A sincronização traz as duas restauradas.
+    await db.execute('UPDATE media SET deleted_at = NULL');
+    await db.execute('UPDATE albums SET deleted_at = NULL');
+    await s.purge();
+    const now = await repo.snapshot();
+    expect([now.media.length, now.albums.length]).toEqual([1, 1]);
+    expect(disk.paths()).toHaveLength(3);
+    await s.close();
+  });
   it('apaga o que passou de 30 dias, foto e álbum, e deixa o resto', async () => {
     const [d31, d29] = [await pending(), await pending()];
     await repo.trash([d31.id, d29.id]);
@@ -99,7 +118,7 @@ describe('limpeza na abertura', () => {
     await db.execute('UPDATE media SET deleted_at = ? WHERE id = ?', [daysAgo(29), d29.id]);
     await db.execute('UPDATE albums SET deleted_at = ?', [daysAgo(31)]);
     const s = open();
-    await s.ready;
+    await s.purge();
     expect((await repo.snapshot()).trashed).toEqual([d29.id]);
     expect(disk.paths().every((p) => p.includes(d29.id))).toBe(true);
     expect(await db.getAll('SELECT id FROM albums')).toEqual([]);
@@ -120,6 +139,20 @@ describe('limpeza na nuvem', () => {
     expect(sweeps).toBe(1);
     await vi.advanceTimersByTimeAsync(SWEEP_WAIT_MS);
     expect(sweeps).toBe(2);
+    await s.close();
+  });
+
+  it('esvaziar uma lixeira grande pede limpezas até acabar (o servidor apaga 100 por vez)', async () => {
+    const many = Array.from({ length: 250 }, photo);
+    for (const m of many) await repo.add(m);
+    await repo.trash(many.map((m) => m.id));
+    const s = open();
+    await s.ready;
+    sweeps = 0;
+    vi.useFakeTimers();
+    await s.remove(many.map((m) => m.id));
+    await vi.advanceTimersByTimeAsync(SWEEP_WAIT_MS);
+    expect(sweeps).toBe(3);
     await s.close();
   });
 

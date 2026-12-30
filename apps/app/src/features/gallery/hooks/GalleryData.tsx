@@ -5,7 +5,7 @@ import type { SearchSource } from '@glife/domain/search';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { useSyncOnline } from '@/shared/lib/powersync';
+import { syncedAfter, useSyncOnline, useSyncState } from '@/shared/lib/powersync';
 import { createSnapshotProvider } from '@/shared/lib/snapshotProvider';
 
 import { exclusive } from '../data/exclusive';
@@ -27,6 +27,8 @@ const useSnapshot = gallery.use;
 const useSnapshotMaybe = gallery.useMaybe;
 
 interface Live {
+  /** quando a conta abriu nesta tela */
+  since: number;
   session: GallerySession;
   uploader: Uploader;
   loader: PhotoLoader;
@@ -56,7 +58,7 @@ function GalleryRunner({ userId, api, children }: { userId: string | null; api: 
     const session = openGallerySession({ userId, repo, files, uploader, prepare: prepareImage, lost: photoPicker.lost, dropOtherOwners, sweep: api.sweep });
     galleryExit.opened(session);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLive({ session, uploader, loader: createPhotoLoader({ files, view: api.view }) });
+    setLive({ since: Date.now(), session, uploader, loader: createPhotoLoader({ files, view: api.view }) });
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       session.kick('session');
@@ -72,6 +74,12 @@ function GalleryRunner({ userId, api, children }: { userId: string | null; api: 
   useEffect(() => {
     if (online) live?.session.kick('online');
   }, [online, live]);
+
+  const sync = useSyncState();
+  const fresh = !!live && syncedAfter(sync, live.since);
+  useEffect(() => {
+    if (fresh) void live?.session.purge();
+  }, [fresh, live]);
 
   return <LiveContext.Provider value={live}>{children}</LiveContext.Provider>;
 }

@@ -13,6 +13,9 @@ import type { Uploader } from './uploader';
 /** Tempo para a exclusão chegar ao servidor antes de pedir a limpeza dos arquivos de lá. */
 export const SWEEP_WAIT_MS = 15_000;
 
+/** Quantos arquivos o servidor apaga por limpeza (`media_sweep_list`). */
+const SWEEP_BATCH = 100;
+
 export interface AddResult {
   added: string[];
   /** motivos das que não entraram, sem repetir */
@@ -30,6 +33,11 @@ export interface GallerySession {
   sendAll(): Promise<boolean>;
   /** Apaga de vez o que está na lixeira. Devolve quantas. */
   remove(ids: string[]): Promise<number>;
+  /**
+   * Apaga de vez o que passou de 30 dias na lixeira. Só depois de receber o que há na nuvem: outro aparelho pode ter
+   * restaurado a foto, e apagar pela cópia antiga daqui a apagaria de todos.
+   */
+  purge(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -59,20 +67,25 @@ export function openGallerySession(deps: {
       return null;
     }
   };
+  /** apagadas de vez cujos arquivos ainda estão na nuvem */
+  let toSweep = 0;
   const tidy = (async () => {
     await attempt('limpar fotos de outra conta', () => dropOtherOwners(userId));
     await attempt('recuperar fotos', () => recoverPending(files, repo));
     kick('session');
     kick('foreground');
-    const cutoff = trashCutoff();
-    await attempt('limpar a lixeira', async () => removePhotos(await repo.expired(cutoff), { repo, files }));
-    await attempt('limpar álbuns excluídos', () => repo.purgeAlbums(cutoff));
-    sweepCloud();
+    void sweepCloud();
   })();
 
   // Sem internet não faz mal: o próximo envio e a próxima abertura fazem a mesma limpeza.
-  function sweepCloud() {
-    if (!isClosed()) void sweep().catch(() => undefined);
+  async function sweepCloud() {
+    const rounds = Math.max(1, Math.ceil(toSweep / SWEEP_BATCH));
+    toSweep = 0;
+    try {
+      for (let i = 0; i < rounds && !isClosed(); i++) await sweep();
+    } catch {
+      // fica para a próxima
+    }
   }
   let sweepTimer: ReturnType<typeof setTimeout> | null = null;
   let removing: Promise<unknown> = Promise.resolve();
@@ -80,8 +93,9 @@ export function openGallerySession(deps: {
     if (isClosed()) return Promise.resolve(0);
     const job = removePhotos(ids, { repo, files }).then(({ length }) => {
       if (length && !isClosed()) {
+        toSweep += length;
         if (sweepTimer) clearTimeout(sweepTimer);
-        sweepTimer = setTimeout(sweepCloud, SWEEP_WAIT_MS);
+        sweepTimer = setTimeout(() => void sweepCloud(), SWEEP_WAIT_MS);
       }
       return length;
     });
@@ -126,6 +140,12 @@ export function openGallerySession(deps: {
     kick,
     pending,
     remove,
+    async purge() {
+      await tidy;
+      const cutoff = trashCutoff();
+      await attempt('limpar a lixeira', async () => remove(await repo.expired(cutoff)));
+      await attempt('limpar álbuns excluídos', () => repo.purgeAlbums(cutoff));
+    },
     async sendAll() {
       await adding;
       kick('manual');

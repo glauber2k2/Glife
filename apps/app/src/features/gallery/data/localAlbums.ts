@@ -27,7 +27,10 @@ export function createLocalAlbums(db: LocalDb, userId: string, clock: () => Date
       if (found) {
         await tx.execute('UPDATE album_items SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?', [item.updated_at, item.id, userId]);
       } else {
-        await tx.execute(`INSERT INTO album_items (${BASE}, album_id, media_id) VALUES (?, ?, ?, ?, NULL, ?, ?)`, [item.id, userId, item.created_at, item.updated_at, albumId, mediaId]);
+        // O PowerSync não envia coluna NULL numa linha nova. Outro aparelho pode ter posto e tirado esta foto do álbum (o id é
+        // o mesmo): nascer excluída e reviver na mesma transação faz o `deleted_at` vazio chegar ao servidor.
+        await tx.execute(`INSERT INTO album_items (${BASE}, album_id, media_id) VALUES (?, ?, ?, ?, ?, ?, ?)`, [item.id, userId, item.created_at, item.updated_at, item.updated_at, albumId, mediaId]);
+        await tx.execute('UPDATE album_items SET deleted_at = NULL WHERE id = ? AND user_id = ?', [item.id, userId]);
       }
       added.push(mediaId);
     }

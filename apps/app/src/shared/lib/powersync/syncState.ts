@@ -34,6 +34,9 @@ export const INITIAL_SYNC: SyncSnapshot = {
   networkError: false,
 };
 
+/** Já recebeu tudo o que há na nuvem depois de `since`? Antes disso, os dados daqui podem estar velhos. */
+export const syncedAfter = (s: SyncSnapshot, since: number): boolean => s.connected && !s.downloading && (s.lastSyncedAt?.getTime() ?? 0) > since;
+
 export type SyncScreenState = 'emdia' | 'offline' | 'sessao';
 
 export function syncScreenState(s: SyncSnapshot): SyncScreenState {

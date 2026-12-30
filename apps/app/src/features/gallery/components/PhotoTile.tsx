@@ -75,6 +75,7 @@ export function PhotoTile({ media, entry, online, box, order, onOpen, onSelect, 
         ref={ref}
         accessibilityRole={selecting ? 'checkbox' : 'imagebutton'}
         accessibilityState={selecting ? { checked: selected } : undefined}
+        aria-checked={selecting ? selected : undefined}
         accessibilityLabel={[media.caption, `Foto de ${day}, ${time}`, percent ? `enviando, ${percent}` : badge].filter(Boolean).join(', ')}
         onPress={open}
         onLongPress={selecting ? undefined : select}

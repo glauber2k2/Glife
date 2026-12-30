@@ -116,13 +116,38 @@ describe('no navegador', () => {
     share = async () => Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
     expect(await run(shareFiles(files))).toBe('needs_tap');
     share = works;
-    expect(await run(shareFiles(files, true))).toBe('shared');
+    expect(await run(shareFiles(files, { tapped: true }))).toBe('shared');
     expect(fetched).toBe(40);
   });
   it('o navegador recusa mesmo depois do toque (fotos demais): baixa, sem ficar pedindo toque', async () => {
     share = async () => Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
-    expect(await run(shareFiles(files, true))).toBe('saved');
+    expect(await run(shareFiles(files, { tapped: true }))).toBe('saved');
     expect(downloads).toHaveLength(40);
+  });
+  it('cancelar no meio para os downloads', async () => {
+    const stop = new AbortController();
+    const p = saveFiles(files, stop.signal);
+    while (downloads.length < 2) await vi.advanceTimersByTimeAsync(50);
+    stop.abort();
+    expect(await run(p)).toBe('cancelled');
+    expect(downloads).toHaveLength(2);
+  });
+  it('cancelar enquanto lê as fotos não abre o compartilhar', async () => {
+    const stop = new AbortController();
+    const p = shareFiles(files, { signal: stop.signal });
+    stop.abort();
+    expect(await run(p)).toBe('cancelled');
+    expect([shared, downloads]).toEqual([[], []]);
+  });
+  it('uma foto que não abre: nenhuma é baixada', async () => {
+    vi.stubGlobal('fetch', async (uri: string) => (uri === 'blob:2' ? Promise.reject(new TypeError('sumiu')) : new Response(new Blob(['x']))));
+    await expect(run(saveFiles(files))).rejects.toThrow();
+    expect(downloads).toEqual([]);
+  });
+  it('compartilhar já aberto (clique duplo) não vira download', async () => {
+    share = async () => Promise.reject(Object.assign(new Error(), { name: 'InvalidStateError' }));
+    expect(await run(shareFiles(files, { tapped: true }))).toBe('cancelled');
+    expect(downloads).toEqual([]);
   });
   it('fechar a janela de compartilhar não é erro', async () => {
     share = async () => Promise.reject(Object.assign(new Error(), { name: 'AbortError' }));

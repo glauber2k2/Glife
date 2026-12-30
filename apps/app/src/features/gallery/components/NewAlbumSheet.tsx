@@ -82,7 +82,7 @@ function Choice({ media, columns, checked, onPress }: { media: MediaItem; column
   const { title, subtitle } = photoHeading(media);
   return (
     <View style={[s.cell, { width: `${100 / columns}%` }]}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={`${title}, ${subtitle}`} onPress={onPress} style={s.photo}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={`${title}, ${subtitle}`} onPress={onPress} style={s.photo}>
         <PhotoImage media={media} variant="thumb" />
         <View style={s.mark} pointerEvents="none">
           <PhotoCheck checked={checked} />

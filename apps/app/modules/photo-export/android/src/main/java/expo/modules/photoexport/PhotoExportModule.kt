@@ -40,13 +40,18 @@ class PhotoExportModule : Module() {
 
     AsyncFunction("save") { uri: String, name: String, mime: String ->
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw IOException("Salvar em Imagens exige o Android 10")
-      savePicture(Uri.parse(uri), name, mime)
+      savePicture(Uri.parse(uri), name, mime).toString()
+    }
+
+    // Só alcança imagens criadas pelo próprio app: sem permissão extra, o sistema recusa as outras.
+    AsyncFunction("discard") { uris: List<String> ->
+      uris.forEach { context.contentResolver.delete(Uri.parse(it), null, null) }
     }
   }
 
   /** Pendente até a cópia terminar: a galeria do aparelho nunca mostra um arquivo pela metade. */
   @RequiresApi(Build.VERSION_CODES.Q)
-  private fun savePicture(from: Uri, name: String, mime: String) {
+  private fun savePicture(from: Uri, name: String, mime: String): Uri {
     val resolver = context.contentResolver
     val values = ContentValues().apply {
       put(MediaStore.Images.Media.DISPLAY_NAME, name)
@@ -63,6 +68,7 @@ class PhotoExportModule : Module() {
         output.use { source.copyTo(it) }
       }
       resolver.update(target, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+      return target
     } catch (e: Exception) {
       resolver.delete(target, null, null)
       throw e

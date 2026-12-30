@@ -4,6 +4,8 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { isDiskFull } from './imageFile';
 import { clearOwners, createMediaFilesOn, dropOwnersExcept, type MediaFiles, type PhotoDisk } from './mediaFilesCore';
 
+import { sharedCopies } from './sharedCopies.native';
+
 export type { MediaFiles, MediaPart, PreparedPhoto, Variant } from './mediaFilesCore';
 
 const FOLDER = 'galeria';
@@ -80,5 +82,12 @@ const disk: PhotoDisk = {
 
 export const createMediaFiles = (userId: string): MediaFiles => createMediaFilesOn(disk, userId);
 /** Apaga pendentes e baixadas de qualquer outro usuário. */
-export const dropOtherOwners = (userId: string): Promise<void> => dropOwnersExcept(disk, userId);
-export const clearAllOwners = (what: 'cache' | 'all'): Promise<void> => clearOwners(disk, what);
+export async function dropOtherOwners(userId: string): Promise<void> {
+  // Na abertura ninguém mais está lendo as cópias do último envio.
+  sharedCopies.clear();
+  await dropOwnersExcept(disk, userId);
+}
+export async function clearAllOwners(what: 'cache' | 'all'): Promise<void> {
+  sharedCopies.clear();
+  await clearOwners(disk, what);
+}

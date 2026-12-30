@@ -191,3 +191,17 @@ describe('álbuns', () => {
     stop();
   });
 });
+
+describe('foto que outro aparelho pôs e tirou do álbum', () => {
+  it('o envio leva o `deleted_at` vazio: o PowerSync omite NULL numa linha nova, mas não numa mudança', async () => {
+    const m = await add('24');
+    const album = await repo.createAlbum('Ceia', []);
+    // Fila de envio como a do PowerSync, aplicada sobre a linha já excluída no servidor.
+    await db.execute("CREATE TEMP TABLE server (id TEXT PRIMARY KEY, deleted_at TEXT)");
+    await db.execute("CREATE TEMP TRIGGER up_i AFTER INSERT ON ps_data__album_items BEGIN INSERT INTO server VALUES (NEW.id, coalesce(json_extract(NEW.data, '$.deleted_at'), '2026-12-01')); END");
+    await db.execute("CREATE TEMP TRIGGER up_u AFTER UPDATE ON ps_data__album_items WHEN json_extract(OLD.data, '$.deleted_at') IS NOT json_extract(NEW.data, '$.deleted_at') BEGIN UPDATE server SET deleted_at = json_extract(NEW.data, '$.deleted_at') WHERE id = NEW.id; END");
+    await repo.addToAlbum(album, [m.id]);
+    expect(await db.getAll('SELECT deleted_at FROM server')).toEqual([{ deleted_at: null }]);
+    expect((await views())[0]).toEqual(['Ceia', [m.id]]);
+  });
+});

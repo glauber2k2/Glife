@@ -8,6 +8,7 @@ import {
   firstSyncState,
   lastSyncText,
   syncScreenState,
+  syncedAfter,
   type SyncSnapshot,
 } from '../src/shared/lib/powersync/syncState';
 
@@ -99,5 +100,17 @@ describe('sincronizar agora', () => {
     await sync.apply('verify_mfa');
     await sync.reconnect();
     expect(log).toEqual(['connect', 'connect', 'disconnect']);
+  });
+});
+
+describe('recebeu tudo depois de abrir', () => {
+  it('só conectado, sem download em curso e com uma sincronização mais nova que a abertura', () => {
+    const at = 1_000_000;
+    const done = { connected: true, lastSyncedAt: new Date(at + 1) };
+    expect(syncedAfter(snap(done), at)).toBe(true);
+    expect(syncedAfter(snap({ ...done, lastSyncedAt: new Date(at) }), at)).toBe(false);
+    expect(syncedAfter(snap({ ...done, lastSyncedAt: null }), at)).toBe(false);
+    expect(syncedAfter(snap({ ...done, downloading: true }), at)).toBe(false);
+    expect(syncedAfter(snap({ ...done, connected: false }), at)).toBe(false);
   });
 });

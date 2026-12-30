@@ -25,6 +25,7 @@ export {
   changeLabel,
   firstSyncState,
   lastSyncText,
+  syncedAfter,
   syncScreenState,
   syncResultText,
   type CountGroup,

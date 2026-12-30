@@ -1,6 +1,6 @@
 // Lixeira das fotos: 30 dias para voltar atrás; depois o app apaga de vez, aqui e na nuvem.
 import { RotateCcw, Trash2 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useDismiss } from '@/shared/hooks/useDismiss';
@@ -19,8 +19,11 @@ export function PhotoTrashScreen() {
   const { height } = useFrame();
   const actions = usePhotoActions();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [target, setTarget] = useState({ title: '', message: '' });
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** O alvo congela na pergunta: a seleção pode mudar com a janela aberta (sincronização) ou fechando (toque duplo). */
+  const pending = useRef<string[]>([]);
   const step = Math.max(1, Math.round(height / 2));
   const [top, setTop] = useState(0);
   const trash = data?.trash;
@@ -28,15 +31,31 @@ export function PhotoTrashScreen() {
   const photos = useMemo(() => [...(trash ?? [])].sort((a, b) => Date.parse(b.taken_at) - Date.parse(a.taken_at)), [trash]);
   const chosen = present(selected, photos);
   const some = chosen.length > 0;
-  const doomed = some ? chosen : photos;
   const clear = () => setSelected(new Set());
   useDismiss(some, clear);
 
+  const ask = () => {
+    const doomed = some ? chosen : photos;
+    pending.current = doomed.map((m) => m.id);
+    setTarget({ title: some ? 'Apagar de vez?' : 'Esvaziar lixeira?', message: trashText(doomed) });
+    setAsking(true);
+  };
+  const close = () => {
+    pending.current = [];
+    setAsking(false);
+  };
   const remove = async () => {
+    // Cada pergunta vale uma vez só.
+    const ids = pending.current;
+    pending.current = [];
+    if (!ids.length) return;
     setBusy(true);
-    const done = await actions.deleteForever(doomed.map((m) => m.id));
+    const done = await actions.deleteForever(ids);
     setBusy(false);
-    if (!done) return;
+    if (!done) {
+      pending.current = ids;
+      return;
+    }
     setAsking(false);
     clear();
   };
@@ -45,7 +64,7 @@ export function PhotoTrashScreen() {
       <Screen
         header={<BackHeader title="Lixeira das fotos" subtitle={some ? selectionTitle(chosen.length) : trash && countText(photos.length)} backLabel="Voltar" fallback="/galeria" />}
         tabBar={some}
-        footer={photos.length && !some ? <Button label="Esvaziar lixeira" icon={Trash2} variant="secondary" fullWidth onPress={() => setAsking(true)} /> : undefined}
+        footer={photos.length && !some ? <Button label="Esvaziar lixeira" icon={Trash2} variant="secondary" fullWidth onPress={ask} /> : undefined}
         onScroll={(e) => setTop(Math.floor(e.nativeEvent.contentOffset.y / step) * step)}
       >
         {data &&
@@ -64,18 +83,18 @@ export function PhotoTrashScreen() {
           disabled={busy}
           actions={[
             { label: 'Restaurar', icon: RotateCcw, onPress: () => void actions.restore(chosen.map((m) => m.id)).then((done) => done && clear()) },
-            { label: 'Apagar de vez', icon: Trash2, destructive: true, onPress: () => setAsking(true) },
+            { label: 'Apagar de vez', icon: Trash2, destructive: true, onPress: ask },
           ]}
         />
       )}
       <Dialog
         visible={asking}
-        onClose={() => setAsking(false)}
-        title={some ? 'Apagar de vez?' : 'Esvaziar lixeira?'}
-        message={trashText(doomed)}
+        onClose={close}
+        title={target.title}
+        message={target.message}
         actions={
           <>
-            <Button label="Cancelar" variant="neutral" grow onPress={() => setAsking(false)} />
+            <Button label="Cancelar" variant="neutral" grow onPress={close} />
             <Button label="Apagar de vez" variant="danger" grow loading={busy} onPress={() => void remove()} />
           </>
         }
