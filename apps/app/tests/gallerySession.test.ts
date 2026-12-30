@@ -186,6 +186,37 @@ describe('sair da conta', () => {
     await s.close();
   });
 
+  it('fotos ainda sendo preparadas contam, e "Enviar e sair" espera por elas', async () => {
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const s = open({ prepare: async () => (await gate, prepared(photo())) });
+    const adding = s.add([src('1'), src('2'), src('3')]);
+    expect(await s.pending()).toBe(3);
+    const sending = s.sendAll();
+    release();
+    expect(await sending).toBe(true);
+    expect((await adding).added).toHaveLength(3);
+    expect((await repo.snapshot()).media.every((m) => m.uploaded_at)).toBe(true);
+    await s.close();
+  });
+
+  it('foto que não pôde ser lida deixa de contar', async () => {
+    const s = open({ prepare: async () => Promise.reject(new Error('x')) });
+    await s.add([src('1')]);
+    expect(await s.pending()).toBe(0);
+    await s.close();
+  });
+
+  it('escolheu perder as fotos mas a saída falhou: a escolha não vale para uma saída muito depois', async () => {
+    let at = 0;
+    const clear = vi.fn(async () => undefined);
+    const exit = createGalleryExit({ clear, keepPending: true, now: () => at });
+    exit.discardPending(true);
+    at = 10 * 60_000;
+    await exit.clear();
+    expect(clear).toHaveBeenCalledWith('cache');
+  });
+
   it('a pergunta', () => {
     expect(exitQuestion(3, 'ok')).toEqual({ title: '3 fotos ainda não subiram', canSend: true, reason: 'Se você sair agora, elas se perdem.' });
     expect(exitQuestion(1, 'offline')).toEqual({ title: '1 foto ainda não subiu', canSend: false, reason: 'Sem internet para enviar agora. Se você sair, ela se perde.' });

@@ -15,6 +15,7 @@ const A = '11110000-0000-4000-8000-000000000001';
 let seq = 0;
 setIdGenerator(() => `80000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`);
 
+let db: Awaited<ReturnType<typeof createSqliteLocalDb>>;
 let repo: GalleryRepository;
 let files: MediaFiles;
 let uploader: Uploader;
@@ -37,7 +38,8 @@ const build = (over: Partial<Parameters<typeof createUploader>[0]> = {}) =>
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date('2026-12-29T15:00:00.000Z') });
-  repo = createLocalGallery(await createSqliteLocalDb({ ...galleryTables, ...galleryLocalTables }), A);
+  db = await createSqliteLocalDb({ ...galleryTables, ...galleryLocalTables });
+  repo = createLocalGallery(db, A);
   files = createMediaFilesOn(createFakeDisk(), A);
   calls = [];
   api = {
@@ -168,13 +170,31 @@ describe('quando algo dá errado', () => {
     expect(await files.uri(m.id, 'photo')).toBeNull();
   });
 
-  it('a linha sumiu antes do passo: nem pede endereço', async () => {
+  it('a linha sumiu e o servidor diz que foi excluída: sai da fila e perde os arquivos', async () => {
     const m = await add('a');
-    const snapshot = repo.snapshot;
-    repo.snapshot = async () => ({ ...(await snapshot()), media: [] });
+    await db.execute('DELETE FROM media', []);
+    api.reserve = async () => 'gone';
     await run();
-    expect(calls).toEqual([]);
+    expect(await queue()).toEqual([]);
     expect(await files.uri(m.id, 'photo')).toBeNull();
+  });
+
+  it('a linha sumiu sem ninguém excluir (o servidor recusou a gravação): a foto volta e sobe', async () => {
+    const m = await add('a');
+    await db.execute('DELETE FROM media', []);
+    await run();
+    const s = await repo.snapshot();
+    expect(s.media.map((x) => [x.id, x.uploaded_at !== null])).toEqual([[m.id, true]]);
+    expect(await files.uri(m.id, 'photo')).not.toBeNull();
+  });
+
+  it('a linha sumiu e não há internet para perguntar: nada é apagado', async () => {
+    const m = await add('a');
+    await db.execute('DELETE FROM media', []);
+    api.reserve = async () => 'retry';
+    await run();
+    expect(await queue()).toEqual([['a', 'upload', null]]);
+    expect(await files.pendingPart(m.id, 'photo')).not.toBeNull();
   });
 
   it('o banco foi limpo no meio (saída da conta): os arquivos ficam', async () => {
@@ -221,6 +241,52 @@ describe('quando algo dá errado', () => {
     expect(reserve).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(reserve.mock.calls.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('pedido que nunca responde', () => {
+  const never = () => new Promise<never>(() => {});
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(61_000);
+    await uploader.idle();
+  };
+
+  it.each(['reserve', 'confirm'] as const)('%s: desiste depois de um tempo e a fila anda', async (step) => {
+    await add('a');
+    const answer = api[step];
+    api[step] = never;
+    uploader.kick('timer');
+    await settle();
+    api[step] = answer as never;
+    await run('manual');
+    expect(await queue()).toEqual([]);
+  });
+
+  it('envio parado sem mandar nada desiste; envio lento que avança, não', async () => {
+    await add('a');
+    send = never;
+    uploader.kick('timer');
+    await settle();
+    expect((await repo.snapshot()).queue[0]).toMatchObject({ step: 'upload', attempts: 1 });
+    send = async (_url, part, onProgress) => {
+      for (let i = 1; i <= 4; i++) {
+        await new Promise((r) => setTimeout(r, 40_000));
+        onProgress((part.bytes * i) / 4);
+      }
+      return 'uploaded';
+    };
+    uploader.kick('manual');
+    await vi.advanceTimersByTimeAsync(400_000);
+    await uploader.idle();
+    expect(await queue()).toEqual([]);
+  });
+
+  it('parar não espera a resposta', async () => {
+    await add('a');
+    api.reserve = never;
+    uploader.kick('timer');
+    await vi.advanceTimersByTimeAsync(10);
+    await expect(uploader.stop()).resolves.toBeUndefined();
   });
 });
 

@@ -155,15 +155,14 @@ describe('recuperar na abertura', () => {
     expect(await files.uri(m.id, 'photo')).not.toBeNull();
   });
 
-  it('excluída de vez por outro aparelho: sai da fila e perde os arquivos', async () => {
+  it('na fila e sem a linha: quem decide é o envio, perguntando ao servidor; nada é apagado aqui', async () => {
     const m = photo();
     await save(m);
     await repo.add(m);
     await db.execute('DELETE FROM media WHERE id = ?', [m.id]);
     expect(await recoverPending(files, repo)).toBe(0);
-    expect((await repo.snapshot()).queue).toEqual([]);
-    expect(disk.paths()).toEqual([]);
-    expect(await count('media')).toBe(0);
+    expect((await repo.snapshot()).queue).toHaveLength(1);
+    expect(await files.pendingRecords()).toHaveLength(1);
   });
 
   it('na lixeira: continua guardada e na fila', async () => {

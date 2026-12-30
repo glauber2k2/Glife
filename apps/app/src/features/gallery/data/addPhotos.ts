@@ -9,9 +9,9 @@ import type { PhotoSource, prepareImage } from './prepareImage';
 
 export async function addPhotos(
   sources: PhotoSource[],
-  deps: { userId: string; files: MediaFiles; repo: GalleryRepository; prepare: typeof prepareImage; onAdded?: (id: string) => void; closed?: () => boolean },
+  deps: { userId: string; files: MediaFiles; repo: GalleryRepository; prepare: typeof prepareImage; onAdded?: (id: string) => void; /** cada uma, entrou ou não */ onDone?: () => void; closed?: () => boolean },
 ): Promise<{ added: string[]; notices: string[] }> {
-  const { userId, files, repo, prepare, onAdded, closed = () => false } = deps;
+  const { userId, files, repo, prepare, onAdded, onDone, closed = () => false } = deps;
   const added: string[] = [];
   const notices = new Set<string>();
   for (const source of sources) {
@@ -33,6 +33,7 @@ export async function addPhotos(
     } catch (e) {
       notices.add(errorText(e));
     }
+    onDone?.();
   }
   return { added, notices: [...notices] };
 }

@@ -5,13 +5,14 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
 import { goBackOr } from '@/shared/navigation/backNavigation';
-import { BackHeader, Button, Columns, EmptyState, ListGroup, ListItem, Screen, Section, makeStyles, useColumns, usePaneGap } from '@/shared/ui';
+import { BackHeader, Button, Columns, EmptyState, ListGroup, ListItem, Screen, Section, Text, makeStyles, useColumns, usePaneGap } from '@/shared/ui';
 import type { GallerySnapshot, MediaItem } from '@glife/domain/gallery';
 
 import { PhotoStage } from '../components/PhotoStage';
 import { PhotoStrip } from '../components/PhotoStrip';
 import { PHOTO_SITUATION, photoState } from '../data/photoState';
 import { nearby, neighbor, photoDate, sizeText } from '../data/photoText';
+import { usePhotoUri } from '../hooks/usePhotoUri';
 import { useGallery, useUploadProgress } from '../hooks/GalleryData';
 
 const PER_ROW = 5;
@@ -73,13 +74,19 @@ function Details({ data, media }: { data: GallerySnapshot; media: MediaItem }) {
   const { online, retry } = useGallery();
   const progress = useUploadProgress(media.id);
   const state = photoState(media, data.queue.find((q) => q.id === media.id), online);
-  const stuck = state === 'rejected' || state === 'space' || state === 'waiting';
+  const stuck = state === 'rejected' || state === 'space' || state === 'waiting' || state === 'auth';
+  const full = usePhotoUri(media, 'photo').state;
   return (
     <Section title="Detalhes">
       <ListGroup>
         <ListItem icon={state === 'sent' ? Cloud : Smartphone} module="gallery" title="Envio" subtitle={progress === null ? PHOTO_SITUATION[state] : `Enviando, ${Math.round(progress * 100)}%`} />
         <ListItem icon={HardDrive} module="gallery" title="Tamanho" subtitle={`${sizeText(media.bytes)} · ${media.width} × ${media.height}`} />
       </ListGroup>
+      {full === 'offline' && (
+        <Text variant="caption" tone="tertiary">
+          A foto inteira abre com internet.
+        </Text>
+      )}
       {stuck && <Button label="Tentar de novo" icon={RotateCw} variant="secondary" size="md" fullWidth onPress={retry} />}
     </Section>
   );

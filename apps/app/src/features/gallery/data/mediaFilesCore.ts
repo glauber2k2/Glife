@@ -4,6 +4,8 @@ import { mediaItemSchema, type MediaItem, type MediaMime } from '@glife/domain/g
 
 import { UserFacingError } from '@/shared/lib/errorText';
 
+import { noSpace } from './imageFile';
+
 export type Variant = 'photo' | 'thumb';
 export interface MediaPart {
   mime: MediaMime;
@@ -22,6 +24,8 @@ export interface MediaFiles {
   savePending(p: PreparedPhoto): Promise<void>;
   /** Fotos completas esperando envio; limpa restos de gravações interrompidas. */
   pendingRecords(): Promise<MediaItem[]>;
+  /** O registro de uma foto que espera envio. */
+  pendingRecord(id: string): Promise<MediaItem | null>;
   pendingPart(id: string, variant: Variant): Promise<MediaPart | null>;
   /** Enviada: passa para o cache e apaga o registro. */
   settle(id: string): Promise<void>;
@@ -54,12 +58,14 @@ export interface PhotoDisk {
 /** Fotos inteiras já vistas que ficam guardadas; as menos vistas saem primeiro. */
 export const PHOTO_CACHE_BYTES = 150_000_000;
 
+/** Sendo gravadas agora, por qualquer abertura da galeria: não são restos. */
+const saving = new Set<string>();
+
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 export function createMediaFilesOn(disk: PhotoDisk, userId: string): MediaFiles {
   const path = (root: 'pending' | 'cache', id: string, ext: Variant | 'json') => `${root}/${userId}/${id}.${ext}`;
   const allOf = (root: 'pending' | 'cache', id: string) => (['photo', 'thumb', 'json'] as const).map((ext) => path(root, id, ext));
-  const saving = new Set<string>();
   const downloads = new Map<string, Promise<string>>();
   let askedToPersist = false;
 
@@ -107,7 +113,7 @@ export function createMediaFilesOn(disk: PhotoDisk, userId: string): MediaFiles 
         ]);
       } catch (e) {
         await disk.remove(allOf('pending', media.id)).catch(() => undefined);
-        throw new UserFacingError(disk.isFull(e) ? 'Seu aparelho está sem espaço para guardar esta foto.' : 'Não deu para guardar esta foto no aparelho.');
+        throw disk.isFull(e) ? noSpace() : new UserFacingError('Não deu para guardar esta foto no aparelho.');
       } finally {
         saving.delete(media.id);
       }
@@ -128,6 +134,8 @@ export function createMediaFilesOn(disk: PhotoDisk, userId: string): MediaFiles 
       }
       return records;
     },
+
+    pendingRecord: async (id) => parseRecord(await disk.text(path('pending', id, 'json'))),
 
     async pendingPart(id, variant) {
       const [file, record] = await Promise.all([disk.body(path('pending', id, variant)), disk.text(path('pending', id, 'json'))]);

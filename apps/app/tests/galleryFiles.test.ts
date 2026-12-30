@@ -69,6 +69,8 @@ describe('fotos esperando envio', () => {
     const release = disk.hold();
     const saving = files.savePending(p);
     await files.pendingRecords();
+    // Outra abertura da galeria no mesmo aparelho também não pode limpar.
+    await createMediaFilesOn(disk, A).pendingRecords();
     release();
     await saving;
     expect(ids(await files.pendingRecords())).toEqual([p.media.id]);

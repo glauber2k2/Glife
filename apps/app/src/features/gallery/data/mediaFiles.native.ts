@@ -1,6 +1,7 @@
 // Arquivos das fotos no Android: pendentes na pasta de documentos do app, baixadas na de cache.
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { isDiskFull } from './imageFile';
 import { clearOwners, createMediaFilesOn, dropOwnersExcept, type MediaFiles, type PhotoDisk } from './mediaFilesCore';
 
 export type { MediaFiles, MediaPart, PreparedPhoto, Variant } from './mediaFilesCore';
@@ -72,7 +73,7 @@ const disk: PhotoDisk = {
     for (const path of paths) erase(fileOf(path));
   },
   list: async (prefix) => walk(prefix.replace(/\/$/, '')),
-  isFull: (e) => /ENOSPC|no space left/i.test(e instanceof Error ? e.message : String(e)),
+  isFull: isDiskFull,
   // A pasta de documentos já é permanente.
   persist: async () => undefined,
 };

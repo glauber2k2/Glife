@@ -19,6 +19,9 @@ export interface Uploader {
   stop(): Promise<void>;
 }
 
+/** Sem resposta (ou sem nenhum byte enviado) por este tempo, desiste e tenta depois: um pedido mudo travaria a fila. */
+const SILENCE_MS = 60_000;
+
 export function createUploader(deps: {
   repo: GalleryRepository;
   files: MediaFiles;
@@ -49,38 +52,91 @@ export function createUploader(deps: {
     listeners.forEach((l) => l());
   };
 
+  /** Executa até responder, calar por tempo demais ou o enviador parar. */
+  async function answered<T>(run: (stop: AbortSignal, alive: () => void) => Promise<T>): Promise<T | 'retry'> {
+    const own = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let halt = () => {};
+    const halted = new Promise<'retry'>((resolve) => {
+      halt = () => {
+        own.abort();
+        resolve('retry');
+      };
+    });
+    const alive = () => {
+      clearTimeout(timer);
+      if (!own.signal.aborted) timer = setTimeout(halt, SILENCE_MS);
+    };
+    signal.addEventListener('abort', halt);
+    alive();
+    try {
+      return await Promise.race([run(own.signal, alive), halted]);
+    } finally {
+      signal.removeEventListener('abort', halt);
+      own.abort();
+      clearTimeout(timer);
+    }
+  }
+
   async function send(media: MediaItem): Promise<QueueOutcome> {
     const [thumb, photo] = [await files.pendingPart(media.id, 'thumb'), await files.pendingPart(media.id, 'photo')];
     if (!thumb || !photo) return 'gone';
-    const grant = await api.reserve(media);
-    if (typeof grant === 'string') return grant;
+    const grant = await answered(() => api.reserve(media));
+    if (typeof grant === 'string' || signal.aborted) return typeof grant === 'string' ? grant : 'retry';
     if (grant.status === 'stored') return 'uploaded';
     const total = thumb.bytes + photo.bytes;
     let before = 0;
     report(media.id, 0);
     for (const [part, url] of [[thumb, grant.thumb_url], [photo, grant.photo_url]] as const) {
-      const outcome = await upload(url, part, (sent) => report(media.id, Math.min(1, (before + sent) / total)), signal);
+      const outcome = await answered((stop, alive) =>
+        upload(
+          url,
+          part,
+          (sent) => {
+            if (stop.aborted) return;
+            alive();
+            report(media.id, Math.min(1, (before + sent) / total));
+          },
+          stop,
+        ),
+      );
       if (outcome !== 'uploaded') return outcome;
       before += part.bytes;
     }
     return 'uploaded';
   }
 
-  /** Continua na fila e sem a foto numa segunda leitura: excluída de vez, e não um banco sendo limpo na saída da conta. */
-  async function isGone(id: string): Promise<boolean> {
+  /** Continua na fila e sem a linha numa segunda leitura: não é um banco sendo limpo na saída da conta. */
+  async function lostRow(id: string): Promise<boolean> {
     const s = await repo.snapshot();
     return s.queue.some((q) => q.id === id) && !s.media.some((m) => m.id === id) && !s.trashed.includes(id);
   }
 
+  /**
+   * A linha sumiu: excluída de vez por outro aparelho, ou a sincronização desfez uma gravação recusada. Só o servidor sabe,
+   * e aqui pode estar a única cópia da foto: apaga só se ele disser que foi excluída; senão a linha volta.
+   */
+  async function askServer(id: string): Promise<QueueOutcome | 'restored'> {
+    const record = await files.pendingRecord(id);
+    if (!record) return 'gone';
+    const grant = await answered(() => api.reserve(record));
+    if (typeof grant === 'string') return grant;
+    if (!signal.aborted) await repo.add(record);
+    return 'restored';
+  }
+
   /** Executa o passo da vez e grava o próximo. */
   async function step(entry: QueueEntry, media: MediaItem | undefined): Promise<void> {
-    if (!media && !(await isGone(entry.id))) return;
+    if (!media && !(await lostRow(entry.id))) return;
     let outcome: QueueOutcome;
     try {
-      if (!media) outcome = 'gone';
-      else if (entry.step === 'upload') outcome = await send(media);
+      if (!media) {
+        const answer = await askServer(entry.id);
+        if (answer === 'restored') return;
+        outcome = answer;
+      } else if (entry.step === 'upload') outcome = await send(media);
       else {
-        const result = await api.confirm(entry.id);
+        const result = await answered(() => api.confirm(entry.id));
         if (signal.aborted) return;
         if (typeof result !== 'string') {
           await repo.confirmUpload(entry.id, result);

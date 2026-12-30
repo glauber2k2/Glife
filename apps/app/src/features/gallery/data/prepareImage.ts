@@ -6,8 +6,9 @@ import { Platform } from 'react-native';
 
 import { UserFacingError } from '@/shared/lib/errorText';
 
+import { isDiskFull, noSpace } from './imageFile';
 import type { MediaPart, PreparedPhoto } from './mediaFilesCore';
-import { discardSaved, readSaved } from './savedImage';
+import { discardSaved, hasRoom, readSaved } from './savedImage';
 
 export interface PhotoSource {
   uri: string;
@@ -37,9 +38,16 @@ async function render(source: string | ImageRef, size?: { width: number; height:
 /** Grava no formato pedido; null = o navegador não grava esse formato (Safari não faz WebP). */
 async function encode(image: ImageRef, mime: MediaMime): Promise<MediaPart | null> {
   for (const compress of [MEDIA.quality, LOWER_QUALITY]) {
-    const saved = await image.saveAsync({ format: FORMATS[mime], compress }).catch(() => null);
+    const saved = await image.saveAsync({ format: FORMATS[mime], compress }).catch((e: unknown) => {
+      if (isDiskFull(e)) throw noSpace();
+      return null;
+    });
     if (!saved) return null;
-    const { body, bytes, type } = await readSaved(saved.uri);
+    const { body, bytes, type, whole } = await readSaved(saved.uri);
+    if (!whole) {
+      await discardSaved(saved.uri);
+      throw noSpace();
+    }
     if (type === mime && bytes > 0 && bytes <= MEDIA.fileBytes) return { mime, bytes, body };
     await discardSaved(saved.uri);
     if (type !== mime) return null;
@@ -54,6 +62,7 @@ export async function prepareImage(source: PhotoSource, userId: string, now: Dat
     return images.at(-1)!;
   };
   try {
+    if (!hasRoom()) throw noSpace();
     // A medida vale depois de abrir: já girada, ao contrário da que o seletor informa.
     let full = await keep(render(source.uri));
     const size = fitSize(full.width, full.height, MEDIA.longSide);
@@ -63,9 +72,13 @@ export async function prepareImage(source: PhotoSource, userId: string, now: Dat
     for (const mime of ['image/webp', 'image/jpeg'] as const) {
       const photo = await encode(full, mime);
       if (!photo) continue;
-      const thumb = await encode(small, mime);
+      const drop = async () => void (typeof photo.body === 'string' && (await discardSaved(photo.body)));
+      const thumb = await encode(small, mime).catch(async (e: unknown) => {
+        await drop();
+        throw e;
+      });
       if (!thumb) {
-        if (typeof photo.body === 'string') await discardSaved(photo.body);
+        await drop();
         continue;
       }
       const taken_at = pickTakenAt({ exif: source.exifDate, modified: source.modified, now });
@@ -73,7 +86,9 @@ export async function prepareImage(source: PhotoSource, userId: string, now: Dat
       return { media, photo, thumb };
     }
     throw new Error('nenhum formato serviu');
-  } catch {
+  } catch (e) {
+    if (e instanceof UserFacingError) throw e;
+    if (isDiskFull(e)) throw noSpace();
     throw new UserFacingError(Platform.OS === 'web' ? UNREADABLE.web : UNREADABLE.device);
   } finally {
     images.forEach((image) => image.release());

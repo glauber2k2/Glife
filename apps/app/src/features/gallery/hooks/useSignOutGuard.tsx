@@ -1,5 +1,5 @@
 // "Sair deste aparelho" com fotos na fila: pergunta antes, porque sair apaga o que não subiu.
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button, Dialog, Text } from '@/shared/ui';
 
@@ -34,6 +34,16 @@ export function useSignOutGuard(): { confirm(): Promise<boolean>; element: React
     return new Promise<boolean>((resolve) => (answer.current = resolve));
   }, [session]);
 
+  // A conta acompanha o envio: a fila mudou, conta de novo (inclui as que ainda estão sendo preparadas).
+  useEffect(() => {
+    if (!open || !session) return;
+    let current = true;
+    void session.pending().then((n) => current && n > 0 && setCount(n), () => undefined);
+    return () => {
+      current = false;
+    };
+  }, [open, session, queue]);
+
   const send = async () => {
     if (!session) return;
     setSending(true);
@@ -51,8 +61,7 @@ export function useSignOutGuard(): { confirm(): Promise<boolean>; element: React
     finish(true);
   };
 
-  const left = open && queue?.length ? queue.length : count;
-  const { title, canSend, reason } = exitQuestion(left, exitStatus(queue ?? [], online));
+  const { title, canSend, reason } = exitQuestion(count, exitStatus(queue ?? [], online));
   const element = (
     <Dialog visible={open} onClose={() => finish(false)} title={title} message={reason}>
       {notice && (

@@ -8,6 +8,9 @@ const env = vi.hoisted(() => ({
   size: { width: 4000, height: 3000 } as { width: number; height: number } | null,
   webp: true,
   bytes: (_o: { width: number; compress: number }): number => 1000,
+  room: true,
+  whole: true,
+  saveError: null as Error | null,
   saves: [] as { width: number; height: number; format: string; compress: number }[],
   released: 0,
   created: 0,
@@ -23,6 +26,7 @@ vi.mock('expo-image-manipulator', () => {
       height,
       saveAsync: async ({ format, compress }: { format: string; compress: number }) => {
         if (format === 'webp' && !env.webp) throw new Error('The browser does not support encoding');
+        if (env.saveError) throw env.saveError;
         env.saves.push({ width, height, format, compress });
         return { uri: `${format}:${env.bytes({ width, compress })}`, width, height };
       },
@@ -44,12 +48,14 @@ vi.mock('expo-image-manipulator', () => {
   return { SaveFormat: { WEBP: 'webp', JPEG: 'jpeg' }, ImageManipulator: { manipulate: (s: string | { width: number; height: number }) => context(typeof s === 'string' ? env.size : s) } };
 });
 vi.mock('../src/features/gallery/data/savedImage', () => ({
-  readSaved: async (uri: string) => ({ body: uri, bytes: Number(uri.split(':')[1]), type: `image/${uri.split(':')[0]}` }),
+  readSaved: async (uri: string) => ({ body: uri, bytes: Number(uri.split(':')[1]), type: `image/${uri.split(':')[0]}`, whole: env.whole }),
+  hasRoom: () => env.room,
   discardSaved: async () => undefined,
 }));
 
 const { addPhotos } = await import('../src/features/gallery/data/addPhotos');
 const { prepareImage } = await import('../src/features/gallery/data/prepareImage');
+const { isWhole } = await import('../src/features/gallery/data/imageFile');
 const { exifDateOf } = await import('../src/features/gallery/data/exifDate');
 const { photoPicker } = await import('../src/features/gallery/data/photoPicker');
 type Prepared = Awaited<ReturnType<typeof prepareImage>>;
@@ -61,7 +67,7 @@ setIdGenerator(() => `90000000-0000-4000-8000-${String(++seq).padStart(12, '0')}
 const source = (uri = 'foto') => ({ uri, width: 0, height: 0 });
 
 beforeEach(() => {
-  Object.assign(env, { os: 'web', size: { width: 4000, height: 3000 }, webp: true, bytes: () => 1000, saves: [], released: 0, created: 0, picker: {} });
+  Object.assign(env, { os: 'web', size: { width: 4000, height: 3000 }, webp: true, bytes: () => 1000, room: true, whole: true, saveError: null, saves: [], released: 0, created: 0, picker: {} });
 });
 
 describe('reduzir a foto', () => {
@@ -96,6 +102,27 @@ describe('reduzir a foto', () => {
     env.os = os;
     env.size = null;
     await expect(prepareImage(source(), USER, now)).rejects.toThrow(message);
+  });
+});
+
+describe('aparelho sem espaço', () => {
+  const FULL = 'Seu aparelho está sem espaço para guardar esta foto.';
+  it.each([
+    ['já estava cheio', { room: false }],
+    ['a gravação falha', { saveError: new Error('write failed: ENOSPC (No space left on device)') }],
+    ['o arquivo sai cortado', { whole: false }],
+  ])('%s: diz o motivo e não aceita a foto', async (_name, over) => {
+    env.os = 'android';
+    Object.assign(env, over);
+    await expect(prepareImage(source(), USER, now)).rejects.toThrow(FULL);
+    expect(env.released).toBe(env.created);
+  });
+
+  it('reconhece arquivo inteiro e cortado', () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 0xff, 0xd9]);
+    expect([isWhole(jpeg, 'image/jpeg'), isWhole(jpeg.slice(0, 5), 'image/jpeg')]).toEqual([true, false]);
+    const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 6, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1, 2]);
+    expect([isWhole(webp, 'image/webp'), isWhole(webp.slice(0, 13), 'image/webp'), isWhole(new Uint8Array(3), 'image/webp')]).toEqual([true, false, false]);
   });
 });
 
@@ -158,6 +185,14 @@ describe('câmera e seletor', () => {
     expect(env.picker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ mediaTypes: ['images'], allowsMultipleSelection: true, exif: true }));
     env.picker.launchImageLibraryAsync = async () => ({ canceled: true, assets: null });
     expect(await photoPicker.library()).toEqual([]);
+  });
+
+  it('o Android recusa a escolha inteira: a mensagem diz o que fazer', async () => {
+    env.os = 'android';
+    env.picker.launchImageLibraryAsync = async () => Promise.reject(new Error('Failed to read'));
+    await expect(photoPicker.library()).rejects.toThrow('Uma das fotos escolhidas não pôde ser lida. Escolha de novo, sem ela.');
+    env.picker.launchImageLibraryAsync = async () => Promise.reject(new Error('ENOSPC'));
+    await expect(photoPicker.library()).rejects.toThrow('Seu aparelho está sem espaço para trazer as fotos.');
   });
 
   it('câmera negada avisa, sem erro e sem abrir', async () => {

@@ -3,6 +3,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import { exifDateOf } from './exifDate';
+import { UserFacingError } from '@/shared/lib/errorText';
+
+import { isDiskFull } from './imageFile';
 import type { PhotoSource } from './prepareImage';
 
 /** O EXIF fica no começo do JPEG. */
@@ -27,13 +30,18 @@ function fromAsset(a: ImagePicker.ImagePickerAsset): Promise<PhotoSource> | Phot
 const sourcesOf = (result: ImagePicker.ImagePickerResult | ImagePicker.ImagePickerErrorResult | null) =>
   result && 'assets' in result && result.assets ? Promise.all(result.assets.map(fromAsset)) : Promise.resolve([]);
 
+/** No Android uma foto que não pode ser copiada derruba a escolha inteira, sem dizer qual. */
+const explain = (e: unknown): never => {
+  throw new UserFacingError(isDiskFull(e) ? 'Seu aparelho está sem espaço para trazer as fotos.' : 'Uma das fotos escolhidas não pôde ser lida. Escolha de novo, sem ela.');
+};
+
 export const photoPicker = {
   async camera(): Promise<PhotoSource[] | 'denied'> {
     if (!(await ImagePicker.requestCameraPermissionsAsync()).granted) return 'denied';
     return sourcesOf(await ImagePicker.launchCameraAsync(OPTIONS));
   },
   async library(): Promise<PhotoSource[]> {
-    return sourcesOf(await ImagePicker.launchImageLibraryAsync({ ...OPTIONS, allowsMultipleSelection: true, orderedSelection: true }));
+    return sourcesOf(await ImagePicker.launchImageLibraryAsync({ ...OPTIONS, allowsMultipleSelection: true, orderedSelection: true }).catch(explain));
   },
   /** Fotos de quando o Android fechou o app com a câmera ou o seletor abertos. */
   async lost(): Promise<PhotoSource[]> {

@@ -1,8 +1,17 @@
 // Resultado da redução no Android: um arquivo temporário, que `mediaFiles` move para a pasta das pendentes.
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 
-export async function readSaved(uri: string): Promise<{ body: Blob | string; bytes: number; type: string }> {
-  return { body: uri, bytes: new File(uri).size, type: uri.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg' };
+import { isWhole } from './imageFile';
+import type { SavedImage } from './savedImage';
+
+/** Folga para a foto, a miniatura e a cópia que o seletor traz. */
+const ROOM_BYTES = 30_000_000;
+export const hasRoom = (): boolean => Paths.availableDiskSpace > ROOM_BYTES;
+
+export async function readSaved(uri: string): Promise<SavedImage> {
+  const file = new File(uri);
+  const type = uri.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+  return { body: uri, bytes: file.size, type, whole: isWhole(await file.bytes(), type) };
 }
 /** Versão que não vai ser usada (grande demais). */
 export async function discardSaved(uri: string): Promise<void> {

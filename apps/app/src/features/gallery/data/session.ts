@@ -19,7 +19,7 @@ export interface GallerySession {
   ready: Promise<void>;
   add(sources: PhotoSource[]): Promise<AddResult>;
   kick(reason: KickReason): void;
-  /** Fotos que ainda não subiram. */
+  /** Fotos que ainda não subiram, inclusive as que estão sendo preparadas. */
   pending(): Promise<number>;
   /** Tenta enviar todas agora; true = não falta nenhuma. */
   sendAll(): Promise<boolean>;
@@ -63,8 +63,18 @@ export function openGallerySession(deps: {
 
   // Pedidos seguidos entram em fila: uma foto preparada por vez.
   let adding: Promise<unknown> = tidy;
+  /** escolhidas que ainda não entraram na fila */
+  let preparing = 0;
   const add = (sources: PhotoSource[]): Promise<AddResult> => {
-    const job = adding.then(() => addPhotos(sources, { userId, files, repo, prepare, closed: isClosed, onAdded: () => kick('timer') }));
+    let left = sources.length;
+    preparing += left;
+    const onDone = () => {
+      left--;
+      preparing--;
+    };
+    const job = adding
+      .then(() => addPhotos(sources, { userId, files, repo, prepare, closed: isClosed, onAdded: () => kick('timer'), onDone }))
+      .finally(() => (preparing -= left));
     adding = job.catch(() => undefined);
     return job;
   };
@@ -75,7 +85,7 @@ export function openGallerySession(deps: {
 
   const pending = async () => {
     const s = await repo.snapshot();
-    return s.queue.filter((q) => !s.trashed.includes(q.id)).length;
+    return preparing + s.queue.filter((q) => !s.trashed.includes(q.id)).length;
   };
 
   return {
@@ -84,6 +94,7 @@ export function openGallerySession(deps: {
     kick,
     pending,
     async sendAll() {
+      await adding;
       kick('manual');
       await uploader.idle();
       return (await pending()) === 0;

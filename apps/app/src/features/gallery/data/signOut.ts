@@ -9,17 +9,21 @@ export interface GalleryExit {
   clear(): Promise<void>;
 }
 
-export function createGalleryExit(deps: { clear: (what: 'cache' | 'all') => Promise<void>; keepPending: boolean }): GalleryExit {
+const CHOICE_MS = 120_000;
+
+export function createGalleryExit(deps: { clear: (what: 'cache' | 'all') => Promise<void>; keepPending: boolean; now?: () => number }): GalleryExit {
+  const now = deps.now ?? Date.now;
   const sessions = new Set<GallerySession>();
-  let discard = false;
+  /** até quando vale a escolha de perder; se a saída falhar, uma sessão encerrada depois não pode apagar as fotos */
+  let discardUntil = 0;
   return {
     opened: (session) => void sessions.add(session),
-    discardPending: (value) => void (discard = value),
+    discardPending: (value) => void (discardUntil = value ? now() + CHOICE_MS : 0),
     async clear() {
       await Promise.all([...sessions].map((s) => s.close()));
       sessions.clear();
-      await deps.clear(deps.keepPending && !discard ? 'cache' : 'all');
-      discard = false;
+      await deps.clear(deps.keepPending && now() >= discardUntil ? 'cache' : 'all');
+      discardUntil = 0;
     },
   };
 }
