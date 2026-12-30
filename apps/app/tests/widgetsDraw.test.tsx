@@ -53,7 +53,7 @@ const finished: WidgetSnapshot = {
   album: { album: { id: id(1), name: 'Serra', count: 1, photos: [] } },
 };
 
-type Props = { children?: unknown; text?: string; clickAction?: string; clickActionData?: { uri?: string }; style?: { flex?: number; backgroundColor?: string; color?: string } };
+type Props = { children?: unknown; text?: string; clickAction?: string; clickActionData?: { uri?: string }; style?: { flex?: number; justifyContent?: string; backgroundColor?: string; color?: string } };
 function nodes(el: unknown): Props[] {
   if (Array.isArray(el)) return el.flatMap(nodes);
   if (!el || typeof el !== 'object') return [];
@@ -77,6 +77,8 @@ describe.each(WIDGET_NAMES)('widget %s', (name) => {
           if (p.clickAction === 'OPEN_URI') expect(p.clickActionData!.uri).toMatch(/^glife:\/\/[^/]?/);
           // o Android lê o peso como inteiro e só entende #hex e rgba()
           if (p.style?.flex !== undefined) expect(Number.isInteger(p.style.flex)).toBe(true);
+          // o espaçador do space-between tiraria metade da altura de quem ocupa a sobra
+          if (p.style?.justifyContent === 'space-between') for (const kid of [p.children].flat() as (ReactElement<Props> | null)[]) expect(kid?.props.style?.flex).toBeUndefined();
           for (const color of [p.style?.backgroundColor, p.style?.color]) if (color) expect(color).toMatch(/^(#[0-9a-f]{6}|rgba\()/i);
         }
         expect(all.find((p) => p.clickAction)!.clickAction).toBe('OPEN_URI');

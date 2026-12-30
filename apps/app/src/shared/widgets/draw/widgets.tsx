@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { FlexWidget, ImageWidget } from 'react-native-android-widget';
 
 import type { WidgetName } from '../names';
+import type { WidgetSnapshot } from '../snapshot';
 import { dayView, dayName, dietView, editedOn, investmentsView, longDay, mealView, monthView, nextItems, photoView, planView, shoppingView, shortDay, shortItem, verseView, type DayRow } from '../views';
 import { ART, ART_VIEW, landscape } from './art';
 import { kit, type El, type Frame, type Kit, type Tap } from './kit';
@@ -567,9 +568,11 @@ const album: Draw = (u) => {
 
 // ---------- Registro ----------
 
-const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; /** funciona sem conta aberta */ open?: true; /** mais altura = mais linhas */ rows?: true }> = {
-  SeuDiaGrande: { size: S43, draw: seuDia, rows: true },
-  SeuDia: { size: S42, draw: seuDia, rows: true },
+const dayCount = (s: WidgetSnapshot) => (s.agenda?.items.length ?? 0) + (s.diet?.plan.length ?? 0);
+
+const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; /** funciona sem conta aberta */ open?: true; /** linhas que tem para mostrar: com várias, mais altura vira mais linhas */ rows?: (s: WidgetSnapshot) => number }> = {
+  SeuDiaGrande: { size: S43, draw: seuDia, rows: dayCount },
+  SeuDia: { size: S42, draw: seuDia, rows: dayCount },
   Proximo: { size: S22, draw: proximo },
   ProximoLinha: { size: S41, draw: proximoLinha },
   Mes: { size: S22, draw: mes },
@@ -588,7 +591,7 @@ const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; 
   Dieta: { size: S22, draw: dieta },
   Investimentos: { size: S22, draw: investimentos },
   InvestimentosLinha: { size: S41, draw: investimentosLinha },
-  NotasRecentes: { size: S42, draw: notasRecentes, rows: true },
+  NotasRecentes: { size: S42, draw: notasRecentes, rows: (s) => s.notes?.recent.length ?? 0 },
   NotaFixada: { size: S22, draw: notaFixada },
   Album: { size: S22, draw: album },
 };
@@ -600,7 +603,7 @@ export function drawWidget(name: WidgetName, frame: Frame): ReactElement {
   const { size, draw, open, rows } = WIDGETS[name];
   const w = frame.w || size.w;
   const room = frame.h || size.h;
-  const h = rows ? room : Math.min(room, Math.round(size.h * Math.min(1.35, w / size.w) * TALLEST));
+  const h = frame.snapshot && (rows?.(frame.snapshot) ?? 0) > 2 ? room : Math.min(room, Math.round(size.h * Math.min(1.35, w / size.w) * TALLEST));
   const u = kit({ ...frame, w, h }, size);
   const card = !frame.snapshot && !open ? signedOut(u) : draw(u);
   if (h === room) return card;

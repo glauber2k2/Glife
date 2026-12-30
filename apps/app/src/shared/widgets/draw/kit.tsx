@@ -186,7 +186,9 @@ export function kit(f: Frame, base: { w: number; h: number }) {
 
   /** A caixa do widget: o fundo inteiro abre `href`; o que tem toque próprio fica por cima. */
   const card = (kids: El[], o: { href: string; label: string; pad: [number, number, number, number]; bg?: string; justify?: FlexWidgetStyle['justifyContent']; behind?: El }) => {
-    const inside = col(kids, { w: 'full', h: 'full', pad: o.pad, justify: o.justify ?? 'space-between' });
+    // O `space-between` da biblioteca é um espaçador que disputaria a altura com quem já ocupa a sobra.
+    const fills = kids.some((e) => e && (e.props as { style?: FlexWidgetStyle }).style?.flex);
+    const inside = col(kids, { w: 'full', h: 'full', pad: o.pad, justify: o.justify ?? (fills ? 'flex-start' : 'space-between') });
     return (
       <FlexWidget
         {...click({ href: o.href }, o.label)}
