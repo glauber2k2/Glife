@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.0 — 2026-12-30
+
+- Widgets na tela inicial do Android: 23, nos temas claro e escuro. Seu dia (2 tamanhos), Próximo (2), Calendário (2×2 e 4×2 com os
+  próximos), Capturar, Atalhos, Falar, Caixa de entrada, Versículo do dia, Continuar lendo, Plano de leitura (2), Compras (2),
+  Próxima refeição, Dieta de hoje, Investimentos (2), Notas recentes, Nota fixada e Álbum.
+- Sem abrir o app: concluir lembrete, marcar item da compra, marcar leitura do plano, "Já comi" e mostrar ou esconder o valor investido.
+- Nota e álbum: "Mostrar no widget" no menu de cada um. Sem escolha, valem a nota fixada mais recente e o álbum da foto mais nova.
+- Sem a conta aberta, os widgets não mostram dado nenhum. Sem migração de banco.
+
 ## 0.25.1 — 2026-12-30
 
 - Telas em colunas: o conteúdo preenche só até a altura à vista, sem vão no meio (Investimentos, Histórico e outras).
