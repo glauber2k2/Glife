@@ -57,6 +57,14 @@
           "speechRecognitionPermission": "O Glife usa o reconhecimento de voz do sistema (no Android, normalmente o serviço do Google) para transformar seu pedido em texto para a Glife IA."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Glife abre suas fotos para você escolher quais guardar na galeria.",
+          "cameraPermission": "O Glife usa a câmera para você fotografar cupons, refeições e momentos.",
+          "microphonePermission": "O Glife usa o microfone para você pedir à Glife IA por voz."
+        }
+      ],
       "expo-background-task",
       "./plugins/withWorkManagerKeepRules",
       "./plugins/withExactAlarms"

@@ -1,0 +1,36 @@
+// Adiciona as fotos escolhidas, uma de cada vez (reduzir várias juntas estoura a memória do celular). A que falha vira aviso
+// e não derruba as outras.
+import type { GalleryRepository } from '@glife/domain/gallery';
+
+import { errorText } from '@/shared/lib/errorText';
+
+import type { MediaFiles } from './mediaFilesCore';
+import type { PhotoSource, prepareImage } from './prepareImage';
+
+export async function addPhotos(
+  sources: PhotoSource[],
+  deps: { userId: string; files: MediaFiles; repo: GalleryRepository; prepare: typeof prepareImage; onAdded: (id: string) => void },
+): Promise<{ added: string[]; notices: string[] }> {
+  const { userId, files, repo, prepare, onAdded } = deps;
+  const added: string[] = [];
+  const notices = new Set<string>();
+  for (const source of sources) {
+    try {
+      const prepared = await prepare(source, userId, new Date());
+      const { id } = prepared.media;
+      await files.savePending(prepared);
+      try {
+        await repo.add(prepared.media);
+      } catch (e) {
+        // Sem a linha no banco a foto não existe: não pode voltar sozinha na próxima abertura.
+        await files.remove(id).catch(() => undefined);
+        throw e;
+      }
+      added.push(id);
+      onAdded(id);
+    } catch (e) {
+      notices.add(errorText(e));
+    }
+  }
+  return { added, notices: [...notices] };
+}
