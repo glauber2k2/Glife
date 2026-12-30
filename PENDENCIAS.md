@@ -4,6 +4,8 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 
 ## Galeria, etapa 2 (30/12/2026) — APK `0.25.0`
 
+- Site no ar com a 0.25.0. APK e ZIP na pasta Glauber (versionCode 46, mesma assinatura; sem migração de banco).
+- [ ] Instalar o APK `0.25.0` por cima (pode pular o 0.24.0; os testes da etapa 1 abaixo valem nele).
 - [ ] Enviar 1 e depois 5 fotos para o WhatsApp.
 - [ ] Baixar uma foto e achar em Imagens › Glife. Baixar várias e tocar em "Cancelar" no meio: nenhuma fica.
 - [ ] Segurar uma foto para selecionar; o voltar do Android sai da seleção e da busca sem sair da galeria.
