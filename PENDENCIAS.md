@@ -2,12 +2,11 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Antipausa (31/12/2026) — pronto no código, nada publicado
+## Antipausa (31/12/2026) — publicado, falta a conta-robô
 
-- Passo a passo em `apps/vigia/README.md`. Enquanto não for ligado, o app mostra "Vigia desligado" e nada mais muda.
-- [ ] Autorizar a migração `20261231000001_antipausa.sql` no banco.
+- Migração aplicada e Worker `glife-vigia` publicado em 31/12/2026. Sem os segredos, cada rodada falha sem fazer nada.
 - [ ] Criar a conta-robô no painel do Supabase, com uma senha longa só dela, e guardar a senha.
-- [ ] Autorizar a publicação do Worker `glife-vigia` e digitar os cinco segredos dele.
+- [ ] Cadastrar a conta no banco (passo 3 de `apps/vigia/README.md`) e digitar os cinco segredos do Worker (passo 5).
 - [ ] Depois de uma semana, conferir em Ajustes › Servidores se o quadro está verde, e no painel do PowerSync se a conexão
   curta aparece como uso (é o único ponto que só dá para provar no ar).
 
