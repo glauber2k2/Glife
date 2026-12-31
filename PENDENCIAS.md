@@ -2,6 +2,15 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
+## Antipausa (31/12/2026) — pronto no código, nada publicado
+
+- Passo a passo em `apps/vigia/README.md`. Enquanto não for ligado, o app mostra "Vigia desligado" e nada mais muda.
+- [ ] Autorizar a migração `20261231000001_antipausa.sql` no banco.
+- [ ] Criar a conta-robô no painel do Supabase, com uma senha longa só dela, e guardar a senha.
+- [ ] Autorizar a publicação do Worker `glife-vigia` e digitar os cinco segredos dele.
+- [ ] Depois de uma semana, conferir em Ajustes › Servidores se o quadro está verde, e no painel do PowerSync se a conexão
+  curta aparece como uso (é o único ponto que só dá para provar no ar).
+
 ## Widgets da tela inicial (30/12/2026) — APK `0.27.1`
 
 - APK na pasta Glauber e no Google Drive (versionCode 49, mesma assinatura; sem migração de banco). Vale por cima de qualquer versão anterior.

@@ -1,6 +1,6 @@
 # Senhas (cofre) e antipausa: desenho (31/12/2026)
 
-Situação: **aguardando aprovação do dono**, junto com o protótipo. Decididos por ele em 31/12/2026: cofre próprio no Glife
+Situação: **aprovado pelo dono em 31/12/2026**, junto com o protótipo. Decididos por ele em 31/12/2026: cofre próprio no Glife
 (caminho A), volta ao cofre pela digital **ou** pelo kit, e o mecanismo antipausa. Os itens com ◆ são escolhas de quem desenhou.
 
 ## Por quê
