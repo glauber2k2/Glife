@@ -1,0 +1,11 @@
+// Vigia do antipausa: Worker agendado, separado do site (`glife`). Sem endereço público: só a agenda o executa.
+// Endereços, chave pública e a conta-robô são segredos do Worker (ver README.md); nada disso entra no repositório.
+{
+  "name": "glife-vigia",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["0 */6 * * *"] },
+  "observability": { "enabled": true }
+}

@@ -43,6 +43,7 @@ O Claude é o agente principal; o Codex só assume quando os créditos do Claude
 - `apps/app/src/features/<feature>/` — `screens/ components/ hooks/ data/ __tests__/ index.ts`.
 - `apps/app/src/shared/` — `ui/` (design system), `lib/`, `hooks/`, `navigation/`.
 - `packages/domain/src/<feature>/` — regras em TS puro (Zod), usadas pelo app, testes e Edge Functions.
+- `apps/vigia/` — Worker agendado do antipausa, separado do site (`README.md` dele: como ligar).
 - `supabase/migrations/` — SQL versionado; `supabase/powersync/sync-streams.yaml`; `supabase/functions/`.
 - Dependências concretas (ex.: `ThemePreferenceStore`, repositórios) são injetadas na raiz `src/app/_layout.tsx`.
 
