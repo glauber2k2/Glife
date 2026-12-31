@@ -2,10 +2,9 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Antipausa (31/12/2026) — publicado, falta a conta-robô
+## Antipausa (31/12/2026) — ligado
 
-- Migração aplicada e Worker `glife-vigia` publicado em 31/12/2026. Sem os segredos, cada rodada falha sem fazer nada.
-- [ ] No computador, na pasta `glife`, rodar `pnpm vigia:ligar` (cria a conta-robô, guarda os segredos e testa).
+- Migração aplicada e Worker `glife-vigia` publicado em 31/12/2026. Conta-robô criada e primeiro sinal gravado no mesmo dia, com os dois serviços respondendo.
 - [ ] Depois de uma semana, conferir em Ajustes › Servidores se o quadro está verde, e no painel do PowerSync se a conexão
   curta aparece como uso (é o único ponto que só dá para provar no ar).
 
