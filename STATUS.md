@@ -1,8 +1,8 @@
 # Status: 2026-12-31
-- Tarefa atual: amostra da opacidade piscando (0.27.1), corrigida
+- Tarefa atual: módulo Senhas (cofre) e antipausa: desenho e protótipo prontos, esperando a aprovação do dono
 - Branch: main
-- Feito: a amostra de "Fundo do widget" segura o quadro atual até o próximo estar pronto (`SteadyPreview`, `newestOnly`)
-- Falta: (usuário) instalar o APK 0.27.1 e testar com a conta (roteiro no `PENDENCIAS.md`)
+- Feito: desenho em `docs/superpowers/specs/2026-12-31-senhas-design.md`; protótipo no artifact "Glife Senhas"; nada implementado
+- Falta: aprovação; depois, plano de implementação começando pelo antipausa. (usuário) testar o APK 0.27.1 (roteiro no `PENDENCIAS.md`)
 - Versão: 0.27.1 (versionCode 50), APK na pasta Glauber e no Google Drive
-- Atenção (riscos/decisões): ação feita no widget com o app fechado entra no banco ao abrir o app; a gravação da fila com conta aberta ainda não foi testada; protótipo das duas telas novas pendente
-- Último commit: fix(widgets): amostra da opacidade sem piscar (57f49a0)
+- Atenção (riscos/decisões): gravação do backup no Drive, leitura do `.spass` e sugestão no teclado precisam de prova no aparelho antes do cofre; ação feita no widget com o app fechado entra no banco ao abrir o app
+- Último commit: docs(senhas): desenho do cofre de senhas e do antipausa (667f53e)
