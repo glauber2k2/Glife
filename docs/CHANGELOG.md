@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.1 — 2026-12-31
+
+- Widgets, opacidade: a amostra de "Fundo do widget" não pisca mais ao arrastar. Cada passo gera uma imagem nova; antes a anterior
+  sumia e a nova surgia aos poucos. Agora o quadro atual fica até o próximo estar pronto, e os passos intermediários são pulados.
+
+Validação: app 1.569 testes, domínio 1.111 e banco 444, mais tipos e lint. Em emulador, o mesmo arrasto gravado antes e depois: de
+67 quadros com o widget apagado ou esmaecendo para nenhum. Falta no aparelho.
+
 ## 0.27.0 — 2026-12-31
 
 - Widgets, desenho: os dois calendários ficaram mais leves (ponto no dia com evento, hoje num quadrado) e o largo mostra o dia em

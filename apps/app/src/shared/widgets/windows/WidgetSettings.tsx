@@ -2,7 +2,7 @@
 // uma paisagem. Só grava em "Salvar".
 import { useCallback, useEffect, useState } from 'react';
 import { View, useColorScheme, type LayoutChangeEvent } from 'react-native';
-import { WidgetPreview, type WidgetConfigurationScreenProps } from 'react-native-android-widget';
+import type { WidgetConfigurationScreenProps } from 'react-native-android-widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 
@@ -13,6 +13,7 @@ import { moduleHue } from '@/shared/ui/theme/tokens';
 import { landscape } from '../draw/art';
 import type { WidgetName } from '../names';
 import { SOLID, type WidgetState } from '../store';
+import { SteadyPreview } from './SteadyPreview';
 
 const STEP = 5;
 
@@ -84,7 +85,7 @@ export function WidgetSettings({ widgetInfo, renderWidget, setResult, read, save
         <View style={s.backdrop}>
           <SvgXml xml={xml} width="100%" height="100%" />
         </View>
-        {state && room > 0 && <WidgetPreview renderWidget={preview} width={Math.round(width * scale)} height={Math.round(height * scale)} />}
+        {state && room > 0 && <SteadyPreview render={preview} width={Math.round(width * scale)} height={Math.round(height * scale)} />}
       </View>
       {error && <Alert tone="danger">O armazenamento do aparelho não respondeu. Tente de novo.</Alert>}
       <View style={s.control}>

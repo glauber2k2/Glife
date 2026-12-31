@@ -2,7 +2,7 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Widgets da tela inicial (30/12/2026) — APK `0.27.0`
+## Widgets da tela inicial (30/12/2026) — APK `0.27.1`
 
 - APK na pasta Glauber e no Google Drive (versionCode 49, mesma assinatura; sem migração de banco). Vale por cima de qualquer versão anterior.
 - [ ] Instalar, abrir o app uma vez e desbloquear. Segurar num espaço vazio da tela inicial › Widgets › Glife.
