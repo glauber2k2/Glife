@@ -50,7 +50,8 @@ export interface ShoppingRepository {
   /** Exclui a lista com os itens (lógico). Devolve os ids dos itens que saíram junto, para desfazer. */
   removeList(id: string): Promise<string[]>;
   restoreList(id: string, itemIds: readonly string[]): Promise<void>;
-  addItem(listId: string, name: string): Promise<ShoppingItem>;
+  /** `id` escolhido por quem chama (item criado fora do app): repetir devolve o item que já existe. */
+  addItem(listId: string, name: string, id?: string): Promise<ShoppingItem>;
   /** Vários itens de uma vez: entram todos ou nenhum. */
   addItems(listId: string, drafts: readonly Omit<ShoppingItemDraft, 'list_id'>[]): Promise<ShoppingItem[]>;
   updateItem(id: string, patch: ShoppingItemPatch): Promise<ShoppingItem>;
@@ -163,11 +164,14 @@ export function createShoppingRepository({ store, userId, clock, buildTransactio
           }
         }),
       ),
-    addItem: (listId, name) =>
+    addItem: (listId, name, id) =>
       guard(() =>
         store.transaction(async (db) => {
+          const saved = id ? await db.get('shopping_items', id) : null;
+          if (saved) return saved;
           await aliveList(db, listId);
-          const item = newShoppingItem({ list_id: listId, name }, userId, clock);
+          const fresh = newShoppingItem({ list_id: listId, name }, userId, clock);
+          const item = id ? { ...fresh, id } : fresh;
           await db.put('shopping_items', item);
           return item;
         }),

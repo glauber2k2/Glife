@@ -47,6 +47,12 @@ export function shoppingRepositoryContract(name: string, make: () => Promise<Fin
       await expectCode(f.shopping.updateItem(item.id, { unit_price_cents: 0 }), 'validation');
       await expectCode(f.shopping.createList({ name: 'X', category_id: salario.id }), 'validation');
       await expectCode(f.shopping.addItem('00000000-0000-4000-8000-00000000dead', 'X'), 'validation');
+      // Id trazido de fora: repetir não duplica nem troca o item.
+      const outside = '00000000-0000-4000-8000-00000000beef';
+      expect(await f.shopping.addItem(list.id, 'Leite', outside)).toMatchObject({ id: outside, name: 'Leite' });
+      await f.shopping.addItem(list.id, 'Leite', outside);
+      expect((await f.shopping.snapshot()).items.filter((i) => i.id === outside)).toHaveLength(1);
+      await f.shopping.removeItem(outside);
     });
 
     it('mover leva o item para outra lista fora do carrinho; excluir lista leva os itens e volta junto', async () => {

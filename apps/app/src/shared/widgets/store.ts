@@ -29,6 +29,8 @@ export interface WidgetState {
   money: boolean;
   /** segredo do aparelho que o "Falar" leva no endereço */
   voiceKey: string;
+  /** opacidade do fundo (0 a 100) dos widgets que fogem do padrão, pelo número do widget no aparelho */
+  opacity: Readonly<Record<string, number>>;
 }
 
 export interface WidgetStore {
@@ -44,8 +46,10 @@ export interface WidgetStore {
   choice(): Promise<WidgetChoice>;
   choose(patch: Partial<WidgetChoice>): Promise<void>;
   toggleMoney(): Promise<void>;
+  /** Opacidade do fundo de um widget; null = saiu da tela inicial, esquece. */
+  setOpacity(widgetId: number, percent: number | null): Promise<void>;
   isVoiceKey(key: string): Promise<boolean>;
-  /** Saiu da conta: nada do usuário fica. */
+  /** Saiu da conta: nada do usuário fica (a opacidade é do aparelho e continua). */
   clear(): Promise<void>;
   /** Avisa quando há ação na fila ou escolha nova. */
   subscribe(listener: () => void): () => void;
@@ -57,6 +61,7 @@ const KEY = {
   choice: 'glife.widgets.choice',
   money: 'glife.widgets.money',
   voice: 'glife.widgets.voice',
+  opacity: 'glife.widgets.opacity',
 } as const;
 
 const parse = (raw: string | null): unknown => {
@@ -66,6 +71,14 @@ const parse = (raw: string | null): unknown => {
     return null;
   }
 };
+
+export const SOLID = 100;
+
+export function parseOpacity(raw: string | null): Record<string, number> {
+  const saved = parse(raw);
+  if (typeof saved !== 'object' || saved === null) return {};
+  return Object.fromEntries(Object.entries(saved).filter(([id, v]) => /^\d+$/.test(id) && typeof v === 'number' && v >= 0 && v < SOLID));
+}
 
 export function parseQueue(raw: string | null): QueuedAction[] {
   const list = parse(raw);
@@ -118,7 +131,7 @@ export function createWidgetStore(storage: WidgetStorage, newId: () => string, n
   }
 
   return {
-    read: () => serial(async () => ({ snapshot: await readSnapshot(), money: (await storage.getItem(KEY.money)) === '1', voiceKey: await readVoice() })),
+    read: () => serial(async () => ({ snapshot: await readSnapshot(), money: (await storage.getItem(KEY.money)) === '1', voiceKey: await readVoice(), opacity: parseOpacity(await storage.getItem(KEY.opacity)) })),
     epoch: () => epoch,
     publish: (at, owner, slices) =>
       serial(async () => {
@@ -149,6 +162,11 @@ export function createWidgetStore(storage: WidgetStorage, newId: () => string, n
       emit();
     },
     toggleMoney: () => serial(async () => storage.setItem(KEY.money, (await storage.getItem(KEY.money)) === '1' ? '0' : '1')),
+    setOpacity: (widgetId, percent) =>
+      serial(async () => {
+        const { [String(widgetId)]: _old, ...rest } = parseOpacity(await storage.getItem(KEY.opacity));
+        await storage.setItem(KEY.opacity, JSON.stringify(percent === null || percent >= SOLID ? rest : { ...rest, [widgetId]: Math.round(percent) }));
+      }),
     isVoiceKey: (key) => serial(async () => !!key && key === (await storage.getItem(KEY.voice))),
     clear: () => {
       epoch += 1;

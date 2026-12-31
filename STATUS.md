@@ -1,8 +1,8 @@
-# Status: 2026-12-30
-- Tarefa atual: widgets da tela inicial do Android (0.26.0), concluída
+# Status: 2026-12-31
+- Tarefa atual: ajustes dos widgets (0.27.0), concluída
 - Branch: main
-- Feito: 23 widgets, ações sem abrir o app, "Mostrar no widget" em nota e álbum, "Falar" abre a IA ouvindo; conferidos em emulador com dados fictícios
-- Falta: (usuário) instalar o APK 0.26.0 e testar com a conta (roteiro no `PENDENCIAS.md`)
-- Versão: 0.26.0 (versionCode 48), APK na pasta Glauber
-- Atenção (riscos/decisões): ação feita no widget com o app fechado entra no banco ao abrir o app; não testados com conta aberta: gravação da fila no banco, "Falar" e os links após o desbloqueio
-- Último commit: docs(status): 0.26.0 pronta (este)
+- Feito: calendários novos, quadrado antes do texto, raios padrão, opacidade por widget, janela de escrita (compra e captura) e mais ações sem abrir o app
+- Falta: (usuário) instalar o APK 0.27.0 e testar com a conta (roteiro no `PENDENCIAS.md`); enviar ao GitHub quando pedir
+- Versão: 0.27.0 (versionCode 49), APK na pasta Glauber e no Google Drive
+- Atenção (riscos/decisões): ação feita no widget com o app fechado entra no banco ao abrir o app; a gravação da fila com conta aberta ainda não foi testada; protótipo das duas telas novas pendente
+- Último commit: feat(widgets): opacidade, janela de escrita e calendários novos (este)

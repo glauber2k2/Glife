@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.27.0 — 2026-12-31
+
+- Widgets, desenho: os dois calendários ficaram mais leves (ponto no dia com evento, hoje num quadrado) e o largo mostra o dia em
+  destaque; o quadrado de concluir vem antes do texto; cantos nos raios padrão (cartão 20, botões dos Atalhos 12).
+- Widgets, tamanho: o cartão ocupa a célula inteira em qualquer grade, sem vão em volta e alinhado aos vizinhos; em célula alta o
+  conteúdo cresce junto. A imagem preenche a moldura desde o começo (antes, só depois do primeiro toque).
+- Widgets, opacidade: segurar o widget › configurações abre "Fundo do widget", de 0 a 100%, com amostra. Vale para aquele widget
+  só; com o fundo vazado, os textos de apoio ganham contraste. O Álbum não tem, porque a foto cobre o fundo.
+- Widgets, sem abrir o app: refeição em "Seu dia", lembrete em "Próximo" e "Próximo em uma linha", "Marcar lido" no plano em uma
+  linha. O + das Compras, "Compra" nos Atalhos e o campo de Capturar abrem uma janela de escrita sobre a tela inicial.
+- O que tem data, foto, voz ou leitura continua abrindo o app. Sem migração de banco.
+
+Validação: app 1.567 testes, domínio 1.111 e banco 444, mais tipos e lint. Em emulador, com dados fictícios: widgets alinhados na
+grade, opacidade no claro e no escuro, teclado abrindo sozinho e janela de escrita. Falta no aparelho, com a conta aberta.
+
 ## 0.26.0 — 2026-12-30
 
 - Widgets na tela inicial do Android: 23, nos temas claro e escuro. Seu dia (2 tamanhos), Próximo (2), Calendário (2×2 e 4×2 com os

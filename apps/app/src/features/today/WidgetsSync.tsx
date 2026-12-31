@@ -5,7 +5,7 @@ import { useBibleWidgets, useMarkPlanRead } from '@/features/bible';
 import { useDietWidgets, useEatMeal } from '@/features/diet';
 import { useInvestmentsWidgets, useShoppingWidgetActions, useShoppingWidgets } from '@/features/finance';
 import { useAlbumWidgets } from '@/features/gallery';
-import { useInboxWidgets } from '@/features/inbox';
+import { useCaptureFromWidget, useInboxWidgets } from '@/features/inbox';
 import { useNotesWidgets } from '@/features/notes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -73,10 +73,11 @@ function Live({ owner }: { owner: string }) {
   const completeReminder = useCompleteReminder();
   const eatMeal = useEatMeal();
   const markRead = useMarkPlanRead();
-  const { setInCart, uncheckAll } = useShoppingWidgetActions();
+  const capture = useCaptureFromWidget();
+  const { addItem, setInCart, uncheckAll } = useShoppingWidgetActions();
   const actions = useMemo<WidgetActions | null>(
-    () => (completeReminder && eatMeal && markRead ? { completeReminder, eatMeal, markRead, setInCart, uncheckAll } : null),
-    [completeReminder, eatMeal, markRead, setInCart, uncheckAll],
+    () => (completeReminder && eatMeal && markRead && capture ? { completeReminder, eatMeal, markRead, addItem, capture, setInCart, uncheckAll } : null),
+    [completeReminder, eatMeal, markRead, addItem, capture, setInCart, uncheckAll],
   );
   const drain = useCallback(() => {
     if (!actions) return;

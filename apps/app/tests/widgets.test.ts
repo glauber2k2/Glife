@@ -164,6 +164,11 @@ describe('ação que volta do toque', () => {
     expect(parseAction({ type: 'reminder', id: id(1), date: '30/12', time: '10:00' })).toBeNull();
     expect(parseAction({ type: 'plan', planId: id(1), n: 1, date: NOW.date, refs: ["x'; drop"] })).toBeNull();
     expect(parseAction(null)).toBeNull();
+    expect(parseAction({ type: 'add', listId: id(1), id: id(2), name: ' Arroz ' })).toEqual({ type: 'add', listId: id(1), id: id(2), name: 'Arroz' });
+    expect(parseAction({ type: 'add', listId: id(1), id: id(2), name: '  ' })).toBeNull();
+    expect(parseAction({ type: 'add', listId: id(1), id: id(2), name: 'x'.repeat(121) })).toBeNull();
+    expect(parseAction({ type: 'capture', id: id(1), text: '' })).toBeNull();
+    expect(parseAction({ type: 'capture', id: id(1), text: 'x'.repeat(5001) })).toBeNull();
   });
 });
 
@@ -187,6 +192,38 @@ describe('armazenamento', () => {
     const again = vi.fn(async () => true);
     await s.drain('eu', again);
     expect(again).not.toHaveBeenCalled();
+  });
+
+  it('item escrito no widget entra no topo, uma vez só, e já dá para marcar', async () => {
+    const s = make();
+    await s.publish(s.epoch(), 'eu', { shopping });
+    await s.act({ type: 'add', listId: id(99), id: id(7), name: 'Café' });
+    await s.act({ type: 'item', id: id(7), on: true });
+    // o banco já devolveu o item, mas a fila ainda não esvaziou
+    await s.publish(s.epoch(), 'eu', { shopping: { list: { ...shopping.list, items: [{ id: id(7), name: 'Café', on: false }, ...shopping.list.items] } } });
+    const items = (await s.read()).snapshot!.shopping!.list!.items;
+    expect(items.filter((i) => i.id === id(7))).toEqual([{ id: id(7), name: 'Café', on: true }]);
+    await s.act({ type: 'add', listId: id(98), id: id(8), name: 'Outra lista' });
+    expect((await s.read()).snapshot!.shopping!.list!.items).toHaveLength(4);
+  });
+
+  it('captura soma na caixa de entrada', async () => {
+    const s = make();
+    await s.publish(s.epoch(), 'eu', { inbox: { count: 2, last: 'x' } });
+    await s.act({ type: 'capture', id: id(1), text: 'Ligar\n para a oficina ' });
+    expect((await s.read()).snapshot!.inbox).toEqual({ count: 3, last: 'Ligar para a oficina' });
+  });
+
+  it('opacidade é de cada widget, fica ao sair da conta e some com o widget', async () => {
+    const s = make();
+    await Promise.all([s.setOpacity(4, 60), s.setOpacity(5, 0)]);
+    await s.clear();
+    expect((await s.read()).opacity).toEqual({ 4: 60, 5: 0 });
+    await s.setOpacity(4, null);
+    await s.setOpacity(5, 100);
+    expect((await s.read()).opacity).toEqual({});
+    mem.data.set('glife.widgets.opacity', '{"1":"x","2":-3,"a":5,"3":35}');
+    expect((await s.read()).opacity).toEqual({ 3: 35 });
   });
 
   it('dado velho do app não desfaz o toque que ainda está na fila', async () => {

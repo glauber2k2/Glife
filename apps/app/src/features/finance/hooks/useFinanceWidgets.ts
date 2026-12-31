@@ -37,11 +37,12 @@ export function useInvestmentsWidgets(): InvestmentsSlice | null {
   }, [input, today]);
 }
 
-/** Marcar um item e desmarcar a lista inteira. Só com sessão. */
-export function useShoppingWidgetActions(): { setInCart: (id: string, on: boolean) => Promise<void>; uncheckAll: (listId: string) => Promise<void> } {
+/** Incluir e marcar um item e desmarcar a lista inteira. Só com sessão. */
+export function useShoppingWidgetActions(): { addItem: (listId: string, id: string, name: string) => Promise<void>; setInCart: (id: string, on: boolean) => Promise<void>; uncheckAll: (listId: string) => Promise<void> } {
   const { repos } = useFinance();
   return useMemo(
     () => ({
+      addItem: async (listId, id, name) => void (await repos.shopping.addItem(listId, name, id)),
       setInCart: async (id, on) => void (await repos.shopping.updateItem(id, { in_cart: on })),
       uncheckAll: async (listId) => void (await repos.shopping.uncheckAll(listId)),
     }),

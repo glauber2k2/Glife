@@ -86,4 +86,11 @@ describe('fila dos widgets', () => {
     expect(await deliver(q, actions(() => Promise.reject(new RepositoryError('not_found'))), failed)).toBe(true);
     expect(failed).toHaveBeenCalledTimes(1);
   });
+  it('escrita na janela: leva o id escolhido no widget', async () => {
+    const on = { addItem: vi.fn(async () => undefined), capture: vi.fn(async () => undefined) } as unknown as WidgetActions;
+    await deliver({ ...q, action: { type: 'add', listId: 'l', id: 'i', name: 'Café' } }, on, vi.fn());
+    await deliver({ ...q, action: { type: 'capture', id: 'c', text: 'Oi' } }, on, vi.fn());
+    expect(on.addItem).toHaveBeenCalledWith('l', 'i', 'Café');
+    expect(on.capture).toHaveBeenCalledWith('c', 'Oi');
+  });
 });

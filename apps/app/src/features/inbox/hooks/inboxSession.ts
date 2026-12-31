@@ -99,6 +99,15 @@ export function createInboxSession(repository: InboxRepository) {
       });
       return keeping;
     },
+    /** Texto escrito fora do compositor (widget): não mexe no rascunho aberto. */
+    capture: (entry: InboxDraft) => enqueue(async () => {
+      try {
+        await repository.keep(entry, null);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
     remove: (id: string) => enqueue(async () => {
       try {
         await repository.remove(id);

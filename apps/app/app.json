@@ -2,7 +2,7 @@
   "expo": {
     "name": "Glife",
     "slug": "glife",
-    "version": "0.26.0",
+    "version": "0.27.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "glife",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "app.glife.pessoal",
-      "versionCode": 48,
+      "versionCode": 49,
       "adaptiveIcon": {
         "backgroundColor": "#2D5BFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -68,7 +68,8 @@
       "expo-background-task",
       "./plugins/withWorkManagerKeepRules",
       "./plugins/withExactAlarms",
-      "./plugins/withGlifeWidgets"
+      "./plugins/withGlifeWidgets",
+      "./plugins/withQuickWindow"
     ],
     "experiments": {
       "typedRoutes": true,

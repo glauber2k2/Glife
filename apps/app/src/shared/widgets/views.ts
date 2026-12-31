@@ -45,6 +45,7 @@ export function untilText(date: IsoDate, time: LocalTime | null, now: Now): stri
 const ended = (i: AgendaWidgetItem, now: Now) => i.kind === 'event' && i.time !== null && (i.end ?? i.time) < now.time;
 const byTime = (a: { sort: string }, b: { sort: string }) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0);
 const itemHref = (i: AgendaWidgetItem) => `/agenda/${i.kind === 'event' ? 'evento' : 'lembrete'}/${i.id}?data=${i.date}`;
+const doneAction = (i: AgendaWidgetItem): WidgetAction | null => (i.kind === 'reminder' && i.time ? { type: 'reminder', id: i.id, date: i.date, time: i.time } : null);
 
 export interface DayRow {
   key: string;
@@ -77,11 +78,11 @@ export function dayView(s: WidgetSnapshot, now: Now): DayView {
     meta: i.kind === 'event' ? (i.place ? `Agenda · ${i.place}` : 'Agenda') : i.date < now.date ? 'Lembrete atrasado' : 'Lembrete',
     time: i.date < now.date ? dayName(i.date, now.date) : (i.time ?? 'Dia todo'),
     href: itemHref(i),
-    check: i.kind === 'reminder' && i.time ? { type: 'reminder', id: i.id, date: i.date, time: i.time } : null,
+    check: doneAction(i),
     sort: i.date < now.date ? `!${i.date}` : (i.time ?? '#'),
   }));
   const meal = s.diet && mealView(s.diet, now);
-  if (meal?.today) rows.push({ key: `meal:${meal.id}`, icon: 'salad', hue: 'diet', title: meal.name, meta: meal.text ? `Dieta · ${meal.text}` : 'Dieta', time: meal.time, href: '/dieta', check: null, sort: meal.time });
+  if (meal?.today) rows.push({ key: `meal:${meal.id}`, icon: 'salad', hue: 'diet', title: meal.name, meta: meal.text ? `Dieta · ${meal.text}` : 'Dieta', time: meal.time, href: '/dieta', check: meal.eat, sort: meal.time });
   return { done: today.filter((i) => i.done || ended(i, now)).length, total: today.length, rows: rows.sort(byTime) };
 }
 
@@ -94,6 +95,8 @@ export interface NextItem {
   place: string | null;
   href: string;
   date: IsoDate;
+  /** lembrete se conclui no próprio widget */
+  check: WidgetAction | null;
 }
 
 /** Os próximos compromissos e lembretes, de hoje em diante (atrasado não é próximo). */
@@ -109,6 +112,7 @@ export function nextItems(a: AgendaSlice | undefined, now: Now, max: number): Ne
       place: i.place,
       href: itemHref(i),
       date: i.date,
+      check: doneAction(i),
     }));
 }
 

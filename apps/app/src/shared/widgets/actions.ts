@@ -1,13 +1,23 @@
 // O que dá para fazer sem abrir o app. Cada ação vale sozinha: diz o item e o resultado (nunca "inverter"), então
 // repetir não estraga nada. `applyAction` mostra o resultado na hora; o banco recebe depois, pela fila.
+import { SHOPPING_ITEM_NAME_MAX } from '@glife/domain/finance';
+
 import type { ShoppingSlice, WidgetSnapshot } from './snapshot';
 
 export type WidgetAction =
   | { type: 'reminder'; id: string; date: string; time: string }
   | { type: 'meal'; id: string; date: string; time: string }
   | { type: 'plan'; planId: string; n: number; refs: string[]; date: string }
+  | { type: 'add'; listId: string; id: string; name: string }
+  | { type: 'capture'; id: string; text: string }
   | { type: 'item'; id: string; on: boolean }
   | { type: 'uncheck'; listId: string };
+
+/** Maior texto que a janela de captura guarda de uma vez. */
+export const CAPTURE_MAX = 5000;
+const LINE_MAX = 90;
+/** A captura em uma linha, como o widget mostra. */
+export const captureLine = (text: string): string | null => text.replace(/\s+/g, ' ').trim().slice(0, LINE_MAX) || null;
 
 /** Itens que cabem no widget da lista. */
 export const SHOPPING_VISIBLE = 6;
@@ -22,6 +32,7 @@ export function parseAction(raw: unknown): WidgetAction | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const a = raw as Record<string, unknown>;
   const is = (v: unknown, re: RegExp): v is string => typeof v === 'string' && re.test(v);
+  const filled = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
   switch (a.type) {
     case 'reminder':
     case 'meal':
@@ -30,6 +41,10 @@ export function parseAction(raw: unknown): WidgetAction | null {
       return is(a.planId, ID) && is(a.date, DATE) && typeof a.n === 'number' && Array.isArray(a.refs) && a.refs.length > 0 && a.refs.every((r) => is(r, CHAPTER))
         ? { type: 'plan', planId: a.planId, n: a.n, refs: a.refs as string[], date: a.date }
         : null;
+    case 'add':
+      return is(a.listId, ID) && is(a.id, ID) && filled(a.name, SHOPPING_ITEM_NAME_MAX) ? { type: 'add', listId: a.listId, id: a.id, name: a.name.trim() } : null;
+    case 'capture':
+      return is(a.id, ID) && filled(a.text, CAPTURE_MAX) ? { type: 'capture', id: a.id, text: a.text } : null;
     case 'item':
       return is(a.id, ID) && typeof a.on === 'boolean' ? { type: 'item', id: a.id, on: a.on } : null;
     case 'uncheck':
@@ -69,6 +84,10 @@ export function applyAction(s: WidgetSnapshot, a: WidgetAction): WidgetSnapshot 
       );
       return { ...s, bible: { ...s.bible, plan } };
     }
+    case 'add':
+      return s.shopping?.list?.id === a.listId ? withItems(s, (items) => (items.some((i) => i.id === a.id) ? items : [{ id: a.id, name: a.name, on: false }, ...items])) : s;
+    case 'capture':
+      return s.inbox ? { ...s, inbox: { count: s.inbox.count + 1, last: captureLine(a.text) } } : s;
     case 'item':
       return withItems(s, (items) => nextPage(items.map((i) => (i.id === a.id ? { ...i, on: a.on } : i))));
     case 'uncheck':

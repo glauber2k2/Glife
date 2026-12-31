@@ -141,6 +141,8 @@ O Claude é o agente principal; o Codex só assume quando os créditos do Claude
 ## Armadilhas conhecidas
 
 - Expo muda a cada SDK: consulte https://docs.expo.dev/versions/v58.0.0/ e instale libs com `cd apps/app && npx expo install <pkg>`.
+- Widgets Android: o primeiro toque num widget recém-colocado só acerta o tamanho (é do pacote; não executa a ação). No emulador,
+  abra a janela de escrita com `input tap`: depois de `input keyevent` o aparelho sai do modo de toque e o teclado não abre.
 - Reanimated 4.7 na web não registra entradas personalizadas (`Keyframe`, `withInitialValues`): o item fica invisível.
   Use `riseIn` de `@/shared/ui` (esmaece na web, sobe no Android).
 - CLI do Supabase: `pnpm sb … --remote` (sem `--remote`, `db push` mira o Docker local). **Não** rode `pnpm sb config push`

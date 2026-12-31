@@ -5,19 +5,21 @@ import { createElement, type ReactElement } from 'react';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type FlexWidgetStyle } from 'react-native-android-widget';
 
 import { moduleColors, type ModuleColors } from '@/shared/ui/theme/moduleColors';
-import { moduleHue, palettes, type ColorScheme, type ModuleKey, type Palette } from '@/shared/ui/theme/tokens';
+import { moduleHue, palettes, radius, type ColorScheme, type ModuleKey, type Palette } from '@/shared/ui/theme/tokens';
 
 import type { WidgetAction } from '../actions';
-import { ACT, TOGGLE_MONEY } from '../clicks';
+import { ACT, QUICK_SCHEME, TOGGLE_MONEY, type QuickKind } from '../clicks';
 import type { Now } from '../views';
 import type { WidgetState } from '../store';
 import { WIDGET_ICONS, type WidgetIcon } from './icons';
 
 export type El = ReactElement | null | false;
-/** O que o toque faz: abre uma tela, grava sem abrir ou troca o olho. */
-export type Tap = { href: string } | { act: WidgetAction } | { money: true };
+/** O que o toque faz: abre uma tela, abre a janela de escrita, grava sem abrir ou troca o olho. */
+export type Tap = { href: string } | { quick: QuickKind } | { act: WidgetAction } | { money: true };
 
-export interface Frame extends WidgetState {
+export interface Frame extends Omit<WidgetState, 'opacity'> {
+  /** opacidade do fundo do cartão, de 0 a 1 (sem ela, cheio) */
+  opacity?: number;
   scheme: ColorScheme;
   now: Now;
   /** espaço do widget, em dp */
@@ -62,13 +64,27 @@ const click = (tap?: Tap, label?: string) => {
   if (!tap) return {};
   const accessibilityLabel = label ? { accessibilityLabel: label } : {};
   if ('href' in tap) return { clickAction: 'OPEN_URI', clickActionData: { uri: `glife:/${tap.href}` }, ...accessibilityLabel };
+  if ('quick' in tap) return { clickAction: 'OPEN_URI', clickActionData: { uri: `${QUICK_SCHEME}://${tap.quick}` }, ...accessibilityLabel };
   if ('act' in tap) return { clickAction: ACT, clickActionData: { action: tap.act }, ...accessibilityLabel };
   return { clickAction: TOGGLE_MONEY, clickActionData: {}, ...accessibilityLabel };
 };
 
-export function kit(f: Frame, base: { w: number; h: number }) {
-  const k = Math.max(0.6, Math.min(1.35, f.w / base.w, f.h / base.h));
-  const c: Palette = palettes[f.scheme];
+/** Abaixo desta opacidade o fundo já não garante o contraste do cinza. */
+const LEGIBLE = 0.85;
+
+/** Só o fundo clareia; texto, ícones e botões continuam nítidos. */
+const fade = (hex: string, opacity: number) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
+
+/** `grow`: quanto o conteúdo pode crescer além da largura quando a célula é mais alta que a do protótipo. */
+export function kit(f: Frame, base: { w: number; h: number }, grow = 1) {
+  const k = Math.max(0.6, Math.min(1.35, (f.w / base.w) * grow, f.h / base.h));
+  const opacity = f.opacity ?? 1;
+  const palette = palettes[f.scheme];
+  // Cinza sobre papel de parede some: com o fundo vazado, os textos de apoio usam a cor do texto principal.
+  const c: Palette = opacity < LEGIBLE ? { ...palette, textSecondary: palette.text, textTertiary: palette.text } : palette;
   const px = (n: number) => Math.round(n * k * 10) / 10;
   const mod = (m: ModuleKey): ModuleColors => moduleColors(moduleHue[m], f.scheme);
 
@@ -172,6 +188,10 @@ export function kit(f: Frame, base: { w: number; h: number }) {
   const overlap = (kids: El[], w: number | 'full', h: number | 'full') =>
     createElement(OverlapWidget, { style: { width: w === 'full' ? 'match_parent' : px(w), height: h === 'full' ? 'match_parent' : px(h) } }, ...kids.filter(Boolean));
 
+  /** O quadrado de concluir, no lugar do ícone: resolve sem abrir o app. */
+  const tick = (act: WidgetAction, title: string, w: number, h: number, s = 24) =>
+    row([check(false, s)], { w, h, justify: 'center', tap: { act }, label: `Marcar como feito: ${title}` });
+
   const ring = (p: number, size: number, sw: number, color: string, track: string, inner: El) => {
     const r = (size - sw) / 2;
     const on = Math.max(0, Math.min(1, p));
@@ -184,7 +204,7 @@ export function kit(f: Frame, base: { w: number; h: number }) {
     return overlap([svg(circle(track, '') + arc, size, size), col([inner], { w: size, h: size, align: 'center', justify: 'center' })], size, size);
   };
 
-  /** A caixa do widget: o fundo inteiro abre `href`; o que tem toque próprio fica por cima. */
+  /** A caixa do widget, com o mesmo canto em todos, sem escala: o fundo inteiro abre `href`; o que tem toque próprio fica por cima. */
   const card = (kids: El[], o: { href: string; label: string; pad: [number, number, number, number]; bg?: string; justify?: FlexWidgetStyle['justifyContent']; behind?: El }) => {
     // O `space-between` da biblioteca é um espaçador que disputaria a altura com quem já ocupa a sobra.
     const fills = kids.some((e) => e && (e.props as { style?: FlexWidgetStyle }).style?.flex);
@@ -192,7 +212,7 @@ export function kit(f: Frame, base: { w: number; h: number }) {
     return (
       <FlexWidget
         {...click({ href: o.href }, o.label)}
-        style={{ width: 'match_parent', height: 'match_parent', backgroundColor: (o.bg ?? c.card) as `#${string}`, borderRadius: px(24), overflow: 'hidden' }}
+        style={{ width: 'match_parent', height: 'match_parent', backgroundColor: (opacity < 1 ? fade(o.bg ?? c.card, opacity) : (o.bg ?? c.card)) as `#${string}`, borderRadius: radius.tile, overflow: 'hidden' }}
       >
         {o.behind ? overlap([o.behind, inside], 'full', 'full') : inside}
       </FlexWidget>
@@ -207,7 +227,7 @@ export function kit(f: Frame, base: { w: number; h: number }) {
     }
   };
 
-  return { f, k, c, w: f.w / k, h: f.h / k, mod, text, row, col, side, ends, svg, icon, mascot, block, round, button, bar, check, ring, overlap, card, fit };
+  return { f, k, c, opacity, w: f.w / k, h: f.h / k, mod, text, row, col, side, ends, svg, icon, mascot, block, round, button, bar, check, tick, ring, overlap, card, fit };
 }
 
 export type Kit = ReturnType<typeof kit>;

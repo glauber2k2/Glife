@@ -4,7 +4,7 @@ import type { WidgetStore } from './store';
 export const widgetsSupported = false;
 
 const nothing: WidgetStore = {
-  read: async () => ({ snapshot: null, money: false, voiceKey: '' }),
+  read: async () => ({ snapshot: null, money: false, voiceKey: '', opacity: {} }),
   epoch: () => 0,
   publish: async () => false,
   act: async () => false,
@@ -12,6 +12,7 @@ const nothing: WidgetStore = {
   choice: async () => ({ note: null, album: null }),
   choose: async () => undefined,
   toggleMoney: async () => undefined,
+  setOpacity: async () => undefined,
   isVoiceKey: async () => false,
   clear: async () => undefined,
   subscribe: () => () => undefined,

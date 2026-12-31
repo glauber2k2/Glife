@@ -6,10 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native-android-widget', () => ({ FlexWidget: 'flex', TextWidget: 'text', SvgWidget: 'svg', ImageWidget: 'image', OverlapWidget: 'overlap' }));
 
 import { chartPath, drawWidget } from '@/shared/widgets/draw/widgets';
+import { ACT, QUICK_COMPONENT, QUICK_SCHEME } from '@/shared/widgets/clicks';
 import { WIDGET_NAMES, type WidgetName } from '@/shared/widgets/names';
 import { SNAPSHOT_VERSION, type WidgetSnapshot } from '@/shared/widgets/snapshot';
 
 import plugin from '../plugins/withGlifeWidgets';
+import quick from '../plugins/withQuickWindow';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const NOW = { date: '2026-12-30', time: '13:45' };
@@ -53,7 +55,7 @@ const finished: WidgetSnapshot = {
   album: { album: { id: id(1), name: 'Serra', count: 1, photos: [] } },
 };
 
-type Props = { children?: unknown; text?: string; clickAction?: string; clickActionData?: { uri?: string }; style?: { flex?: number; justifyContent?: string; backgroundColor?: string; color?: string } };
+type Props = { children?: unknown; text?: string; clickAction?: string; accessibilityLabel?: string; clickActionData?: { uri?: string; action?: { type: string } }; style?: { flex?: number; justifyContent?: string; backgroundColor?: string; color?: string; borderRadius?: number } };
 function nodes(el: unknown): Props[] {
   if (Array.isArray(el)) return el.flatMap(nodes);
   if (!el || typeof el !== 'object') return [];
@@ -74,7 +76,7 @@ describe.each(WIDGET_NAMES)('widget %s', (name) => {
         expect(words(all)).not.toMatch(/undefined|NaN|null|\[object/);
         expect(words(all).length).toBeGreaterThan(0);
         for (const p of all) {
-          if (p.clickAction === 'OPEN_URI') expect(p.clickActionData!.uri).toMatch(/^glife:\/\/[^/]?/);
+          if (p.clickAction === 'OPEN_URI') expect(p.clickActionData!.uri).toMatch(/^(glife:\/\/[^/]?|glife-rapido:\/\/(compra|captura)$)/);
           // o Android lê o peso como inteiro e só entende #hex e rgba()
           if (p.style?.flex !== undefined) expect(Number.isInteger(p.style.flex)).toBe(true);
           // o espaçador do space-between tiraria metade da altura de quem ocupa a sobra
@@ -99,6 +101,67 @@ describe('o que não pode aparecer', () => {
   });
 });
 
+describe('ajustes do protótipo de 30/12/2026', () => {
+  const acts = (n: Props[]) => n.filter((p) => p.clickAction === ACT).map((p) => p.clickActionData!.action!.type);
+  const uris = (n: Props[]) => n.flatMap((p) => p.clickActionData?.uri ?? []);
+  it('cantos padronizados: cartão 20 e botão de atalho 12', () => {
+    const all = draw('Atalhos', full, 372, 82);
+    expect(all.find((p) => p.style?.borderRadius)!.style!.borderRadius).toBe(20);
+    expect(all.filter((p) => p.style?.borderRadius === 12)).toHaveLength(4);
+  });
+  it('o cartão preenche a célula inteira em qualquer grade, com o mesmo canto', () => {
+    for (const name of WIDGET_NAMES)
+      for (const [w, h] of [[164, 192], [336, 192], [336, 92], [300, 260]] as const) {
+        const [card] = draw(name, full, w, h);
+        expect(card!.style, name).toMatchObject({ width: 'match_parent', height: 'match_parent', borderRadius: 20 });
+      }
+  });
+  it('o quadrado de concluir vem antes do texto, no lembrete e na refeição', () => {
+    const only = { ...empty, agenda: { busy: [], items: [full.agenda!.items[0]!] }, diet: full.diet! };
+    const all = draw('SeuDiaGrande', only, 372, 274);
+    expect(acts(all).sort()).toEqual(['meal', 'reminder']);
+    expect(all.findIndex((p) => p.clickAction === ACT)).toBeLessThan(all.findIndex((p) => p.text === LONG));
+  });
+  it('dia com evento leva ponto; hoje é o único quadrado cheio', () => {
+    for (const name of ['Mes', 'MesLargo'] as const) {
+      const all = draw(name, full);
+      expect(all.filter((p) => (p as { svg?: string }).svg?.includes('<circle cx="11"'))).toHaveLength(1);
+    }
+  });
+  it('o que é rápido não abre o app', () => {
+    expect(acts(draw('Proximo', full))).toEqual(['reminder']);
+    expect(acts(draw('ProximoLinha', full))).toEqual(['reminder']);
+    expect(acts(draw('PlanoLinha', full))).toEqual(['plan']);
+    expect(uris(draw('Compras', full))).toContain('glife-rapido://compra');
+    expect(uris(draw('ComprasLinha', full))).toContain('glife-rapido://compra');
+    expect(uris(draw('Atalhos', full))).toContain('glife-rapido://compra');
+    expect(uris(draw('Capturar', full))).toContain('glife-rapido://captura');
+    // sem conta não há onde guardar: abre o app para entrar
+    expect(uris(draw('Capturar', null)).join()).not.toContain('glife-rapido');
+    expect(uris(draw('Atalhos', empty)).join()).not.toContain('glife-rapido');
+  });
+  it('a opacidade vale só para o fundo do cartão', () => {
+    const at = (opacity: number) => nodes(drawWidget('SeuDia', { snapshot: full, money: false, voiceKey: 'k', scheme: 'light', now: NOW, w: 372, h: 178, opacity }));
+    const colors = (n: Props[]) => n.map((p) => p.style?.backgroundColor).filter(Boolean);
+    expect(colors(at(0.4))[0]).toBe('rgba(255, 255, 255, 0.4)');
+    expect(colors(at(0.4)).slice(1)).toEqual(colors(at(1)).slice(1));
+    expect(colors(at(1))[0]).toMatch(/^#/);
+    // os textos de apoio escurecem para continuar legíveis
+    expect(new Set(at(0.4).filter((p) => p.text).map((p) => p.style?.color)).size).toBe(1);
+  });
+});
+
+it('a janela de escrita tem o mesmo endereço no app e no Android', () => {
+  const { SCHEME, COMPONENT } = quick as unknown as Record<string, string>;
+  expect([SCHEME, COMPONENT]).toEqual([QUICK_SCHEME, QUICK_COMPONENT]);
+  expect(readFileSync('app.json', 'utf8')).toContain('./plugins/withQuickWindow');
+});
+
+it('a janela de escrita é só do app e não se empilha', () => {
+  const { activity } = quick as unknown as { activity: { $: Record<string, string> } };
+  expect(activity.$).toMatchObject({ 'android:exported': 'false', 'android:noHistory': 'true', 'android:excludeFromRecents': 'true' });
+});
+
 it('a linha do mês cabe na faixa, também sem variação', () => {
   for (const line of [[], [0.1], [0, 0, 0], [-0.5, 0.5]]) {
     const ys = [...chartPath(line, 178, 72).matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
@@ -112,4 +175,10 @@ it('app.json, plugin e código falam dos mesmos widgets, com prévia e fontes no
   expect(widgets.map((w) => w.name).sort()).toEqual([...WIDGET_NAMES].sort());
   expect(readFileSync('app.json', 'utf8')).toContain('./plugins/withGlifeWidgets');
   for (const f of [...fonts, ...widgets.map((w) => w.previewImage)]) expect(existsSync(f), f).toBe(true);
+});
+
+it('a imagem preenche a moldura do lançador nos dois temas', () => {
+  const { layouts, fillFrame } = plugin as unknown as { layouts: string[]; fillFrame: (dir: string) => string };
+  expect(layouts).toEqual(['layout', 'layout-night']);
+  for (const dir of layouts) expect(fillFrame(dir).match(/scaleType="[^"]*"/g)).toEqual(['scaleType="fitXY"', 'scaleType="fitXY"']);
 });

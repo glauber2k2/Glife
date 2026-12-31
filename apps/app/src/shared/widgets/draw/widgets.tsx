@@ -2,12 +2,16 @@
 // Os widgets do protótipo aprovado em 30/12/2026. Cada um recebe a moldura (tema, hora, espaço e retrato) e devolve o
 // desenho; sem dados, convida a entrar ou a criar. Nada aqui lê o banco.
 import type { ReactElement } from 'react';
-import { FlexWidget, ImageWidget } from 'react-native-android-widget';
+import { ImageWidget } from 'react-native-android-widget';
+
+import { radius, type ModuleKey } from '@/shared/ui/theme/tokens';
 
 import type { WidgetName } from '../names';
-import type { WidgetSnapshot } from '../snapshot';
+import type { WidgetAction } from '../actions';
+import type { WidgetPlanDay } from '../snapshot';
 import { dayView, dayName, dietView, editedOn, investmentsView, longDay, mealView, monthView, nextItems, photoView, planView, shoppingView, shortDay, shortItem, verseView, type DayRow } from '../views';
 import { ART, ART_VIEW, landscape } from './art';
+import type { WidgetIcon } from './icons';
 import { kit, type El, type Frame, type Kit, type Tap } from './kit';
 
 const S22 = { w: 178, h: 178 };
@@ -53,8 +57,8 @@ const face = (u: Kit, happy = false) => (s: number) => u.mascot(s, u.c.accent, u
 const signedOut = (u: Kit) => notice(u, { visual: face(u), title: 'Entre no Glife', text: 'para ver seu dia aqui.', href: '/', strong: true, button: { label: 'Entrar', tap: { href: '/' } } });
 const opening = (u: Kit) => notice(u, { visual: face(u), title: 'Abra o Glife', text: 'para trazer seus dados.', href: '/', button: { label: 'Abrir', tap: { href: '/' } } });
 
-const start = (u: Kit, title: string, text: string, label: string, href: string) =>
-  notice(u, { visual: face(u), title, text, href, button: { label, icon: 'plus', tap: { href } } });
+const start = (u: Kit, title: string, text: string, label: string, href: string, tap: Tap = { href }) =>
+  notice(u, { visual: face(u), title, text, href, button: { label, icon: 'plus', tap } });
 
 // ---------- Dia ----------
 
@@ -95,10 +99,9 @@ const seuDia: Draw = (u) => {
   const lines = rows.map((r, i) =>
     u.row(
       [
-        u.block(r.icon, r.hue, 34),
+        r.check ? u.tick(r.check, r.title, 36, 44) : u.block(r.icon, r.hue, 36),
         u.side([u.text(r.title, 15, { w: 500, lh: 19 }), u.text(r.meta, 12.5, { c: c.textTertiary, lh: 16 })]),
         u.text(r.time, 15, { w: 600 }),
-        r.check && u.row([u.check(false, 24)], { w: 32, h: 42, justify: 'center', tap: { act: r.check }, label: `Marcar como feito: ${r.title}` }),
       ],
       { w: 'full', h: 0, grow: true, gap: 12, line: i > 0, tap: { href: r.href }, label: `${r.title}, ${r.time}` },
     ),
@@ -114,7 +117,7 @@ const proximo: Draw = (u) => {
   const chip = u.row([u.text(a.until, 12, { w: 600, c: c.tonalInk })], { h: 24, r: 12, bg: c.tonal, pad: [0, 9, 0, 9] });
   return u.card(
     [
-      u.ends(u.block(a.icon, 'agenda', 36), chip),
+      u.ends(a.check ? u.tick(a.check, a.title, 36, 36, 28) : u.block(a.icon, 'agenda', 36), chip),
       u.col([u.text(a.time, a.time.length > 5 ? 28 : 38, { w: 600, lh: 42 }), u.text(a.title, 15.5, { w: 600, full: true })], { w: 'full' }),
       u.col([u.text(b ? `Depois, ${shortItem(b, f.now)}` : (a.place ?? 'Nada depois disso'), 12, { c: c.textTertiary, full: true })], { w: 'full', line: true, pad: [8, 0, 0, 0] }),
     ],
@@ -129,23 +132,33 @@ const proximoLinha: Draw = (u) => {
   if (!a) return freeDay(u, false);
   const until = a.until.charAt(0).toUpperCase() + a.until.slice(1);
   return u.card(
-    [u.row([u.block(a.icon, 'agenda', 46), u.side([u.text(a.title, 16, { w: 600 }), u.text(a.place ? `${until} · ${a.place}` : until, 13, { c: c.textTertiary })], { gap: 1 }), u.text(a.time, a.time.length > 5 ? 18 : 26, { w: 600 })], { w: 'full', gap: 12 })],
+    [u.row([a.check ? u.tick(a.check, a.title, 46, 58, 28) : u.block(a.icon, 'agenda', 46), u.side([u.text(a.title, 16, { w: 600 }), u.text(a.place ? `${until} · ${a.place}` : until, 13, { c: c.textTertiary })], { gap: 1 }), u.text(a.time, a.time.length > 5 ? 18 : 26, { w: 600 })], { w: 'full', gap: 12 })],
     { href: a.href, label: `Próximo: ${a.title}`, pad: [0, 18, 0, 18], justify: 'center' },
   );
 };
 
-/** Grade do mês; de 4 a 6 semanas na mesma altura. */
-function monthGridOf(u: Kit, height: number, tapDays: boolean, size: number): El {
+const MONTH_WIDTH = 189;
+
+/** Nome do mês com o ano ao lado, alinhado às letras da grade. */
+const monthName = (u: Kit, name: string, year: string, inset: number) =>
+  u.row([u.text(name, 15, { w: 600, lh: 19 }), u.text(year, 12.5, { c: u.c.textTertiary, lh: 17.5 })], { gap: 6, align: 'flex-end', pad: [0, inset, 0, inset] });
+
+/** Grade do mês; de 4 a 6 semanas na mesma altura. Hoje é um quadrado; dia com evento leva um ponto. */
+function monthGridOf(u: Kit, height: number, tapDays: boolean): El {
   const { c } = u;
   const v = monthView(u.f.snapshot!.agenda, u.f.now);
-  const cell = Math.min(20, (height - 17) / v.weeks.length - 1);
-  const letters = u.row(['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => u.side([u.text(d, 11, { w: 500, c: c.textTertiary })], { align: 'center' })), { w: 'full', h: 17 });
+  const line = (height - 17) / v.weeks.length;
+  const cell = Math.min(22, line);
+  const size = line >= 28 ? 13 : 11.5;
+  const letters = u.row(['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => u.side([u.text(d, 11, { w: 500, c: c.textTertiary, lh: 17 })], { align: 'center' })), { w: 'full', h: 17 });
   const weeks = v.weeks.map((week) =>
     u.row(
       week.map((d) => {
         if (!d.inMonth) return u.side([]);
-        const ink = d.today ? c.onAccent : d.busy ? c.tonalInk : c.textSecondary;
-        const day = u.col([u.text(String(d.day), size, { w: d.today || d.busy ? 600 : 400, c: ink, lh: size + 3 })], { w: tapDays ? 24 : cell, h: cell, r: 7, align: 'center', justify: 'center', ...(d.today ? { bg: c.accent } : d.busy ? { bg: c.tonal } : {}) });
+        const ink = d.today ? c.onAccent : d.busy ? c.text : c.textSecondary;
+        const number = u.col([u.text(String(d.day), size, { w: d.today ? 600 : d.busy ? 500 : 400, c: ink, lh: 15 })], { w: cell, h: cell, r: 7, align: 'center', justify: 'center', ...(d.today ? { bg: c.accent } : {}) });
+        const dot = u.svg(`<circle cx="11" cy="19.5" r="1.6" fill="${c.accentInk}"/>`, cell, cell, [22, 22]);
+        const day = d.busy && !d.today ? u.overlap([dot, number], cell, cell) : number;
         return u.side([day], { h: 'full', align: 'center', justify: 'center', ...(tapDays ? { tap: { href: `/agenda?data=${d.date}` }, label: `Dia ${d.day}${d.busy ? ', com evento' : ''}` } : {}) });
       }),
       { w: 'full', h: 0, grow: true },
@@ -157,10 +170,10 @@ function monthGridOf(u: Kit, height: number, tapDays: boolean, size: number): El
 const mes: Draw = (u) => {
   if (!u.f.snapshot!.agenda) return opening(u);
   const v = monthView(undefined, u.f.now);
-  return u.card([u.ends(u.text(v.name, 14, { w: 600, lh: 18 }), u.text(v.year, 12, { c: u.c.textTertiary }), { pad: [0, 4, 4, 4] }), monthGridOf(u, u.h - 14 - 10 - 22, false, 11.5)], {
+  return u.card([monthName(u, v.name, v.year, 7), monthGridOf(u, u.h - 13 - 8 - 19, false)], {
     href: AGENDA,
     label: `Calendário de ${v.name}`,
-    pad: [14, 11, 10, 11],
+    pad: [13, 10, 8, 10],
     justify: 'flex-start',
   });
 };
@@ -169,40 +182,42 @@ const mesLargo: Draw = (u) => {
   const { c, f } = u;
   if (!f.snapshot!.agenda) return opening(u);
   const v = monthView(undefined, f.now);
-  const next = nextItems(f.snapshot!.agenda, f.now, Math.max(2, Math.floor((u.h - 72) / 46)));
-  const items = next.map((i) =>
-    u.col([u.text(i.date === f.now.date ? i.time : `${dayName(i.date, f.now.date)}${i.time.length === 5 ? `, ${i.time}` : ''}`, 12.5, { w: 600, c: c.accentInk, lh: 16 }), u.text(i.title, 13.5, { w: 500, lh: 18, full: true })], {
+  const today = shortDay(f.now.date).split(',')[0]!.toLowerCase();
+  const items = nextItems(f.snapshot!.agenda, f.now, Math.max(2, Math.floor((u.h - 21 - 57) / 26))).map((i) =>
+    u.row([u.text(i.date === f.now.date ? i.time : dayName(i.date, f.now.date), 12.5, { c: c.textTertiary, lh: 16 }), u.side([u.text(i.title, 13.5, { w: 500, lh: 18, full: true })])], {
       w: 'full',
-      h: 0,
-      grow: true,
-      justify: 'center',
-      line: true,
+      h: 26,
+      gap: 8,
       tap: { href: i.href },
       label: `${i.title}, ${i.until}`,
     }),
   );
-  const none = u.col([u.text('Dia livre', 14.5, { w: 600 }), u.text('Nada marcado pela frente.', 13, { c: c.textTertiary, lines: 2 })], { w: 'full', h: 0, grow: true, justify: 'center', line: true });
+  const none = u.text('Nada marcado pela frente.', 13, { c: c.textTertiary, lh: 18, lines: 2, full: true });
+  const plus = u.round('plus', 32, { bg: c.tonal, c: c.tonalInk, size: 18, tap: { href: `/agenda/evento/novo?data=${f.now.date}` }, label: 'Novo compromisso' });
   return u.card(
     [
       u.row(
         [
-          u.col([u.ends(u.text(v.name, 15, { w: 600, lh: 19 }), u.text(v.year, 12.5, { c: c.textTertiary }), { pad: [0, 6, 3, 6] }), monthGridOf(u, u.h - 15 - 11 - 22, true, 12)], { w: 0, grow: true, h: 'full' }),
-          u.col(
+          u.col([monthName(u, v.name, v.year, 9), monthGridOf(u, u.h - 13 - 8 - 19, true)], { w: MONTH_WIDTH, h: 'full' }),
+          u.side(
             [
-              u.ends(u.text(`Hoje, ${Number(f.now.date.slice(8, 10))}`, 15, { w: 600, lh: 19 }), u.round('plus', 32, { bg: c.tonal, c: c.tonalInk, size: 18, tap: { href: `/agenda/evento/novo?data=${f.now.date}` }, label: 'Novo compromisso' })),
-              u.col(items.length ? items : [none], { w: 'full', h: 0, grow: true, pad: [5, 0, 0, 0] }),
+              u.ends(u.col([u.text(`Hoje, ${today}`, 12.5, { c: c.textTertiary, lh: 17 }), u.text(String(Number(f.now.date.slice(8, 10))), 32, { w: 600, lh: 36 })]), plus, { align: 'flex-start' }),
+              u.col(items.length ? items : [none], { w: 'full', pad: [4, 0, 0, 0] }),
             ],
-            { w: 138, h: 'full' },
+            { h: 'full' },
           ),
         ],
-        { w: 'full', h: 'full', gap: 16, align: 'flex-start' },
+        { w: 'full', h: 'full', gap: 28, align: 'flex-start' },
       ),
     ],
-    { href: AGENDA, label: `Calendário de ${v.name}`, pad: [13, 16, 9, 12] },
+    { href: AGENDA, label: `Calendário de ${v.name}`, pad: [13, 18, 8, 10] },
   );
 };
 
 // ---------- Registrar ----------
+
+/** Escrever numa janela sobre a tela inicial; sem conta, o app abre para entrar. */
+const write = (u: Kit): Tap => (u.f.snapshot ? { quick: 'captura' } : { href: '/caixa-de-entrada' });
 
 const capturar: Draw = (u) => {
   const { c } = u;
@@ -211,7 +226,7 @@ const capturar: Draw = (u) => {
     [
       u.row(
         [
-          u.row([u.mascot(36, c.accent, c.card), u.text('Anote, lembre ou registre…', 15, { c: c.textTertiary })], { w: 0, grow: true, h, r: h / 2, bg: c.bg, gap: 10, pad: [0, 12, 0, 12], tap: { href: '/caixa-de-entrada' }, label: 'Escrever para o Glife' }),
+          u.row([u.mascot(36, c.accent, c.card), u.text('Anote, lembre ou registre…', 15, { c: c.textTertiary })], { w: 0, grow: true, h, r: h / 2, bg: c.bg, gap: 10, pad: [0, 12, 0, 12], tap: write(u), label: 'Escrever para o Glife' }),
           u.round('mic', h, { bg: c.accent, c: c.onAccent, size: 23, stroke: 1.5, tap: voice(u), label: 'Falar com o Glife' }),
         ],
         { w: 'full', gap: 8 },
@@ -224,18 +239,18 @@ const capturar: Draw = (u) => {
 const atalhos: Draw = (u) => {
   const list = u.f.snapshot?.shopping?.list?.id;
   const all = [
-    ['sticky-note', 'notes', 'Nota', '/nota/nova'],
-    ['alarm-clock', 'reminders', 'Lembrete', '/agenda/lembrete/novo'],
-    ['shopping-basket', 'shopping', 'Compra', list ? `/financas/compra/${list}` : '/financas/compras'],
-    ['camera', 'gallery', 'Foto', '/galeria?adicionar=1'],
-  ] as const;
+    ['sticky-note', 'notes', 'Nota', { href: '/nota/nova' }],
+    ['alarm-clock', 'reminders', 'Lembrete', { href: '/agenda/lembrete/novo' }],
+    ['shopping-basket', 'shopping', 'Compra', list ? { quick: 'compra' } : { href: '/financas/compras' }],
+    ['camera', 'gallery', 'Foto', { href: '/galeria?adicionar=1' }],
+  ] as const satisfies readonly (readonly [WidgetIcon, ModuleKey, string, Tap])[];
   const h = Math.min(74, u.h - 24);
   return u.card(
     [
       u.row(
-        all.map(([i, m, l, href]) => {
+        all.map(([i, m, l, tap]) => {
           const t = u.mod(m);
-          return u.col([u.icon(i, 22, t.strong), u.text(l, 12.5, { w: 600, c: t.strong, lh: 16 })], { w: 0, grow: true, h, r: 16, bg: t.soft, gap: 3, align: 'center', justify: 'center', tap: { href }, label: `Criar: ${l}` });
+          return u.col([u.icon(i, 22, t.strong), u.text(l, 12.5, { w: 600, c: t.strong, lh: 16 })], { w: 0, grow: true, h, r: radius.icon, bg: t.soft, gap: 3, align: 'center', justify: 'center', tap, label: `Criar: ${l}` });
         }),
         { w: 'full', gap: 8 },
       ),
@@ -259,7 +274,7 @@ const falar: Draw = (u) => {
 const entrada: Draw = (u) => {
   const s = u.f.snapshot!.inbox;
   if (!s) return opening(u);
-  if (!s.count) return start(u, 'Tudo em ordem', 'Nada para organizar.', 'Capturar', '/caixa-de-entrada');
+  if (!s.count) return start(u, 'Tudo em ordem', 'Nada para organizar.', 'Capturar', '/caixa-de-entrada', write(u));
   const m = u.mod('inbox');
   return u.card(
     [
@@ -278,7 +293,7 @@ const versiculo: Draw = (u) => {
   const v = verseView(f.snapshot!.bible, f.now);
   if (!v) return notice(u, { visual: face(u), title: 'Versículo do dia', text: 'Abra o Glife para trazer os próximos.', href: '/biblia', button: { label: 'Abrir a Bíblia', tap: { href: '/biblia' } } });
   const room = { w: u.w - 32, h: u.h - 16 - 13 - 32 - 8 };
-  const t = u.fit(v.text, room, 19, 12.5);
+  const t = u.fit(v.text, room, 22, 12.5);
   return u.card(
     [
       u.col([u.text(`“${v.text}”`, t.size, { serif: true, lh: t.lh, lines: t.lines, full: true })], { w: 'full', h: 0, grow: true, justify: 'center' }),
@@ -312,6 +327,8 @@ const continuar: Draw = (u) => {
 const PLANS = '/biblia/planos';
 const noPlan = (u: Kit) => start(u, 'Leia a Bíblia', 'Um pouco por dia.', 'Escolher plano', PLANS);
 
+const markRead = (p: WidgetPlanDay, date: string): WidgetAction => ({ type: 'plan', planId: p.planId, n: p.n, refs: p.unread, date });
+
 const plano: Draw = (u) => {
   const { f } = u;
   if (!f.snapshot!.bible) return opening(u);
@@ -326,7 +343,7 @@ const plano: Draw = (u) => {
       u.text(p.done ? 'Leitura de hoje feita' : p.label, p.done ? 14.5 : 15.5, { w: 600, c: m.strong, lines: 2, full: true }),
       p.done
         ? u.button('Ler de novo', { bg: m.wash, c: m.strong, tap: { href: p.href } })
-        : u.button('Marcar lido', { bg: m.strong, c: u.c.card, icon: 'check', h: 40, tap: { act: { type: 'plan', planId: p.planId, n: p.n, refs: p.unread, date: f.now.date } } }),
+        : u.button('Marcar lido', { bg: m.strong, c: u.c.card, icon: 'check', h: 40, tap: { act: markRead(p, f.now.date) } }),
     ],
     { href: p.href, label: `Plano de leitura: ${p.label}`, bg: m.soft, pad: [15, 15, 15, 15] },
   );
@@ -344,7 +361,9 @@ const planoLinha: Draw = (u) => {
         [
           u.ring(p.progress, 48, 5, m.strong, m.mid, p.done ? u.icon('check', 20, m.strong, 2) : u.text(String(p.n), 15, { w: 600 })),
           u.side([u.text(p.label, 16, { w: 600 }), u.text(p.done ? `Feito · dia ${p.n} de ${p.total}` : `Plano · dia ${p.n} de ${p.total}`, 13, { c: c.textTertiary })], { gap: 1 }),
-          u.button(p.done ? 'Ler de novo' : 'Ler', { bg: p.done ? c.tonal : c.accent, c: p.done ? c.tonalInk : c.onAccent, h: 46, full: false, pad: p.done ? 16 : 22, tap: { href: p.href } }),
+          p.done
+            ? u.button('Ler de novo', { bg: c.tonal, c: c.tonalInk, h: 46, full: false, pad: 16, tap: { href: p.href } })
+            : u.button('Marcar lido', { bg: c.accent, c: c.onAccent, icon: 'check', h: 46, full: false, pad: 16, tap: { act: markRead(p, f.now.date) } }),
         ],
         { w: 'full', gap: 12 },
       ),
@@ -364,7 +383,7 @@ const compras: Draw = (u) => {
   if (!v) return start(u, 'Lista de compras', 'Crie a primeira lista.', 'Criar lista', SHOPPING);
   const href = `/financas/compra/${v.id}`;
   const m = u.mod('shopping');
-  if (!v.total) return start(u, v.name, 'A lista está vazia.', 'Adicionar item', href);
+  if (!v.total) return start(u, v.name, 'A lista está vazia.', 'Adicionar item', href, { quick: 'compra' });
   if (v.complete)
     return notice(u, {
       visual: (s) => u.svg(ART.shopping(m), s * 1.3, s * 0.93, ART_VIEW),
@@ -387,7 +406,7 @@ const compras: Draw = (u) => {
   const lines = two ? [0, 2, 4].filter((i) => v.visible[i]).map((i) => [v.visible[i], v.visible[i + 1]]) : v.visible.map((i) => [i]);
   return u.card(
     [
-      u.row([u.block('shopping-basket', 'shopping', 32), u.side([u.text(v.name, 15.5, { w: 600 })]), u.text(`${v.done} de ${v.total}`, 13, { c: c.textTertiary }), u.round('plus', 36, { bg: c.tonal, c: c.tonalInk, size: 19, tap: { href }, label: 'Adicionar item' })], { w: 'full', gap: 10 }),
+      u.row([u.block('shopping-basket', 'shopping', 32), u.side([u.text(v.name, 15.5, { w: 600 })]), u.text(`${v.done} de ${v.total}`, 13, { c: c.textTertiary }), u.round('plus', 36, { bg: c.tonal, c: c.tonalInk, size: 19, tap: { quick: 'compra' }, label: 'Adicionar item' })], { w: 'full', gap: 10 }),
       u.col(lines.map((l) => u.row(l.map(item), { w: 'full', h: 0, grow: true, gap: 14 })), { w: 'full', h: 0, grow: true, pad: [2, 0, 0, 0] }),
     ],
     { href, label: v.name, pad: [12, 14, 6, 16], justify: 'flex-start' },
@@ -403,7 +422,7 @@ const comprasLinha: Draw = (u) => {
   const left = v.total - v.done;
   const sub = !v.total ? 'Lista vazia' : v.complete ? `Tudo comprado · ${v.total} de ${v.total}` : `${left === 1 ? 'Falta' : 'Faltam'} ${left} de ${v.total} ${v.total === 1 ? 'item' : 'itens'}`;
   return u.card(
-    [u.row([u.block('shopping-basket', 'shopping', 46), u.side([u.text(v.name, 16, { w: 600 }), u.text(sub, 13, { c: c.textTertiary })], { gap: 1 }), u.round('plus', 46, { bg: c.tonal, c: c.tonalInk, size: 21, tap: { href }, label: 'Adicionar item' })], { w: 'full', gap: 12 })],
+    [u.row([u.block('shopping-basket', 'shopping', 46), u.side([u.text(v.name, 16, { w: 600 }), u.text(sub, 13, { c: c.textTertiary })], { gap: 1 }), u.round('plus', 46, { bg: c.tonal, c: c.tonalInk, size: 21, tap: { quick: 'compra' }, label: 'Adicionar item' })], { w: 'full', gap: 12 })],
     { href, label: `${v.name}: ${sub}`, pad: [0, 16, 0, 18], justify: 'center' },
   );
 };
@@ -467,7 +486,7 @@ const investimentos: Draw = (u) => {
   const m = u.mod('investments');
   const h = 72;
   const path = chartPath(v.line, u.w, h);
-  const chart = u.col([u.svg(`<path d="${path} V${h} H0Z" fill="${m.mid}"/><path d="${path}" fill="none" stroke="${m.strong}" stroke-width="2.5" stroke-linejoin="round"/>`, u.w, h)], { w: 'full', h: 'full', justify: 'flex-end' });
+  const chart = u.col([u.svg(`<path d="${path} V${h} H0Z" fill="${m.mid}" fill-opacity="${u.opacity}"/><path d="${path}" fill="none" stroke="${m.strong}" stroke-width="2.5" stroke-linejoin="round"/>`, u.w, h)], { w: 'full', h: 'full', justify: 'flex-end' });
   return u.card(
     [
       u.ends(u.text('Investimentos', 14, { w: 600, c: m.strong }), u.round(f.money ? 'eye' : 'eye-off', 36, { bg: m.wash, c: m.strong, size: 19, stroke: 1.5, tap: { money: true }, label: f.money ? 'Esconder valores' : 'Mostrar valores' })),
@@ -568,48 +587,35 @@ const album: Draw = (u) => {
 
 // ---------- Registro ----------
 
-const dayCount = (s: WidgetSnapshot) => (s.agenda?.items.length ?? 0) + (s.diet?.plan.length ?? 0);
-
-const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; /** funciona sem conta aberta */ open?: true; /** linhas que tem para mostrar: com várias, mais altura vira mais linhas */ rows?: (s: WidgetSnapshot) => number }> = {
-  SeuDiaGrande: { size: S43, draw: seuDia, rows: dayCount },
-  SeuDia: { size: S42, draw: seuDia, rows: dayCount },
-  Proximo: { size: S22, draw: proximo },
-  ProximoLinha: { size: S41, draw: proximoLinha },
+const WIDGETS: Record<WidgetName, { size: { w: number; h: number }; draw: Draw; /** funciona sem conta aberta */ open?: true; /** folga na largura para crescer em célula alta */ grow?: number }> = {
+  SeuDiaGrande: { size: S43, draw: seuDia },
+  SeuDia: { size: S42, draw: seuDia },
+  Proximo: { size: S22, draw: proximo, grow: 1.15 },
+  ProximoLinha: { size: S41, draw: proximoLinha, grow: 1.15 },
   Mes: { size: S22, draw: mes },
   MesLargo: { size: S42, draw: mesLargo },
-  Capturar: { size: S41, draw: capturar, open: true },
-  Atalhos: { size: S41, draw: atalhos, open: true },
-  Falar: { size: S22, draw: falar, open: true },
-  Entrada: { size: S22, draw: entrada },
-  Versiculo: { size: S42, draw: versiculo },
-  ContinuarLendo: { size: S22, draw: continuar },
-  Plano: { size: S22, draw: plano },
-  PlanoLinha: { size: S41, draw: planoLinha },
-  Compras: { size: S42, draw: compras },
-  ComprasLinha: { size: S41, draw: comprasLinha },
-  Refeicao: { size: S22, draw: refeicao },
-  Dieta: { size: S22, draw: dieta },
-  Investimentos: { size: S22, draw: investimentos },
-  InvestimentosLinha: { size: S41, draw: investimentosLinha },
-  NotasRecentes: { size: S42, draw: notasRecentes, rows: (s) => s.notes?.recent.length ?? 0 },
+  Capturar: { size: S41, draw: capturar, open: true, grow: 1.04 },
+  Atalhos: { size: S41, draw: atalhos, open: true, grow: 1.1 },
+  Falar: { size: S22, draw: falar, open: true, grow: 1.15 },
+  Entrada: { size: S22, draw: entrada, grow: 1.12 },
+  Versiculo: { size: S42, draw: versiculo, grow: 1.1 },
+  ContinuarLendo: { size: S22, draw: continuar, grow: 1.15 },
+  Plano: { size: S22, draw: plano, grow: 1.12 },
+  PlanoLinha: { size: S41, draw: planoLinha, grow: 1.08 },
+  Compras: { size: S42, draw: compras, grow: 1.1 },
+  ComprasLinha: { size: S41, draw: comprasLinha, grow: 1.15 },
+  Refeicao: { size: S22, draw: refeicao, grow: 1.04 },
+  Dieta: { size: S22, draw: dieta, grow: 1.06 },
+  Investimentos: { size: S22, draw: investimentos, grow: 1.06 },
+  InvestimentosLinha: { size: S41, draw: investimentosLinha, grow: 1.06 },
+  NotasRecentes: { size: S42, draw: notasRecentes, grow: 1.1 },
   NotaFixada: { size: S22, draw: notaFixada },
-  Album: { size: S22, draw: album },
+  Album: { size: S22, draw: album, grow: 1.1 },
 };
 
-/** Em célula alta o cartão cresce até aqui e fica centrado na célula, em vez de abrir vazio por dentro. */
-const TALLEST = 1.15;
-
+/** O cartão ocupa o espaço inteiro que a tela inicial deu, como os outros widgets do aparelho: os vizinhos ficam alinhados. */
 export function drawWidget(name: WidgetName, frame: Frame): ReactElement {
-  const { size, draw, open, rows } = WIDGETS[name];
-  const w = frame.w || size.w;
-  const room = frame.h || size.h;
-  const h = frame.snapshot && (rows?.(frame.snapshot) ?? 0) > 2 ? room : Math.min(room, Math.round(size.h * Math.min(1.35, w / size.w) * TALLEST));
-  const u = kit({ ...frame, w, h }, size);
-  const card = !frame.snapshot && !open ? signedOut(u) : draw(u);
-  if (h === room) return card;
-  return (
-    <FlexWidget style={{ width: 'match_parent', height: 'match_parent', justifyContent: 'center' }}>
-      <FlexWidget style={{ width: 'match_parent', height: h }}>{card}</FlexWidget>
-    </FlexWidget>
-  );
+  const { size, draw, open, grow } = WIDGETS[name];
+  const u = kit({ ...frame, w: frame.w || size.w, h: frame.h || size.h }, size, grow);
+  return !frame.snapshot && !open ? signedOut(u) : draw(u);
 }

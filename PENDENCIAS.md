@@ -2,13 +2,15 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Widgets da tela inicial (30/12/2026) — APK `0.26.0`
+## Widgets da tela inicial (30/12/2026) — APK `0.27.0`
 
-- APK na pasta Glauber (versionCode 48, mesma assinatura; sem migração de banco). Vale por cima de qualquer versão anterior.
+- APK na pasta Glauber e no Google Drive (versionCode 49, mesma assinatura; sem migração de banco). Vale por cima de qualquer versão anterior.
 - [ ] Instalar, abrir o app uma vez e desbloquear. Segurar num espaço vazio da tela inicial › Widgets › Glife.
 - O primeiro toque num widget recém-colocado pode só acertar o tamanho dele; do segundo em diante vale.
 - [ ] Conferir os widgets com os seus dados, no claro e no escuro, e se o tamanho encaixa na grade do seu aparelho.
-- [ ] Com o app fechado: concluir um lembrete e marcar um item da compra; depois abrir o app e ver se ficou gravado.
+- [ ] Com o app fechado: concluir um lembrete, marcar um item, adicionar um item pelo + e escrever em Capturar; depois abrir o app e ver se tudo ficou gravado, sem repetir.
+- [ ] Segurar um widget › configurações (lápis): mudar a opacidade do fundo e salvar. Só aquele widget muda.
+- [ ] Decidir se quer protótipo para as duas telas novas ("Fundo do widget" e a janela de escrita), feitas na versão básica.
 - [ ] "Falar": abre a Glife IA já ouvindo, depois do desbloqueio.
 - [ ] Sair da conta: os widgets passam a convidar para entrar, sem dado nenhum.
 
