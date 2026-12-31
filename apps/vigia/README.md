@@ -6,12 +6,16 @@ serviços vê uso real mesmo com o Glife parado. Não é garantia: as empresas p
 
 A conta-robô não tem segundo fator, então o banco e a sincronização recusam qualquer dado a ela.
 
-## Ligar (uma vez, só com o ok do dono)
+## Ligar (uma vez, pelo dono)
 
-1. Aplicar a migração `20261231000001_antipausa.sql`.
-2. O dono cria a conta-robô no painel do Supabase (Authentication › Users › Add user, com "Auto Confirm User") e uma senha longa só dela.
-3. No SQL Editor: `insert into private.keep_alive_robots (user_id) select id from auth.users where email = '<e-mail da conta-robô>';`
-4. Publicar, na pasta `apps/vigia`: `npx wrangler deploy`.
-5. Segredos, um a um, digitados pelo dono: `npx wrangler secret put <NOME> --name glife-vigia` para `SUPABASE_URL`, `SUPABASE_KEY` (chave pública),
-   `POWERSYNC_URL`, `ROBOT_EMAIL` e `ROBOT_PASSWORD`.
-6. Conferir a primeira rodada em Ajustes › Servidores. Falhas aparecem no painel da Cloudflare só com a etapa e o código HTTP.
+Com a migração `20261231000001_antipausa.sql` aplicada e o Worker publicado (`npx wrangler deploy` nesta pasta):
+
+```powershell
+pnpm vigia:ligar
+```
+
+O comando sorteia a senha, cria a conta-robô (`vigia@glife.invalid`, endereço que não existe), cadastra no banco, guarda os cinco
+segredos no Worker e faz uma rodada de teste. A senha não aparece nem fica em arquivo. Rodar de novo troca a senha.
+
+Usa o token de `.env.supabase.local`, os endereços de `apps/app/.env.local` e o login do wrangler. As rodadas aparecem em
+Ajustes › Servidores; falhas, no painel da Cloudflare, só com a etapa e o código HTTP.

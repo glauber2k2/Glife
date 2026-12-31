@@ -5,8 +5,7 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 ## Antipausa (31/12/2026) — publicado, falta a conta-robô
 
 - Migração aplicada e Worker `glife-vigia` publicado em 31/12/2026. Sem os segredos, cada rodada falha sem fazer nada.
-- [ ] Criar a conta-robô no painel do Supabase, com uma senha longa só dela, e guardar a senha.
-- [ ] Cadastrar a conta no banco (passo 3 de `apps/vigia/README.md`) e digitar os cinco segredos do Worker (passo 5).
+- [ ] No computador, na pasta `glife`, rodar `pnpm vigia:ligar` (cria a conta-robô, guarda os segredos e testa).
 - [ ] Depois de uma semana, conferir em Ajustes › Servidores se o quadro está verde, e no painel do PowerSync se a conexão
   curta aparece como uso (é o único ponto que só dá para provar no ar).
 
