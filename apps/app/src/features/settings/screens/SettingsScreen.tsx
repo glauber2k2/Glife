@@ -1,14 +1,17 @@
 // Ajustes (protótipo do redesign Cobalto): seções curtas — Aparência, Segurança, Dados, Conta e Sobre.
 // "Sair deste aparelho" é secundário, sem cor de alerta.
+import { serverHealth, type ServiceState } from '@glife/domain/servers';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
-import { CloudCheck, CloudOff, KeyRound, SunMoon, Trash2 } from 'lucide-react-native';
+import { CloudCheck, CloudOff, KeyRound, Server, SunMoon, Trash2 } from 'lucide-react-native';
 import { cloneElement, isValidElement, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useOpenItem, useSplit } from '@/shared/navigation/Split';
 import { syncScreenState, useSyncState } from '@/shared/lib/powersync';
 import { BackHeader, ListGroup, Mascot, NavRow, Reveal, Screen, Section, SegmentedControl, Text, makeStyles, useTheme, useThemePreference, type ThemePreference, useFrame } from '@/shared/ui';
+
+import { useServers } from '../hooks/ServersData';
 
 // Ordem do protótipo (Ajustes › Aparência): Claro, Escuro, Sistema.
 export const THEMES: { value: ThemePreference; label: string }[] = [
@@ -25,6 +28,13 @@ const SYNC_ROW = {
   sessao: { icon: KeyRound, meta: 'Entre de novo para sincronizar' },
 } as const;
 
+const SERVERS_META: Record<ServiceState, string> = {
+  active: 'Ativos',
+  waiting: 'Esperando o primeiro sinal',
+  late: 'Sem sinal há mais de 48 horas',
+  off: 'Vigia desligado',
+};
+
 /** Linha que abre o item ao lado em telas largas. */
 function useSettingsRow(id: string, href: Href) {
   const selected = useSplit('settings')?.selected;
@@ -39,6 +49,9 @@ export function SettingsScreen({ account, security, openFinance }: { account?: R
   const split = useSplit('settings');
   const look = useSettingsRow('aparencia', '/ajustes');
   const syncRow = useSettingsRow('sincronizacao', '/ajustes/sincronizacao');
+  const serversRow = useSettingsRow('servidores', '/ajustes/servidores');
+  const servers = useServers();
+  const serversState = serverHealth(servers.signals, new Date()).overall;
   const t = useTheme();
   const { preference, setPreference } = useThemePreference();
   const sync = SYNC_ROW[syncScreenState(useSyncState())];
@@ -87,6 +100,7 @@ export function SettingsScreen({ account, security, openFinance }: { account?: R
           <ListGroup>
             {openFinance}
             <NavRow icon={sync.icon} label="Sincronização" meta={sync.meta} {...syncRow} />
+            <NavRow icon={Server} label="Servidores" meta={servers.outcome === null || (servers.outcome === 'offline' && serversState !== 'active') ? 'Ainda não conferidos' : SERVERS_META[serversState]} {...serversRow} />
             <NavRow icon={Trash2} label="Lixeira" meta="Notas apagadas, para restaurar" onPress={() => router.push('/lixeira')} />
           </ListGroup>
         </Section>

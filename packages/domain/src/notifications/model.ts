@@ -2,7 +2,7 @@
 // refeição). Cada feature monta os seus itens com funções puras; o app junta e mostra o feed. Nada disso é gravado:
 // o feed é derivado dos dados e só o "visto até" (instante) fica no aparelho.
 
-export type NotificationModule = 'finance' | 'agenda' | 'diet';
+export type NotificationModule = 'finance' | 'agenda' | 'diet' | 'servers';
 
 /** open — abre `route` (Pagar, Registrar) · resolve — a feature resolve na hora (Confirmar, Feito). */
 export type NotificationActionKind = 'open' | 'resolve';

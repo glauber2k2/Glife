@@ -1,8 +1,9 @@
-// Central de notificações: junta o que cada feature tem para avisar (finanças, agenda, dieta), monta o feed do domain
+// Central de notificações: junta o que cada feature tem para avisar (finanças, agenda, dieta, servidores), monta o feed do domain
 // e guarda o "visto até" no aparelho (porta `SeenStore`, injetada na raiz). Só `today` compõe várias features.
 import { useAgendaNotifications } from '@/features/agenda';
 import { useDietNotifications } from '@/features/diet';
 import { useFinanceNotifications } from '@/features/finance';
+import { useServersNotifications } from '@/features/settings';
 import { buildFeed, type AppNotification, type Feed, type NotificationModule } from '@glife/domain/notifications';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -50,6 +51,7 @@ export function NotificationsProvider({ store, scheduler, children }: { store: S
   const finance = useFinanceNotifications(now);
   const agenda = useAgendaNotifications(now);
   const diet = useDietNotifications(now);
+  const servers = useServersNotifications(now);
   const [seen, setSeen] = useState<{ loaded: boolean; at: Date | null }>({ loaded: false, at: null });
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function NotificationsProvider({ store, scheduler, children }: { store: S
     };
   }, [store]);
 
-  const sources = useMemo(() => ({ finance, agenda, diet }) satisfies Record<NotificationModule, unknown>, [finance, agenda, diet]);
+  const sources = useMemo(() => ({ finance, agenda, diet, servers }) satisfies Record<NotificationModule, unknown>, [finance, agenda, diet, servers]);
   const feed = useMemo(() => {
     const items = Object.values(sources).flatMap((s) => s?.items ?? []);
     return items.length ? buildFeed(items, seen.at, now) : EMPTY;

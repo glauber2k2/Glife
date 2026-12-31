@@ -3,7 +3,7 @@
 // resolver na linha recolhe a linha e sobe o aviso de confirmação. Os avisos de Bíblia e IA chegam com os módulos.
 import { relativeTime, type AppNotification, type FeedItem } from '@glife/domain/notifications';
 import { router } from 'expo-router';
-import { AlarmClock, Apple, Check, CheckCheck, CreditCard, Receipt, Settings2, type LucideIcon } from 'lucide-react-native';
+import { AlarmClock, Apple, Check, CheckCheck, CreditCard, Receipt, Server, Settings2, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { Easing, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -16,11 +16,12 @@ import { useNotifications } from '../notifications/NotificationsData';
 import { noticeForSnooze } from '../notifications/snooze';
 import { SnoozeSheet } from '../components/SnoozeSheet';
 
-const MODULE_KEY: Record<AppNotification['module'], ModuleKey> = { finance: 'finance', agenda: 'reminders', diet: 'diet' };
+const MODULE_KEY: Record<AppNotification['module'], ModuleKey> = { finance: 'finance', agenda: 'reminders', diet: 'diet', servers: 'neutral' };
 
 function iconOf(n: AppNotification): LucideIcon {
   if (n.module === 'agenda') return AlarmClock;
   if (n.module === 'diet') return Apple;
+  if (n.module === 'servers') return Server;
   return n.id.startsWith('invoice:') ? CreditCard : Receipt;
 }
 

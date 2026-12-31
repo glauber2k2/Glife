@@ -49,6 +49,7 @@ import {
   useNotesTargetSource,
 } from '@/features/notes';
 import { SearchProvider, useSearchShortcut } from '@/features/search';
+import { ServersProvider, createServerSignalsClient, createServerSignalsStore } from '@/features/settings';
 import { FirstSyncGate, NoticesSync, NotificationsProvider, WidgetsSync, clearWidgets } from '@/features/today';
 import { installIdGenerator } from '@/shared/lib/ids';
 import { MoneyVisibilityProvider } from '@/shared/lib/MoneyVisibility';
@@ -83,6 +84,9 @@ const cdiClient = createCdiClient();
 const openFinanceClient = createEdgeOpenFinanceClient(getSupabase());
 // Fotos: endereços temporários do armazenamento pela Edge Function `media-sign`.
 const mediaApi = createMediaApi(getSupabase());
+// Antipausa: sinais que o vigia grava no Supabase (Ajustes › Servidores).
+const serverSignals = createServerSignalsClient(getSupabase());
+const serverSignalsStore = createServerSignalsStore(AsyncStorage);
 const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 // Bloqueio local: senha do app (scrypt no armazenamento seguro) e biometria forte do aparelho.
 const appLock = createDeviceAppLock();
@@ -214,6 +218,7 @@ function RootStack() {
           <GalleryProvider db={localSync.db} userId={userId} api={mediaApi}>
           <BibleProvider db={localSync.db} userId={userId} storage={AsyncStorage} downloadController={bibleDownloads}>
           <InboxProvider db={localSync.db} userId={userId}>
+          <ServersProvider client={serverSignals} store={serverSignalsStore} enabled={userId !== null && !holdSync}>
           <NotificationsProvider store={seenStore} scheduler={noticeScheduler}>
           <SearchComposition enabled={stage === 'ready'}>
           <TaggedComposition>
@@ -242,6 +247,7 @@ function RootStack() {
                   <Stack.Screen name="caixa-de-entrada" />
                   <Stack.Screen name="ajustes" />
                   <Stack.Screen name="ajustes/sincronizacao" />
+                  <Stack.Screen name="ajustes/servidores" />
                   <Stack.Screen name="nao-encontrado" />
                   <Stack.Screen name="busca" />
                   <Stack.Screen name="notificacoes" />
@@ -309,6 +315,7 @@ function RootStack() {
           </TaggedComposition>
           </SearchComposition>
           </NotificationsProvider>
+          </ServersProvider>
           </InboxProvider>
           </BibleProvider>
           </GalleryProvider>

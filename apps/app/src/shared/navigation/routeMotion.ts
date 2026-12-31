@@ -32,7 +32,7 @@ export function getNavigationSource(params?: object): string | undefined {
 /** Movimento e permissão de descartar são independentes; rotas novas começam sem gesto destrutivo. */
 export function allowsBackGesture(name: string): boolean {
   return [
-    'ajustes', 'ajustes/sincronizacao', 'notificacoes',
+    'ajustes', 'ajustes/sincronizacao', 'ajustes/servidores', 'notificacoes',
     'financas/contas', 'financas/conta/[id]', 'financas/investimentos',
     'financas/graficos', 'financas/grafico/[categoria]',
     'biblia', 'biblia/livros', 'biblia/busca', 'biblia/registros', 'biblia/traducoes',

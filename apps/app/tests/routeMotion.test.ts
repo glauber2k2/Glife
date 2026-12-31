@@ -14,7 +14,7 @@ describe('movimento escolhido pelo contexto', () => {
     ['agenda/evento/novo', 'form'], ['agenda/lembrete/novo', 'form'],
     ['dieta/refeicao/novo', 'form'], ['dieta/registro/novo', 'form'], ['biblia/planos/novo', 'rise'],
     ['biblia/planos/[id]/editar', 'rise'],
-    ['ajustes', 'detail'], ['ajustes/sincronizacao', 'detail'], ['ajustes/open-finance', 'detail'],
+    ['ajustes', 'detail'], ['ajustes/sincronizacao', 'detail'], ['ajustes/servidores', 'detail'], ['ajustes/open-finance', 'detail'],
     ['financas/conta/[id]', 'detail'], ['financas/investimento/[id]', 'push'], ['financas/investimentos', 'fade'],
     ['financas/fatura/[id]', 'detail'], ['financas/caixinhas/index', 'detail'],
     ['agenda/mes', 'detail'], ['agenda/evento/[id]', 'form'], ['agenda/lembrete/[id]', 'form'],
