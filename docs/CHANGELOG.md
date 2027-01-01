@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.30.0 — 2027-01-01
 
 - Senhas, preenchimento (Android 9 ou mais novo): usuário e senha aparecem como sugestão na barra do teclado, em apps e sites, e entram com
   a digital. Funciona com o Glife fechado. Liga em Senhas › Segurança do cofre › Preenchimento.
