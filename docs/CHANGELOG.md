@@ -1,5 +1,18 @@
 # Changelog
 
+## Próxima versão (ainda não publicada)
+
+- Senhas: módulo novo. Cofre cifrado no aparelho, com senha-mestra, kit de papel e digital; itens, notas seguras, versões
+  anteriores, lixeira de 30 dias e gerador. Tranca com o Glife, parado e ao apagar a tela; no Android, print fica bloqueado nele.
+- Senhas, backup: dois arquivos cifrados que se revezam no lugar escolhido, relidos a cada gravação, com teste de restauração.
+  `tools/abrir-cofre/abrir-cofre.html` abre o arquivo num computador, sem o Glife e sem internet.
+- Site: política de segurança (CSP) gerada no build, só com os endereços que o app usa.
+- Ajustes › Servidores: mostra o último sinal do antipausa.
+- Botões: o leitor de tela não repete mais "ocupado" depois que a ação termina.
+
+Validação: app 1.632 testes, domínio 1.188, banco 471 e vigia 21, mais tipos e lint. Em emulador Android e em modo avião: criar,
+trancar, digital, senha-mestra, backup, teste com o kit e cópia que se apaga em 60 s. Falta no aparelho do dono.
+
 ## 0.27.1 — 2026-12-31
 
 - Widgets, opacidade: a amostra de "Fundo do widget" não pisca mais ao arrastar. Cada passo gera uma imagem nova; antes a anterior
