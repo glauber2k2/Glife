@@ -106,6 +106,10 @@ describe('cofre no servidor', () => {
     await expect(remote.fetch()).rejects.toMatchObject({ code: '42501' });
     answer = {};
     expect(await remote.rewrap(record, {})).toBeNull();
+    // Recusa é resposta do servidor; sem rede ou servidor fora do ar, não.
+    expect(remote.refused({ code: '23514' })).toBe(true);
+    expect(remote.refused({ code: '42501' })).toBe(true);
+    for (const e of [new TypeError('Network request failed'), { code: '' }, { code: '57014' }, null]) expect(remote.refused(e)).toBe(false);
   });
 
   it('reenvio: o item sem mexer no que existe, depois a versão', async () => {

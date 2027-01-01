@@ -67,10 +67,12 @@ export const masterReady = (master: string, repeat: string) => checkMaster(maste
 
 export const createProblemText: Record<Exclude<CreateResult, 'ok'>, string> = {
   offline: 'Não deu para falar com o servidor, e o cofre só nasce com ele. Nada foi criado. Tente de novo com internet.',
+  refused: 'O servidor recusou o cofre. É um erro do Glife, não da sua internet. Nada foi criado.',
   exists: 'Já existe um cofre nesta conta. Abra com a senha-mestra dele.',
 };
 export const rewrapProblemText: Record<Exclude<RewrapResult, 'ok'>, string> = {
   offline: 'Precisa de internet. Nada mudou, tente de novo.',
+  refused: 'O servidor recusou a troca. É um erro do Glife, não da sua internet. Nada mudou.',
   unsure: 'A internet caiu no meio e não dá para saber se a troca valeu. Guarde o antigo e o novo, e tente de novo com internet.',
   changed_elsewhere: 'O cofre mudou em outro aparelho agora há pouco. Nada mudou aqui. Tente de novo.',
   read_only: 'Este cofre é de uma versão mais nova do Glife. Atualize o app para mudar.',

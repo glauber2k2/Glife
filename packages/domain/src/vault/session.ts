@@ -21,6 +21,8 @@ const MAX_WAIT = 5 * MIN;
 const waitAfter = (failures: number) => (failures >= 7 ? MAX_WAIT : failures === 5 ? MIN / 2 : 0);
 
 export interface RemoteVault {
+  /** o erro é uma recusa do servidor (dado ou permissão), e não falta de rede? */
+  refused(e: unknown): boolean;
   fetch(): Promise<VaultRecord | null>;
   /** null: já existe um cofre */
   create(record: VaultRecord): Promise<VaultRecord | null>;
@@ -69,9 +71,10 @@ export type OpenResult =
   | { ok: true }
   | { ok: false; reason: 'wrong' | 'locked' | 'length' | 'char' | 'check' | Exclude<DeviceKeyOutcome, 'ok'> }
   | { ok: false; reason: 'wait'; ms: number };
-export type CreateResult = 'ok' | 'exists' | 'offline';
-/** `offline`: nada mudou. `unsure`: a resposta se perdeu e não deu para conferir se a troca valeu. */
-export type RewrapResult = 'ok' | 'offline' | 'unsure' | 'changed_elsewhere' | 'read_only';
+/** `refused`: o servidor respondeu que não aceita; repetir não resolve. */
+export type CreateResult = 'ok' | 'exists' | 'offline' | 'refused';
+/** `offline` e `refused`: nada mudou. `unsure`: a resposta se perdeu e não deu para conferir se a troca valeu. */
+export type RewrapResult = 'ok' | 'offline' | 'refused' | 'unsure' | 'changed_elsewhere' | 'read_only';
 
 export interface VaultSession {
   snapshot(): VaultSnapshot;
@@ -187,12 +190,12 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
     return { wrapped_recovery, recovery_created_at: new Date(now()).toISOString() };
   };
 
-  /** Falha de rede ou do servidor vira null. */
-  const online = async <T>(fn: () => Promise<T>): Promise<{ value: T } | null> => {
+  /** Falha não lança: diz se o servidor recusou ou se não deu para falar com ele. */
+  const online = async <T>(fn: () => Promise<T>): Promise<{ value: T } | { failed: 'offline' | 'refused' }> => {
     try {
       return { value: await fn() };
-    } catch {
-      return null;
+    } catch (e) {
+      return { failed: remote.refused(e) ? 'refused' : 'offline' };
     }
   };
 
@@ -204,7 +207,7 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
     try {
       const known = record;
       const fresh = await online(() => remote.fetch());
-      if (!fresh) return 'offline';
+      if ('failed' in fresh) return fresh.failed;
       if (!fresh.value || !sameWraps(fresh.value, known)) {
         if (fresh.value) adopt(fresh.value);
         // Repetindo depois de uma resposta perdida, a diferença pode ser a própria troca, que valeu.
@@ -213,10 +216,11 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
       }
       const patch = await make(vk, known.id);
       const done = await online(() => remote.rewrap(fresh.value!, patch));
-      if (!done) {
+      if ('failed' in done) {
+        if (done.failed === 'refused') return 'refused';
         // A falha pode ter sido só na volta: quem diz se valeu é o servidor.
         const after = await online(() => remote.fetch());
-        if (!after) {
+        if ('failed' in after) {
           doubt = patch;
           return 'unsure';
         }
@@ -264,7 +268,7 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
       checkedMaster(master);
       const code = checkedKit(kit);
       const existing = await online(() => remote.fetch());
-      if (!existing) return 'offline';
+      if ('failed' in existing) return existing.failed;
       if (existing.value) {
         adopt(existing.value);
         return 'exists';
@@ -274,10 +278,10 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
       const id = deps.newId();
       const draft: VaultRecord = { id, format: VAULT_FORMAT, ...(await masterWrap(vk, master, id)), ...kitWrap(vk, code, id), updated_at: new Date(now()).toISOString() };
       const made = await online(() => remote.create(draft));
-      if (!made) return 'offline';
+      if ('failed' in made) return made.failed;
       if (!made.value) {
         const winner = await online(() => remote.fetch());
-        if (winner?.value) adopt(winner.value);
+        if ('value' in winner && winner.value) adopt(winner.value);
         return 'exists';
       }
       adopt(made.value);

@@ -20,11 +20,15 @@ const MASTER = 'maçã verde azul trem';
 /** scrypt barato, só para os testes; os parâmetros gravados continuam os de verdade. */
 const kdf: Kdf = async (password, salt) => new Uint8Array(scryptSync(password, salt, 32, { N: 2, r: 1, p: 1 }));
 
+const REFUSAL = { code: '23514' };
+
 /** Servidor falso: um cofre, com a regra de só trocar o embrulho que se conhece. */
 function fakeServer() {
   const s = {
     row: null as VaultRecord | null,
     offline: false,
+    /** o servidor responde que não aceita gravar */
+    refuses: false,
     /** o servidor grava, mas a resposta não chega */
     lostAnswer: false,
     /** ...e a internet cai junto */
@@ -34,15 +38,18 @@ function fakeServer() {
       return s.offline ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(value);
     },
     remote: {
+      refused: (e: unknown) => e === REFUSAL,
       fetch: () => s.net(s.row),
       create: async (r: VaultRecord) => {
         await s.net(null);
+        if (s.refuses) throw REFUSAL;
         if (s.row) return null;
         s.writes++;
         return (s.row = { ...r, updated_at: '2026-12-31T12:00:00.000Z' });
       },
       rewrap: async (known: VaultRecord, patch: Partial<VaultRecord>) => {
         await s.net(null);
+        if (s.refuses) throw REFUSAL;
         if (!s.row || s.row.updated_at !== known.updated_at) return null;
         s.writes++;
         s.row = { ...s.row, ...patch, updated_at: new Date(Date.parse(s.row.updated_at) + 1000).toISOString() };
@@ -129,6 +136,22 @@ describe('criar', () => {
     // O que existe no servidor passa a ser o deste aparelho.
     expect(s.snapshot().state).toBe('locked');
     expect(server.writes).toBe(1);
+  });
+
+  it('servidor recusou: não diz que é falta de internet, e nada muda', async () => {
+    const s = open();
+    s.setRecord(null);
+    server.refuses = true;
+    expect(await s.create(MASTER, createKit(random))).toBe('refused');
+    expect(s.snapshot().state).toBe('none');
+    server.refuses = false;
+    const { session, kit } = await created();
+    server.refuses = true;
+    expect(await session.changeMaster('nova senha comprida')).toBe('refused');
+    expect(await session.replaceKit(createKit(random))).toBe('refused');
+    server.refuses = false;
+    expect(await reopen().openWithMaster(MASTER)).toEqual({ ok: true });
+    expect(await reopen().openWithKit(kit)).toEqual({ ok: true });
   });
 
   it('dois aparelhos ao mesmo tempo: um cria, o outro recebe o que já existe', async () => {

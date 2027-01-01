@@ -3,6 +3,8 @@
 import type { RemoteVault, UnsentVersion, VaultRecord } from '@glife/domain/vault';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { isFatalUploadError } from '@/shared/lib/powersync/connector';
+
 import type { VaultSender } from './unsent';
 
 type Answer = PromiseLike<{ data: unknown; error: unknown }>;
@@ -39,6 +41,7 @@ async function ok(answer: Answer): Promise<unknown> {
 export function createRemoteVault(table: (name: string) => VaultTable, userId: string): RemoteVault {
   const vaults = table('vaults');
   return {
+    refused: isFatalUploadError,
     fetch: async () => (await ok(vaults.alive())) as VaultRecord | null,
     async create({ updated_at: _, ...row }) {
       try {
