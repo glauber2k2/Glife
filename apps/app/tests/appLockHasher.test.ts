@@ -1,8 +1,9 @@
 import { randomBytes, scryptSync } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_SCRYPT_PARAMS, createScryptHasher, scryptMaxmem } from '../src/features/app-lock/data/scryptHasher';
-import { scryptKdf } from '../src/features/app-lock/data/scryptKdf';
+import { DEFAULT_SCRYPT_PARAMS, createScryptHasher } from '../src/features/app-lock/data/scryptHasher';
+import { scryptMaxmem } from '../src/shared/lib/scrypt/params';
+import { scryptKdf } from '../src/shared/lib/scrypt/scryptKdf';
 
 // Parâmetros baixos só para o teste ser rápido; o app usa os padrões (N = 2^15).
 const hasher = createScryptHasher({

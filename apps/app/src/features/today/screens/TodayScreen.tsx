@@ -178,8 +178,8 @@ function Spaces({ finance }: { finance: TodayFinance | null }) {
   const pending = inbox?.entries?.length;
   const photos = usePhotoCount();
   const frame = useFrame();
-  // Na lateral, as quatro fileiras dividem a altura da folha (até um limite, para a arte não se perder).
-  const row = useColumns() ? Math.min(t.size.artTileRowMax, Math.max(t.size.artTileRow, Math.floor((frame.height * t.scale - t.size.homeChrome) / 4))) : t.size.artTileRow;
+  // Na lateral, as cinco fileiras dividem a altura da folha (até um limite, para a arte não se perder).
+  const row = useColumns() ? Math.min(t.size.artTileRowMax, Math.max(t.size.artTileRow, Math.floor((frame.height * t.scale - t.size.homeChrome) / 5))) : t.size.artTileRow;
   const tall = row * 2 + t.space[1.5];
   return (
     <Block>
@@ -215,6 +215,9 @@ function Spaces({ finance }: { finance: TodayFinance | null }) {
         </View>
         <View style={s.gridRow}>
           <ArtTile art="gallery" hue={moduleHue.gallery} title="Galeria" caption={photos === null ? DASH : photoCountText(photos)} height={row} onPress={() => router.push('/galeria')} />
+          <ArtTile art="vault" hue={moduleHue.vault} title="Senhas" caption="Seu cofre" height={row} onPress={() => router.push('/senhas')} />
+        </View>
+        <View style={s.gridRow}>
           <ArtTile art="ai" hue={moduleHue.ai} title="Glife IA" caption="Pergunte ou peça" height={row} onPress={() => router.push('/ia')} />
         </View>
       </View>

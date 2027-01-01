@@ -7,7 +7,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { Text, makeStyles, moduleColors, useTheme, usePress, type ModuleColors } from '@/shared/ui';
 
-export type TileArt = 'finance' | 'investments' | 'inbox' | 'diet' | 'shopping' | 'gallery' | 'ai';
+export type TileArt = 'finance' | 'investments' | 'inbox' | 'diet' | 'shopping' | 'gallery' | 'vault' | 'ai';
 
 export interface ArtTileProps {
   title: string;
@@ -127,6 +127,14 @@ function drawArt(art: TileArt, c: ModuleColors): ReactNode {
           <Rect x={4} y={8} width={38} height={30} rx={5} fill={c.wash} />
           <Circle cx={14} cy={18} r={3.5} fill={c.mid} />
           <Path d="M7 35 L18 24 L25 30 L31 25 L39 33 V32 A3 3 0 0 1 36 35Z" fill={ink} strokeLinejoin="round" />
+        </Svg>
+      );
+    case 'vault':
+      return (
+        <Svg width={56} height={40} viewBox="0 0 56 40">
+          <Path d="M30 16 H54 V24 H50 V31 H43 V24 H30Z" fill={c.mid} />
+          <Circle cx={17} cy={20} r={14} fill={ink} />
+          <Circle cx={17} cy={20} r={5} fill={c.wash} />
         </Svg>
       );
     case 'ai':

@@ -3,7 +3,7 @@ import type { LocalDb } from '@glife/domain/core';
 import { Schema, type PowerSyncBackendConnector, type Table } from '@powersync/common';
 
 import { getSupabase } from '../supabase';
-import { createSupabaseConnector, type CredentialsOutcome, type UploadClient } from './connector';
+import { createSupabaseConnector, type CredentialsOutcome, type UploadClient, type UploadOutcome } from './connector';
 import { createPowerSyncDatabase } from './database';
 import { createSyncController, type SyncStage } from './lifecycle';
 import { toLocalDb, type PowerSyncLike } from './localDb';
@@ -51,7 +51,7 @@ const PENDING_DEBOUNCE_MS = 250;
  * Cria o banco local com as tabelas das features (composição na raiz do app).
  * Sem EXPO_PUBLIC_POWERSYNC_URL o banco funciona só neste aparelho (não sincroniza).
  */
-export function createLocalSync(tables: Record<string, Table>, searchIndexes: FtsIndexSpec[] = []): LocalSync {
+export function createLocalSync(tables: Record<string, Table>, searchIndexes: FtsIndexSpec[] = [], outcome?: UploadOutcome): LocalSync {
   const ps = createPowerSyncDatabase(new Schema(tables));
   const online = !!endpoint?.startsWith('https://');
   if (!online) console.warn('Sincronização desligada: configure EXPO_PUBLIC_POWERSYNC_URL em apps/app/.env.local.');
@@ -67,8 +67,9 @@ export function createLocalSync(tables: Record<string, Table>, searchIndexes: Ft
     client: supabase as unknown as UploadClient,
     // Só metadados no log: nunca o conteúdo da linha.
     onDiscard: (info) => console.warn('Alteração recusada pelo servidor e descartada', info),
-    onCredentials: (outcome) => {
-      credentials = outcome;
+    outcome,
+    onCredentials: (result) => {
+      credentials = result;
       credentialsRound += 1;
       credentialListeners.forEach((l) => l());
     },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { NAV_ITEMS, navKeyOf } from '../src/shared/navigation/sideNavItems';
-import { isRootRoute, isWindowRoute } from '../src/shared/navigation/routeMotion';
+import { isFocusRoute, isRootRoute, isWindowRoute } from '../src/shared/navigation/routeMotion';
 
 describe('menu lateral', () => {
   it.each([
@@ -13,6 +13,7 @@ describe('menu lateral', () => {
     [['financas', 'investimento', '[id]'], 'investments'],
     [['financas', 'compra', '[id]'], 'shopping'],
     [['galeria', 'foto', '[id]'], 'gallery'],
+    [['senhas', '[id]', 'editar'], 'vault'],
     [['seguranca'], 'settings'],
     [['notificacoes'], 'home'],
   ])('%j acende %s', (segments, key) => {
@@ -32,5 +33,10 @@ describe('menu lateral', () => {
     expect(isRootRoute('financas/contas')).toBe(false);
     expect(isRootRoute('galeria/index')).toBe(true);
     expect(isWindowRoute('galeria/foto/[id]')).toBe(false);
+    expect(isRootRoute('senhas/index')).toBe(true);
+    expect(isWindowRoute('senhas/nova')).toBe(true);
+    expect(isWindowRoute('senhas/[id]/editar')).toBe(true);
+    expect(isWindowRoute('senhas/[id]/index')).toBe(false);
+    for (const name of ['senhas/criar-cofre', 'senhas/recuperar', 'senhas/novo-kit']) expect(isFocusRoute(name)).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 // Menu do tablet em diante: trilho de 76 (600–1359 e quando recolhido) ou barra de 244 com nomes (a partir de 1360).
 // Uma pílula tonal desliza até o item aberto; o Criar é o único botão cheio.
 import { router, type Href } from 'expo-router';
-import { BookOpen, CalendarDays, House, Images, PanelLeft, Plus, Salad, Search, ShoppingBasket, SlidersHorizontal, StickyNote, TrendingUp, Wallet, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, CalendarDays, House, Images, KeyRound, PanelLeft, Plus, Salad, Search, ShoppingBasket, SlidersHorizontal, StickyNote, TrendingUp, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -22,6 +22,7 @@ const ICONS: Record<Exclude<NavKey, 'ai'>, LucideIcon> = {
   shopping: ShoppingBasket,
   diet: Salad,
   gallery: Images,
+  vault: KeyRound,
   settings: SlidersHorizontal,
 };
 

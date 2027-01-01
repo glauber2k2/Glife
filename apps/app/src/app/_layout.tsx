@@ -51,12 +51,13 @@ import {
 import { SearchProvider, useSearchShortcut } from '@/features/search';
 import { ServersProvider, createServerSignalsClient, createServerSignalsStore } from '@/features/settings';
 import { FirstSyncGate, NoticesSync, NotificationsProvider, WidgetsSync, clearWidgets } from '@/features/today';
+import { VaultProvider, createUploadOutcome, forgetVaultKey, stashUnsent, vaultLocalTables, vaultTableLabels, vaultTables } from '@/features/vault';
 import { installIdGenerator } from '@/shared/lib/ids';
 import { MoneyVisibilityProvider } from '@/shared/lib/MoneyVisibility';
 import { createMoneyVisibilityStore } from '@/shared/lib/moneyVisibilityStore';
 import { installCrashReport, takeCrashReport, type GlobalErrorUtils } from '@/shared/lib/crashReport';
 import { createSeenStore } from '@/shared/lib/seenStore';
-import { SyncStatusProvider, createLocalSync } from '@/shared/lib/powersync';
+import { SyncStatusProvider, createLocalSync, type LocalSync } from '@/shared/lib/powersync';
 import { createNoticeScheduler } from '@/shared/lib/notices';
 import { getCachedSupabaseSession, getSupabase } from '@/shared/lib/supabase';
 import { toNavigationTheme } from '@/shared/navigation/navigationTheme';
@@ -92,7 +93,7 @@ const openFinancePrefs = createOpenFinancePrefsStore(AsyncStorage);
 const appLock = createDeviceAppLock();
 const signOut = () => authService.signOut();
 // Banco local com as tabelas das features; sincroniza com o Supabase via PowerSync.
-const localSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...galleryTables, ...galleryLocalTables, ...bibleTables, ...bibleLocalTables, ...aiTables, ...aiLocalTables, ...inboxLocalTables }, [notesSearchIndex]);
+const localSync: LocalSync = createLocalSync({ ...notesTables, ...linksTables, ...financeTables, ...financeLocalTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...galleryTables, ...galleryLocalTables, ...bibleTables, ...bibleLocalTables, ...aiTables, ...aiLocalTables, ...inboxLocalTables, ...vaultTables, ...vaultLocalTables }, [notesSearchIndex], createUploadOutcome(() => localSync.db));
 const bibleDownloads = createBibleDownloadController(localSync.db);
 const clearSignedOutSession = async () => {
   await bibleDownloads.cancelAndDrain();
@@ -100,12 +101,15 @@ const clearSignedOutSession = async () => {
   await clearGalleryOnSignOut();
   // Antes do banco: um widget que falhe não pode deixar os dados locais para trás.
   await clearWidgets().catch((e) => console.warn('Widgets não limpos', e));
+  // Senhas que o servidor ainda não tem ficam guardadas, cifradas, até a próxima entrada. Se não der, a saída para aqui.
+  await stashUnsent(localSync.db, AsyncStorage);
+  await forgetVaultKey();
   await localSync.clearForSignOut();
   await appLock.forget();
   await deviceBiometrics.disarm();
 };
 /** Nome de cada tabela (fila de envio e contagens de Ajustes › Sincronização), entregue por cada módulo. */
-const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...galleryTableLabels, ...bibleTableLabels, ...aiTableLabels };
+const syncLabels = { ...notesTableLabels, ...linksTableLabels, ...financeTableLabels, ...openFinanceTableLabels, ...agendaTableLabels, ...dietTableLabels, ...galleryTableLabels, ...bibleTableLabels, ...aiTableLabels, ...vaultTableLabels };
 /** Avisos locais do aparelho (agenda e dieta); no web não faz nada. */
 const noticeScheduler = createNoticeScheduler();
 /** "Visto até" da central de notificações (preferência do aparelho). */
@@ -142,6 +146,16 @@ function SearchComposition({ enabled, children }: { enabled: boolean; children: 
     <SearchProvider sources={sources} actions={SEARCH_ACTIONS}>
       {children}
     </SearchProvider>
+  );
+}
+
+/** Cofre de senhas: tranca junto com o bloqueio do Glife. */
+function VaultComposition({ userId, children }: { userId: string | null; children: ReactNode }) {
+  const { locked, withSystemPrompt } = useAppLock();
+  return (
+    <VaultProvider db={localSync.db} userId={userId} client={getSupabase} storage={AsyncStorage} appLocked={locked} prompt={withSystemPrompt}>
+      {children}
+    </VaultProvider>
   );
 }
 
@@ -225,6 +239,7 @@ function RootStack() {
           <TargetsComposition>
           <AiComposition db={userId ? localSync.db : null} userId={userId}>
           <ToastProvider>
+          <VaultComposition userId={userId}>
             {/* Dentro do aviso (toast): um "Feito" do aviso que falhar diz o motivo. */}
             <NoticesSync scheduler={noticeScheduler} signedOut={stage === 'signed_out'} />
             <WidgetsSync userId={userId} signedOut={stage === 'signed_out'} />
@@ -292,6 +307,15 @@ function RootStack() {
                   <Stack.Screen name="galeria/foto/[id]" />
                   <Stack.Screen name="galeria/album/[id]" />
                   <Stack.Screen name="galeria/lixeira" />
+                  <Stack.Screen name="senhas/index" />
+                  <Stack.Screen name="senhas/[id]/index" />
+                  <Stack.Screen name="senhas/[id]/editar" />
+                  <Stack.Screen name="senhas/nova" />
+                  <Stack.Screen name="senhas/lixeira" />
+                  <Stack.Screen name="senhas/seguranca" />
+                  <Stack.Screen name="senhas/criar-cofre" />
+                  <Stack.Screen name="senhas/recuperar" />
+                  <Stack.Screen name="senhas/novo-kit" />
                   <Stack.Screen name="seguranca" />
                   <Stack.Screen name="trocar-senha" />
                 </Stack.Protected>
@@ -309,6 +333,7 @@ function RootStack() {
               </FirstSyncGate>
               </AppLockGate>
             </NavigationThemeProvider>
+          </VaultComposition>
           </ToastProvider>
           </AiComposition>
           </TargetsComposition>

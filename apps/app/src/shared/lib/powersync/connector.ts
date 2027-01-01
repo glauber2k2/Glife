@@ -52,6 +52,13 @@ export interface DiscardInfo {
   code: string;
 }
 
+/** Quem guarda cópia do que envia (cofre de senhas) fica sabendo do resultado da transação inteira. */
+export interface UploadOutcome {
+  accepted(ops: CrudOp[]): void | Promise<void>;
+  /** O servidor recusou de vez uma das linhas: nenhuma das outras desta transação é garantida. */
+  refused(ops: CrudOp[], code: string): void | Promise<void>;
+}
+
 /**
  * Erros que nunca vão dar certo ao repetir: dados inválidos (22xxx), integridade (23xxx) e permissão/RLS (42501).
  * Repetir travaria a fila para sempre; a alteração é descartada e a próxima sincronização restaura o dado do servidor.
@@ -75,20 +82,33 @@ async function applyOp(client: UploadClient, op: CrudOp) {
 }
 
 /** Aplica uma transação da fila. Erro temporário: relança (o SDK tenta de novo). Erro definitivo: descarta. */
-export async function uploadTransaction(tx: CrudTx, client: UploadClient, onDiscard?: (info: DiscardInfo) => void) {
+export async function uploadTransaction(tx: CrudTx, client: UploadClient, onDiscard?: (info: DiscardInfo) => void, outcome?: UploadOutcome) {
+  const tell = async (fn: () => void | Promise<void> | undefined) => {
+    try {
+      await fn();
+    } catch {
+      // Falhar aqui só mantém a cópia de quem avisamos; a fila segue.
+      console.warn('Resultado do envio não registrado');
+    }
+  };
   let current: CrudOp | undefined;
   try {
     for (const op of tx.crud) {
       current = op;
       await applyOp(client, op);
     }
-    await tx.complete();
   } catch (e) {
     if (!isFatalUploadError(e) || !current) throw e;
     // Registra só metadados: nunca o conteúdo da linha.
-    onDiscard?.({ table: current.table, op: current.op, code: (e as { code: string }).code });
+    const { code } = e as { code: string };
+    onDiscard?.({ table: current.table, op: current.op, code });
+    // Antes de sair da fila: depois disso a sincronização já pode apagar a linha.
+    await tell(() => outcome?.refused(tx.crud, code));
     await tx.complete();
+    return;
   }
+  await tell(() => outcome?.accepted(tx.crud));
+  await tx.complete();
 }
 
 /** Nível de verificação da sessão, lido do token (sem rede). */
@@ -110,11 +130,12 @@ export interface ConnectorOptions {
   endpoint: string;
   client: UploadClient;
   onDiscard?: (info: DiscardInfo) => void;
+  outcome?: UploadOutcome;
   /** avisa se a sessão deste aparelho foi aceita, recusada ou não deu para renovar por falta de rede */
   onCredentials?: (outcome: CredentialsOutcome) => void;
 }
 
-export function createSupabaseConnector({ supabase, endpoint, client, onDiscard, onCredentials }: ConnectorOptions) {
+export function createSupabaseConnector({ supabase, endpoint, client, onDiscard, outcome, onCredentials }: ConnectorOptions) {
   return {
     /** Token só de sessão com MFA: o banco recusa aal1, e o PowerSync também não deve entregar dados a ela. */
     async fetchCredentials() {
@@ -133,7 +154,7 @@ export function createSupabaseConnector({ supabase, endpoint, client, onDiscard,
     },
     async uploadData(db: { getNextCrudTransaction: () => Promise<CrudTx | null> }) {
       const tx = await db.getNextCrudTransaction();
-      if (tx) await uploadTransaction(tx, client, onDiscard);
+      if (tx) await uploadTransaction(tx, client, onDiscard, outcome);
     },
   };
 }

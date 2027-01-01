@@ -79,6 +79,38 @@ describe('envio da fila local ao Supabase', () => {
     expect(onDiscard).toHaveBeenCalledWith({ table: 'notes', op: 'PUT', code });
   });
 
+  it('avisa o que o servidor aceitou e o que recusou, com a transação inteira', async () => {
+    const crud: CrudOp[] = [
+      { op: 'PUT', table: 'vault_items', id: 'i1', opData: {} },
+      { op: 'PUT', table: 'vault_versions', id: 'v1', opData: {} },
+    ];
+    const outcome = { accepted: vi.fn(), refused: vi.fn() };
+    const ok = tx(crud);
+    await uploadTransaction(ok, fakeClient().client, undefined, outcome);
+    expect(outcome.accepted).toHaveBeenCalledWith(crud);
+    expect(outcome.refused).not.toHaveBeenCalled();
+
+    // Recusado o item, a versão nem chega a ser tentada: quem guarda cópia precisa saber das duas.
+    const bad = tx(crud);
+    await uploadTransaction(bad, fakeClient({ vault_items: { code: '42501', message: 'x' } }).client, undefined, outcome);
+    expect(outcome.accepted).toHaveBeenCalledOnce();
+    expect(outcome.refused).toHaveBeenCalledWith(crud, '42501');
+    expect(bad.complete).toHaveBeenCalledOnce();
+  });
+
+  it('marca a recusa antes de tirar da fila; falha no aviso não segura o envio', async () => {
+    const order: string[] = [];
+    const t = { crud: [{ op: 'PUT' as const, table: 'vault_versions', id: 'v1', opData: {} }], complete: async () => void order.push('fila') };
+    await uploadTransaction(t, fakeClient({ vault_versions: { code: '42501', message: 'x' } }).client, undefined, {
+      accepted: () => undefined,
+      refused: async () => {
+        order.push('marca');
+        throw new Error('disco');
+      },
+    });
+    expect(order).toEqual(['marca', 'fila']);
+  });
+
   it('classifica erros definitivos pelo código do Postgres', () => {
     expect(isFatalUploadError({ code: '23505' })).toBe(true);
     expect(isFatalUploadError({ code: '42501' })).toBe(true);

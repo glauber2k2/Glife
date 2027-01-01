@@ -2,10 +2,11 @@
 import { createAppLock, type AppLock } from '@glife/domain/applock';
 import * as Crypto from 'expo-crypto';
 
+import { scryptKdf } from '@/shared/lib/scrypt/scryptKdf';
+
 import { appLockBackend } from './appLockBackend';
 import { createAppLockStore } from './appLockStore';
 import { createScryptHasher } from './scryptHasher';
-import { scryptKdf } from './scryptKdf';
 
 export function createDeviceAppLock(): AppLock {
   return createAppLock({

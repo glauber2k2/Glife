@@ -11,6 +11,7 @@ import { financeTables } from '../src/features/finance/data/schema';
 import { galleryTables } from '../src/features/gallery/data/schema';
 import { linksTables } from '../src/features/links/data/schema';
 import { notesTables } from '../src/features/notes/data/schema';
+import { vaultTables } from '../src/features/vault/data/schema';
 
 const migrationsDir = join(import.meta.dirname, '..', '..', '..', 'supabase', 'migrations');
 
@@ -52,7 +53,7 @@ function migrationColumns(): Map<string, string[]> {
   return tables;
 }
 
-const local = { ...notesTables, ...galleryTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...aiTables };
+const local = { ...notesTables, ...galleryTables, ...linksTables, ...financeTables, ...openFinanceTables, ...agendaTables, ...dietTables, ...bibleTables, ...aiTables, ...vaultTables };
 const remote = migrationColumns();
 
 describe('schema local (PowerSync) espelha as migrações', () => {
@@ -92,6 +93,9 @@ describe('schema local (PowerSync) espelha as migrações', () => {
       'shopping_lists',
       'tags',
       'transactions',
+      'vault_items',
+      'vault_versions',
+      'vaults',
     ]);
   });
 

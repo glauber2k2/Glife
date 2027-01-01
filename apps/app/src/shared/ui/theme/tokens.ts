@@ -269,6 +269,7 @@ export const moduleHue = {
   annotations: 305,
   shopping: 55,
   gallery: 240,
+  vault: 285,
   inbox: 305,
   ai: 268,
   neutral: 260,
@@ -493,6 +494,8 @@ export const typeScale = {
   amountField: { fontSize: 40, lineHeight: 46, font: fonts.sans.semibold, letterSpacing: -1.6 },
   subtitle: { fontSize: 16, lineHeight: 22, font: fonts.sans.regular, letterSpacing: 0 },
   mono: { fontSize: 13, lineHeight: 18, font: fonts.mono.regular, letterSpacing: 0 },
+  /** senha à mostra: letras que não se confundem (l, I, 1, O, 0) */
+  secret: { fontSize: 17, lineHeight: 26, font: fonts.mono.regular, letterSpacing: 0 },
 } as const satisfies Record<string, TypeStyle>;
 export type TypeVariant = keyof typeof typeScale;
 

@@ -2,7 +2,7 @@
 // Mesmo resultado do scryptKdf.ts (RFC 7914), então senhas criadas com um conferem no outro.
 import { scrypt } from 'react-native-quick-crypto';
 
-import { scryptMaxmem, type ScryptKdf } from './scryptHasher';
+import { scryptMaxmem, type ScryptKdf } from './params';
 
 export const scryptKdf: ScryptKdf = (password, salt, params) =>
   new Promise((resolve, reject) => {

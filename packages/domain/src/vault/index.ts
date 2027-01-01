@@ -27,3 +27,33 @@ export {
   type KdfParams,
   type KdfRecord,
 } from './wrap.ts';
+export type { NewVersion, SealedItem, SealedVersion, UnsentVersion, VaultRecord, VaultRepository } from './repository.ts';
+export {
+  VAULT_FORMAT,
+  createVaultSession,
+  type Attempts,
+  type CreateResult,
+  type DeviceKey,
+  type DeviceKeyOutcome,
+  type OpenResult,
+  type RemoteVault,
+  type RewrapResult,
+  type VaultSession,
+  type VaultSessionDeps,
+  type VaultSnapshot,
+  type VaultState,
+} from './session.ts';
+export {
+  BACKUP_STALE_DAYS,
+  BackupError,
+  backupStamp,
+  buildBackup,
+  checkBackup,
+  isBackupStale,
+  openBackup,
+  readBackup,
+  trashDue,
+  type BackupCheck,
+  type BackupContent,
+  type BackupProblem,
+} from './backup.ts';

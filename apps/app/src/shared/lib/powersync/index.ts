@@ -1,10 +1,13 @@
 export { createPowerSyncDatabase, LOCAL_DB_FILE } from './database';
 export {
   createSupabaseConnector,
+  isFatalUploadError,
   type ConnectorOptions,
+  type CrudOp,
   type DiscardInfo,
   type SupabaseConnector,
   type UploadClient,
+  type UploadOutcome,
 } from './connector';
 export { createSyncController, type SyncDatabase, type SyncStage } from './lifecycle';
 export { createLocalSync, type LocalSync, type PendingChange } from './localSync';

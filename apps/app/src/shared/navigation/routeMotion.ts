@@ -1,7 +1,7 @@
 import { screenMotion } from '../ui/theme/tokens';
 
 /** Telas abertas direto pelo menu lateral: não têm voltar quando ele está à vista. */
-const ROOTS = ['financas/index', 'financas/investimentos', 'financas/compras', 'dieta', 'galeria/index', 'ia/index', 'ajustes'];
+const ROOTS = ['financas/index', 'financas/investimentos', 'financas/compras', 'dieta', 'galeria/index', 'senhas/index', 'ia/index', 'ajustes'];
 export const isRootRoute = (name: string) => name.startsWith('(tabs)') || ROOTS.includes(name);
 
 /** Criação e edição: do tablet em diante, janela centrada sobre a tela de onde se veio. */
@@ -11,8 +11,8 @@ export function isWindowRoute(name: string): boolean {
   return motion === 'form' || motion === 'rise';
 }
 
-/** Telas sem menu: acesso e autorização do conector. */
-export const isFocusRoute = (name: string) => ['entrar', 'verificacao', 'oauth/consent'].includes(name);
+/** Telas sem menu: acesso, autorização do conector e os passos que criam ou recuperam o cofre. */
+export const isFocusRoute = (name: string) => ['entrar', 'verificacao', 'oauth/consent', 'senhas/criar-cofre', 'senhas/recuperar', 'senhas/novo-kit'].includes(name);
 
 export type RouteMotion = 'fade' | 'detail' | 'form' | 'overlay' | 'reader' | 'conversation' | 'zoom' | 'push' | 'rise' | 'pane' | 'window';
 
@@ -38,6 +38,7 @@ export function allowsBackGesture(name: string): boolean {
     'biblia', 'biblia/livros', 'biblia/busca', 'biblia/registros', 'biblia/traducoes',
     'biblia/planos/index', 'biblia/planos/[id]/index',
     'agenda/mes', 'dieta/historico', 'galeria/index', 'galeria/album/[id]', 'galeria/lixeira', 'financas/index',
+    'senhas/index', 'senhas/[id]/index', 'senhas/lixeira', 'senhas/seguranca',
   ].includes(name);
 }
 
