@@ -102,7 +102,7 @@ function Recover() {
           hint="A câmera do celular lê o QR do papel e mostra o mesmo código."
         />
         {problem && <Problem>{problem}</Problem>}
-        <Button label="Continuar" fullWidth flat loading={busy} disabled={!kit.trim()} onPress={() => void withKit()} />
+        <Button label="Continuar" fullWidth flat haptic loading={busy} disabled={!kit.trim()} onPress={() => void withKit()} />
       </VaultStep>
     );
   return (

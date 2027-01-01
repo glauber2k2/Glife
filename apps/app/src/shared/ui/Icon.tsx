@@ -11,6 +11,7 @@ export type IconColor = keyof Pick<
   | 'accent'
   | 'accentInk'
   | 'onAccent'
+  | 'onWhite'
   | 'tonalInk'
   | 'inverseInk'
   | 'inverseAccent'

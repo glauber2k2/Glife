@@ -57,7 +57,7 @@ export {
 export { SurfaceProvider, useSurface, type Surface } from './surface';
 export { usePress } from './usePress';
 export { toneColor } from './Text';
-export { Pane, PaneFrame, PaneReset, Columns, InColumns, Pair, SceneProvider, ShellProvider, shellMetrics, useColumns, useGrow, usePane, usePaneGap, useScene, useShell, type PaneInfo, type Scene, type Shell } from './pane';
+export { Pane, PaneFrame, PaneReset, Columns, InColumns, Pair, SceneProvider, ShellProvider, shellMetrics, useColumns, useGrow, usePane, usePaneGap, useScene, useShell, useWindowSplit, WindowSplit, type PaneInfo, type Scene, type Shell } from './pane';
 export { PaneHeader, HeaderSlotsContext } from './PaneHeader';
 export { ListColumns } from './ListColumns';
 export { useGrowHeight } from './useGrowHeight';

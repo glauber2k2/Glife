@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { tapHaptic } from './haptics';
 import { Icon, type IconColor } from './Icon';
 import { useSurface } from './surface';
 import { makeStyles, useTheme } from './theme';
@@ -23,10 +24,12 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** ponto cobalto de "há novidade" */
   badge?: boolean;
+  /** toque leve do aparelho */
+  haptic?: boolean;
 }
 
 /** Botão circular só com ícone (42 px). Afunda 0,96 no toque. */
-export function IconButton({ icon, label, onPress, variant = 'card', size, color, disabled, badge }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, variant = 'card', size, color, disabled, badge, haptic }: IconButtonProps) {
   const s = useStyles();
   const t = useTheme();
   const press = usePress(disabled);
@@ -43,7 +46,10 @@ export function IconButton({ icon, label, onPress, variant = 'card', size, color
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        if (haptic) tapHaptic();
+        onPress?.();
+      }}
       hitSlop={dimension < t.touch.minTarget ? (t.touch.minTarget - dimension) / 2 + t.touch.hitSlop : undefined}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}

@@ -32,8 +32,8 @@ export function ItemIcon({ content }: { content: ItemContent | null }) {
 
 export const HIDDEN = '••••••••••••';
 
-/** Números e símbolos em outra cor, para ler e digitar em outro lugar sem errar. */
-export function SecretText({ value }: { value: string }) {
+/** Números e símbolos em outra cor, para ler e digitar em outro lugar sem errar. `rest`: letras ainda girando, apagadas. */
+export function SecretText({ value, rest }: { value: string; rest?: string }) {
   const parts = value.match(/\p{N}+|[\p{L}\p{M}]+|[^\p{L}\p{M}\p{N}]+/gu) ?? [];
   return (
     <Text variant="secret" selectable={false}>
@@ -42,6 +42,11 @@ export function SecretText({ value }: { value: string }) {
           {p}
         </Text>
       ))}
+      {!!rest && (
+        <Text variant="secret" tone="quaternary">
+          {rest}
+        </Text>
+      )}
     </Text>
   );
 }

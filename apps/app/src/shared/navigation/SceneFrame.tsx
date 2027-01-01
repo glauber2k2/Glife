@@ -1,15 +1,15 @@
 // O que envolve cada tela da pilha: o respiro em volta das folhas e, nas rotas de criação, o véu e a janela centrada.
 // A árvore é sempre a mesma, com ou sem menu lateral: redimensionar nunca desmonta a tela.
 import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { WindowCloseContext, WindowRequestContext } from '../ui/BackHeader';
-import { PaneFrame, SceneProvider, shellMetrics, useShell, type PaneInfo } from '../ui/pane';
+import { PaneFrame, SceneProvider, WindowSplitContext, shellMetrics, useShell, type PaneInfo } from '../ui/pane';
 import { makeStyles, useFrame, useTheme } from '../ui/theme';
 import { useReduceMotion } from '../ui/theme/ThemeProvider';
-import { pane as sizes } from '../ui/theme/tokens';
+import { frame as limits, pane as sizes } from '../ui/theme/tokens';
 
 import { goBackOr } from './backNavigation';
 import { isFocusRoute, isRootRoute, isWindowRoute } from './routeMotion';
@@ -43,8 +43,11 @@ function WindowScene({ children }: { children: ReactNode }) {
   const frame = useFrame();
   const reduceMotion = useReduceMotion();
   const wide = shell.active && frame.wide;
-  const width = Math.min(sizes.window, frame.width - 2 * sizes.windowMargin);
-  const info = useMemo<PaneInfo>(() => ({ kind: 'window', width: wide ? width : frame.width, flat: wide }), [wide, width, frame.width]);
+  const [asked, setAsked] = useState(false);
+  const split = asked && wide && frame.width >= limits.roomy;
+  const width = Math.min(split ? sizes.windowSplit : sizes.window, frame.width - 2 * sizes.windowMargin);
+  const splitHeight = Math.min(sizes.windowSplitHeight, frame.height - 2 * sizes.windowSplitMargin);
+  const info = useMemo<PaneInfo>(() => ({ kind: 'window', width: wide ? width : frame.width, flat: wide, fill: split }), [wide, width, frame.width, split]);
   const closer = useRef<(() => void) | null>(null);
   const register = useCallback((close: (() => void) | null) => {
     closer.current = close;
@@ -88,10 +91,12 @@ function WindowScene({ children }: { children: ReactNode }) {
         />
         <Animated.View
           accessibilityViewIsModal={wide}
-          style={[wide ? null : s.fill, wide && [s.window, { width: width * t.scale, maxHeight: (frame.height - 2 * sizes.windowMargin) * t.scale }], enter]}
+          style={[wide ? null : s.fill, wide && [s.window, { width: width * t.scale, maxHeight: (frame.height - 2 * sizes.windowMargin) * t.scale }, split && { height: splitHeight * t.scale, maxHeight: splitHeight * t.scale }], enter]}
         >
           <WindowRequestContext.Provider value={close}>
-            <PaneFrame info={info}>{children}</PaneFrame>
+            <WindowSplitContext.Provider value={setAsked}>
+              <PaneFrame info={info}>{children}</PaneFrame>
+            </WindowSplitContext.Provider>
           </WindowRequestContext.Provider>
         </Animated.View>
       </View>

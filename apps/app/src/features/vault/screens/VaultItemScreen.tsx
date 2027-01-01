@@ -9,8 +9,8 @@ import { errorText } from '@/shared/lib/errorText';
 import { useDetailBack, useDetailId } from '@/shared/navigation/Split';
 import { Alert, BackHeader, Button, Card, Columns, EmptyState, IconButton, ListGroup, NavRow, OverflowMenu, Screen, Section, Text, makeStyles, useToast } from '@/shared/ui';
 
-import { STRENGTH } from '../components/GeneratorSheet';
 import { HIDDEN, SecretText } from '../components/Secret';
+import { STRENGTH } from '../components/Strength';
 import { VersionsSheet } from '../components/VersionsSheet';
 import { whenText } from '../data/vaultText';
 import { useSecretCopy } from '../hooks/useSecretCopy';
@@ -79,9 +79,9 @@ function Item({ entry }: { entry: VaultEntry }) {
       }
       footer={
         trashed ? (
-          snapshot.readOnly ? undefined : <Button label="Restaurar" icon={History} fullWidth onPress={restore} />
+          snapshot.readOnly ? undefined : <Button label="Restaurar" icon={History} fullWidth haptic onPress={restore} />
         ) : content?.password ? (
-          <Button label={note ? 'Copiar código' : 'Copiar senha'} icon={Copy} fullWidth onPress={() => void copy(note ? 'Código copiado' : 'Senha copiada', content.password)} />
+          <Button label={note ? 'Copiar código' : 'Copiar senha'} icon={Copy} fullWidth haptic onPress={() => void copy(note ? 'Código copiado' : 'Senha copiada', content.password)} />
         ) : undefined
       }
     >

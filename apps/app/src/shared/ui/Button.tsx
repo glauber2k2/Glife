@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import type { LucideIcon } from 'lucide-react-native';
-import { Platform, Pressable, View, type PressableProps } from 'react-native';
+import { Pressable, View, type PressableProps } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { tapHaptic } from './haptics';
 import { Icon, type IconColor } from './Icon';
 import { usePane } from './pane';
 import { Spinner } from './Spinner';
@@ -15,9 +15,9 @@ import { usePress } from './usePress';
 /**
  * primary — cobalto com sombra azulada, a única ação principal da tela · secondary — tonal (ação secundária) ·
  * neutral — cartão branco sobre o fundo · inverse — tinta escura · ghost — link em cobalto ·
- * subtle — link discreto · danger — vermelho suave · ghostDanger — link vermelho.
+ * onAccent — branco sobre o cobalto · veil — véu claro sobre o cobalto · subtle — link discreto · danger — vermelho suave · ghostDanger — link vermelho.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'neutral' | 'inverse' | 'ghost' | 'subtle' | 'danger' | 'ghostDanger';
+export type ButtonVariant = 'primary' | 'secondary' | 'neutral' | 'inverse' | 'ghost' | 'subtle' | 'danger' | 'ghostDanger' | 'onAccent' | 'veil';
 /** md 52 · compact 44 · sm 36 */
 export type ButtonSize = 'md' | 'compact' | 'sm';
 
@@ -50,6 +50,8 @@ const fgOf: Record<ButtonVariant, { tone: TextTone; icon: IconColor }> = {
   subtle: { tone: 'secondary', icon: 'textSecondary' },
   danger: { tone: 'danger', icon: 'danger' },
   ghostDanger: { tone: 'danger', icon: 'danger' },
+  onAccent: { tone: 'onWhite', icon: 'onWhite' },
+  veil: { tone: 'onAccent', icon: 'onAccent' },
 };
 
 /** Botão em pílula (52 / 44 / 36 px). Afunda 0,96 em 90 ms e volta com mola; o primário escurece. */
@@ -90,7 +92,7 @@ export function Button({
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
       onPress={(e) => {
-        if (haptic && Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (haptic) tapHaptic();
         onPress?.(e);
       }}
       onPressIn={(e) => {
@@ -169,6 +171,8 @@ const useStyles = makeStyles((t) => ({
   subtle: { backgroundColor: 'transparent' },
   danger: { backgroundColor: t.colors.dangerSoft },
   ghostDanger: { backgroundColor: 'transparent' },
+  onAccent: { backgroundColor: t.colors.onAccent },
+  veil: { backgroundColor: t.colors.onAccentSoft },
   link: { paddingHorizontal: t.space[3] },
   quietDanger: { backgroundColor: 'transparent', paddingHorizontal: t.space[0], minHeight: t.size.buttonSmall, alignSelf: 'flex-start' },
   neutralOnCard: { backgroundColor: t.colors.bg },

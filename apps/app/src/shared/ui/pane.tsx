@@ -1,6 +1,6 @@
 // Peças do layout "folha": do tablet em diante cada página é uma folha branca ao lado do menu, sem caixas dentro.
 // A árvore é a mesma em qualquer largura (só estilos mudam): girar o aparelho nunca desmonta um rascunho.
-import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { SurfaceProvider } from './surface';
@@ -56,6 +56,8 @@ export interface PaneInfo {
   width: number;
   /** a folha branca está desenhada: cartões, listas e avisos aparecem sem caixa */
   flat: boolean;
+  /** janela de altura fixa: o conteúdo ocupa a sobra e o rodapé fica embaixo */
+  fill?: boolean;
 }
 
 const PaneContext = createContext<PaneInfo | null>(null);
@@ -78,9 +80,44 @@ export function PaneFrame({ info, children }: { info: PaneInfo; children: ReactN
   return (
     <PaneContext.Provider value={info}>
       <SurfaceProvider value={info.flat ? 'card' : 'bg'}>
-        <View style={info.flat && info.kind === 'window' ? s.shrink : [s.fill, info.flat && s.pane]}>{children}</View>
+        <View style={info.flat && info.kind === 'window' && !info.fill ? s.shrink : [s.fill, info.flat && s.pane]}>{children}</View>
       </SurfaceProvider>
     </PaneContext.Provider>
+  );
+}
+
+/** A janela de criação oferece isto às telas que usam duas partes lado a lado. */
+export const WindowSplitContext = createContext<(on: boolean) => void>(() => {});
+
+/** Pede a janela larga enquanto a tela está aberta. Verdadeiro quando as duas partes cabem. */
+export function useWindowSplit(): boolean {
+  const ask = useContext(WindowSplitContext);
+  const pane = usePane();
+  useLayoutEffect(() => {
+    ask(true);
+    return () => ask(false);
+  }, [ask]);
+  return pane.flat && pane.kind === 'window' && pane.width >= sizes.windowSplit;
+}
+
+/** Janela em duas partes: a lateral colorida e a tela de criação. Estreita, sobra só a tela; a árvore não muda. */
+export function WindowSplit({ two, side, children, over }: { two: boolean; side: ReactNode; children: ReactNode; /** cobre a janela inteira (confirmação) */ over?: ReactNode }) {
+  const s = useStyles();
+  const pane = usePane();
+  const info = useMemo<PaneInfo>(() => (two ? { ...pane, width: pane.width - sizes.windowSide, fill: true } : pane), [pane, two]);
+  const hug = pane.flat && !two;
+  return (
+    <View style={[hug ? s.shrink : s.fill, two && s.split]}>
+      {two && (
+        <View key="side" style={s.splitSide}>
+          {side}
+        </View>
+      )}
+      <View key="main" style={hug ? s.shrink : s.splitMain}>
+        <PaneFrame info={info}>{children}</PaneFrame>
+      </View>
+      {over}
+    </View>
   );
 }
 
@@ -219,6 +256,9 @@ const useStyles = makeStyles((t) => ({
   shrink: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', minHeight: t.space[0] },
   pane: { borderRadius: t.pane.radius, backgroundColor: t.colors.card, overflow: 'hidden' },
   grow: { flex: 1, minWidth: t.space[0] },
+  split: { flexDirection: 'row' },
+  splitSide: { width: t.pane.windowSide },
+  splitMain: { flex: 1, minWidth: t.space[0] },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   // No navegador a lateral fica à vista enquanto a coluna principal rola.
   follow: { position: 'sticky' as 'relative', top: t.space[2] },

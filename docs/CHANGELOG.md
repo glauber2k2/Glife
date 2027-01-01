@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+- Senhas: tela "Nova senha" refeita. Cartão que se monta enquanto você escreve, gerador dentro da tela (aleatória, frase ou a sua),
+  contas já usadas a um toque, aviso de site e de senha repetidos e o cadeado que fecha ao guardar. Em duas partes no notebook e no desktop.
+- Senhas: a lista entra com animação, mostra a senha recém-guardada, e os botões principais vibram de leve.
 - Senhas: quando o servidor recusa o cofre ou a troca de senha-mestra ou kit, o aviso diz isso, e não mais que falta internet.
 - Banco: a regra do tamanho da chave embrulhada recusava todo cofre novo (erro 23514). Corrigida em `20270101000001`; vale também
   para o 0.28.0, sem APK novo. O teste do banco agora usa a cifra de verdade, não um texto inventado.

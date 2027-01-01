@@ -9,6 +9,7 @@ export type TextTone =
   | 'quaternary'
   | 'accent'
   | 'onAccent'
+  | 'onWhite'
   | 'tonal'
   | 'inverse'
   | 'inverseAccent'
@@ -33,6 +34,7 @@ export const toneColor = (c: Palette, tone: TextTone) =>
     quaternary: c.textQuaternary,
     accent: c.accentInk,
     onAccent: c.onAccent,
+    onWhite: c.onWhite,
     tonal: c.tonalInk,
     inverse: c.inverseInk,
     inverseAccent: c.inverseAccent,

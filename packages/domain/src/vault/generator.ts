@@ -44,8 +44,9 @@ export function generatePassword(options: GeneratorOptions, random: RandomBytes)
   }
 }
 
-export const generatePhrase = (count: number, random: RandomBytes, separator = '-'): string =>
-  Array.from({ length: count }, () => WORDS[randomInt(WORDS.length, random)]).join(separator);
+/** `number`: termina com um número de dois algarismos, para sites que exigem um. */
+export const generatePhrase = (count: number, random: RandomBytes, separator = '-', number = false): string =>
+  [...Array.from({ length: count }, () => WORDS[randomInt(WORDS.length, random)]), ...(number ? [10 + randomInt(90, random)] : [])].join(separator);
 
 export type Strength = 'weak' | 'fair' | 'strong';
 

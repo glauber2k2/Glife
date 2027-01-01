@@ -12,6 +12,7 @@ export {
   type Strength,
 } from './generator.ts';
 export { searchItems, type Listed } from './list.ts';
+export { samePassword, sameSite, siteName, usedAccounts } from './hints.ts';
 export { SEALED_MAX, openItem, sealItem, sealedSize, type ItemIds } from './seal.ts';
 export { KIT_GROUP, KIT_GROUPS, createKit, normalizeKit, parseKit, type KitParse } from './kit.ts';
 export { MASTER_MIN, checkMaster, sameMaster } from './master.ts';

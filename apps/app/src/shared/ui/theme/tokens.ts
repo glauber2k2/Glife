@@ -50,6 +50,8 @@ export interface Palette {
   /** link e ícone de destaque sobre superfícies */
   accentInk: string;
   onAccent: string;
+  /** texto e ícone sobre um botão branco no cobalto, igual nos dois temas */
+  onWhite: string;
   /** ação secundária, aba ativa, bloco da IA */
   tonal: string;
   tonalInk: string;
@@ -132,6 +134,7 @@ const light: Palette = {
   accentPressed: '#2349DB',
   accentInk: '#2D5BFF',
   onAccent: '#FFFFFF',
+  onWhite: '#2349DB',
   tonal: '#E2E8FF',
   tonalInk: '#1F3FB8',
   highlightSoft: '#F3F5FF',
@@ -201,6 +204,7 @@ const dark: Palette = {
   accentPressed: '#2F57EE',
   accentInk: '#8FA7FF',
   onAccent: '#FFFFFF',
+  onWhite: '#2349DB',
   tonal: '#1B2650',
   tonalInk: '#B7C5FF',
   highlightSoft: '#131A31',
@@ -633,6 +637,11 @@ export const pane = {
   cta: 42,
   window: 600,
   windowWide: 640,
+  /** janela em duas partes (Nova senha): largura, altura, respiro em volta e a parte colorida */
+  windowSplit: 920,
+  windowSplitHeight: 690,
+  windowSplitMargin: 16,
+  windowSide: 336,
   windowMargin: 24,
   windowHeader: 56,
   focusWidth: 460,
@@ -659,7 +668,7 @@ export const pane = {
 /** Camadas (zIndex) do que precisa ficar por cima do conteúdo no web, onde a ordem do DOM decide. */
 export const layer = { float: 10 } as const;
 
-export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7, meta: 0.75, veil: 0.95 } as const;
+export const opacity = { caption: 0.8, hidden: 0, full: 1, pressed: 0.6, disabled: 0.5, fieldDisabled: 0.55, faint: 0.35, muted: 0.45, area: 0.07, soft: 0.8, dot: 0.7, meta: 0.75, veil: 0.95, watermark: 0.2, flash: 0.16 } as const;
 
 /** Medidas fixas de componentes. */
 export const size = {
@@ -969,6 +978,20 @@ export const size = {
   photoSwipe: 36,
   /** quanto a foto desliza ao entrar e sair */
   photoSlide: 120,
+  /** Senhas: cartão vivo, letra do item, ponto da senha, cadeado do cartão, da janela e da confirmação, ondas */
+  vaultCard: 132,
+  vaultLetter: 48,
+  vaultDot: 8,
+  vaultLock: 148,
+  vaultLockLarge: 292,
+  vaultLockDone: 112,
+  vaultWave: 260,
+  /** Senhas: trecho de força, rótulo da força, número da régua e altura do gerador (trocar de modo não move o resto) */
+  strengthTrack: 5,
+  strengthLabel: 78,
+  generatorValue: 28,
+  generator: 220,
+  generatorTight: 188,
   /** menu do "…": 248 de largura (itens em menuItem) */
   popMenu: 248,
 } as const;
@@ -1060,6 +1083,9 @@ export const motion = {
   stepDelay: 90,
   /** confirmação do assistente: ondas se abrem e somem */
   burst: 1100,
+  /** senha sorteada: as letras giram e param da esquerda para a direita; a linha nova da lista acende e apaga */
+  shuffle: 460,
+  flash: 1800,
   /** senha errada: um tremor só */
   shake: 320,
   /** etiqueta do toque nos gráficos some depois de soltar */

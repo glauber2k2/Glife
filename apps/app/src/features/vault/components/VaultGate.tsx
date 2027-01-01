@@ -102,10 +102,10 @@ function Locked({ quiet }: { quiet: boolean }) {
             </Text>
             <Text tone="secondary">{finger ? 'Use a digital ou a senha-mestra.' : 'Use a senha-mestra.'}</Text>
           </View>
-          {finger && <Button label="Abrir com a digital" icon={Fingerprint} fullWidth flat onPress={() => void withFinger()} />}
+          {finger && <Button label="Abrir com a digital" icon={Fingerprint} fullWidth flat haptic onPress={() => void withFinger()} />}
           <SecretInput label="Senha-mestra" value={master} onChangeText={setMaster} returnKeyType="go" onSubmitEditing={() => void submit()} />
           {problem && <Problem>{problem}</Problem>}
-          <Button label="Abrir" variant={finger ? 'secondary' : 'primary'} fullWidth flat loading={busy} disabled={!master} onPress={() => void submit()} />
+          <Button label="Abrir" variant={finger ? 'secondary' : 'primary'} fullWidth flat haptic loading={busy} disabled={!master} onPress={() => void submit()} />
           <Button label="Esqueci a senha-mestra" variant="ghost" size="sm" onPress={() => router.push('/senhas/recuperar')} />
         </Reveal>
       </View>

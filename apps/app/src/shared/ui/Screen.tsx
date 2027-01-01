@@ -82,6 +82,7 @@ function ScreenBody({ title, eyebrow, subtitle, children, scroll = true, maxWidt
   const paneGap = usePaneGap();
   const { flat } = pane;
   const window = pane.kind === 'window' && flat;
+  const hug = window && !pane.fill;
   const insets = useSafeAreaInsets();
   const bottomInset = flat ? t.space[0] : insets.bottom;
   const ctaUp = useCtaInHeader() && isCta(footer);
@@ -190,14 +191,14 @@ function ScreenBody({ title, eyebrow, subtitle, children, scroll = true, maxWidt
   const pad = [s.scroll, !hasFrame && s.noFrame, flat && s.scrollPane, flat && pane.kind === 'list' && s.scrollList, window && s.scrollWindow, { paddingBottom: end }];
   const visible = flat && scroll && areaHeight > 0 ? areaHeight - t.layout.contentTop - end : 0;
   return (
-    <SafeAreaView style={window ? s.rootWindow : [s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right']}>
+    <SafeAreaView style={hug ? s.rootWindow : [s.root, flat && s.rootPane]} edges={flat ? [] : ['top', 'left', 'right']}>
       {frame}
-      <View style={window ? s.shrink : s.fill} onLayout={flat && scroll ? (e) => setAreaHeight(e.nativeEvent.layout.height) : undefined}>
+      <View style={hug ? s.shrink : s.fill} onLayout={flat && scroll ? (e) => setAreaHeight(e.nativeEvent.layout.height) : undefined}>
         {scroll ? (
           // Ao focar um campo, rola até ele ficar acima do teclado (com folga para o texto de ajuda).
           <KeyboardAwareScrollView
             ref={scroller}
-            style={window && s.shrink}
+            style={hug && s.shrink}
             contentContainerStyle={pad}
             keyboardShouldPersistTaps="handled"
             bottomOffset={Math.max(t.layout.blockGap * 2, floating ? footerHeight + t.space[4] : 0)}

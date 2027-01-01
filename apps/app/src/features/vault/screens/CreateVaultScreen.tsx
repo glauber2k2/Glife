@@ -95,7 +95,7 @@ function CreateVault() {
             <ListItem icon={HardDrive} title="Com cópia fora do Glife" subtitle="O backup abre mesmo sem o servidor" />
           </ListGroup>
           <Alert tone="warning">Se você perder todos os aparelhos, a senha-mestra e o kit, ninguém consegue abrir o cofre. Nem o Glife.</Alert>
-          <Button label="Criar o cofre" fullWidth flat onPress={() => go('mestra')} />
+          <Button label="Criar o cofre" fullWidth flat haptic onPress={() => go('mestra')} />
         </VaultStep>
       );
     case 'mestra':
@@ -133,7 +133,7 @@ function CreateVault() {
       return (
         <VaultStep id={step} phrase={PHRASES.ways} step={4} title="Abrir com a digital?" text="Ela também serve para criar outra senha-mestra neste aparelho, se você esquecer.">
           {problem && <Problem>{problem}</Problem>}
-          <Button label="Usar a digital" icon={Fingerprint} fullWidth flat loading={busy} onPress={() => void armFinger()} />
+          <Button label="Usar a digital" icon={Fingerprint} fullWidth flat haptic loading={busy} onPress={() => void armFinger()} />
           <Button label="Agora não" variant="neutral" fullWidth disabled={busy} onPress={() => go('pronto')} />
           <Text variant="caption" tone="tertiary">
             O PIN do celular nunca abre o cofre. Uma digital nova no aparelho pede a senha-mestra de novo.
@@ -150,7 +150,7 @@ function CreateVault() {
             <ListItem leading={<ModuleIcon icon={HardDrive} tone="neutral" />} title={backup ? 'Escolher o lugar do backup' : 'Baixar o backup'} subtitle={backup ? 'Por exemplo, no Google Drive' : 'Guarde o arquivo fora deste computador'} onPress={() => router.replace('/senhas/seguranca')} />
             <ListItem leading={<ModuleIcon icon={KeyRound} tone="neutral" />} title="Guardar a primeira senha" subtitle="O gerador cria uma forte para você" onPress={() => router.replace('/senhas/nova')} />
           </ListGroup>
-          <Button label="Abrir o cofre" fullWidth flat onPress={() => router.replace('/senhas')} />
+          <Button label="Abrir o cofre" fullWidth flat haptic onPress={() => router.replace('/senhas')} />
         </VaultStep>
       );
   }
