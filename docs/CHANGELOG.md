@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão (ainda não publicada)
+## 0.28.0 — 2027-01-01
 
 - Senhas: módulo novo. Cofre cifrado no aparelho, com senha-mestra, kit de papel e digital; itens, notas seguras, versões
   anteriores, lixeira de 30 dias e gerador. Tranca com o Glife, parado e ao apagar a tela; no Android, print fica bloqueado nele.
