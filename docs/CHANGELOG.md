@@ -11,7 +11,8 @@
 - Botões: o leitor de tela não repete mais "ocupado" depois que a ação termina.
 
 Validação: app 1.632 testes, domínio 1.188, banco 471 e vigia 21, mais tipos e lint. Em emulador Android e em modo avião: criar,
-trancar, digital, senha-mestra, backup, teste com o kit e cópia que se apaga em 60 s. Falta no aparelho do dono.
+trancar, digital, senha-mestra, backup, teste com o kit e cópia que se apaga em 60 s (antes das últimas correções do backup e da
+troca de senha-mestra e kit). O 0.28.0 instalou por cima do 0.27.1 e abriu no emulador. Falta no aparelho do dono.
 
 ## 0.27.1 — 2026-12-31
 

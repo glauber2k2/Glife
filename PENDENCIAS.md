@@ -2,10 +2,11 @@
 
 O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, decisões). Ao concluir um item, apague-o.
 
-## Senhas, etapa 2 (01/01/2027) — banco e sincronização no ar, app ainda não
+## Senhas, etapa 2 (01/01/2027) — APK 0.28.0 pronto, site ainda não
 
 - Migração do cofre aplicada e sincronização publicada em 01/01/2027.
-- [ ] Dar o ok para gerar o APK e publicar o site, nesta ordem.
+- [ ] Instalar o `Glife-0.28.0.apk` (Drive) por cima do atual.
+- [ ] Dar o ok para publicar o site.
 - [ ] Depois de instalar: criar o cofre com papel à mão, imprimir ou anotar o kit, escolher o Google Drive para o backup e rodar "Testar a restauração".
 - [ ] Guardar uma cópia de `tools/abrir-cofre/abrir-cofre.html` junto do backup: ela abre o arquivo num computador, sem o Glife.
 - [ ] Manter o Samsung Pass como está até a etapa 3 (importar) passar. Apagar do Drive e do celular o `.spass` exportado no teste.
