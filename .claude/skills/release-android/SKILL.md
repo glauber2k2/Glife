@@ -22,6 +22,7 @@ description: Gerar uma nova versão Android (APK local) do Glife.
      `.\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a`.
    - Saída: `android/app/build/outputs/apk/release/app-release.apk` (~39 MB, assinada com a chave de depuração).
      Para mandar pelo chat (limite 30 MB), compacte em .zip (~17 MB).
+   - O `prebuild` pode refazer a pasta `android/` e apagar o `local.properties` e o `buildStagingDirectory`: confira os dois antes do Gradle.
    - Antes de compilar, `C:\gl` só pode ter o que está na `main`: `git status` limpo e nada de teste em `apps/app/public` (vai para
      dentro do APK). Confira com `unzip -l` e compare a assinatura com a do APK anterior.
    - O APK `arm64-v8a` não abre no emulador x86 ("couldn't find DSO libreactnative.so"); para testar nele, gere outro com `x86_64`.

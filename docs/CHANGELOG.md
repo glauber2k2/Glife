@@ -12,6 +12,9 @@
 - Banco: a regra do tamanho da chave embrulhada recusava todo cofre novo (erro 23514). Corrigida em `20270101000001`; vale também
   para o 0.28.0, sem APK novo. O teste do banco agora usa a cifra de verdade, não um texto inventado.
 
+Validação: app 1.642 testes, domínio 1.208, banco 473 e vigia 21, mais tipos e lint. Em emulador Android, com dados fictícios: importar
+`.spass` (senha errada e certa), exportar os dois arquivos e reabrir o cifrado (19 de 19 iguais). Falta no aparelho, com o `.spass` real.
+
 ## 0.28.0 — 2027-01-01
 
 - Senhas: módulo novo. Cofre cifrado no aparelho, com senha-mestra, kit de papel e digital; itens, notas seguras, versões
