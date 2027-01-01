@@ -1,0 +1,35 @@
+{
+  "sobre": "Chaves e textos de mentira, feitos com node:crypto. Mesmos vetores no app, na página abrir-cofre e no Kotlin.",
+  "key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+  "ids": {
+    "vaultId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+    "itemId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+    "versionId": "3d813cbb-47fb-42ba-91df-831e1593ac29"
+  },
+  "content": {
+    "kind": "login",
+    "name": "Café São João ☕",
+    "username": "pessoa@exemplo.com",
+    "password": "Çé🔑 senha de mentira",
+    "sites": [
+      "exemplo.com"
+    ],
+    "apps": [],
+    "notes": "linha 1\nlinha 2",
+    "favorite": true,
+    "passwordChangedAt": "2026-12-31T12:00:00.000Z"
+  },
+  "sealed": "AWRlZmdoaWprbG1ub2Bfc73qoNcQljONojpAl1ud8Trn3YiWbMXw2N06gI+w1qCLhip6y01l1ywWZvB/8MjBqr+LGs6355fqWinEhl193nuNujAoY/l/qkU+oBwsDveFi6WgUkA3gLz4gPN+yS8M8S1JWAdXnvQPD70bNWm1p53+NC8bI+bHcEzE4xXT8eI6NajEDybGz7kjtrYFoubJC+Mw2ENAUh+0/pgnxLczKM8mEVTlHG12sz69sKcxc9uTKisO7uPDEYIeLeTJMUkIg99B8Mv0VTuIbeyWGXJSmHeSJCHn1oeBNu9L+Hfv3Gzzbyee2aDWkEfrJ/cGZfPQm8w9XWST/I2BkqHEYM/3/+UDdNlyes36NdUy2L0j",
+  "master": "maçã verde azul trem lua",
+  "kdf": {
+    "algo": "scrypt",
+    "N": 131072,
+    "r": 8,
+    "p": 1,
+    "dkLen": 32,
+    "salt": "KCkqKywtLi8wMTIzNDU2Nw=="
+  },
+  "wrappedMaster": "ATw9Pj9AQUJDREVGR4QX5eqqL1WiMDaK5Tk+1eliVqHS1ny3OZMIHDZ6u6kawfNdFqPw8V4kO5cnnLa/TA==",
+  "kit": "S34W-NJYC-SQ7C-ZM6H-TB9X-9NEP-TZCD-KPPV-BJJX",
+  "wrappedKit": "AVBRUlNUVVZXWFlaW5lRE44rf+pnz7HdXrie2WFiaXlFYL5fSJMmdvWcwVo+3pltdx5bEzMFomeID49TMg=="
+}
