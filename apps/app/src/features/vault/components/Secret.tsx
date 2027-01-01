@@ -22,7 +22,7 @@ export function ItemIcon({ content }: { content: ItemContent | null }) {
   const letter = [...content.name.trim()][0]?.toUpperCase();
   if (!letter) return <ModuleIcon icon={KeyRound} module="vault" />;
   return (
-    <View style={[s.letter, onCard && s.letterOnCard]}>
+    <View style={[s.letter, onCard && s.letterOnCard]} aria-hidden importantForAccessibility="no-hide-descendants">
       <Text variant="button" style={{ color: moduleColors(nameHue(content.name), t.scheme).strong }}>
         {letter}
       </Text>

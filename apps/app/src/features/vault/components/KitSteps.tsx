@@ -49,7 +49,7 @@ export function KitPaper({ code, onDone }: { code: string; onDone: () => void })
         </View>
       </View>
       <Button label="Imprimir ou salvar em PDF" variant="secondary" icon={Printer} fullWidth onPress={print} />
-      <Alert tone="neutral">Guarde fora do celular. Sem impressora, copie os {KIT_GROUPS} grupos num papel. Quem tiver este código e o seu backup abre o cofre.</Alert>
+      <Alert tone="neutral">{`Guarde fora do celular. Sem impressora, copie os ${KIT_GROUPS} grupos num papel. Quem tiver este código e o seu backup abre o cofre.`}</Alert>
       <Button label="Já guardei" fullWidth flat onPress={onDone} />
     </View>
   );

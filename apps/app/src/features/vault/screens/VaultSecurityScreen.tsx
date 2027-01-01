@@ -67,7 +67,7 @@ export function VaultSecurityScreen() {
     });
 
   return (
-    <Screen header={<BackHeader title="Segurança do cofre" backLabel="Senhas" fallback="/senhas" />}>
+    <Screen header={<BackHeader title="Segurança" subtitle="Senhas" backLabel="Senhas" fallback="/senhas" />}>
       <Columns
         side={
           <Section title="Trancar depois de">
@@ -94,7 +94,7 @@ export function VaultSecurityScreen() {
               <NavRow icon={Download} label="Baixar o backup" meta="Um arquivo cifrado, para guardar fora deste computador" wrapMeta tall onPress={() => void download()} />
             )}
             {chosen && <NavRow icon={FolderOpen} label="Trocar o lugar do backup" meta="O Glife revezará dois arquivos lá" tall onPress={() => void choose()} />}
-            <NavRow icon={RotateCcw} label="Testar a restauração" meta={state?.lastTestAt ? `Último teste ${whenText(state.lastTestAt)}` : 'Prova que o arquivo abre de verdade'} tall onPress={() => setTesting(true)} />
+            <NavRow icon={RotateCcw} label="Testar a restauração" meta={state?.lastTestAt ? `Último teste ${whenText(state.lastTestAt)}` : 'Confere se o arquivo abre'} tall onPress={() => setTesting(true)} />
             <NavRow icon={FileText} label="Kit de recuperação" meta={record ? `Criado ${whenText(record.recovery_created_at)}` : undefined} tall onPress={() => setKit(true)} />
           </ListGroup>
           {backup && !chosen && (

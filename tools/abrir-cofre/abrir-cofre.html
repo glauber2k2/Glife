@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iQiRkR+6KrLJbgb/asV3NyU1Y+O3HqoV9gv1Yqzk9wo='; style-src 'sha256-myKQJIWlgiGMO/9gY+nZq4CbeeVSWW0fu6G0bBNoZhg='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Abrir o cofre</title>
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#F1F3F6, #0B0E14); --card: light-dark(#FFFFFF, #171B23); --field: light-dark(#F1F3F6, #0B0E14); --text: light-dark(#0F1115, #F2F4F8); --soft: light-dark(#5B6270, #A3A9B6); --line: light-dark(#E6E9EF, #262B36); --main: #2D5BFF; --tonal: light-dark(#E0E7FF, #1B2650); --on-tonal: light-dark(#1E3FBF, #B9C8FF); --bad: light-dark(#B3261E, #FF9C8F); }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 16px/1.5 Outfit, system-ui, sans-serif; padding: 24px 20px 48px; }
+main { max-width: 560px; margin: 0 auto; display: grid; gap: 24px; }
+h1 { font-size: 28px; line-height: 1.2; }
+p, .soft { color: var(--soft); }
+.card { background: var(--card); border-radius: 24px; padding: 20px; display: grid; gap: 16px; }
+label { display: grid; gap: 6px; color: var(--soft); font-size: 14px; }
+input { font: inherit; color: var(--text); background: var(--field); border: 0; border-radius: 16px; padding: 14px 16px; width: 100%; min-height: 52px; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 8px 16px; min-height: 40px; background: var(--tonal); color: var(--on-tonal); cursor: pointer; }
+button.main { background: var(--main); color: #FFFFFF; min-height: 52px; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+.bad { color: var(--bad); }
+.top { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+ul { list-style: none; padding: 0; background: var(--card); border-radius: 24px; }
+li { padding: 16px 20px; }
+li + li { border-top: 1px solid var(--line); }
+summary { cursor: pointer; overflow-wrap: anywhere; font-weight: 600; }
+summary span { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
+.row { display: flex; gap: 8px; align-items: center; padding-top: 12px; }
+.row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.row small { display: block; color: var(--soft); }
+#peek { justify-self: start; }
+#find { background: var(--card); }
+.stack { display: grid; gap: 16px; }
+code { font: 16px/1.5 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <form id="ask" class="card">
+    <h1>Abrir o cofre</h1>
+    <p>Abre o backup das Senhas do Glife neste computador, sem internet e sem conta. Nada sai desta página.</p>
+    <label>Arquivo do backup (cofre-a ou cofre-b)<input id="file" type="file" required></label>
+    <label>Senha-mestra ou código do kit<input id="secret" type="password" autocomplete="off" spellcheck="false" required></label>
+    <button id="peek" type="button">Mostrar o que digito</button>
+    <p id="problem" class="bad" role="alert" hidden></p>
+    <button id="go" class="main">Abrir</button>
+  </form>
+  <section id="vault" class="stack" hidden>
+    <div class="top"><h1>Senhas</h1><button id="close" type="button">Fechar</button></div>
+    <p id="about"></p>
+    <label>Procurar<input id="find" type="search" autocomplete="off"></label>
+    <ul id="list"></ul>
+  </section>
+</main>
+<script>
+'use strict';
+// Abridor independente do backup do Glife. Só usa o WebCrypto do navegador e o scrypt escrito abaixo (RFC 7914).
+// Formato: docs/superpowers/specs/2026-12-31-senhas-design.md. Testado em packages/domain/src/vault/__tests__/opener.test.ts.
+const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const utf8 = (text) => new TextEncoder().encode(text);
+const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const context = (...parts) => utf8(['glife-cofre/1', ...parts].join('|'));
+const fail = (why) => { throw new Error(why); };
+
+async function pbkdf2(password, salt, length) {
+  const key = await crypto.subtle.importKey('raw', password, 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 1 }, key, length * 8));
+}
+
+/** Salsa20/8 sobre o bloco de 16 palavras. */
+function salsa(b) {
+  const x = b.slice();
+  const step = (to, a, c, n) => { const s = (x[a] + x[c]) | 0; x[to] ^= (s << n) | (s >>> (32 - n)); };
+  for (let i = 0; i < 4; i++) {
+    for (const [p, q, r, s] of [[0, 4, 8, 12], [5, 9, 13, 1], [10, 14, 2, 6], [15, 3, 7, 11], [0, 1, 2, 3], [5, 6, 7, 4], [10, 11, 8, 9], [15, 12, 13, 14]]) {
+      step(q, p, s, 7); step(r, q, p, 9); step(s, r, q, 13); step(p, s, r, 18);
+    }
+  }
+  for (let i = 0; i < 16; i++) b[i] = (b[i] + x[i]) | 0;
+}
+
+function blockMix(from, to, r) {
+  const x = from.slice((2 * r - 1) * 16);
+  for (let i = 0; i < 2 * r; i++) {
+    for (let j = 0; j < 16; j++) x[j] ^= from[i * 16 + j];
+    salsa(x);
+    to.set(x, ((i >> 1) + (i & 1 ? r : 0)) * 16);
+  }
+}
+
+async function scrypt(password, salt, { N, r, p, dkLen }) {
+  const words = 32 * r;
+  const size = words * 4;
+  const bytes = await pbkdf2(password, salt, p * size);
+  const view = new DataView(bytes.buffer);
+  const table = new Int32Array(N * words);
+  for (let lane = 0; lane < p; lane++) {
+    let x = new Int32Array(words);
+    let y = new Int32Array(words);
+    for (let i = 0; i < words; i++) x[i] = view.getInt32(lane * size + i * 4, true);
+    for (let n = 0; n < N; n++) {
+      table.set(x, n * words);
+      blockMix(x, y, r);
+      [x, y] = [y, x];
+    }
+    for (let n = 0; n < N; n++) {
+      const at = (x[words - 16] & (N - 1)) * words;
+      for (let i = 0; i < words; i++) x[i] ^= table[at + i];
+      blockMix(x, y, r);
+      [x, y] = [y, x];
+    }
+    for (let i = 0; i < words; i++) view.setInt32(lane * size + i * 4, x[i], true);
+  }
+  return pbkdf2(password, bytes, dkLen);
+}
+
+/** AES-256-GCM. Binário em base64: versão (1) | nonce (12) | cifra + marca (16). */
+async function unseal(key, aad, sealed) {
+  const raw = fromBase64(sealed);
+  if (raw[0] !== 1) fail('version');
+  const k = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(1, 13), additionalData: aad }, k, raw.slice(13)));
+}
+
+const kitLetters = (text) => text.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+
+/** As 32 primeiras letras viram 20 bytes; as 4 últimas conferem a digitação. */
+async function kitCode(text) {
+  const letters = kitLetters(text);
+  if (letters.length !== 36 || [...letters].some((l) => !LETTERS.includes(l))) fail('kit_typo');
+  const bits = [...letters].map((l) => LETTERS.indexOf(l).toString(2).padStart(5, '0')).join('');
+  const code = Uint8Array.from({ length: 20 }, (_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2));
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...context('kit'), 124, ...code])));
+  const check = [...hash.slice(0, 3)].map((b) => b.toString(2).padStart(8, '0')).join('');
+  if (check.slice(0, 20) !== bits.slice(160)) fail('kit_typo');
+  return code;
+}
+
+function read(text) {
+  let file;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    fail(text.startsWith('{"type":"glifecofre"') ? 'damaged' : 'not_backup');
+  }
+  if (!file || file.type !== 'glifecofre') fail('not_backup');
+  if (file.format !== 1) fail(file.format > 1 ? 'newer' : 'damaged');
+  const v = file.vault;
+  const k = v && v.kdf;
+  const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+  const good = k && k.algo === 'scrypt' && whole(k.N, 2 ** 15, 2 ** 20) && Number.isInteger(Math.log2(k.N)) && whole(k.r, 8, 16) && whole(k.p, 1, 4) && k.dkLen === 32;
+  if (!good || typeof v.id !== 'string' || typeof k.salt !== 'string' || !Array.isArray(file.items)) fail('damaged');
+  return file;
+}
+
+async function vaultKey({ id, kdf: k, wrapped_master, wrapped_recovery }, secret) {
+  if ('kit' in secret) {
+    const code = await kitCode(secret.kit);
+    const base = await crypto.subtle.importKey('raw', code, 'HKDF', false, ['deriveBits']);
+    const key = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: utf8(id), info: context('kit') }, base, 256);
+    return unseal(key, context('kit', id), wrapped_recovery).catch(() => fail('wrong_secret'));
+  }
+  const typed = utf8(secret.master.normalize('NFC').trim().replace(/\s+/g, ' '));
+  const key = await scrypt(typed, fromBase64(k.salt), k);
+  return unseal(key, context('master', id, k.N, k.r, k.p, k.salt), wrapped_master).catch(() => fail('wrong_secret'));
+}
+
+async function open(text, secret) {
+  const file = read(text);
+  const key = await vaultKey(file.vault, secret);
+  const items = [];
+  let damaged = 0;
+  for (const item of file.items) {
+    const versions = [];
+    for (const v of Array.isArray(item.versions) ? item.versions : []) {
+      try {
+        const plain = await unseal(key, context('item', file.vault.id, item.id, v.id), v.sealed);
+        const length = new DataView(plain.buffer).getUint32(0);
+        versions.push({ createdAt: v.createdAt, content: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain.slice(4, 4 + length))) });
+      } catch {
+        damaged++;
+      }
+    }
+    if (versions.length) items.push({ deleted: !!item.deletedAt, versions });
+  }
+  items.sort((a, b) => a.versions[0].content.name.localeCompare(b.versions[0].content.name, 'pt-BR'));
+  return { createdAt: file.createdAt, items, damaged };
+}
+
+const PROBLEMS = {
+  not_backup: 'Este arquivo não é um backup do Glife. Procure o cofre-a ou o cofre-b.',
+  newer: 'Este backup é de uma versão mais nova. Baixe a página abrir-cofre mais nova.',
+  damaged: 'O arquivo está incompleto ou foi alterado. Tente o outro (cofre-a ou cofre-b).',
+  kit_typo: 'O código do kit tem alguma letra errada. Confira no papel.',
+  wrong_secret: 'Não abriu. Confira a senha-mestra ou o kit. Um backup antigo abre com a senha e o kit daquela época.',
+};
+
+function start() {
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, text, parent) => {
+    const e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (parent) parent.append(e);
+    return e;
+  };
+  const when = (iso) => new Date(iso.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const say = (text) => { $('problem').textContent = text; $('problem').hidden = !text; };
+  let vault = null;
+
+  const row = (parent, label, value, secret) => {
+    if (!value) return;
+    const line = make('div', '', parent);
+    line.className = 'row';
+    const box = make('div', '', line);
+    make('small', label, box);
+    const shown = make(secret ? 'code' : 'span', secret ? '••••••••••••' : value, box);
+    if (secret) {
+      const eye = make('button', 'Mostrar', line);
+      eye.type = 'button';
+      eye.onclick = () => {
+        const hide = shown.textContent === value;
+        shown.textContent = hide ? '••••••••••••' : value;
+        eye.textContent = hide ? 'Mostrar' : 'Esconder';
+      };
+    }
+    const copy = make('button', 'Copiar', line);
+    copy.type = 'button';
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        copy.textContent = 'Copiado';
+      } catch {
+        copy.textContent = 'Use Ctrl+C';
+        shown.textContent = value;
+        getSelection().selectAllChildren(shown);
+      }
+      setTimeout(() => { copy.textContent = 'Copiar'; }, 2000);
+    };
+  };
+
+  const list = () => {
+    $('list').textContent = '';
+    const plain = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const wanted = plain($('find').value.trim());
+    for (const item of vault.items) {
+      const now = item.versions[0].content;
+      if (wanted && !plain([now.name, now.username, ...now.sites].join(' ')).includes(wanted)) continue;
+      const box = make('details', '', make('li', '', $('list')));
+      const head = make('summary', now.name || 'Sem nome', box);
+      make('span', [item.deleted && 'Na lixeira', now.username].filter(Boolean).join(' · '), head);
+      // Só monta ao abrir: a senha não fica espalhada pela página.
+      box.ontoggle = () => {
+        while (box.lastChild !== head) box.lastChild.remove();
+        if (!box.open) return;
+        row(box, 'Usuário', now.username);
+        row(box, 'Senha', now.password, true);
+        row(box, 'Site', now.sites.join('\n'));
+        row(box, 'Anotação', now.notes);
+        for (const old of item.versions.slice(1)) row(box, 'Senha de ' + when(old.createdAt), old.content.password, true);
+      };
+    }
+    if (!$('list').children.length) make('li', wanted ? 'Nada com esse nome.' : 'O cofre está vazio.', $('list'));
+  };
+
+  $('find').oninput = list;
+  $('close').onclick = () => location.reload();
+  $('peek').onclick = () => {
+    const hidden = $('secret').type === 'password';
+    $('secret').type = hidden ? 'text' : 'password';
+    $('peek').textContent = hidden ? 'Esconder o que digito' : 'Mostrar o que digito';
+  };
+  $('ask').onsubmit = async (event) => {
+    event.preventDefault();
+    if (!globalThis.crypto || !crypto.subtle) return say('Este navegador não abre o cofre daqui. Use o Chrome, o Edge ou o Firefox num computador.');
+    say('');
+    $('go').disabled = true;
+    $('go').textContent = 'Abrindo…';
+    await new Promise((done) => setTimeout(done, 50));
+    try {
+      const typed = $('secret').value;
+      const text = await $('file').files[0].text();
+      // Com 36 letras do alfabeto do kit pode ser o kit; se não for, ainda vale tentar como senha-mestra.
+      const letters = kitLetters(typed);
+      const kit = letters.length === 36 && [...letters].every((l) => LETTERS.includes(l));
+      vault = await open(text, kit ? { kit: typed } : { master: typed }).catch((e) => {
+        if (!kit || !['kit_typo', 'wrong_secret'].includes(e.message)) throw e;
+        return open(text, { master: typed }).catch(() => { throw e; });
+      });
+      $('secret').value = '';
+      $('about').textContent = 'Backup de ' + when(vault.createdAt) + '.' + (vault.damaged ? ' Parte dele está danificada: tente também o outro arquivo.' : '');
+      $('ask').hidden = true;
+      $('vault').hidden = false;
+      list();
+    } catch (e) {
+      say(PROBLEMS[e.message] || PROBLEMS.damaged);
+    } finally {
+      $('go').disabled = false;
+      $('go').textContent = 'Abrir';
+    }
+  };
+}
+
+if (typeof document === 'undefined') globalThis.abrirCofre = { open };
+else start();
+</script>
+</body>
+</html>

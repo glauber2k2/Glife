@@ -86,7 +86,7 @@ function Item({ entry }: { entry: VaultEntry }) {
       }
     >
       {trashed && <Alert tone="neutral">Este item está na lixeira.</Alert>}
-      {item.unsent && <Alert tone="neutral">A última mudança ainda está só neste aparelho, cifrada. O Glife envia sozinho quando der.</Alert>}
+      {entry.onlyHere && <Alert tone="neutral">A última mudança ainda está só neste aparelho, cifrada. O Glife envia sozinho quando der.</Alert>}
       {!content ? (
         <>
           <Alert tone="danger" title="Não deu para abrir este item">

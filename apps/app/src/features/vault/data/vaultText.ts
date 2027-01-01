@@ -1,5 +1,5 @@
 // Textos do cofre (funções puras, testadas). Nenhum deles carrega nome de item, usuário ou senha.
-import { MASTER_MIN, checkMaster, sameMaster, strength, type CreateResult, type OpenResult, type RewrapResult } from '@glife/domain/vault';
+import { MASTER_MIN, checkMaster, sameMaster, strength, type CreateResult, type OpenResult, type RewrapResult, type SealedItem } from '@glife/domain/vault';
 
 import type { BackupOutcome, BackupPlace, BackupState } from './backup';
 
@@ -22,6 +22,9 @@ export function trashText(deletedAt: string, now = new Date()): string {
   const left = 30 - Math.floor((now.getTime() - parse(deletedAt).getTime()) / 86_400_000);
   return left > 1 ? `Some em ${left} dias` : left === 1 ? 'Some amanhã' : 'Some depois do próximo backup';
 }
+
+/** O envio normal leva segundos: só avisa quando passa de um minuto. */
+export const isOnlyHere = (item: SealedItem, now: number): boolean => item.unsent && now - parse(item.versions[0]!.createdAt).getTime() > 60_000;
 
 export type OpenProblem = Extract<OpenResult, { ok: false }>;
 export function openProblemText(p: OpenProblem, by: 'master' | 'kit' | 'biometrics'): string | null {

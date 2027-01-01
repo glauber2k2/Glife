@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { backupText, masterFeedback, masterReady, openProblemText, trashText, whenText } from '../src/features/vault/data/vaultText';
+import { backupText, isOnlyHere, masterFeedback, masterReady, openProblemText, trashText, whenText } from '../src/features/vault/data/vaultText';
 
 const now = new Date(2026, 11, 31, 20, 0);
 const iso = (...a: [number, number, number, number?, number?]) => new Date(...a).toISOString();
@@ -27,6 +27,13 @@ describe('textos do cofre', () => {
     expect(openProblemText({ ok: false, reason: 'wait', ms: 29_500 }, 'master')).toContain('30 s');
     expect(openProblemText({ ok: false, reason: 'wait', ms: 300_000 }, 'master')).toContain('5 min');
     expect(openProblemText({ ok: false, reason: 'cancel' }, 'biometrics')).toBeNull();
+  });
+
+  it('"só aqui" espera um minuto: o envio normal leva segundos', () => {
+    const item = { id: 'i', deletedAt: null, unsent: true, versions: [{ id: 'v', sealed: 's', createdAt: now.toISOString() }] };
+    expect(isOnlyHere(item, now.getTime() + 20_000)).toBe(false);
+    expect(isOnlyHere(item, now.getTime() + 61_000)).toBe(true);
+    expect(isOnlyHere({ ...item, unsent: false }, now.getTime() + 61_000)).toBe(false);
   });
 
   it('backup parado não parece em dia', () => {

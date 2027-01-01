@@ -19,10 +19,13 @@ export function NewMaster({ action, busy, problem, onDone }: { action: string; b
   const [repeat, setRepeat] = useState('');
   const [shown, setShown] = useState(false);
   const [left, setLeft] = useState(false);
+  const [suggested, setSuggested] = useState('');
   const feedback = masterFeedback(master);
   const ready = masterReady(master, repeat);
   const suggest = () => {
-    setMaster(generatePhrase(WORDS, randomBytes, ' '));
+    const phrase = generatePhrase(WORDS, randomBytes, ' ');
+    setMaster(phrase);
+    setSuggested(phrase);
     setRepeat('');
     setShown(true);
     setLeft(false);
@@ -39,6 +42,15 @@ export function NewMaster({ action, busy, problem, onDone }: { action: string; b
         </View>
         <Button label="Sugerir frase" variant="ghost" size="sm" icon={RefreshCw} selfAlign="center" onPress={suggest} />
       </View>
+      {/* A frase não cabe no campo: aparece inteira para copiar no papel, até a hora de repetir. */}
+      {shown && !!suggested && master === suggested && (
+        <View style={s.phrase}>
+          <Text variant="item">{suggested}</Text>
+          <Text variant="caption" tone="tertiary">
+            Anote num papel até decorar.
+          </Text>
+        </View>
+      )}
       {/* Repetir sem ver a primeira é o que prova que ela ficou na cabeça (ou no papel). */}
       <SecretInput label="Repita a senha-mestra" value={repeat} onChangeText={setRepeat} onFocus={() => setShown(false)} onBlur={() => setLeft(true)} returnKeyType="go" onSubmitEditing={() => ready && !busy && onDone(master)} />
       {left && !!repeat && !ready && feedback?.ok && <Problem>As duas não são iguais.</Problem>}
@@ -53,4 +65,5 @@ const useStyles = makeStyles((t) => ({
   feedback: { flexDirection: 'row', alignItems: 'center', gap: t.space[3] },
   feedbackText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], paddingLeft: t.space[1] },
   grow: { flexShrink: 1 },
+  phrase: { backgroundColor: t.colors.card, borderRadius: t.radius.field, padding: t.space[4], gap: t.space[1] },
 }));

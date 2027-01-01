@@ -60,7 +60,7 @@ export function VaultTrashScreen() {
                 </View>
                 {canChange && (
                   <>
-                    <Button label="Restaurar" variant="neutral" size="sm" selfAlign="center" disabled={busy} onPress={() => void restore(e)} />
+                    <IconButton icon={RotateCcw} label="Restaurar" variant="ghost" disabled={busy} onPress={() => void restore(e)} />
                     <IconButton icon={Trash2} label="Apagar de vez" variant="ghost" color="danger" disabled={busy} onPress={() => void purge([e.id])} />
                   </>
                 )}

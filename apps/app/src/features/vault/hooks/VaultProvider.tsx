@@ -12,6 +12,7 @@ import { createIdleLock } from '../data/idleLock';
 import { createVaultServices, type SystemPrompt, type VaultClient, type VaultServices } from '../data/services';
 import type { StashStorage } from '../data/unsent';
 import { vaultDevice } from '../data/vaultDevice';
+import { isOnlyHere } from '../data/vaultText';
 
 const IDLE_KEY = 'glife.vault.idle';
 export const IDLE_MINUTES = [1, 5, 15] as const;
@@ -22,6 +23,8 @@ const RESEND_MS = 30_000;
 /** Item da lista: linhas cifradas e, com o cofre aberto, o conteúdo (null: não deu para abrir). */
 export interface VaultEntry extends Listed {
   item: SealedItem;
+  /** faz mais de um minuto que a última mudança não chega ao servidor */
+  onlyHere: boolean;
 }
 
 export interface VaultValue extends Pick<VaultServices, 'repo' | 'generated' | 'canUseBiometrics' | 'biometricsOn' | 'forgetBiometrics' | 'resend'> {
@@ -134,9 +137,13 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
 
   // O envio normal vai pela fila; isto cuida do que foi recusado ou voltou de uma saída da conta.
   const unsent = !!items?.some((i) => i.unsent);
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (!unsent || !online) return;
-    const timer = setInterval(() => void resend().catch(() => undefined), RESEND_MS);
+    if (!unsent) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (online) void resend().catch(() => undefined);
+    }, RESEND_MS);
     return () => clearInterval(timer);
   }, [unsent, online, resend]);
 
@@ -192,8 +199,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
   }, [open, items, backupState, repo]);
 
   const entries = useMemo<VaultEntry[] | null>(
-    () => (snapshot.state !== 'open' ? [] : (items?.map((item) => ({ id: item.id, item, content: session.openItem(item) })) ?? null)),
-    [items, snapshot, session],
+    () => (snapshot.state !== 'open' ? [] : (items?.map((item) => ({ id: item.id, item, content: session.openItem(item), onlyHere: isOnlyHere(item, now) })) ?? null)),
+    [items, snapshot, session, now],
   );
 
   const save = useCallback(
