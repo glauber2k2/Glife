@@ -13,7 +13,10 @@
 
 Validação: app 1.659 testes, domínio 1.210, banco 473, vigia 21 e módulo Android 27, mais tipos e lint. Em emulador (Android 17, Chrome 145), com
 contas fictícias: preencher em app e site, subdomínio, site parecido, página http, login em duas telas, trocar senha, criar no cadastro,
-painel rápido, Credential Manager, digital cancelada e Glife encerrado com senha na fila. Falta no aparelho do dono e no Samsung Internet.
+painel rápido, Credential Manager, digital cancelada e Glife encerrado com senha na fila. Com o celular bloqueado, nada
+aparece e o índice não se perde. Falta no aparelho do dono e no Samsung Internet.
+
+APK `arm64-v8a` (versionCode 53), mesma assinatura da 0.29.0, sem permissão nova e sem migração.
 
 ## 0.29.0 — 2027-01-01
 
