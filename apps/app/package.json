@@ -84,7 +84,7 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "build:android": "expo run:android --variant release",
-    "build:web": "expo export --platform web",
+    "build:web": "expo export --platform web && node scripts/web-headers.mjs",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

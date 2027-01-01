@@ -93,7 +93,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
     let off: (() => void)[] = [];
     void services
       .restoreStash()
-      .catch((e) => console.warn('Cópias do cofre não restauradas', (e as Error | null)?.name))
+      // As cópias continuam guardadas: a próxima abertura tenta de novo.
+      .catch(() => undefined)
       .then(() => {
         if (!active) return;
         off = [repo.watchVault(session.setRecord), repo.watchItems(setItems)];
