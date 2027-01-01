@@ -4,7 +4,8 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 
 ## Senhas, etapa 2 (01/01/2027) — pronta, ainda fora do ar
 
-- [ ] Dar o ok para aplicar a migração do cofre, publicar a sincronização, gerar o APK e publicar o site, nesta ordem.
+- Migração do cofre aplicada em 01/01/2027.
+- [ ] Dar o ok para publicar a sincronização, gerar o APK e publicar o site, nesta ordem.
 - [ ] Depois de instalar: criar o cofre com papel à mão, imprimir ou anotar o kit, escolher o Google Drive para o backup e rodar "Testar a restauração".
 - [ ] Guardar uma cópia de `tools/abrir-cofre/abrir-cofre.html` junto do backup: ela abre o arquivo num computador, sem o Glife.
 - [ ] Manter o Samsung Pass como está até a etapa 3 (importar) passar. Apagar do Drive e do celular o `.spass` exportado no teste.
