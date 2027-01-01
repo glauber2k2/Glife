@@ -1,5 +1,11 @@
 # Changelog
 
+## Próxima versão
+
+- Senhas: quando o servidor recusa o cofre ou a troca de senha-mestra ou kit, o aviso diz isso, e não mais que falta internet.
+- Banco: a regra do tamanho da chave embrulhada recusava todo cofre novo (erro 23514). Corrigida em `20270101000001`; vale também
+  para o 0.28.0, sem APK novo. O teste do banco agora usa a cifra de verdade, não um texto inventado.
+
 ## 0.28.0 — 2027-01-01
 
 - Senhas: módulo novo. Cofre cifrado no aparelho, com senha-mestra, kit de papel e digital; itens, notas seguras, versões
