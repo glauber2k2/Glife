@@ -1,7 +1,7 @@
 // Segurança do cofre (protótipo aprovado em 31/12/2026): primeiro o que evita perder, depois como ele abre.
 import { buildBackup } from '@glife/domain/vault';
 import { router } from 'expo-router';
-import { Download, FileDown, FileText, FileUp, Fingerprint, FolderOpen, HardDrive, KeyRound, RotateCcw } from 'lucide-react-native';
+import { Download, FileDown, FileText, FileUp, Fingerprint, FolderOpen, HardDrive, KeyRound, RotateCcw, TextCursorInput } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 
 import { Alert, BackHeader, Button, Columns, Dialog, ListGroup, NavRow, Screen, Section, SegmentedControl, Switch, Text, useToast } from '@/shared/ui';
@@ -17,7 +17,7 @@ const IDLE = IDLE_MINUTES.map((m) => ({ value: String(m), label: `${m} min` }));
 
 export function VaultSecurityScreen() {
   const toast = useToast();
-  const { session, snapshot, repo, backup, canUseBiometrics, biometricsOn, forgetBiometrics, idle, setIdle } = useVault();
+  const { session, snapshot, repo, backup, canUseBiometrics, biometricsOn, forgetBiometrics, idle, setIdle, fill } = useVault();
   const [testing, setTesting] = useState(false);
   const [kit, setKit] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -111,6 +111,13 @@ export function VaultSecurityScreen() {
             <NavRow icon={FileUp} label="Exportar senhas" meta="Arquivo cifrado ou planilha" tall onPress={() => setExporting(true)} />
           </ListGroup>
         </Section>
+        {fill && (
+          <Section title="Em apps e sites">
+            <ListGroup>
+              <NavRow icon={TextCursorInput} label="Preenchimento" meta={fill.on ? 'Ligado neste aparelho' : 'Usuário e senha com a digital'} tall onPress={() => router.push('/senhas/preenchimento')} />
+            </ListGroup>
+          </Section>
+        )}
         <Section title="Para abrir">
           <ListGroup>
             {(finger.can || finger.on) && (

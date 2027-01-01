@@ -38,7 +38,7 @@ export function allowsBackGesture(name: string): boolean {
     'biblia', 'biblia/livros', 'biblia/busca', 'biblia/registros', 'biblia/traducoes',
     'biblia/planos/index', 'biblia/planos/[id]/index',
     'agenda/mes', 'dieta/historico', 'galeria/index', 'galeria/album/[id]', 'galeria/lixeira', 'financas/index',
-    'senhas/index', 'senhas/[id]/index', 'senhas/importar', 'senhas/lixeira', 'senhas/seguranca',
+    'senhas/index', 'senhas/[id]/index', 'senhas/importar', 'senhas/lixeira', 'senhas/preenchimento', 'senhas/seguranca',
   ].includes(name);
 }
 

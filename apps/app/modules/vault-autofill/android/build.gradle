@@ -1,0 +1,26 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.glife'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.vaultautofill"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  // Os vetores da cifra são os mesmos do domínio.
+  sourceSets.test.resources.srcDirs += ["${projectDir}/../../../../../packages/domain/src/vault/__tests__"]
+}
+
+dependencies {
+  implementation "androidx.autofill:autofill:1.3.0"
+  implementation "androidx.credentials:credentials:1.5.0"
+  // Traz a Public Suffix List (HttpUrl.topPrivateDomain). Mesma versão do React Native.
+  implementation "com.squareup.okhttp3:okhttp:4.9.2"
+  testImplementation "junit:junit:4.13.2"
+  testImplementation "org.json:json:20250517"
+}

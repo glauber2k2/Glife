@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+  <queries>
+    <!-- Conferir a assinatura do app que pede a senha. Só os que têm ícone, sem a permissão de ver todos. -->
+    <intent>
+      <action android:name="android.intent.action.MAIN"/>
+      <category android:name="android.intent.category.LAUNCHER"/>
+    </intent>
+    <provider android:authorities="com.android.chrome.AutofillThirdPartyModeContentProvider"/>
+  </queries>
+  <application>
+    <service android:name=".GlifeAutofillService" android:exported="true" android:label="Glife" android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.autofill.AutofillService"/>
+      </intent-filter>
+      <meta-data android:name="android.autofill" android:resource="@xml/vault_autofill"/>
+    </service>
+    <service android:name=".GlifeCredentialService" android:exported="true" android:label="Glife" android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.credentials.CredentialProviderService"/>
+      </intent-filter>
+      <meta-data android:name="android.credentials.provider" android:resource="@xml/vault_credentials"/>
+    </service>
+    <service android:name=".SenhasTile" android:exported="true" android:label="Senhas" android:icon="@drawable/vault_key_round" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE"/>
+      </intent-filter>
+    </service>
+    <!-- Janelas sobre o app em que a pessoa está. Só o próprio Glife as abre. -->
+    <activity android:name=".FillActivity" android:exported="false" android:theme="@style/Theme.Glife.Vault" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"/>
+    <activity android:name=".PickActivity" android:exported="false" android:theme="@style/Theme.Glife.Vault" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"/>
+    <activity android:name=".CreateActivity" android:exported="false" android:theme="@style/Theme.Glife.Vault" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"/>
+    <activity android:name=".SaveActivity" android:exported="false" android:theme="@style/Theme.Glife.Vault" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"/>
+  </application>
+</manifest>

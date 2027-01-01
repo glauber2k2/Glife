@@ -1,5 +1,20 @@
 # Changelog
 
+## Não lançado
+
+- Senhas, preenchimento (Android 9 ou mais novo): usuário e senha aparecem como sugestão na barra do teclado, em apps e sites, e entram com
+  a digital. Funciona com o Glife fechado. Liga em Senhas › Segurança do cofre › Preenchimento.
+- Senhas, preenchimento: depois de um login novo, guarda a senha; se ela mudou, oferece trocar. No cadastro, cria uma senha forte, que
+  entra no cofre antes de ir para o campo.
+- Senhas, preenchimento: numa conta usada pela primeira vez em outro lugar, mostra de onde ela é e onde vai parar; se os endereços forem
+  diferentes, avisa que pode ser um site falso.
+- Senhas: botão "Senhas" no painel rápido, para buscar e copiar quando a sugestão não aparece.
+- Senhas: o item mostra os apps ligados a ele, com como desligar. Importar e exportar tratam o app ligado como o mesmo app.
+
+Validação: app 1.659 testes, domínio 1.210, banco 473, vigia 21 e módulo Android 27, mais tipos e lint. Em emulador (Android 17, Chrome 145), com
+contas fictícias: preencher em app e site, subdomínio, site parecido, página http, login em duas telas, trocar senha, criar no cadastro,
+painel rápido, Credential Manager, digital cancelada e Glife encerrado com senha na fila. Falta no aparelho do dono e no Samsung Internet.
+
 ## 0.29.0 — 2027-01-01
 
 - Senhas: tela "Nova senha" refeita. Cartão que se monta enquanto você escreve, gerador dentro da tela (aleatória, frase ou a sua),

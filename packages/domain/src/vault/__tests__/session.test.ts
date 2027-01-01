@@ -220,6 +220,24 @@ describe('abrir e trancar', () => {
     expect(await s.openWithKit(kit)).toEqual({ ok: true });
   });
 
+  it('preenchimento: trancar com a digital na tela não entrega zeros, e a cópia some depois', async () => {
+    const { session } = await created();
+    let lent: Uint8Array | null = null;
+    let during = false;
+    const outcome = await session.lendKey({
+      save: async (_, key) => {
+        lent = key;
+        session.lock();
+        await Promise.resolve();
+        during = key.some((b) => b !== 0);
+        return 'ok';
+      },
+    });
+    expect({ outcome, during }).toEqual({ outcome: 'ok', during: true });
+    expect([...lent!].every((b) => b === 0)).toBe(true);
+    await expect(session.lendKey({ save: async () => 'ok' })).rejects.toThrow();
+  });
+
   it('digital: liga com o cofre aberto, abre depois; digital nova pede senha-mestra', async () => {
     const { session } = await created();
     expect(await session.enableBiometrics()).toBe('ok');

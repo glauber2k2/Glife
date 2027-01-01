@@ -13,7 +13,7 @@ export {
 } from './generator.ts';
 export { searchItems, type Listed } from './list.ts';
 export { samePassword, sameSite, siteName, usedAccounts } from './hints.ts';
-export { ImportError, fileKind, importPlan, readCsv, toCsv, type Found, type ImportProblem, type ImportRow } from './transfer.ts';
+export { appPackage, ImportError, fileKind, importPlan, readCsv, toCsv, type Found, type ImportProblem, type ImportRow } from './transfer.ts';
 export { openSpass, type Pbkdf2 } from './spass.ts';
 export { SEALED_MAX, openItem, sealItem, sealedSize, type ItemIds } from './seal.ts';
 export { KIT_GROUP, KIT_GROUPS, createKit, normalizeKit, parseKit, type KitParse } from './kit.ts';

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cópia dos tokens do app (shared/ui/theme/tokens.ts); tests/vaultFillModule.test.ts compara os dois. -->
+<resources>
+  <color name="vault_bg">#F1F3F6</color>
+  <color name="vault_card">#FFFFFF</color>
+  <color name="vault_text">#0E1116</color>
+  <color name="vault_text2">#4B5260</color>
+  <color name="vault_text3">#636A77</color>
+  <color name="vault_line">#ECEEF2</color>
+  <color name="vault_accent">#2D5BFF</color>
+  <color name="vault_ink">#2D5BFF</color>
+  <color name="vault_on_accent">#FFFFFF</color>
+  <color name="vault_warning">#7A5000</color>
+  <color name="vault_warning_soft">#FCEFD6</color>
+  <color name="vault_scrim">#5C0E1116</color>
+</resources>

@@ -51,7 +51,7 @@ import {
 import { SearchProvider, useSearchShortcut } from '@/features/search';
 import { ServersProvider, createServerSignalsClient, createServerSignalsStore } from '@/features/settings';
 import { FirstSyncGate, NoticesSync, NotificationsProvider, WidgetsSync, clearWidgets } from '@/features/today';
-import { VaultProvider, createUploadOutcome, forgetVaultKey, stashUnsent, vaultLocalTables, vaultTableLabels, vaultTables } from '@/features/vault';
+import { VaultProvider, createUploadOutcome, forgetVaultKey, leaveVaultFill, stashUnsent, vaultLocalTables, vaultTableLabels, vaultTables } from '@/features/vault';
 import { installIdGenerator } from '@/shared/lib/ids';
 import { MoneyVisibilityProvider } from '@/shared/lib/MoneyVisibility';
 import { createMoneyVisibilityStore } from '@/shared/lib/moneyVisibilityStore';
@@ -102,6 +102,7 @@ const clearSignedOutSession = async () => {
   // Antes do banco: um widget que falhe não pode deixar os dados locais para trás.
   await clearWidgets().catch((e) => console.warn('Widgets não limpos', e));
   // Senhas que o servidor ainda não tem ficam guardadas, cifradas, até a próxima entrada. Se não der, a saída para aqui.
+  await leaveVaultFill(localSync.db);
   await stashUnsent(localSync.db, AsyncStorage);
   await forgetVaultKey();
   await localSync.clearForSignOut();

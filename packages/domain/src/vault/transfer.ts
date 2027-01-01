@@ -105,7 +105,9 @@ function contentOf(row: Partial<Record<Column, string>>, now: Date): ItemContent
   };
 }
 
-const shares = (a: ItemContent, b: ItemContent) => a.sites.some((s) => b.sites.includes(s)) || a.apps.some((s) => b.apps.includes(s));
+/** O preenchimento guarda o app como pacote#assinatura; fora dele vale só o pacote. */
+export const appPackage = (app: string) => app.split('#', 1)[0]!;
+const shares = (a: ItemContent, b: ItemContent) => a.sites.some((s) => b.sites.includes(s)) || a.apps.some((x) => b.apps.some((y) => appPackage(x) === appPackage(y)));
 const placed = (c: ItemContent) => c.sites.length + c.apps.length > 0;
 const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
 
@@ -219,7 +221,7 @@ const cell = (text: string) => (/[",\r\n]|^\s|\s$/.test(text) ? `"${text.replace
 /** O formato do Google, que os outros gerenciadores também leem: uma linha por endereço. */
 export function toCsv(items: readonly ItemContent[]): string {
   const lines = items.flatMap((c) => {
-    const addresses = [...c.sites.map((s) => `https://${s}/`), ...c.apps.map((a) => `android://${a}/`)];
+    const addresses = [...c.sites.map((s) => `https://${s}/`), ...c.apps.map((a) => `android://${appPackage(a)}/`)];
     return (addresses.length ? addresses : ['']).map((url) => [c.name, url, c.username, c.password, c.notes].map(cell).join(','));
   });
   return ['name,url,username,password,note', ...lines, ''].join('\r\n');

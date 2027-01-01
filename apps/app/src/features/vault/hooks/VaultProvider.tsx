@@ -14,6 +14,7 @@ import type { StashStorage } from '../data/unsent';
 import { vaultDevice } from '../data/vaultDevice';
 import type { FormMode } from '../data/vaultForm';
 import { isOnlyHere } from '../data/vaultText';
+import { useFill, type FillValue } from './useFill';
 
 const IDLE_KEY = 'glife.vault.idle';
 export const IDLE_MINUTES = [1, 5, 15] as const;
@@ -54,6 +55,8 @@ export interface VaultValue extends Pick<VaultServices, 'repo' | 'generated' | '
   prompt: SystemPrompt;
   idle: IdleMinutes;
   setIdle(minutes: IdleMinutes): void;
+  /** null no site e em Android sem o serviço */
+  fill: FillValue | null;
   /** null no site */
   backup: null | { state: BackupState | null; choose(): Promise<number>; run(): Promise<BackupOutcome>; latest(): Promise<string | null>; tested(): Promise<void> };
 }
@@ -212,6 +215,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
     [items, snapshot, session, now],
   );
 
+  const fill = useFill({ session, repo, snapshot, items, opened: open ? entries : null, prompt });
+
   const save = useCallback(
     async (id: string | null, content: ItemContent) => {
       // Lê de novo: outro aparelho pode ter criado uma versão mais nova enquanto o formulário estava aberto.
@@ -245,8 +250,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
 
   const [fresh, setFresh] = useState<string | null>(null);
   const value = useMemo<VaultValue>(
-    () => ({ session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, saveAll, draft, fresh, setFresh, touch: idleLock.touch, appLocked, prompt, idle, setIdle, backup }),
-    [session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, saveAll, draft, fresh, idleLock, appLocked, prompt, idle, setIdle, backup],
+    () => ({ session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, saveAll, draft, fresh, setFresh, touch: idleLock.touch, appLocked, prompt, idle, setIdle, fill, backup }),
+    [session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, saveAll, draft, fresh, idleLock, appLocked, prompt, idle, setIdle, fill, backup],
   );
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }

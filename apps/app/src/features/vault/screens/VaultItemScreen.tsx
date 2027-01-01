@@ -1,7 +1,7 @@
 // Item aberto: copiar e mostrar cada campo, detalhes e versões. A senha volta a ficar oculta ao sair da tela.
-import { strength } from '@glife/domain/vault';
+import { appPackage, strength } from '@glife/domain/vault';
 import { router } from 'expo-router';
-import { Copy, Eye, EyeOff, Globe, History, Pencil, Star, StarOff, Trash2 } from 'lucide-react-native';
+import { Copy, Eye, EyeOff, Globe, History, Pencil, Star, StarOff, Trash2, Unlink } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -50,6 +50,14 @@ function Item({ entry }: { entry: VaultEntry }) {
       toast({ message: 'Na lixeira por 30 dias', icon: Trash2, actionLabel: 'Desfazer', onAction: restore });
     });
   const favorite = () => content && void attempt(() => save(item.id, { ...content, favorite: !content.favorite }));
+
+  // Desligar só tira a sugestão naquele app; a versão anterior continua no histórico.
+  const unlink = (app: string) =>
+    content &&
+    void attempt(async () => {
+      await save(item.id, { ...content, apps: content.apps.filter((a) => a !== app) });
+      toast({ message: 'App desligado desta conta', actionLabel: 'Desfazer', onAction: () => void attempt(() => save(item.id, content)) });
+    });
 
   const edit = !trashed && !snapshot.readOnly && !!content;
   const note = content?.kind === 'note';
@@ -113,7 +121,7 @@ function Item({ entry }: { entry: VaultEntry }) {
             </>
           }
         >
-          {(!!content.username || !!content.password || content.sites.length > 0) && (
+          {(!!content.username || !!content.password || content.sites.length > 0 || content.apps.length > 0) && (
             <ListGroup still>
               {!!content.username && (
                 <Field label="Usuário" value={<Text selectable>{content.username}</Text>}>
@@ -129,6 +137,11 @@ function Item({ entry }: { entry: VaultEntry }) {
               {content.sites.map((site) => (
                 <Field key={site} label="Site" value={<Text>{site}</Text>}>
                   <IconButton icon={Globe} label={`Abrir ${site}`} variant="ghost" onPress={() => void Linking.openURL(`https://${site}`).catch(() => toast({ message: 'Não deu para abrir o site.' }))} />
+                </Field>
+              ))}
+              {content.apps.map((app) => (
+                <Field key={app} label="App" value={<Text numberOfLines={1}>{appPackage(app)}</Text>}>
+                  {edit && <IconButton icon={Unlink} label={`Desligar ${appPackage(app)}`} variant="ghost" onPress={() => unlink(app)} />}
                 </Field>
               ))}
             </ListGroup>

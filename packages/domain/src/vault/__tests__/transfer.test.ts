@@ -1,7 +1,7 @@
 import { createCipheriv, pbkdf2Sync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { ImportError, blankContent, fileKind, importPlan, openSpass, readCsv, toCsv, type ItemContent } from '../index.ts';
+import { ImportError, appPackage, blankContent, fileKind, importPlan, openSpass, readCsv, toCsv, type ItemContent } from '../index.ts';
 
 const NOW = new Date('2027-01-01T12:00:00.000Z');
 const b = (s: string) => Buffer.from(s).toString('base64');
@@ -143,5 +143,16 @@ describe('exportar planilha', () => {
     const text = toCsv(items);
     expect(text.split('\r\n')[0]).toBe('name,url,username,password,note');
     expect(readCsv(text, NOW).items).toEqual(items);
+  });
+});
+
+describe('app ligado pelo preenchimento (pacote#assinatura)', () => {
+  const linked = login({ name: 'Banco', username: 'ana', password: 's1', apps: ['com.banco#ab12'] });
+  it('é o mesmo app que o pacote sozinho, e o arquivo exportado leva só o pacote', () => {
+    expect(appPackage('com.banco#ab12')).toBe('com.banco');
+    expect(importPlan([login({ name: 'Outro nome', username: 'ana', password: 's1', apps: ['com.banco'] })], [{ id: 'a', content: linked, trashed: false } as never])[0]!.state).toBe('same');
+    const csv = toCsv([linked]);
+    expect(csv).toContain('android://com.banco/');
+    expect(csv).not.toContain('ab12');
   });
 });

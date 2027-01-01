@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:background="@color/vault_card">
+  <TextView android:id="@+id/vault_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="@color/vault_text" android:fontFamily="@font/vault_medium" android:includeFontPadding="false" android:singleLine="true" android:ellipsize="end"/>
+  <TextView android:id="@+id/vault_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="13sp" android:textColor="@color/vault_text3" android:fontFamily="@font/vault_regular" android:includeFontPadding="false" android:singleLine="true" android:ellipsize="end"/>
+</LinearLayout>

@@ -9,10 +9,12 @@ import { scryptKdf } from '@/shared/lib/scrypt/scryptKdf';
 import { createAttemptStore } from './attemptStore';
 import { createBackupRunner, type BackupRunner } from './backup';
 import { createGeneratedLog, type GeneratedLog } from './generatedLog';
+import { leaveFill } from './fillSync';
 import { createLocalVault } from './localVault';
 import { createRemoteVault, createVaultSender, supabaseVaultTable } from './remoteVault';
 import { resendUnsent, restoreStash, type StashStorage } from './unsent';
 import { vaultDevice } from './vaultDevice';
+import { vaultFill } from './vaultFill';
 import { vaultKeys } from './vaultKeys';
 
 export type VaultClient = () => SupabaseClient;
@@ -64,3 +66,6 @@ export function createVaultServices({ db, userId, client, storage, prompt }: { d
 
 /** Ao sair da conta, sem diálogo nenhum: a chave presa à digital some do aparelho. */
 export const forgetVaultKey = () => vaultKeys((fn) => fn()).forget();
+
+/** Ao sair da conta: recolhe as senhas criadas fora do app e apaga o que o preenchimento usa. */
+export const leaveVaultFill = (db: LocalDb) => leaveFill(db, vaultFill);

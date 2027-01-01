@@ -87,6 +87,8 @@ export interface VaultSession {
   openWithKit(kit: string): Promise<OpenResult>;
   openWithBiometrics(): Promise<OpenResult>;
   enableBiometrics(): Promise<DeviceKeyOutcome>;
+  /** Entrega a chave a outro guardião deste aparelho, também preso à digital (o preenchimento). */
+  lendKey(to: Pick<DeviceKey, 'save'>): Promise<DeviceKeyOutcome>;
   changeMaster(master: string): Promise<RewrapResult>;
   replaceKit(kit: string): Promise<RewrapResult>;
   lock(): void;
@@ -236,6 +238,17 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
     }
   };
 
+  const lendKey = async (to: Pick<DeviceKey, 'save'>) => {
+    if (!key || !record) throw new VaultOpenError();
+    // Cópia: trancar com a digital na tela zera a chave da sessão, e guardar zeros desligaria o preenchimento.
+    const vk = key.slice();
+    try {
+      return await to.save(record.id, vk);
+    } finally {
+      vk.fill(0);
+    }
+  };
+
   const openVersion = (item: SealedItem, version: SealedVersion): ItemContent | null => {
     if (!key || !record) return null;
     const cached = opened.get(version.id);
@@ -312,10 +325,8 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
       if (r.outcome === 'changed') await device.forget();
       return { ok: false, reason: r.outcome };
     },
-    async enableBiometrics() {
-      if (!key || !record) throw new VaultOpenError();
-      return device.save(record.id, key);
-    },
+    enableBiometrics: () => lendKey(device),
+    lendKey,
     async changeMaster(master) {
       checkedMaster(master);
       const result = await rewrap((vk, id) => masterWrap(vk, master, id));

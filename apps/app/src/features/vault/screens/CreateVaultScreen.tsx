@@ -2,7 +2,7 @@
 // O cofre só nasce depois do kit conferido: antes disso, sair daqui não deixa nada para trás.
 import { KIT_GROUPS, createKit } from '@glife/domain/vault';
 import { router } from 'expo-router';
-import { FileText, Fingerprint, HardDrive, KeyRound, Lock } from 'lucide-react-native';
+import { FileText, Fingerprint, HardDrive, KeyRound, Lock, TextCursorInput } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -30,7 +30,7 @@ function CreateVault() {
   const s = useStyles();
   const t = useTheme();
   const toast = useToast();
-  const { session, canUseBiometrics, backup } = useVault();
+  const { session, canUseBiometrics, backup, fill } = useVault();
   const [step, setStep] = useState<Step>('inicio');
   const [master, setMaster] = useState('');
   const [kit, setKit] = useState('');
@@ -148,6 +148,7 @@ function CreateVault() {
           </View>
           <ListGroup still>
             <ListItem leading={<ModuleIcon icon={HardDrive} tone="neutral" />} title={backup ? 'Escolher o lugar do backup' : 'Baixar o backup'} subtitle={backup ? 'Por exemplo, no Google Drive' : 'Guarde o arquivo fora deste computador'} onPress={() => router.replace('/senhas/seguranca')} />
+            {fill && <ListItem leading={<ModuleIcon icon={TextCursorInput} tone="neutral" />} title="Ligar o preenchimento" subtitle="Usuário e senha em apps e sites" onPress={() => router.replace('/senhas/preenchimento')} />}
             <ListItem leading={<ModuleIcon icon={KeyRound} tone="neutral" />} title="Guardar a primeira senha" subtitle="O gerador cria uma forte para você" onPress={() => router.replace('/senhas/nova')} />
           </ListGroup>
           <Button label="Abrir o cofre" fullWidth flat haptic onPress={() => router.replace('/senhas')} />

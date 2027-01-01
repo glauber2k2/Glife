@@ -203,3 +203,16 @@ publicar o site. Antes da etapa 4 terminar, revisão de segurança do módulo in
 ## Fica com quem constrói
 Divisão dos arquivos, formato binário do embrulho, biblioteca da Public Suffix List, lista de palavras, textos menores e o protocolo da conexão curta com o
 PowerSync (se a conexão mínima não contar, usar o SDK deles num processo agendado).
+
+## Preenchimento: o que ficou decidido ao construir (01/01/2027)
+Plano em `docs/superpowers/plans/2027-01-01-preenchimento.md`. Código em `apps/app/modules/vault-autofill` e `features/vault/data/fillSync.ts`.
+
+- **Chave própria** no Keystore, separada da que abre o cofre no app: ligar pede a digital, e uma digital nova anula.
+- **A fila é a única cópia** até o app gravar no banco: o arquivo vai ao disco antes de preencher e só sai depois da confirmação. Sair da
+  conta recolhe a fila antes de apagar; a de um cofre que não está neste aparelho fica, cifrada.
+- **Navegadores:** só os da lista pública do Google (pacote e assinatura de lançamento). Página `http` não recebe sugestão nem
+  preenchimento. Se o navegador não diz se é `https`, pede confirmação.
+- **App ligado** = `pacote#assinatura`. Pacote sozinho (importado) é palpite: confirma uma vez. Assinatura diferente da guardada não aparece.
+- **Quem abre a janela do Glife é o app que está na tela**, e ele pode acrescentar dados ao pedido, mas não trocar os que já estão. Por
+  isso o serviço preenche todos os que as janelas leem, inclusive `credential` e `new`. Sem isto, um app se passaria por outro. Há teste.
+- O Chrome não chama nenhum gerenciador em página `http`: ali só o botão do painel.
