@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão
+## 0.29.0 — 2027-01-01
 
 - Senhas: tela "Nova senha" refeita. Cartão que se monta enquanto você escreve, gerador dentro da tela (aleatória, frase ou a sua),
   contas já usadas a um toque, aviso de site e de senha repetidos e o cadeado que fecha ao guardar. Em duas partes no notebook e no desktop.
