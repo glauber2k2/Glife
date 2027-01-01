@@ -1,10 +1,23 @@
+import { randomBytes, scryptSync } from 'node:crypto';
+
 import type { PGlite } from '@electric-sql/pglite';
+import { VAULT_FORMAT, blankContent, createKit, parseKit, sealItem, wrapWithKit, wrapWithMaster, type Kdf } from '../../packages/domain/src/vault/index.ts';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { USER_A, USER_B, asUser, createDatabase, type Aal } from './harness';
 
 const id = (n: number, owner = 'a') => `50000000-0000-4000-8000-${owner.repeat(4)}${String(n).padStart(8, '0')}`;
-const WRAPPED = 'A'.repeat(83) + '=';
+const random = (n: number) => new Uint8Array(randomBytes(n));
+/** scrypt barato: o tamanho do que sai é o mesmo do de verdade */
+const kdf: Kdf = async (password, salt) => new Uint8Array(scryptSync(password, salt, 32, { N: 2, r: 1, p: 1 }));
+const VK = random(32);
+// Embrulhado pela cifra do app, nunca um texto inventado: em 01/01/2027 a coluna recusava todo cofre de verdade e o teste passava.
+const kitWrap = (vault: string) => {
+  const kit = parseKit(createKit(random));
+  if (!kit.ok) throw new Error('kit inválido');
+  return wrapWithKit(VK, kit.code, vault, random);
+};
+const WRAPPED = kitWrap(id(1));
 const SEALED = 'QUJD'.repeat(100);
 const KDF = JSON.stringify({ algo: 'scrypt', N: 131072, r: 8, p: 1, dkLen: 32, salt: 'KCkqKywtLi8wMTIzNDU2Nw==' });
 let db: PGlite;
@@ -73,8 +86,38 @@ describe('um cofre só', () => {
   });
 
   it('trocar a senha-mestra ou o kit é permitido', async () => {
-    const next = 'B'.repeat(83) + '=';
+    const next = kitWrap(id(1));
     await expect(asUser(db, USER_A, (tx) => tx.query('update public.vaults set wrapped_master = $1, kdf = $2', [next, KDF]))).resolves.toMatchObject({ affectedRows: 1 });
+  });
+});
+
+describe('o que o app cifra cabe no banco', () => {
+  const MASTER = 'maçã verde azul trem';
+
+  it('criar o cofre, guardar uma senha e trocar a senha-mestra e o kit', async () => {
+    await db.exec('delete from public.vaults;');
+    const [vault, item] = [id(1), id(10)];
+    const first = await wrapWithMaster(VK, MASTER, vault, { kdf, random });
+    const second = await wrapWithMaster(VK, `${MASTER} novo`, vault, { kdf, random });
+    await asUser(db, USER_A, async (tx) => {
+      await tx.query('insert into public.vaults (id, user_id, format, kdf, wrapped_master, wrapped_recovery, recovery_created_at, updated_at) values ($1, $2, $3, $4, $5, $6, now(), now())', [
+        vault, USER_A, VAULT_FORMAT, JSON.stringify(first.kdf), first.wrapped, kitWrap(vault),
+      ]);
+      await tx.query('insert into public.vault_items (id, user_id, vault_id) values ($1, $2, $3)', [item, USER_A, vault]);
+      // Anotações de tamanhos diferentes: o base64 termina sem, com um e com dois `=`.
+      for (const [n, size] of [[20, 0], [21, 300], [22, 600], [23, 5000]] as const) {
+        const sealed = sealItem(VK, { vaultId: vault, itemId: item, versionId: id(n) }, { ...blankContent('login', '2027-01-01T12:00:00Z'), name: 'Banco', password: 'segredo', notes: 'a'.repeat(size) }, random);
+        await tx.query('insert into public.vault_versions (id, user_id, item_id, sealed) values ($1, $2, $3, $4)', [id(n), USER_A, item, sealed]);
+      }
+      const changed = await tx.query('update public.vaults set kdf = $1, wrapped_master = $2, wrapped_recovery = $3', [JSON.stringify(second.kdf), second.wrapped, kitWrap(vault)]);
+      expect(changed.affectedRows).toBe(1);
+    });
+  });
+
+  it('chave embrulhada de outro tamanho ou que não é base64 é recusada', async () => {
+    for (const bad of [WRAPPED.slice(4), `QUJD${WRAPPED}`, `${WRAPPED.slice(0, 83)}A`, `-${WRAPPED.slice(1)}`, 'senha aberta']) {
+      for (const column of ['wrapped_master', 'wrapped_recovery']) await expect(db.query(`update public.vaults set ${column} = $1`, [bad])).rejects.toMatchObject({ code: '23514' });
+    }
   });
 });
 
