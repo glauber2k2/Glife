@@ -95,7 +95,7 @@ describe('gerador', () => {
   });
 
   it('força', () => {
-    for (const weak of ['', 'abc', '123456789012', 'senha123', 'aaaaaaaaaaaaaaaa']) expect(strength(weak), weak).toBe('weak');
+    for (const weak of ['', 'abc', '123456789012', 'senha123', 'aaaaaaaaaaaaaaaa', 'Prova123', 'glauber1990', 'João2024!']) expect(strength(weak), weak).toBe('weak');
     expect(strength('k9$Lm2xQ')).toBe('fair');
     expect(strength(generatePassword(GENERATOR_DEFAULTS, random))).toBe('strong');
   });

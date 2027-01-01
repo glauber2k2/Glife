@@ -80,7 +80,7 @@ export function VaultListScreen() {
                 key={e.id}
                 leading={<ItemIcon content={e.content} />}
                 title={entryTitle(e)}
-                subtitle={e.content ? (e.content.kind === 'note' ? 'Nota segura' : e.content.username || e.content.sites[0] || ' ') : 'Os outros itens não foram afetados'}
+                subtitle={e.content ? (e.content.kind === 'note' ? 'Nota segura' : e.content.username || e.content.sites[0] || 'Sem usuário') : 'Os outros itens não foram afetados'}
                 trailing={e.onlyHere ? <Tag label="Só aqui" small /> : undefined}
                 selected={split?.selected === e.id}
                 onPress={() => open(e.id)}

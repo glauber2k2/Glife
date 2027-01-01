@@ -12,12 +12,12 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8');
 
 const HOME = 'apps/app/src/features/vault/';
 const RULES = 'packages/domain/src/vault/';
-const everywhere = ['apps/app/src', 'packages/domain/src', 'supabase/functions', 'apps/vigia/src'].flatMap(files);
+const everywhere = ['apps/app/src', 'packages/domain/src', 'supabase/functions', 'apps/vigia/src'].flatMap(files).map((file) => ({ file, text: read(file) }));
 
 describe('o cofre fica dentro do cofre', () => {
   it('só a raiz, os Ajustes e as rotas de Senhas falam com ele', () => {
     const knows = /features\/vault|domain\/vault|vault_(items|versions|unsent)|['"`]vaults['"`]|vault-device/;
-    const others = everywhere.filter((f) => !f.startsWith(HOME) && !f.startsWith(RULES) && knows.test(read(f)));
+    const others = everywhere.filter(({ file: f, text }) => !f.startsWith(HOME) && !f.startsWith(RULES) && knows.test(text)).map((e) => e.file);
     expect(others.filter((f) => !f.startsWith('apps/app/src/app/senhas/')).sort()).toEqual(['apps/app/src/app/_layout.tsx', 'apps/app/src/app/ajustes.tsx']);
   });
 

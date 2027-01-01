@@ -72,16 +72,26 @@ describe('backup em dois arquivos', () => {
     expect((await b.state()).problem).toBe('lost');
   });
 
+  it('sozinho: lê o banco na hora e nunca troca um backup com senhas por um vazio', async () => {
+    const b = runner();
+    await b.choose();
+    await b.auto(record, async () => items(1));
+    later(25);
+    expect(await b.auto(record, async () => [])).toBe(false);
+    expect([...disk.values()].map((t) => JSON.parse(t).items.length)).toEqual([1]);
+    expect(await b.auto(record, async () => items(2))).toBe(true);
+    expect([...disk.values()].map((t) => JSON.parse(t).items[0].versions.length)).toEqual([1, 2]);
+  });
+
   it('sozinho: só se algo mudou e no máximo uma vez por dia', async () => {
     const b = runner();
-    expect(await b.due(record, items(1))).toBe(false);
+    expect(await b.auto(record, async () => items(1))).toBe(false);
     await b.choose();
-    expect(await b.due(record, items(1))).toBe(true);
-    await b.run(record, items(1));
-    expect(await b.due(record, items(2))).toBe(false);
+    expect(await b.auto(record, async () => items(1))).toBe(true);
+    expect(await b.auto(record, async () => items(2))).toBe(false);
     later(25);
-    expect(await b.due(record, items(1))).toBe(false);
-    expect(await b.due(record, items(2))).toBe(true);
+    expect(await b.auto(record, async () => items(1))).toBe(false);
+    expect(await b.auto(record, async () => items(2))).toBe(true);
   });
 
   it('cancelar tudo não perde o lugar de antes; só um arquivo também serve', async () => {

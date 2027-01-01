@@ -25,6 +25,10 @@ function fakeServer() {
   const s = {
     row: null as VaultRecord | null,
     offline: false,
+    /** o servidor grava, mas a resposta não chega */
+    lostAnswer: false,
+    /** ...e a internet cai junto */
+    dropsAfter: false,
     writes: 0,
     net<T>(value: T): Promise<T> {
       return s.offline ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(value);
@@ -41,7 +45,10 @@ function fakeServer() {
         await s.net(null);
         if (!s.row || s.row.updated_at !== known.updated_at) return null;
         s.writes++;
-        return (s.row = { ...s.row, ...patch, updated_at: new Date(Date.parse(s.row.updated_at) + 1000).toISOString() });
+        s.row = { ...s.row, ...patch, updated_at: new Date(Date.parse(s.row.updated_at) + 1000).toISOString() };
+        if (s.dropsAfter) s.offline = true;
+        if (s.lostAnswer) throw new TypeError('Failed to fetch');
+        return s.row;
       },
     },
   };
@@ -248,6 +255,25 @@ describe('trocar caminhos', () => {
     expect(await session.changeMaster('nova senha comprida')).toBe('changed_elsewhere');
     session.lock();
     expect(await session.openWithMaster('senha do outro aparelho')).toEqual({ ok: true });
+  });
+
+  it('resposta perdida: confere no servidor antes de dizer que nada mudou', async () => {
+    const { session, kit } = await created();
+    const next = createKit(random);
+    server.lostAnswer = true;
+    expect(await session.replaceKit(next)).toBe('ok');
+    expect(await reopen().openWithKit(next)).toEqual({ ok: true });
+    expect(await reopen().openWithKit(kit)).toEqual({ ok: false, reason: 'wrong' });
+  });
+
+  it('resposta perdida e sem internet para conferir: diz que não sabe; repetir resolve', async () => {
+    const { session } = await created();
+    const next = createKit(random);
+    Object.assign(server, { lostAnswer: true, dropsAfter: true });
+    expect(await session.replaceKit(next)).toBe('unsure');
+    Object.assign(server, { lostAnswer: false, dropsAfter: false, offline: false });
+    expect(await session.replaceKit(next)).toBe('ok');
+    expect(await reopen().openWithKit(next)).toEqual({ ok: true });
   });
 
   it('a sincronização atrasada não traz de volta o registro antigo', async () => {

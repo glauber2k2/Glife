@@ -49,9 +49,12 @@ export const generatePhrase = (count: number, random: RandomBytes, separator = '
 
 export type Strength = 'weak' | 'fair' | 'strong';
 
+/** Uma palavra e um número no fim ("glauber1990"): quem tenta adivinhar começa por aí. */
+const WORD_AND_NUMBER = /^\p{L}{1,10}\d{1,4}[^\p{L}\d]?$/u;
+
 /** Estimativa pelo tamanho e pela variedade; sequências e palavras comuns são sempre fracas. */
 export function strength(password: string): Strength {
-  if (predictable(password)) return 'weak';
+  if (predictable(password) || WORD_AND_NUMBER.test(password.normalize('NFC'))) return 'weak';
   const pool = (/[a-z]/.test(password) ? 26 : 0) + (/[A-Z]/.test(password) ? 26 : 0) + (/[0-9]/.test(password) ? 10 : 0) + (/[^a-zA-Z0-9]/.test(password) ? 20 : 0);
   const bits = [...password].length * Math.log2(pool);
   return bits < 45 ? 'weak' : bits < 75 ? 'fair' : 'strong';

@@ -161,12 +161,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
   }, [runner]);
   useEffect(() => {
     if (!runner || !record || !items || appLocked) return;
-    void runner.due(record, items).then(async (due) => {
-      if (!due) return;
-      await runner.run(record, items);
-      await readBackupState();
-    });
-  }, [runner, record, items, appLocked, readBackupState]);
+    void runner.auto(record, repo.items).then((done) => (done ? readBackupState() : undefined));
+  }, [runner, record, items, repo, appLocked, readBackupState]);
   const backup = useMemo(
     () =>
       runner && {

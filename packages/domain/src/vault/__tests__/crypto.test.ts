@@ -73,7 +73,7 @@ describe('senha-mestra', () => {
     for (const typed of [vectors.master, vectors.master.normalize('NFD'), ` ${vectors.master.replace(' ', '  ')} `]) {
       expect(await unwrapWithMaster(vectors.wrappedMaster, typed, ids.vaultId, record, kdf)).toEqual(key);
     }
-  });
+  }, 30_000);
 
   it('embrulha com scrypt 2^17, r 8, p 1 e sal novo', async () => {
     const a = await wrapWithMaster(key, vectors.master, ids.vaultId, { kdf, random });

@@ -70,7 +70,8 @@ export type OpenResult =
   | { ok: false; reason: 'wrong' | 'locked' | 'length' | 'char' | 'check' | Exclude<DeviceKeyOutcome, 'ok'> }
   | { ok: false; reason: 'wait'; ms: number };
 export type CreateResult = 'ok' | 'exists' | 'offline';
-export type RewrapResult = 'ok' | 'offline' | 'changed_elsewhere' | 'read_only';
+/** `offline`: nada mudou. `unsure`: a resposta se perdeu e não deu para conferir se a troca valeu. */
+export type RewrapResult = 'ok' | 'offline' | 'unsure' | 'changed_elsewhere' | 'read_only';
 
 export interface VaultSession {
   snapshot(): VaultSnapshot;
@@ -105,6 +106,8 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
   let key: VaultKey | null = null;
   let record: VaultRecord | null = null;
   let loaded = false;
+  /** troca enviada sem saber se valeu */
+  let doubt: Parameters<RemoteVault['rewrap']>[1] | null = null;
   /** muda ao trancar: o que estava sendo aberto antes disso não vale mais */
   let round = 0;
   const opened = new Map<string, { sealed: string; content: ItemContent | null }>();
@@ -184,7 +187,7 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
     return { wrapped_recovery, recovery_created_at: new Date(now()).toISOString() };
   };
 
-  /** Falha de rede ou do servidor vira 'offline': nada mudou, dá para tentar de novo. */
+  /** Falha de rede ou do servidor vira null. */
   const online = async <T>(fn: () => Promise<T>): Promise<{ value: T } | null> => {
     try {
       return { value: await fn() };
@@ -204,11 +207,23 @@ export function createVaultSession(deps: VaultSessionDeps): VaultSession {
       if (!fresh) return 'offline';
       if (!fresh.value || !sameWraps(fresh.value, known)) {
         if (fresh.value) adopt(fresh.value);
-        return 'changed_elsewhere';
+        // Repetindo depois de uma resposta perdida, a diferença pode ser a própria troca, que valeu.
+        const mine = !!fresh.value && !!doubt && sameWraps(fresh.value, { ...known, ...doubt });
+        if (!mine) return 'changed_elsewhere';
       }
       const patch = await make(vk, known.id);
       const done = await online(() => remote.rewrap(fresh.value!, patch));
-      if (!done) return 'offline';
+      if (!done) {
+        // A falha pode ter sido só na volta: quem diz se valeu é o servidor.
+        const after = await online(() => remote.fetch());
+        if (!after) {
+          doubt = patch;
+          return 'unsure';
+        }
+        if (!after.value || !sameWraps(after.value, { ...fresh.value!, ...patch })) return 'offline';
+        adopt(after.value);
+        return 'ok';
+      }
       if (!done.value) return 'changed_elsewhere';
       adopt(done.value);
       return 'ok';

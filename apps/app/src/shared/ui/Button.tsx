@@ -84,6 +84,8 @@ export function Button({
 
   return (
     <Pressable
+      // Sem rótulo próprio, o Android continua lendo "ocupado" depois que a ação termina.
+      accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}

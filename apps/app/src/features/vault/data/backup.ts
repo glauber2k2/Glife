@@ -42,8 +42,8 @@ export interface BackupRunner {
   /** Escolhe os dois arquivos. Devolve quantos ficaram; 0: nada mudou. */
   choose(): Promise<number>;
   run(record: VaultRecord, items: readonly SealedItem[]): Promise<BackupOutcome>;
-  /** hora de fazer sozinho? */
-  due(record: VaultRecord, items: readonly SealedItem[]): Promise<boolean>;
+  /** Faz sozinho, se já for hora e algo mudou. Lê o banco na hora: a lista da tela pode ainda estar vazia ao entrar na conta. */
+  auto(record: VaultRecord, load: () => Promise<readonly SealedItem[]>): Promise<boolean>;
   /** o arquivo do último backup conferido */
   latest(): Promise<string | null>;
   tested(): Promise<void>;
@@ -85,6 +85,8 @@ export function createBackupRunner({ files, storage, userId, now }: { files: Bac
     return problem;
   };
 
+  const run = (record: VaultRecord, items: readonly SealedItem[]) => (running ??= attempt(record, items).finally(() => (running = null)));
+
   return {
     state,
     async choose() {
@@ -100,12 +102,16 @@ export function createBackupRunner({ files, storage, userId, now }: { files: Bac
       await save({ ...EMPTY, lastTestAt: before.lastTestAt, files: picked.map((uri) => ({ uri, at: null })) });
       return picked.length;
     },
-    run: (record, items) => (running ??= attempt(record, items).finally(() => (running = null))),
-    async due(record, items) {
+    run,
+    async auto(record, load) {
       const s = await state();
       if (!s.files.length) return false;
       if (s.lastAt !== null && now().getTime() - Date.parse(s.lastAt) < DAY) return false;
-      return s.stamp !== backupStamp(record, items);
+      const items = await load();
+      // Cofre sem nenhum item logo depois de um backup com itens: mais provável que ainda não tenha chegado tudo.
+      if ((!items.length && s.lastAt !== null) || s.stamp === backupStamp(record, items)) return false;
+      await run(record, items);
+      return true;
     },
     async latest() {
       return oldestFirst(await state()).filter((f) => f.at).at(-1)?.uri ?? null;
