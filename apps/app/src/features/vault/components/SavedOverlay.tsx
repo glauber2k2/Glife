@@ -1,6 +1,6 @@
-// "Guardada no cofre": a cor nasce no botão Salvar e toma a janela, o cadeado cai e fecha, e a senha está a um toque.
+// Guardado no cofre: a cor nasce no botão tocado e toma a janela, o cadeado cai e fecha, e o próximo passo está a um toque.
 import { Check, Copy } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
@@ -9,7 +9,7 @@ import { Button, Reveal, Text, makeStyles, usePane, useReduceMotion, useTheme } 
 import { Padlock } from './Padlock';
 
 /** Onde fica o Salvar, em fração da janela: no alto no celular, no rodapé na janela. */
-const ORIGIN = { phone: { x: 0.88, y: 0.06 }, window: { x: 0.88, y: 0.94 } };
+const ORIGIN = { phone: { x: 0.88, y: 0.06 }, window: { x: 0.88, y: 0.94 }, footer: { x: 0.5, y: 0.94 } };
 const WAVES = [0, 1, 2] as const;
 
 export interface SavedOverlayProps {
@@ -20,11 +20,42 @@ export interface SavedOverlayProps {
 }
 
 export function SavedOverlay({ name, account, onCopy, onDone }: SavedOverlayProps) {
+  const { flat } = usePane();
+  const [copied, setCopied] = useState(false);
+  return (
+    <VaultedOverlay title="Guardada no cofre" lines={[name, account]} from={flat ? 'window' : 'phone'}>
+      <Button
+        label={copied ? 'Copiada' : 'Copiar senha'}
+        icon={copied ? Check : Copy}
+        variant="onAccent"
+        fullWidth={!flat}
+        grow={flat}
+        haptic
+        onPress={() => {
+          setCopied(true);
+          onCopy();
+        }}
+      />
+      <Button label="Pronto" variant="veil" fullWidth={!flat} grow={flat} haptic onPress={onDone} />
+    </VaultedOverlay>
+  );
+}
+
+interface VaultedOverlayProps {
+  title: string;
+  /** vazias não aparecem */
+  lines: string[];
+  /** onde estava o botão tocado */
+  from: keyof typeof ORIGIN;
+  /** um ou dois botões */
+  children: ReactNode;
+}
+
+export function VaultedOverlay({ title, lines, from, children }: VaultedOverlayProps) {
   const s = useStyles();
   const t = useTheme();
   const { flat } = usePane();
   const reduceMotion = useReduceMotion();
-  const [copied, setCopied] = useState(false);
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const grow = useSharedValue(0);
   const drop = useSharedValue(reduceMotion ? 1 : 0);
@@ -34,7 +65,7 @@ export function SavedOverlay({ name, account, onCopy, onDone }: SavedOverlayProp
     if (!reduceMotion) drop.set(withDelay(t.motion.tap, withSpring(1, t.spring.emphasis)));
   }, [box, grow, drop, reduceMotion, t]);
 
-  const origin = flat ? ORIGIN.window : ORIGIN.phone;
+  const origin = ORIGIN[from];
   const radius = box ? Math.hypot(box.width, box.height) : 0;
   const circle = useAnimatedStyle(() => (reduceMotion ? { opacity: grow.get() } : { transform: [{ scale: grow.get() }] }));
   const fall = t.space[8];
@@ -61,33 +92,16 @@ export function SavedOverlay({ name, account, onCopy, onDone }: SavedOverlayProp
           </View>
           <Reveal delay={reduceMotion ? 0 : t.motion.emphasis}>
             <Text variant="screenTitle" tone="onAccent" align="center" accessibilityRole="header" accessibilityLiveRegion="polite">
-              Guardada no cofre
+              {title}
             </Text>
             <View style={s.who}>
-              <Text variant="tip" tone="onAccent" align="center" numberOfLines={2}>
-                {name}
-              </Text>
-              {!!account && (
-                <Text variant="tip" tone="onAccent" align="center" numberOfLines={2}>
-                  {account}
+              {lines.filter(Boolean).map((line) => (
+                <Text key={line} variant="tip" tone="onAccent" align="center" numberOfLines={3}>
+                  {line}
                 </Text>
-              )}
+              ))}
             </View>
-            <View style={[s.buttons, flat && s.buttonsRow]}>
-              <Button
-                label={copied ? 'Copiada' : 'Copiar senha'}
-                icon={copied ? Check : Copy}
-                variant="onAccent"
-                fullWidth={!flat}
-                grow={flat}
-                haptic
-                onPress={() => {
-                  setCopied(true);
-                  onCopy();
-                }}
-              />
-              <Button label="Pronto" variant="veil" fullWidth={!flat} grow={flat} haptic onPress={onDone} />
-            </View>
+            <View style={[s.buttons, flat && s.buttonsRow]}>{children}</View>
           </Reveal>
         </View>
       )}

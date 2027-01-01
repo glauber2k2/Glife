@@ -10,7 +10,7 @@ O que só o dono do projeto pode fazer (contas, chaves, testes no aparelho, deci
 - [ ] Dar o ok para publicar o site.
 - [ ] Depois de instalar: criar o cofre com papel à mão, imprimir ou anotar o kit, escolher o Google Drive para o backup e rodar "Testar a restauração".
 - [ ] Guardar uma cópia de `tools/abrir-cofre/abrir-cofre.html` junto do backup: ela abre o arquivo num computador, sem o Glife.
-- [ ] Manter o Samsung Pass como está até a etapa 3 (importar) passar. Apagar do Drive e do celular o `.spass` exportado no teste.
+- [ ] No próximo APK: Senhas › ⋮ › Importar senhas, com o `.spass`. Conferir algumas contas e só então apagar o arquivo do Drive e do celular. Manter o Samsung Pass até lá.
 - [ ] Opcional, com `Glife-Provas-2.apk`: Chrome, Samsung Internet e regravar no Drive com o app fechado.
 
 ## Antipausa (31/12/2026) — ligado

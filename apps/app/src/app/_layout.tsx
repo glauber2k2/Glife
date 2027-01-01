@@ -311,6 +311,7 @@ function RootStack() {
                   <Stack.Screen name="senhas/[id]/index" />
                   <Stack.Screen name="senhas/[id]/editar" />
                   <Stack.Screen name="senhas/nova" />
+                  <Stack.Screen name="senhas/importar" />
                   <Stack.Screen name="senhas/lixeira" />
                   <Stack.Screen name="senhas/seguranca" />
                   <Stack.Screen name="senhas/criar-cofre" />

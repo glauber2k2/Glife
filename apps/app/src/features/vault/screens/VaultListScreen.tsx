@@ -1,13 +1,14 @@
 // Lista do cofre (protótipo aprovado em 31/12/2026): favoritas, todas e notas seguras, com busca na hora.
 import { isBackupStale, searchItems } from '@glife/domain/vault';
 import { router, useIsFocused } from 'expo-router';
-import { Lock, Plus, ShieldCheck, StickyNote, Trash2, WandSparkles } from 'lucide-react-native';
+import { FileDown, FileUp, Lock, Plus, ShieldCheck, StickyNote, Trash2, WandSparkles } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 import { useOpenItem, useSplit, useSplitItems } from '@/shared/navigation/Split';
 import { Alert, BackHeader, Button, EmptyState, IconButton, ListGroup, ListItem, OverflowMenu, Reveal, Screen, SearchField, Section, Tag, useFrame, usePane, useReduceMotion, useTheme } from '@/shared/ui';
 
+import { ExportSheet } from '../components/ExportSheet';
 import { FreshRow } from '../components/FreshRow';
 import { GeneratorSheet } from '../components/GeneratorSheet';
 import { MasterReminder } from '../components/MasterReminder';
@@ -21,6 +22,7 @@ export function VaultListScreen() {
   const { entries, session, snapshot, backup, fresh, setFresh } = useVault();
   const [query, setQuery] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const split = useSplit('vault');
   const { flat } = usePane();
   const open = useOpenItem('vault', (id) => router.push({ pathname: '/senhas/[id]', params: { id } }));
@@ -70,6 +72,8 @@ export function VaultListScreen() {
                 items={[
                   ...(snapshot.readOnly ? [] : [{ label: 'Nova nota segura', icon: StickyNote, onPress: () => router.push({ pathname: '/senhas/nova', params: { tipo: 'nota' } }) }]),
                   { label: 'Gerar uma senha', icon: WandSparkles, onPress: () => setGenerating(true) },
+                  ...(snapshot.readOnly ? [] : [{ label: 'Importar senhas', icon: FileDown, onPress: () => router.push('/senhas/importar') }]),
+                  ...(alive?.length ? [{ label: 'Exportar senhas', icon: FileUp, onPress: () => setExporting(true) }] : []),
                   { label: 'Segurança do cofre', icon: ShieldCheck, onPress: () => router.push('/senhas/seguranca') },
                   { label: trashed ? `Lixeira · ${trashed}` : 'Lixeira', icon: Trash2, separated: true, onPress: () => router.push('/senhas/lixeira') },
                 ]}
@@ -95,6 +99,7 @@ export function VaultListScreen() {
         {alive?.length === 0 && (
           <EmptyState title="O cofre está vazio" message="Guarde a primeira senha. O gerador cria uma forte para você." actionLabel={snapshot.readOnly ? undefined : 'Nova senha'} onAction={create} mood="feliz" />
         )}
+        {alive?.length === 0 && !snapshot.readOnly && <Button label="Importar de outro lugar" icon={FileDown} variant="ghost" selfAlign="center" onPress={() => router.push('/senhas/importar')} />}
         {!!alive?.length && groups.length === 0 && <EmptyState title="Nada com esse nome" message="Procure pelo nome, pelo site ou pelo e-mail da conta." mood="pensando" />}
         {groups.map((g) => (
           <Section key={g.title} title={g.title}>
@@ -116,6 +121,7 @@ export function VaultListScreen() {
         ))}
       </Reveal>
       <GeneratorSheet visible={generating} onClose={() => setGenerating(false)} />
+      <ExportSheet visible={exporting} onClose={() => setExporting(false)} />
       <MasterReminder />
     </Screen>
   );

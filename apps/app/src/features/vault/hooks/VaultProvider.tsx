@@ -41,6 +41,8 @@ export interface VaultValue extends Pick<VaultServices, 'repo' | 'generated' | '
   entries: readonly VaultEntry[] | null;
   /** Grava uma versão nova. `id` null cria o item; devolve o id. */
   save(id: string | null, content: ItemContent): Promise<string>;
+  /** Vários itens novos de uma vez: entram todos ou nenhum. */
+  saveAll(contents: readonly ItemContent[]): Promise<void>;
   /** Rascunho de formulário: fica selado, para voltar depois de uma tranca. */
   draft: { keep(key: string, content: ItemContent, mode: FormMode): void; take(key: string): Draft | null; drop(key: string): void };
   /** id do item recém-guardado: a lista o mostra e acende */
@@ -222,6 +224,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
     [repo, session],
   );
 
+  const saveAll = useCallback((contents: readonly ItemContent[]) => repo.addVersions(contents.map((c) => session.sealVersion(null, c))), [repo, session]);
+
   const drafts = useRef(new Map<string, { version: NewVersion; mode: FormMode }>());
   const draft = useMemo<VaultValue['draft']>(
     () => ({
@@ -241,8 +245,8 @@ function OwnerVault({ db, userId, client, storage, appLocked, prompt, children }
 
   const [fresh, setFresh] = useState<string | null>(null);
   const value = useMemo<VaultValue>(
-    () => ({ session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, draft, fresh, setFresh, touch: idleLock.touch, appLocked, prompt, idle, setIdle, backup }),
-    [session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, draft, fresh, idleLock, appLocked, prompt, idle, setIdle, backup],
+    () => ({ session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, saveAll, draft, fresh, setFresh, touch: idleLock.touch, appLocked, prompt, idle, setIdle, backup }),
+    [session, repo, generated, resend, canUseBiometrics, biometricsOn, forgetBiometrics, snapshot, entries, save, saveAll, draft, fresh, idleLock, appLocked, prompt, idle, setIdle, backup],
   );
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }

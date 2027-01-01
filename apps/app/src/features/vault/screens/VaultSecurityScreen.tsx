@@ -1,11 +1,12 @@
 // Segurança do cofre (protótipo aprovado em 31/12/2026): primeiro o que evita perder, depois como ele abre.
 import { buildBackup } from '@glife/domain/vault';
 import { router } from 'expo-router';
-import { Download, FileText, Fingerprint, FolderOpen, HardDrive, KeyRound, RotateCcw } from 'lucide-react-native';
+import { Download, FileDown, FileText, FileUp, Fingerprint, FolderOpen, HardDrive, KeyRound, RotateCcw } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 
 import { Alert, BackHeader, Button, Columns, Dialog, ListGroup, NavRow, Screen, Section, SegmentedControl, Switch, Text, useToast } from '@/shared/ui';
 
+import { ExportSheet } from '../components/ExportSheet';
 import { RestoreTestSheet } from '../components/RestoreTestSheet';
 import { BACKUP_NAMES, backupPlace } from '../data/backup';
 import { vaultDevice } from '../data/vaultDevice';
@@ -19,6 +20,7 @@ export function VaultSecurityScreen() {
   const { session, snapshot, repo, backup, canUseBiometrics, biometricsOn, forgetBiometrics, idle, setIdle } = useVault();
   const [testing, setTesting] = useState(false);
   const [kit, setKit] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [working, setWorking] = useState(false);
   const [finger, setFinger] = useState<{ can: boolean; on: boolean }>({ can: false, on: false });
   useEffect(() => {
@@ -103,6 +105,12 @@ export function VaultSecurityScreen() {
             </Text>
           )}
         </Section>
+        <Section title="Importar e exportar">
+          <ListGroup>
+            {!snapshot.readOnly && <NavRow icon={FileDown} label="Importar senhas" meta="Samsung Pass, Google ou outro" tall onPress={() => router.push('/senhas/importar')} />}
+            <NavRow icon={FileUp} label="Exportar senhas" meta="Arquivo cifrado ou planilha" tall onPress={() => setExporting(true)} />
+          </ListGroup>
+        </Section>
         <Section title="Para abrir">
           <ListGroup>
             {(finger.can || finger.on) && (
@@ -112,6 +120,7 @@ export function VaultSecurityScreen() {
           </ListGroup>
         </Section>
       </Columns>
+      <ExportSheet visible={exporting} onClose={() => setExporting(false)} />
       <RestoreTestSheet visible={testing} onClose={() => setTesting(false)} />
       <Dialog
         visible={kit}

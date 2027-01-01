@@ -7,4 +7,4 @@ export { vaultLocalTables, vaultTableLabels, vaultTables } from './data/schema';
 export { CreateVaultScreen } from './screens/CreateVaultScreen';
 export { NewKitScreen } from './screens/NewKitScreen';
 export { RecoverScreen } from './screens/RecoverScreen';
-export { VaultFormRoute, VaultItemRoute, VaultListRoute, VaultSecurityRoute, VaultTrashRoute } from './screens/routes';
+export { VaultFormRoute, VaultImportRoute, VaultItemRoute, VaultListRoute, VaultSecurityRoute, VaultTrashRoute } from './screens/routes';

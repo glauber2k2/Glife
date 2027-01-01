@@ -962,6 +962,8 @@ export const size = {
   markLine: 18,
   markLineHeight: 3,
   passageAction: 60,
+  /** Importar senhas: passo do caminho, com até duas linhas */
+  importStep: 44,
   /** Galeria: selo sobre a miniatura e o anel de envio, altura mínima da foto aberta, área de arrastar, desfoque do fundo */
   photoBadge: 24,
   photoRing: 16,

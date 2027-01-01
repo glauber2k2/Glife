@@ -1,13 +1,11 @@
 // Testar a restauração: escolhe o arquivo (ou usa o último backup), pede a senha-mestra ou o kit e só compara.
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { FileUp, HardDrive } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 
 import { scryptKdf } from '@/shared/lib/scrypt/scryptKdf';
 import { Alert, Button, Input, ListGroup, NavRow, SegmentedControl, Sheet, Text, useToast } from '@/shared/ui';
 
+import { pickFile } from '../data/pickFile';
 import { testRestore, type RestoreVerdict } from '../data/restoreTest';
 import { vaultDevice } from '../data/vaultDevice';
 import { useVault } from '../hooks/VaultProvider';
@@ -51,11 +49,9 @@ function Test() {
 
   const pick = async () => {
     try {
-      const res = await prompt(() => DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, type: '*/*' }));
-      const asset = res.canceled ? undefined : res.assets[0];
-      if (!asset) return;
-      const web = asset.file;
-      setFile({ name: asset.name, read: () => (Platform.OS === 'web' && web ? web.text() : new File(asset.uri).text()) });
+      const picked = await prompt(pickFile);
+      if (!picked) return;
+      setFile(picked);
       setVerdict(null);
     } catch {
       toast({ message: 'Não deu para abrir este arquivo.' });
